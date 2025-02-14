@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import { MoveUpRight, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { HeroSlider } from "@/components/dashboard/hero-slider";
+import { UniversityCard } from "@/components/dashboard/universities/university-card";
+import { universities as initialUniversities } from "@/data/universities";
+import { University } from "@/types/university";
+import { useSession } from "next-auth/react";
+import Link from "next/link";
+
+export default function HomePage() {
+  const [universities, setUniversities] = useState<University[]>(
+    initialUniversities.map((uni, i) => ({
+      ...uni,
+      isLiked: i == 0,
+      isCompared: i == 0 || i == 1,
+    }))
+  );
+
+  const toggleLike = (id: string) => {
+    setUniversities(
+      universities.map((uni) =>
+        uni.id === id ? { ...uni, isLiked: !uni.isLiked } : uni
+      )
+    );
+  };
+
+  const toggleCompare = (id: string) => {
+    setUniversities(
+      universities.map((uni) =>
+        uni.id === id ? { ...uni, isCompared: !uni.isCompared } : uni
+      )
+    );
+  };
+
+  const session = useSession()
+
+  const compareCount = universities.filter((uni) => uni.isCompared).length;
+
+  return (
+    <div className="mx-auto space-y-4 py-8 "> 
+        <div className="pointer-events-auto flex items-center justify-between gap-x-6 bg-primary px-6 py-2.5 sm:rounded-xl sm:py-3 sm:pl-4 sm:pr-3.5">
+          <p className="text-sm leading-6 text-white">
+            <Link href="/onboarding">
+              <strong className="font-semibold">Onboarding Pending!</strong>
+              <svg viewBox="0 0 2 2" className="mx-2 inline h-0.5 w-0.5 fill-current" aria-hidden="true">
+                <circle cx={1} cy={1} r={1} />
+              </svg>
+              Seems like you haven't completed the onboarding process yet. Click here to get started!
+            </Link>
+          </p>
+          <button type="button" className="-m-3 flex-none p-3 focus-visible:outline-offset-[-4px]">
+            <span className="sr-only">Dismiss</span>
+            <X className="h-5 w-5 text-white" aria-hidden="true" />
+          </button>
+        </div>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-medium">Welcome back, {session.data?.user.firstName}!</h1>
+          <p className="text-muted-foreground">{"Here's what's new."}</p>
+        </div>
+      </div>
+
+      <HeroSlider />
+
+      <div className="mx-auto">
+        <div className="mb-6 flex items-center justify-between mt-6">
+          <h2 className="text-xl font-medium">
+            Universities matching your profile
+          </h2>
+          {compareCount > 0 && (
+            <Button className="gap-2 
+            h-8 text-xs rounded-md px-2
+            sm:h-10 sm:px-4 sm:py-2 sm:text-sm
+            " size={"sm"}>
+              Compare Selected
+              <MoveUpRight className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-2">
+          {universities.map((university) => (
+            <Link href="universities/1/demo">
+            <UniversityCard
+              key={university.id}
+              university={university}
+              onToggleLike={toggleLike}
+              onToggleCompare={toggleCompare}
+            />
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

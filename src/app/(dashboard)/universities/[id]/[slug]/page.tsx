@@ -1,0 +1,144 @@
+import { Building2, Search, MapPin, ChevronDown } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { StudentCosts } from "@/components/dashboard/universities/student-costs"
+import { SearchResult } from "@/components/dashboard/universities/search-results"
+
+
+export default function UniversityProfile() {
+  const searchResults = [
+    {
+      programName: "Aerospace, aeronautical and astronautical/space engineering",
+      graduationRate: 5.5,
+    },
+    {
+      programName: "Aerospace, aeronautical and astronautical/space engineering",
+      graduationRate: 5.5,
+    },
+    {
+      programName: "Aerospace, aeronautical and astronautical/space engineering",
+      graduationRate: 5.5,
+    },
+    {
+      programName: "Aerospace, aeronautical and astronautical/space engineering",
+      graduationRate: 5.5,
+    },
+  ]
+
+  return (
+    <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
+      {/* Hero Section */}
+      <div className="relative rounded-2xl overflow-hidden mb-8">
+        <img
+          src="/college.png"
+          alt="The Open University campus"
+          className="w-full h-[200px] md:h-[300px] lg:h-[400px] object-cover"
+        />
+
+        {/* Overlay Content */}
+        <div className="absolute top-4 right-4 flex flex-col md:flex-row gap-2 md:gap-4">
+          <div className="bg-white/90 backdrop-blur rounded-lg px-4 py-2 text-sm flex items-center gap-2">
+            Size: <span className="text-blue-600 font-medium">Large</span>
+          </div>
+          <div className="bg-white/90 backdrop-blur rounded-lg px-4 py-2 text-sm flex items-center gap-2">
+            Ranking: <span className="text-blue-600 font-medium">22nd</span>
+          </div>
+        </div>
+
+        {/* University Logo */}
+        <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32">
+          <img
+            src="/college.png"
+            alt="University logo"
+            className="w-full h-full object-contain"
+          />
+        </div>
+
+        {/* Status Badges */}
+        <div className="absolute bottom-4 right-4 flex gap-2">
+          <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2">
+            <Building2 className="w-4 h-4" />
+            Private
+          </div>
+          <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2">
+            Non-Profit
+          </div>
+        </div>
+      </div>
+
+      {/* University Info */}
+      <div className="space-y-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">The Open University</h1>
+            <div className="flex items-center text-muted-foreground">
+              <MapPin className="w-4 h-4 mr-2" />
+              York, England
+            </div>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <Button variant="outline">Contact</Button>
+            <Button>
+              Visit Website
+              <span className="i-lucide-external-link ml-2" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Description */}
+        <p className="text-muted-foreground">
+          Maecenas vehicula ornare hendrerit. Duis venenatis faucibus semper. Duis viverra non nunc quis bibendum. Fusce
+          ac sapien Maecenas vehicula ornare hendrerit. Duis venenatis faucibus semper. Duis viverra non nunc quis
+          bibendum. Fusce ac sapien leo. QuisqueMaecenas vehicula ornare hendrerit...
+          <button className="text-blue-600 hover:underline ml-1">Read More</button>
+        </p>
+
+        {/* Search Section */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Input type="text" placeholder="Search Program" className="pl-10" />
+          </div>
+          <Button className="sm:w-24">Search</Button>
+          <Button variant="outline" className="sm:w-auto">
+            View All Courses
+          </Button>
+        </div>
+
+        {/* Contact Info Collapsible */}
+        <Collapsible className="border rounded-lg">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
+            <span className="font-medium">Contact Info</span>
+            <ChevronDown className="w-4 h-4" />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="p-4 border-t">
+            <div className="space-y-2">
+              <p>Contact information will be displayed here</p>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+
+        {/* Add the Student Costs section before the search results */}
+        
+
+        {/* Search Results section remains the same */}
+        <div className="mt-8">
+          <div className="flex justify-between items-center mb-4">
+            <h2 className="text-lg font-medium">Search Result</h2>
+            <span className="text-sm text-muted-foreground">{searchResults.length} Results</span>
+          </div>
+
+          <div className="border rounded-lg divide-y">
+            {searchResults.map((result, index) => (
+              <SearchResult key={index} programName={result.programName} graduationRate={result.graduationRate} />
+            ))}
+          </div>
+
+          <StudentCosts />
+        </div>
+      </div>
+    </div>
+  )
+}
+

@@ -1,0 +1,229 @@
+"use client"
+
+import React from "react"
+import { getYear } from "date-fns"
+import { toast } from "sonner"
+import OnboardingCard from "@/components/onboarding/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { DatePicker } from "@/components/ui/date-picker"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { InfoIcon } from "lucide-react"
+import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding"
+
+interface BasicInfoProps {
+  onComplete: (data: BasicInfoData) => void
+  onBack: () => void
+  data: Partial<BasicInfoData>
+  isLoading: boolean
+}
+
+export default function BasicInfo({ onComplete, onBack, data, isLoading }: BasicInfoProps) {
+  const [formData, setFormData] = React.useState<BasicInfoData>({
+    firstName: data.firstName || "",
+    lastName: data.lastName || "",
+    gender: data.gender || "",
+    dateOfBirth: data.dateOfBirth || "",
+    phoneNumber: data.phoneNumber || "",
+    email: data.email || "",
+    parentEmail: data.parentEmail || "",
+    aboutMe: data.aboutMe || "",
+  })
+  const [errors, setErrors] = React.useState<Partial<Record<keyof BasicInfoData, string>>>({})
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target
+    setFormData((prev) => ({ ...prev, [name]: value }))
+    setErrors((prev) => ({ ...prev, [name]: undefined }))
+  }
+
+  const handleSelectChange = (name: keyof BasicInfoData) => (value: string) => {
+    setFormData((prev) => ({ ...prev, [name]: value }))
+    setErrors((prev) => ({ ...prev, [name]: undefined }))
+  }
+
+  const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value.replace(/\D/g, "").slice(0, 10)
+    const formattedValue = value.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")
+    setFormData((prev) => ({ ...prev, phoneNumber: formattedValue }))
+    setErrors((prev) => ({ ...prev, phoneNumber: undefined }))
+  }
+
+  const handleDateChange = (date: Date | undefined) => {
+    setFormData((prev) => ({
+      ...prev,
+      dateOfBirth: date ? date.toISOString() : "",
+    }))
+    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
+  }
+
+  const handleNext = () => {
+    try {
+      const validatedData = basicInfoSchema.parse(formData)
+      console.log("Basic Info validated successfully:", validatedData)
+      onComplete(validatedData)
+    } catch (error: any) {
+      console.error("Validation error:", error)
+      if (error.errors) {
+        const newErrors: Partial<Record<keyof BasicInfoData, string>> = {}
+        error.errors.forEach((err: any) => {
+          const field = err.path[0] as keyof BasicInfoData
+          newErrors[field] = err.message
+        })
+        setErrors(newErrors)
+        toast.error("Please fill in all required fields correctly")
+      }
+    }
+  }
+
+  const calculateAge = (birthDate: string): number => {
+    const today = new Date()
+    const birth = new Date(birthDate)
+    let age = today.getFullYear() - birth.getFullYear()
+    const monthDiff = today.getMonth() - birth.getMonth()
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--
+    }
+    return age
+  }
+
+  const userAge = formData.dateOfBirth ? calculateAge(formData.dateOfBirth) : 0
+
+  return (
+    <OnboardingCard
+      heading="Basic Information"
+      subHeading="We need some of your information."
+      onNext={handleNext}
+      onBack={onBack}
+      isLoading={isLoading}
+    >
+      <div className="space-y-4 mt-8">
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="firstName">First Name</Label>
+            <Input
+              id="firstName"
+              name="firstName"
+              value={formData.firstName}
+              onChange={handleChange}
+              className={errors.firstName ? "border-red-500" : ""}
+            />
+            {errors.firstName && <p className="text-sm text-red-500 mt-1">{errors.firstName}</p>}
+          </div>
+          <div>
+            <Label htmlFor="lastName">Last Name</Label>
+            <Input
+              id="lastName"
+              name="lastName"
+              value={formData.lastName}
+              onChange={handleChange}
+              className={errors.lastName ? "border-red-500" : ""}
+            />
+            {errors.lastName && <p className="text-sm text-red-500 mt-1">{errors.lastName}</p>}
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="gender">Gender</Label>
+            <Select onValueChange={handleSelectChange("gender")} value={formData.gender}>
+              <SelectTrigger className={errors.gender ? "border-red-500" : ""}>
+                <SelectValue placeholder="Select gender" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="male">Male</SelectItem>
+                <SelectItem value="female">Female</SelectItem>
+                <SelectItem value="non-binary">Non-Binary / Prefer not to say</SelectItem>
+              </SelectContent>
+            </Select>
+            {errors.gender && <p className="text-sm text-red-500 mt-1">{errors.gender}</p>}
+          </div>
+          <div>
+            <Label htmlFor="dateOfBirth" className="flex items-center gap-2">
+              Date of Birth
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger>
+                    <InfoIcon className="h-4 w-4" />
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>
+                      We need this information to confirm your age and determine whether we need parental or
+                      guardianship consent
+                    </p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </Label>
+            <DatePicker
+              selectedDate={formData.dateOfBirth ? new Date(formData.dateOfBirth) : undefined}
+              setDateFn={handleDateChange}
+              startYear={getYear(new Date()) - 100}
+              endYear={getYear(new Date()) - 13}
+            />
+            {errors.dateOfBirth && <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth}</p>}
+          </div>
+        </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <Label htmlFor="phoneNumber">Phone Number</Label>
+            <div className="flex">
+              <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md">
+                +1
+              </span>
+              <Input
+                id="phoneNumber"
+                name="phoneNumber"
+                value={formData.phoneNumber}
+                onChange={handlePhoneChange}
+                className={`rounded-l-none ${errors.phoneNumber ? "border-red-500" : ""}`}
+                placeholder="(123) 456-7890"
+              />
+            </div>
+            {errors.phoneNumber && <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>}
+          </div>
+          <div>
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              name="email"
+              type="email"
+              value={formData.email}
+              onChange={handleChange}
+              className={errors.email ? "border-red-500" : ""}
+            />
+            {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
+          </div>
+        </div>
+        {userAge < 16 && (
+          <div>
+            <Label htmlFor="parentEmail">Parent's Email</Label>
+            <Input
+              id="parentEmail"
+              name="parentEmail"
+              type="email"
+              value={formData.parentEmail}
+              onChange={handleChange}
+              className={errors.parentEmail ? "border-red-500" : ""}
+            />
+            {errors.parentEmail && <p className="text-sm text-red-500 mt-1">{errors.parentEmail}</p>}
+          </div>
+        )}
+        <div>
+          <Label htmlFor="aboutMe">About Me</Label>
+          <Textarea
+            id="aboutMe"
+            name="aboutMe"
+            value={formData.aboutMe}
+            onChange={handleChange}
+            rows={4}
+            className={errors.aboutMe ? "border-red-500" : ""}
+          />
+          {errors.aboutMe && <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>}
+        </div>
+      </div>
+    </OnboardingCard>
+  )
+}
+
