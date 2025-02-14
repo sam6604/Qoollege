@@ -322,7 +322,7 @@ export default function ResumeUpload() {
             >
               <span className="truncate max-w-[150px]">{skill}</span>
               <button
-                onClick={() => onRemoveSkill(skill)}
+                onClick={() => removeSkill(skill)}
                 className="hover:opacity-75 focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50"
                 aria-label={`Remove ${skill}`}
               >
@@ -341,7 +341,7 @@ export default function ResumeUpload() {
             >
               <span className="truncate max-w-[150px]">{skill}</span>
               <button
-                onClick={() => onAddSkill(skill)}
+                onClick={() => addSkill(skill)}
                 className="text-primary hover:opacity-75 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50"
                 aria-label={`Add ${skill}`}
               >

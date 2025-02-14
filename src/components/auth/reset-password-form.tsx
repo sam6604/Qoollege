@@ -29,10 +29,12 @@ import { VarsityLogo } from "@/components/varsity-logo"
 import Loader from "@/components/ui/loader"
 import { useToast } from "@/hooks/use-toast"
 import { resetPasswordSchema, ResetPasswordFormData } from "@/types/auth"
+import { Suspense } from 'react'
 
-const API_BASE_URL = "process.env.NEXT_PUBLIC_API_URL/api/v1"
 
-export function ResetPasswordForm() {
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL + "/api/v1"
+
+function ResetPassword() {
   const { toast } = useToast()
   const [isSuccess, setIsSuccess] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -51,7 +53,7 @@ export function ResetPasswordForm() {
   const mutation = useMutation({
     mutationFn: async (data: ResetPasswordFormData) => {
       const payload = {
-        token: token2.replace(/^"|"$/g, ""),
+        token: token2?.replace(/^"|"$/g, ""),
         new_password: data.password,
       };
     
@@ -202,5 +204,13 @@ export function ResetPasswordForm() {
         </CardContent>
       </Card>
     </div>
+  )
+}
+
+export function ResetPasswordForm() {
+  return (
+    <Suspense fallback={<Loader />}>
+      <ResetPassword />
+    </Suspense>
   )
 }

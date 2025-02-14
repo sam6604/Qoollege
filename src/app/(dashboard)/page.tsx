@@ -83,9 +83,9 @@ export default function HomePage() {
 
         <div className="grid gap-6 lg:grid-cols-2">
           {universities.map((university) => (
-            <Link href="universities/1/demo">
+            <Link href="universities/1/demo" key={university.id}> 
             <UniversityCard
-              key={university.id}
+              // key={university.id}
               university={university}
               onToggleLike={toggleLike}
               onToggleCompare={toggleCompare}

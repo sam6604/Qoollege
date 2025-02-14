@@ -1,7 +1,8 @@
-import NextAuth from "next-auth"
+import NextAuth, { Session } from "next-auth"
 import GoogleProvider from "next-auth/providers/google"
 import CredentialsProvider from "next-auth/providers/credentials"
-import { jwtDecode } from "jwt-decode"
+import { JwtPayload, jwtDecode } from "jwt-decode"
+
 
 export const {
   handlers: { GET, POST },
@@ -38,6 +39,7 @@ export const {
         }
 
         try {
+          // @ts-ignore
           const formData = new URLSearchParams({
             grant_type: "password",
             username: credentials.email,
@@ -74,7 +76,7 @@ export const {
     async jwt({ token, user, account }) {
       if (user && account) {
         
-        let backendToken
+        let backendToken: any
         if (account.provider === "google") {
 
 
@@ -95,14 +97,14 @@ export const {
           backendToken = user.access_token
         }
 
-        const decodedToken = jwtDecode(backendToken)
+        const decodedToken = jwtDecode<any>(backendToken)
 
      
         return {
           ...token,
           backendToken,
           tokenType: user.token_type,
-          firstName: decodedToken.first_name,
+          firstName: decodedToken.first_name!,
           lastName: decodedToken.last_name,
           exp: decodedToken.exp,
           sub: decodedToken.sub,
@@ -111,7 +113,7 @@ export const {
       }
       return token
     },
-    async session({ session, token }) {
+    async session({ session, token }:{ session: Session, token: any }) {
       return {
         ...session,
         backendToken: token.backendToken,

@@ -44,7 +44,7 @@ import OAuthButtons from './oauth-buttons';
 
 
 const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
-  const response = await fetch('process.env.NEXT_PUBLIC_API_URL/api/v1/users/signup', {
+  const response = await fetch(process.env.NEXT_PUBLIC_API_URL +'/api/v1/users/signup', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

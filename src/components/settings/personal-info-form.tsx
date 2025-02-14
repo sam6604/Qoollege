@@ -66,7 +66,7 @@ export function PersonalInfoForm({
     };
 
     try {
-      const response = await fetch("process.env.NEXT_PUBLIC_API_URL/api/v1/users/me", {
+      const response = await fetch(process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
