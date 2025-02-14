@@ -1,7 +1,7 @@
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
+// import { auth } from "@/auth";
+// import { redirect } from "next/navigation";
 
 export default async function RootLayout({
   children,
@@ -9,16 +9,25 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
 
-  const session = await auth()
+  // const session = await auth()
   
-  if (!session?.user?.email) {
-    redirect('/sign-in')
-  }
+  // if (!session?.user?.email) {
+  //   redirect('/sign-in')
+  // }
 
 
   return (
     <SidebarProvider>
-      <Header user={session.user} />  
+      <Header user={{
+        access_token: "test",
+        firstName: "John", 
+        lastName: "Doe",
+        email: "john.doe@example.com",
+        sub: "1234567890",
+        id: "1234567890",
+        name: "John Doe",
+      token_type: "Bearer",
+      }} />  
       <AppSidebar />
       <SidebarInset>
         <main className="mt-10">{children}</main>
