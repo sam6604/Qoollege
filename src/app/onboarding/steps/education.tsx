@@ -37,7 +37,7 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(false); // Loading state for API call
 
-  const API_URL = "http://localhost:8000/api/v1/educations/"; // API endpoint
+  const API_URL = "process.env.NEXT_PUBLIC_API_URL/api/v1/educations/"; // API endpoint
   const AUTH_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3Mzk2OTUzOTQsInN1YiI6IjZlNTkyN2Y2LWU2ZGItNGY0MC04NThjLWUyM2IwYzc4OGJhZSIsImZpcnN0X25hbWUiOm51bGwsImxhc3RfbmFtZSI6bnVsbCwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSJ9.XI-L-pZfKVRCuuy5cR5WPLWtO39FnTsDvmyzbnHHQRg"; // Replace with a valid token
 
 

@@ -16,7 +16,7 @@ export default NextAuth({
   callbacks: {
     async signIn({ user, account, profile }) {
       try {
-        const res = await fetch('http://localhost:8000/api/v1/users/signup', {
+        const res = await fetch('process.env.NEXT_PUBLIC_API_URL/api/v1/users/signup', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',

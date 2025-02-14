@@ -30,7 +30,7 @@ import Loader from "@/components/ui/loader"
 import { useToast } from "@/hooks/use-toast"
 import { resetPasswordSchema, ResetPasswordFormData } from "@/types/auth"
 
-const API_BASE_URL = "http://localhost:8000/api/v1"
+const API_BASE_URL = "process.env.NEXT_PUBLIC_API_URL/api/v1"
 
 export function ResetPasswordForm() {
   const { toast } = useToast()

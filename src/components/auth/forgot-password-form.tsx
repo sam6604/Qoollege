@@ -29,7 +29,7 @@ import { useToast } from "@/hooks/use-toast"
 import { forgotPasswordSchema, ForgotPasswordFormData } from "@/types/auth"
 
 const simulatePasswordReset = async (email: string): Promise<void> => {
-  const apiUrl = `http://localhost:8000/api/v1/password-recovery/${encodeURIComponent(email)}`
+  const apiUrl = `process.env.NEXT_PUBLIC_API_URL/api/v1/password-recovery/${encodeURIComponent(email)}`
 
   const response = await fetch(apiUrl, {
     method: "POST",
