@@ -3,7 +3,6 @@ import { useState, useEffect } from "react";
 import React from "react";
 import { Plus, GraduationCap, Pencil, X } from "lucide-react";
 import { format } from "date-fns";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import OnboardingCard from "@/components/onboarding/card";
 import { EducationData, educationSchema } from "@/types/onboarding";
+import toast from "react-hot-toast";
 
 interface EducationProps {
   onComplete: (data: EducationData) => void;

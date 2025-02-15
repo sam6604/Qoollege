@@ -62,16 +62,22 @@ const signUpApi = async (data: FormData): Promise<{ success: boolean } | any> =>
     if (!response.ok) {
       const errorData = await response.json();
       console.log(errorData)
+
+       // TODO: Check if its invalid username / password error.
+    // throw new Error("Invalid username or password. Please check and try again.")
+    // if not, then just pass something went wrong.
+    // throw new Error("Something went wrong.")
+    //  
+
+
       throw new Error(errorData.message || 'Failed to sign up');
     }
+
+
   
     return new Promise((resolve) => resolve({ success: true }));
   }catch(e:any){
-    // TODO: Check if its invalid username / password error.
-
-    // if not, then just pass something went wrong.
-
-    //  
+   
     
     throw new Error(e.message)
   }

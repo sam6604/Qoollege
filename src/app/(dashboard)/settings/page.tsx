@@ -31,7 +31,7 @@ export default function SettingsPage() {
   return (
     <main className=" mt-4">
       <div
-        className="sticky top-0 bg-white z-10 py-4 shadow-sm px-4 transition-all duration-200 ease-linear"
+        className="sticky top-16 left-0 bg-white z-10 py-4 shadow-sm px-4 transition-all duration-200 ease-linear"
         style={{
           left: isExpanded ? "var(--sidebar-width)" : "0",
         }}

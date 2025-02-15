@@ -13,8 +13,8 @@ import BasicInfo from "./steps/basic-info"
 import Education from "./steps/education"
 import Resume from "./steps/resume"
 import type { Session } from "next-auth"
-import { toast } from "sonner"
 import type { ResumeData } from "@/types/onboarding"
+import toast from "react-hot-toast"
 
 interface OnboardingClientProps {
   user: Session["user"]
