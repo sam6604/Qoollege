@@ -58,7 +58,7 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
           </Button>
         </div>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground">{university.description}</p>
+      <p className="mb-4 text-sm text-muted-foreground line-clamp-2">{university.description}</p>
       <div className="flex items-center gap-2">
         <Checkbox
           id={`compare-${university.id}`}

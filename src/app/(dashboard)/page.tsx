@@ -51,10 +51,10 @@ export default function HomePage() {
               Seems like you haven't completed the onboarding process yet. Click here to get started!
             </Link>
           </p>
-          <button type="button" className="-m-3 flex-none p-3 focus-visible:outline-offset-[-4px]">
+          {/* <button type="button" className="-m-3 flex-none p-3 focus-visible:outline-offset-[-4px]">
             <span className="sr-only">Dismiss</span>
             <X className="h-5 w-5 text-white" aria-hidden="true" />
-          </button>
+          </button> */}
         </div>
       <div className="flex items-center justify-between">
         <div>

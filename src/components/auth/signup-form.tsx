@@ -61,21 +61,31 @@ const signUpApi = async (data: FormData): Promise<{ success: boolean } | any> =>
   
     if (!response.ok) {
       const errorData = await response.json();
-      console.log(errorData)
-      throw new Error(errorData.message || 'Failed to sign up');
+      console.error("Signup error response:", errorData);
+  
+      // Handle specific error cases
+      if (response.status === 400 && errorData.detail === "The user with this email already exists in the system") {
+        throw new Error("This email is already in use. Please try another.");
+      } else if (response.status === 400) {
+        throw new Error(errorData.detail || "Bad Request. Please check your input.");
+      }else if (response.status === 422) {
+        throw new Error("Validation Error: Please check your input fields");
+      } else if (response.status === 502) {
+        throw new Error("Bad Gateway: Server is unreachable. Try again later.");
+      } else {
+        throw new Error("Failed to sign up. Please try again.");
+      }
     }
   
+  
     return new Promise((resolve) => resolve({ success: true }));
-  }catch(e:any){
-    // TODO: Check if its invalid username / password error.
-
-    // if not, then just pass something went wrong.
-
-    //  
-    
-    throw new Error(e.message)
+  }catch (e: any) {
+    if (e.message.includes("Failed to fetch")) {
+      throw new Error("Unable to connect to the server. Please check your internet connection and try again.");
+    } else {
+      throw new Error(e.message || "Something went wrong. Please try again.");
   }
-
+  }    
 };
 
 export function SignUpForm() {
@@ -83,7 +93,7 @@ export function SignUpForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showParentEmailModal, setShowParentEmailModal] = useState(false);
   const [parentEmailInput, setParentEmailInput] = useState('');
-  const router = useRouter(); // Initialize useRouter
+  const router = useRouter(); 
 
   const form = useForm<FormData>({
     resolver: zodResolver(baseSchema),

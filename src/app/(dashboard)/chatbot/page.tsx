@@ -24,21 +24,21 @@ export default function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "1",
-      content: "onec pellentesque eros a turpis porta faucibus. Nulla facilisi. In dapibus convallis est, nec sagittis purus viverra feugiat. Donec nec sapien a lectus scelerisque tristique.",
+      content: "This is currently being developed. We’ll notify you as soon as there’s an update.",
       sender: "bot",
       timestamp: new Date(),
       seen: true,
     },
     {
       id: "2",
-      content: "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis urna justo, bibendum et suscipit ac, viverra eu nulla. Duis sit amet justo elit. Aliquam erat volutpat.",
+      content: "Please be patient.",
       sender: "user",
       timestamp: new Date(),
       seen: true,
     },
     {
       id: "3",
-      content: "onec pellentesque eros a turpis porta faucibus. Nulla facilisi. In dapibus convallis est, nec sagittis purus viverra feugiat. Donec nec sapien a lectus scelerisque tristique.",
+      content: "We’ll notify you as soon as there’s an update.",
       sender: "bot",
       timestamp: new Date(),
       seen: true,

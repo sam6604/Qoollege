@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell } from "lucide-react"
+import { Bell, GraduationCap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -71,11 +71,7 @@ export function NotificationsPopover() {
               key={notification.id}
               className="flex items-start gap-3 p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0"
             >
-              <img
-                src={notification.icon || "/placeholder.svg"}
-                alt=""
-                className="h-12 w-12 rounded-full flex-shrink-0"
-              />
+              <GraduationCap className="h-10 w-10 text-gray-700" />
               <div className="flex-1 min-w-0">
                 <p className="text-base font-medium leading-none mb-1">{notification.title}</p>
                 <button className="text-sm text-blue-600 hover:underline">{notification.action}</button>

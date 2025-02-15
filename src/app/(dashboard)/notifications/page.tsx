@@ -1,6 +1,6 @@
 "use client"
 
-import { Bell, ChevronDown, Search } from "lucide-react"
+import { Bell, ChevronDown, GraduationCap, Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -112,7 +112,7 @@ export default function NotificationsPanel() {
                     key={notification.id}
                     className="flex items-start gap-4 p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0"
                   >
-                    <img src={notification.icon || "/placeholder.svg"} alt="" className="h-10 w-10 rounded-full" />
+                    <GraduationCap className="h-10 w-10 text-gray-700" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium">{notification.title}</p>
                       <p className="text-sm text-blue-600 hover:underline cursor-pointer">{notification.action}</p>
