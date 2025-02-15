@@ -22,7 +22,7 @@ export default function OnboardingCard({
   isLoading = false,
 }: IOnboardingCardProps) {
   return (
-    <div className="bg-[#A1A1A1]/5 w-full border rounded-lg mt-20 sm:mt-40 ">
+    <div className="bg-[#A1A1A1]/5 w-full border rounded-lg">
       <h2 className="text-center font-bold text-xl text-heading pb-2 pt-8">{heading}</h2>
       <p className="text-center text-base text-subheading">{subHeading}</p>
       <div className="w-11/12 mx-auto">

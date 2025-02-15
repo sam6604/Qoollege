@@ -2,7 +2,6 @@
 
 import React from "react"
 import { getYear } from "date-fns"
-import { toast } from "react-hot-toast"
 import OnboardingCard from "@/components/onboarding/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,6 +12,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { InfoIcon } from "lucide-react"
 import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding"
 import { fetchWithAuth } from "@/lib/api"
+import toast from "react-hot-toast"
 
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void

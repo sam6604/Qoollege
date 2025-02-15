@@ -2,7 +2,7 @@
 
 import React from "react"
 import { Upload } from "lucide-react"
-import { toast } from "sonner"
+import toast from "react-hot-toast"
 import OnboardingCard from "@/components/onboarding/card"
 import { type ResumeData, resumeSchema } from "@/types/onboarding"
 
