@@ -1,7 +1,7 @@
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
-// import { auth } from "@/auth";
-// import { redirect } from "next/navigation";
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
 
 export default async function RootLayout({
   children,
@@ -28,6 +28,7 @@ export default async function RootLayout({
         name: "John Doe",
       token_type: "Bearer",
       }} />  
+          {/* <Header user={session.user} />   */}
       <AppSidebar />
       <SidebarInset>
         <main className="mt-10">{children}</main>

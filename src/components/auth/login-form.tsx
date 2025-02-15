@@ -6,16 +6,14 @@ import { useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import * as z from 'zod'
 import { login } from '@/app/(auth)/actions/auth-actions'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-import { VarsityLogo } from '@/components/varsity-logo'
-
+import { Logo } from "@/components/logo"
 import Loader from '@/components/ui/loader'
-import { useToast } from '@/hooks/use-toast'
+import toast from 'react-hot-toast'
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { loginSchema, LoginFormValues } from '@/types/auth'
 import OAuthButtons from './oauth-buttons'
@@ -23,7 +21,6 @@ import OAuthButtons from './oauth-buttons'
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
-  const { toast } = useToast()
   const router = useRouter()
 
   const form = useForm<LoginFormValues>({
@@ -44,19 +41,17 @@ export function LoginForm() {
       const result = await login(formData)
 
       if (result?.error) {
-        toast({
-          title: "Login Failed",
-          description: result.error || "Invalid credentials",
-          variant: "destructive",
-        })
+        // toast({
+        //   title: "Login Failed",
+        //   description: result.error || "Invalid credentials",
+        //   variant: "destructive",
+        // })
+        toast.error(result.error)
         setError(result.error)
         return
       }
 
-      toast({
-        title: "Login Successful",
-        description: "You have been logged in successfully.",
-      })
+     toast.success("You have been logged in successfully.")
 
       router.push("/") // Redirect after successful login
     }catch (error) {
@@ -67,7 +62,7 @@ export function LoginForm() {
   return (
     <Card className="mx-auto w-full max-w-md shadow-none">
       <CardHeader className="space-y-6">
-        <VarsityLogo />
+        <Logo />
         <h1 className="text-center text-2xl font-semibold">Sign in</h1>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -78,7 +73,7 @@ export function LoginForm() {
               name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Email or Username</FormLabel>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
                     <Input placeholder="Enter Username" {...field} />
                   </FormControl>
@@ -146,7 +141,7 @@ export function LoginForm() {
       </CardContent>
       <CardFooter>
         <div className="mx-auto text-center w-full">
-          <p className="text-sm text-muted-foreground">New to Varsity?</p>
+          <p className="text-sm text-muted-foreground">New to Qoollege?</p>
           <Link href="/sign-up" className="w-full">
             <Button variant="outline" className="mt-2 w-full">
               Create Account

@@ -7,7 +7,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from '@/hooks/use-toast'
 import {
   Select,
   SelectContent,
@@ -24,6 +23,7 @@ import {
 import { PersonalInfo } from "@/types/settings";
 import { DatePicker } from "../ui/date-picker";
 import { useSession } from "next-auth/react"
+import toast from "react-hot-toast";
 
 interface PersonalInfoFormProps {
   initialData?: PersonalInfo;
@@ -46,9 +46,8 @@ export function PersonalInfoForm({
     }
   );
 
-  // Get id from cookie or hardcoded userId
-  const userId = "fa353882-af9b-438c-975b-49b9eaf8202f";
-  const { toast } = useToast()
+  
+ 
   const { data: session } = useSession()
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,43 +83,27 @@ export function PersonalInfoForm({
         try {
           const errorData = await response.json();
           console.error("Server returned an error:", errorData);
-          toast({
-            title: "Error",
-            description: errorData.message || "Failed to update user information.",
-            variant: "destructive",
-          });
+         toast.error(errorData.message || "Failed to update user information.")
         } catch (jsonError) {
           console.error(
             "Failed to parse error response as JSON. Raw response:",
             await response.text()
           );
-          toast({
-            title: "Error",
-            description: "An unexpected error occurred.",
-            variant: "destructive",
-          });
+          toast.error("An unexpected error occurred.")
         }
         return;
       }
 
       const updatedData = await response.json();
-      console.log("User updated successfully:", updatedData);
+      toast.success("User information updated successfully!")
 
-      toast({
-        title: "Success",
-        description: "User information updated successfully!",
-        variant: "destructive",
-      });
+   
 
       // Optionally pass the updated data to a parent component or update the local state
       onSubmit(data);
     } catch (error) {
       console.error("Error updating user information:", error);
-      toast({
-        title: "Error",
-        description: "An error occurred. Please try again.",
-        variant: "destructive",
-      });
+      toast.error("An unexpected error occurred. Please try again.")
     }
   };
 

@@ -6,6 +6,7 @@ import type { University } from "@/types/university"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { cn } from "@/lib/utils"
+import { GraduationCap } from "lucide-react"
 
 interface UniversityCardProps {
   university: University
@@ -24,14 +25,16 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
     <div className="rounded-lg border bg-card p-6">
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
-          <div className="h-10 w-10 overflow-hidden rounded-lg">
-            <Image
-              src={university.logo || "/placeholder.svg"}
+          <div className="h-10 w-10 rounded-lg">
+            {/* <Image
+              // src={university.logo || "/placeholder.svg"}
+             
               alt={university.name}
               width={40}
               height={40}
               className="h-full w-full object-cover"
-            />
+            /> */}
+            <GraduationCap className="h-10 w-10 text-gray-700" />
           </div>
           <div>
             <h3 className="font-medium">{university.name}</h3>

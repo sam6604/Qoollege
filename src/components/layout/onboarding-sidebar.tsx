@@ -3,7 +3,7 @@
 import { ChevronRight, CheckCircle } from "lucide-react"
 import { Sidebar, SidebarHeader, SidebarContent, SidebarGroup } from "@/components/ui/sidebar"
 import ONBOARDING_STEPS, { type IOnboardingStep } from "@/constants/onboarding-constants"
-import { VarsityLogo } from "../varsity-logo"
+import { Logo } from "../logo"
 import { motion } from "framer-motion"
 import { useSession } from "next-auth/react"
 
@@ -18,7 +18,7 @@ export function OnboardingSidebar({
   return (
     <Sidebar>
       <SidebarHeader className="p-1 h-20">
-        <VarsityLogo />
+        <Logo />
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup className="mt-20">

@@ -23,10 +23,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { VarsityLogo } from "@/components/varsity-logo"
+import { Logo } from "@/components/logo"
 import Loader from "@/components/ui/loader"
-import { useToast } from "@/hooks/use-toast"
 import { forgotPasswordSchema, ForgotPasswordFormData } from "@/types/auth"
+import toast from "react-hot-toast"
 
 const simulatePasswordReset = async (email: string): Promise<void> => {
   const apiUrl = process.env.NEXT_PUBLIC_API_URL + `/api/v1/password-recovery/${encodeURIComponent(email)}`
@@ -46,7 +46,6 @@ const simulatePasswordReset = async (email: string): Promise<void> => {
 }
 
 export function ForgotPasswordForm() {
-  const { toast } = useToast()
   const [isSuccess, setIsSuccess] = useState(false)
 
   const form = useForm<ForgotPasswordFormData>({
@@ -60,17 +59,10 @@ export function ForgotPasswordForm() {
     mutationFn: (data: ForgotPasswordFormData) => simulatePasswordReset(data.email),
     onSuccess: () => {
       setIsSuccess(true)
-      toast({
-        title: "Success",
-        description: "Password reset instructions have been sent to your email.",
-      })
+      toast.success("Password reset instructions have been sent to your email.")
     },
     onError: (error) => {
-      toast({
-        title: "Error",
-        description: error.message,
-        variant: "destructive",
-      })
+      toast.error(error.message)
     },
   })
 
@@ -82,7 +74,7 @@ export function ForgotPasswordForm() {
     <div className={cn("flex flex-col gap-6")}>
       <Card>
         <CardHeader className="text-center">
-          <VarsityLogo />
+          <Logo />
           <CardTitle className="text-2xl ">Forgot Password</CardTitle>
           <CardDescription>
             No worries, simply put in your email and we'll send you further instructions.

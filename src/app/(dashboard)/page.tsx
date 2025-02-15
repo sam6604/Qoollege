@@ -87,7 +87,7 @@ export default function HomePage() {
             <UniversityCard
               // key={university.id}
               university={university}
-              onToggleLike={toggleLike}
+              onToggleLike={toggleLike} 
               onToggleCompare={toggleCompare}
             />
             </Link>

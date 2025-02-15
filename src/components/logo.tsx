@@ -1,6 +1,6 @@
 import Image from 'next/image'
 
-export function VarsityLogo() {
+export function Logo() {
   return (
     <div className="mx-auto">
       <Image

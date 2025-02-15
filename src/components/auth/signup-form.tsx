@@ -6,7 +6,6 @@ import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import * as z from 'zod';
 import { useMutation } from '@tanstack/react-query';
 
 import { Button } from '@/components/ui/button';
@@ -14,11 +13,10 @@ import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
 import { Checkbox } from '@/components/ui/checkbox';
-import { VarsityLogo } from '@/components/varsity-logo';
-import GoogleIcon from '@/components/icons/google';
-import AppleIcon from '@/components/icons/apple';
+import { Logo } from "@/components/logo"
+
 import { DatePicker } from '@/components/ui/date-picker';
-import { useToast } from '@/hooks/use-toast';
+
 import Loader from '@/components/ui/loader';
 import {
   Dialog,
@@ -31,6 +29,7 @@ import {
 import { baseSchema, FormData } from '@/types/auth';
 import { login } from '@/app/(auth)/actions/auth-actions';
 import OAuthButtons from './oauth-buttons';
+import toast from 'react-hot-toast';
 
 // API call for signup
 // const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
@@ -43,28 +42,39 @@ import OAuthButtons from './oauth-buttons';
 // };
 
 
-const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
-  const response = await fetch(process.env.NEXT_PUBLIC_API_URL +'/api/v1/users/signup', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      email: data.email,
-      password: data.password,
-      first_name: data.firstName,
-      last_name: data.lastName,
-      date_of_birth: data.dateOfBirth?.toISOString().split('T')[0],
-       // Send date in 'YYYY-MM-DD' format
-    }),
-  });
+const signUpApi = async (data: FormData): Promise<{ success: boolean } | any> => {
+  try{
+    const response = await fetch(process.env.NEXT_PUBLIC_API_URL +'/api/v1/users/signup', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        email: data.email,
+        password: data.password,
+        first_name: data.firstName,
+        last_name: data.lastName,
+        date_of_birth: data.dateOfBirth?.toISOString().split('T')[0],
+         // Send date in 'YYYY-MM-DD' format
+      }),
+    });
+  
+    if (!response.ok) {
+      const errorData = await response.json();
+      console.log(errorData)
+      throw new Error(errorData.message || 'Failed to sign up');
+    }
+  
+    return new Promise((resolve) => resolve({ success: true }));
+  }catch(e:any){
+    // TODO: Check if its invalid username / password error.
 
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(errorData.message || 'Failed to sign up');
+    // if not, then just pass something went wrong.
+
+    //  
+    
+    throw new Error(e.message)
   }
-
-  return { success: true };
 
 };
 
@@ -73,7 +83,6 @@ export function SignUpForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showParentEmailModal, setShowParentEmailModal] = useState(false);
   const [parentEmailInput, setParentEmailInput] = useState('');
-  const { toast } = useToast();
   const router = useRouter(); // Initialize useRouter
 
   const form = useForm<FormData>({
@@ -95,20 +104,13 @@ export function SignUpForm() {
   const signUpMutation = useMutation({
     mutationFn: signUpApi,
     onSuccess: () => {
-      toast({
-        title: 'Success!',
-        description: 'Your account has been created successfully.',
-      });
-
+      toast.success("Your account has been created successfully!")
+      
       // Redirect to the sign-in page
       router.push('/sign-in');
     },
     onError: (error: Error) => {
-      toast({
-        title: 'Error',
-        description: error.message,
-        variant: 'destructive',
-      });
+     toast.error(error.message)
     },
   });
 
@@ -165,7 +167,7 @@ export function SignUpForm() {
     <>
       <Card className="mx-auto w-full max-w-md shadow-none">
         <CardHeader className="space-y-6">
-          <VarsityLogo />
+          <Logo />
           <h1 className="text-center text-2xl font-semibold">Sign up</h1>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -6,7 +6,7 @@ import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
+import toast from "react-hot-toast";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
@@ -41,7 +41,6 @@ export default function ResumeUpload() {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>(["Graphic Design", "Arts"]);
   const [searchQuery, setSearchQuery] = useState("");
-  const { toast } = useToast();
   const [currentlyStudying, setCurrentlyStudying] = useState(false)
 
   const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
@@ -108,10 +107,7 @@ export default function ResumeUpload() {
       };
 
       setFiles([newFile]);
-      toast({
-        title: "File uploaded successfully",
-        description: "Your resume has been uploaded.",
-      });
+     toast.success("Your resume has been uploaded.")
     }
   };
 

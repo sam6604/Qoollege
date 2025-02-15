@@ -25,17 +25,16 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import { VarsityLogo } from "@/components/varsity-logo"
+import { Logo } from "@/components/logo"
 import Loader from "@/components/ui/loader"
-import { useToast } from "@/hooks/use-toast"
 import { resetPasswordSchema, ResetPasswordFormData } from "@/types/auth"
 import { Suspense } from 'react'
+import toast from "react-hot-toast"
 
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL + "/api/v1"
 
 function ResetPassword() {
-  const { toast } = useToast()
   const [isSuccess, setIsSuccess] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -81,17 +80,10 @@ function ResetPassword() {
     
     onSuccess: () => {
       setIsSuccess(true)
-      toast({
-        title: "Success",
-        description: "Your password has been reset successfully.",
-      })
+      toast.success("Your password has been reset successfully.")
     },
     onError: (error: any) => {
-      toast({
-        title: "Error",
-        description: error.message || "Failed to reset password.",
-        variant: "destructive",
-      })
+      toast.error(error.message || "Failed to reset password.")
     },
   })
 
@@ -120,7 +112,7 @@ function ResetPassword() {
     <div className={cn("flex flex-col gap-6")}>
       <Card>
         <CardHeader className="text-center">
-          <VarsityLogo />
+          <Logo />
           {!isSuccess && <CardTitle className="text-2xl">Reset Password</CardTitle>}
           {!isSuccess && <CardDescription>Enter your new password below.</CardDescription>}
         </CardHeader>

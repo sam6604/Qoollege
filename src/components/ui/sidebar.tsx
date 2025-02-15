@@ -774,9 +774,11 @@ function Header({user}: {user: Session["user"]}) {
         </div>
       </div>
       <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" className="bg-black/5 rounded-full">
-          <NotificationsPopover />
-        </Button>
+        {/* <Button variant="ghost" size="icon" > */}
+         <div className="relative bg-black/5 rounded-full" >
+         <NotificationsPopover />
+         </div>
+        {/* </Button> */}
         {/* Refactor the below such that it looks nice and modern. use shadcn's dropdown menu instead of radix directly. */}
         <DropdownMenu>
         <DropdownMenuTrigger asChild>

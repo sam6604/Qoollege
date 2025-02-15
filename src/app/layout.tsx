@@ -4,7 +4,7 @@ import "./globals.css";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { CSPostHogProvider } from "@/lib/PHProvider";
 import { SessionProvider } from "next-auth/react"
-import { Toaster } from "sonner"
+import { Toaster } from "react-hot-toast";
 
 
 const geistSans = Geist({
@@ -29,9 +29,8 @@ export default function RootLayout({
           className={`${geistSans.variable} antialiased font-[family-name:var(--font-geist-sans)]`}
         >
               <SessionProvider>
-
+              <Toaster />
           <QueryProvider>{children}</QueryProvider>
-          <Toaster />
 
           </SessionProvider>
 
