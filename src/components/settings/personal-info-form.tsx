@@ -24,7 +24,7 @@ import { PersonalInfo } from "@/types/settings";
 import { DatePicker } from "../ui/date-picker";
 import { useSession } from "next-auth/react"
 import toast from "react-hot-toast";
-
+import { fetchWithAuth } from "@/lib/api";
 interface PersonalInfoFormProps {
   initialData?: PersonalInfo;
   onSubmit: (data: PersonalInfo) => void;
@@ -65,19 +65,13 @@ export function PersonalInfoForm({
     };
 
     try {
-      const response = await fetch(process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me", {
+      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL +`/api/v1/users/me`, {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3Mzk5NzA5MTIsInN1YiI6IjZlNTkyN2Y2LWU2ZGItNGY0MC04NThjLWUyM2IwYzc4OGJhZSIsImZpcnN0X25hbWUiOm51bGwsImxhc3RfbmFtZSI6bnVsbCwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSJ9.ZRZmDG2yl1JwQeBOyPeCFsbf6PTjEaqiiL-2tN-q490`, // Replace with actual token
-          Accept: "application/json",
-        },
         body: JSON.stringify(requestData),
       });
 
       // Log the API response
-      console.log("API Response:", response);
-      console.log(session?.user?.id);
+   
       if (!response.ok) {
         // Handle server error response
         try {

@@ -7,16 +7,16 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}) {
     throw new Error("No backend token found")
   }
 
-  const headers = new Headers(options.headers)
-  headers.set("Authorization", `Bearer ${session.backendToken}`)
+  // Merge headers properly
+  const headers = new Headers({
+    "Content-Type": "application/json", // Ensure JSON is sent
+    Accept: "application/json",         // Ensure JSON response is expected
+    Authorization: `Bearer ${session.backendToken}`, // Auth token
+    ...Object.fromEntries(new Headers(options.headers)), // Merge user-passed headers
+  })
 
   return fetch(url, {
     ...options,
     headers,
   })
 }
-
-// const res = await fetchWithAuth("https://jsonplaceholder.typicode.com/todos/1", {
-//   body: JSON.stringify({ title: "foo" }),
-//   method: "POST",
-// })
