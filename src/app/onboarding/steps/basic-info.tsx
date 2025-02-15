@@ -63,41 +63,41 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
   const handleNext = async () => {
     try {
       const validatedData = basicInfoSchema.parse(formData);
-      console.log("Basic Info validated successfully:", validatedData);
   
       const requestData = {
         first_name: validatedData.firstName,
         last_name: validatedData.lastName,
-        date_of_birth: validatedData.dateOfBirth,
-        gender: validatedData.gender,
-        phone_number: validatedData.phoneNumber,
-        about: validatedData.aboutMe,
+        email: validatedData.email,
+        date_of_birth: validatedData.dateOfBirth ? validatedData.dateOfBirth.split("T")[0] : "", // Convert to YYYY-MM-DD
+        gender: validatedData.gender, 
+        phone_number: validatedData.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
+        about: validatedData.aboutMe, 
       };
   
-      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me", {
-        method: "PATCH",
-        body: JSON.stringify(requestData),
-      });
+      console.log("Request Data:", JSON.stringify(requestData, null, 2));
   
-      console.log("API Response:", response);
-  
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(requestData),
+        }
+      );
       if (!response.ok) {
         const errorData = await response.json();
-        console.error("Server returned an error:", errorData);
         toast.error(errorData.message || "Failed to update user information.");
         return;
       }
   
       const updatedData = await response.json();
-      console.log("User updated successfully:", updatedData);
-  
       toast.success("User information updated successfully!");
       onComplete(validatedData);
     } catch (error: any) {
-      console.error("Error updating user information:", error);
       toast.error("An error occurred. Please try again.");
     }
   };
+  
+  
 
   const calculateAge = (birthDate: string): number => {
     const today = new Date()
