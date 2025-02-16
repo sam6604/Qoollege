@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import OnboardingCard from "@/components/onboarding/card";
 import { EducationData, educationSchema } from "@/types/onboarding";
 import toast from "react-hot-toast";
+import { fetchWithAuth } from "@/lib/api";
 
 interface EducationProps {
   onComplete: (data: EducationData) => void;
@@ -37,19 +38,13 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
   const [errors, setErrors] = React.useState<Record<string, string>>({});
   const [loading, setLoading] = React.useState(false); // Loading state for API call
 
-  const API_URL = process.env.NEXT_PUBLIC_API_URL + "/api/v1/educations/"; // API endpoint
-  const AUTH_TOKEN = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3Mzk2OTUzOTQsInN1YiI6IjZlNTkyN2Y2LWU2ZGItNGY0MC04NThjLWUyM2IwYzc4OGJhZSIsImZpcnN0X25hbWUiOm51bGwsImxhc3RfbmFtZSI6bnVsbCwiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSJ9.XI-L-pZfKVRCuuy5cR5WPLWtO39FnTsDvmyzbnHHQRg"; // Replace with a valid token
 
 
   useEffect(() => {
     const fetchEducations = async () => {
       try {
-        const response = await fetch(`${API_URL}?skip=0&limit=100`, {
+        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}api/v1/educations/?skip=0&limit=100`, {
           method: "GET",
-          headers: {
-            "Authorization": `Bearer ${AUTH_TOKEN}`,
-            "Accept": "application/json",
-          },
         });
 
         if (!response.ok) {
@@ -130,17 +125,13 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
     setLoading(true);
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}api/v1/educations`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${AUTH_TOKEN}`,
-          "Accept": "application/json",
-        },
         body: JSON.stringify({
           school_college: formData.school,
           degree_title: formData.degree,
           field_of_study: formData.fieldOfStudy,
+          year:formData.year,
           start_date: formData.startDate,
           end_date: formData.endDate || null, // Send null if no end date
           cgpa: parseFloat(formData.cgpa) || 0,
@@ -298,7 +289,8 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
                   name="year"
                   value={formData.year}
                   onChange={handleChange}
-                  className="w-full border rounded px-3 py-2"
+                  className={errors.year ? "w-full border rounded px-3 py-2 border-red-500" : "w-full border rounded px-3 py-2"}
+
                 >
                   <option value="">Select Year</option>
                   <option value="Freshman">Freshman</option>
@@ -306,17 +298,19 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
                   <option value="Junior">Junior</option>
                   <option value="Senior">Senior</option>
                 </select>
+                {errors.year && <p className="text-sm text-red-500 mt-1">{errors.year}</p>}
               </div>
               <div>
                 <Label htmlFor="graduationYear">Graduation Year</Label>
                 <Input
-                  id="fieldOfStudy"
-                  name="fieldOfStudy"
-                  value={formData.endDate}
+                  id="startDate"
+                  name="startDate"
+                  value={formData.startDate}
                   onChange={handleChange}
                   placeholder="Enter Graduation Year"
-                  className={errors.fieldOfStudy ? "border-red-500" : ""}
+                  className={errors.startDate ? "border-red-500" : ""}
                 />
+                {errors.startDate && <p className="text-sm text-red-500 mt-1">{errors.startDate}</p>}
               </div>
             </div>
 

@@ -15,7 +15,7 @@ import Resume from "./steps/resume"
 import type { Session } from "next-auth"
 import type { ResumeData } from "@/types/onboarding"
 import toast from "react-hot-toast"
-
+import { EducationData, educationSchema } from "@/types/onboarding";
 interface OnboardingClientProps {
   user: Session["user"]
 }
@@ -34,20 +34,10 @@ interface StepData {
   email?: string
   parentEmail?: string
   aboutMe?: string
-  educations?: Education[]
+  educations?: EducationData[]
   resume?: ResumeData["resume"]
 }
 
-interface Education {
-  id: string
-  school: string
-  degree: string
-  fieldOfStudy: string
-  startDate: string
-  endDate?: string
-  cgpa: string
-  currentlyStudying: boolean
-}
 
 const api = {
   saveStepData: async (step: string, data: StepData): Promise<{ success: boolean }> => {

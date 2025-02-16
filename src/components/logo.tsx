@@ -5,7 +5,7 @@ export function Logo() {
     <div className="mx-auto">
       <Image
         src="/logo.svg"
-        alt="Varsity"
+        alt="Qoollege"
         width={185}
         height={185}
         priority

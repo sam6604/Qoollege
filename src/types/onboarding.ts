@@ -64,12 +64,13 @@ export const educationSchema = z.object({
         school: z.string().min(1, "School name is required"),
         degree: z.string().min(1, "Degree title is required"),
         fieldOfStudy: z.string().min(1, "Field of study is required"),
-        startDate: z.string().min(1, "Start date is required"),
+        year: z.string().min(1, "Year is required"),
+        startDate: z.string().min(1, "Graduation year is required"),
         endDate: z.string().optional(),
         cgpa: z.string().refine((val) => {
           const num = Number.parseFloat(val)
           return !isNaN(num) && num >= 0 && num <= 4
-        }, "CGPA must be between 0 and 4"),
+        }, "GPA must be between 0 and 4"),
         currentlyStudying: z.boolean(),
       }),
     )
