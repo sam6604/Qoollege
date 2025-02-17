@@ -1,51 +1,6 @@
 import { University } from "@/types/university";
 
-
 export const universities: University[] = [
-  {
-    id: "1",
-    name: "The Open University",
-    location: "York, England",
-    description:
-      "Maecenas vehicula ornare hendrerit. Duis venenatis faucibus semper. Duis viverra non nunc quis bibendum. Fusce ac sapien leo. Quisque id justo ornare, tincidunt nisi vitae, hendrerit metus.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/University_of_Cambridge_logo.svg/1200px-University_of_Cambridge_logo.svg.png",
-    matchPercentage: 100,
-    isLiked: false,
-    isCompared: false,
-    slug: "open-university",
-    degreeTypes: ["Computer Science", "Software Engineering"],
-    graduationRate: 85,
-    testScores: {
-      act: 60,
-      sat: 60,
-    },
-    admissionRate: 60,
-    studentSize: 15000,
-    annualCost: 15000,
-    schoolType: "Private",
-  },
-  {
-    id: "2",
-    name: "University of Cambridge",
-    location: "Cambridge, England",
-    description:
-      "Vivamus auctor nunc vitae tincidunt consectetur. Pellentesque id urna ut tortor luctus cursus. Curabitur tincidunt risus in urna eleifend, eu tempor magna sodales.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6a/University_of_Cambridge_logo.svg/1200px-University_of_Cambridge_logo.svg.png",
-    matchPercentage: 98,
-    isLiked: true,
-    isCompared: false,
-    slug: "university-of-cambridge",
-    degreeTypes: ["Physics", "Mathematics", "Engineering"],
-    graduationRate: 97,
-    testScores: {
-      act: 33,
-      sat: 1500,
-    },
-    admissionRate: 30,
-    studentSize: 20000,
-    annualCost: 22000,
-    schoolType: "Public",
-  },
   {
     id: "3",
     name: "Stanford University",
@@ -91,28 +46,6 @@ export const universities: University[] = [
     schoolType: "Private",
   },
   {
-    id: "5",
-    name: "University of Oxford",
-    location: "Oxford, England",
-    description:
-      "Sed vel erat ac ante volutpat tincidunt. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Etiam tristique laoreet turpis.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/4/4b/University_of_Oxford_logo.svg",
-    matchPercentage: 98,
-    isLiked: false,
-    isCompared: true,
-    slug: "university-of-oxford",
-    degreeTypes: ["Philosophy", "History", "Computer Science"],
-    graduationRate: 96,
-    testScores: {
-      act: 32,
-      sat: 1480,
-    },
-    admissionRate: 17,
-    studentSize: 24000,
-    annualCost: 45000,
-    schoolType: "Public",
-  },
-  {
     id: "6",
     name: "Massachusetts Institute of Technology (MIT)",
     location: "Cambridge, Massachusetts, USA",
@@ -135,28 +68,6 @@ export const universities: University[] = [
     schoolType: "Private",
   },
   {
-    id: "7",
-    name: "University of Tokyo",
-    location: "Tokyo, Japan",
-    description:
-      "Nam lobortis odio vitae sem facilisis, eget dictum nunc mollis. Cras accumsan magna at nibh volutpat, at vehicula enim aliquam. Donec sit amet vestibulum orci.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/4/44/University_of_Tokyo_logo.svg",
-    matchPercentage: 90,
-    isLiked: false,
-    isCompared: true,
-    slug: "university-of-tokyo",
-    degreeTypes: ["Engineering", "Medicine", "Philosophy"],
-    graduationRate: 92,
-    testScores: {
-      act: 30,
-      sat: 1400,
-    },
-    admissionRate: 20,
-    studentSize: 28000,
-    annualCost: 20000,
-    schoolType: "Public",
-  },
-  {
     id: "8",
     name: "University of California, Berkeley",
     location: "Berkeley, California, USA",
@@ -176,28 +87,6 @@ export const universities: University[] = [
     admissionRate: 15,
     studentSize: 25000,
     annualCost: 40000,
-    schoolType: "Public",
-  },
-  {
-    id: "9",
-    name: "University of Melbourne",
-    location: "Melbourne, Australia",
-    description:
-      "Sed euismod felis at nulla tincidunt, ac dictum ipsum gravida. Donec in nisl sit amet erat dapibus hendrerit. Sed volutpat malesuada elit.",
-    logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/a/af/University_of_Melbourne_logo.svg/1200px-University_of_Melbourne_logo.svg.png",
-    matchPercentage: 88,
-    isLiked: false,
-    isCompared: false,
-    slug: "university-of-melbourne",
-    degreeTypes: ["Medicine", "Engineering", "Psychology"],
-    graduationRate: 87,
-    testScores: {
-      act: 28,
-      sat: 1300,
-    },
-    admissionRate: 25,
-    studentSize: 45000,
-    annualCost: 30000,
     schoolType: "Public",
   },
   {

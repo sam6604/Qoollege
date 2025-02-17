@@ -62,16 +62,19 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
 
   const handleNext = async () => {
     try {
-      const validatedData = basicInfoSchema.parse(formData);
-  
+      const validatedData = basicInfoSchema.safeParse(formData);
+      if(!validatedData.success) {
+        toast.error(validatedData.error)
+        return;
+      }
       const requestData = {
-        first_name: validatedData.firstName,
-        last_name: validatedData.lastName,
-        email: validatedData.email,
-        date_of_birth: validatedData.dateOfBirth ? validatedData.dateOfBirth.split("T")[0] : "", // Convert to YYYY-MM-DD
-        gender: validatedData.gender, 
-        phone_number: validatedData.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
-        about: validatedData.aboutMe, 
+        first_name: validatedData.data.firstName,
+        last_name: validatedData.data.lastName,
+        email: validatedData.data.email,
+        date_of_birth: validatedData.data.dateOfBirth ? validatedData.data.dateOfBirth.split("T")[0] : "", // Convert to YYYY-MM-DD
+        gender: validatedData.data.gender, 
+        phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
+        about: validatedData.data.aboutMe, 
       };
   
       console.log("Request Data:", JSON.stringify(requestData, null, 2));
@@ -89,28 +92,29 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
         return;
       }
   
-      const updatedData = await response.json();
-      toast.success("User information updated successfully!");
-      onComplete(validatedData);
+   
+      toast.success("Details updated successfully!");
+      onComplete(validatedData.data);
     } catch (error: any) {
+      console.log(error.message)
       toast.error("An error occurred. Please try again.");
     }
   };
   
   
 
-  const calculateAge = (birthDate: string): number => {
-    const today = new Date()
-    const birth = new Date(birthDate)
-    let age = today.getFullYear() - birth.getFullYear()
-    const monthDiff = today.getMonth() - birth.getMonth()
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--
-    }
-    return age
-  }
+  // const calculateAge = (birthDate: string): number => {
+  //   const today = new Date()
+  //   const birth = new Date(birthDate)
+  //   let age = today.getFullYear() - birth.getFullYear()
+  //   const monthDiff = today.getMonth() - birth.getMonth()
+  //   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+  //     age--
+  //   }
+  //   return age
+  // }
 
-  const userAge = formData.dateOfBirth ? calculateAge(formData.dateOfBirth) : 0
+  // const userAge = formData.dateOfBirth ? calculateAge(formData.dateOfBirth) : 0
 
   return (
     <OnboardingCard
@@ -217,7 +221,7 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
             {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
           </div>
         </div>
-        {userAge < 16 && (
+        { (
           <div>
             <Label htmlFor="parentEmail">Parent's Email</Label>
             <Input

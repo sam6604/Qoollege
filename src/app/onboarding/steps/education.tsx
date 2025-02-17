@@ -43,7 +43,7 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
   useEffect(() => {
     const fetchEducations = async () => {
       try {
-        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}api/v1/educations/?skip=0&limit=100`, {
+        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`, {
           method: "GET",
         });
 

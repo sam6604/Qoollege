@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query"
 import ONBOARDING_STEPS, { selectRole, basicInfo, education, resume } from "@/constants/onboarding-constants"
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar"
+import { SidebarTrigger } from "@/components/ui/sidebar"
 import Link from "next/link"
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import AccountTooltip from "@/components/ui/account-tooltip"
@@ -16,6 +17,7 @@ import type { Session } from "next-auth"
 import type { ResumeData } from "@/types/onboarding"
 import toast from "react-hot-toast"
 import { EducationData, educationSchema } from "@/types/onboarding";
+import { Suspense } from "react"
 interface OnboardingClientProps {
   user: Session["user"]
 }
@@ -34,37 +36,35 @@ interface StepData {
   email?: string
   parentEmail?: string
   aboutMe?: string
-  educations?: EducationData[]
+  educations?: EducationData["educations"]
   resume?: ResumeData["resume"]
 }
 
 
 const api = {
   saveStepData: async (step: string, data: StepData): Promise<{ success: boolean }> => {
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    // await new Promise((resolve) => setTimeout(resolve, 1000))
     console.log(`Saving data for step ${step}:`, data)
 
-    // If this is the resume step and we have file data, we would typically
-    // upload the file to a storage service here
-    if (step === resume && data.resume?.file) {
-      // Simulating file upload
-      console.log("Uploading file:", data.resume.file.name)
-      // In a real implementation, you would:
-      // 1. Upload the file to your storage service
-      // 2. Get back a URL
-      // 3. Save that URL in your database
-    }
 
+    
     return { success: true }
   },
   loadStepData: async (step: string): Promise<StepData> => {
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    // await new Promise((resolve) => setTimeout(resolve, 1000))
     console.log(`Loading data for step ${step}`)
     return {} // Return empty object as mock data
   },
 }
 
-export default function OnboardingClient({ user }: OnboardingClientProps) {
+export default function OnboardingClientWrapper({ user }: OnboardingClientProps) {
+  
+  return <Suspense fallback={<div>Loading...</div>}>
+    <OnboardingClient user={user} />
+  </Suspense>
+}
+
+ function OnboardingClient({ user }: OnboardingClientProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
   const queryClient = useQueryClient()
@@ -161,7 +161,10 @@ export default function OnboardingClient({ user }: OnboardingClientProps) {
     <div className="w-full h-[100vh] flex items-start">
       <OnboardingSidebar currentStep={currentStep} completedSteps={completedSteps} />
       <div className="w-full lg:w-[75%] h-full">
-        <div className="h-[10%] flex justify-end items-center p-4">
+        <div className="h-[10%] flex justify-between items-center p-4">
+          <div className="flex items-center gap-2">
+            <SidebarTrigger className="bg-main/5"  />
+          </div>
           <AccountTooltip user={user}>
             <DropdownMenuItem>Logout</DropdownMenuItem>
           </AccountTooltip>

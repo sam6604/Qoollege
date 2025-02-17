@@ -58,7 +58,7 @@ export default function HomePage() {
         </div>
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-medium">Welcome back, {session.data?.user.firstName}!</h1>
+          <h1 className="text-2xl font-medium">Welcome back, {session.data?.user.firstName || "John"}!</h1>
           <p className="text-muted-foreground">{"Here's what's new."}</p>
         </div>
       </div>
