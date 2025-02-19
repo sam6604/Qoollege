@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query"
-import ONBOARDING_STEPS, { selectRole, basicInfo, education, resume } from "@/constants/onboarding-constants"
+import ONBOARDING_STEPS, { basicInfo, education, resume } from "@/constants/onboarding-constants"
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import Link from "next/link"
@@ -18,6 +18,7 @@ import type { ResumeData } from "@/types/onboarding"
 import toast from "react-hot-toast"
 import { EducationData, educationSchema } from "@/types/onboarding";
 import { Suspense } from "react"
+import { logout } from "../(auth)/actions/auth-actions"
 interface OnboardingClientProps {
   user: Session["user"]
 }
@@ -79,7 +80,7 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
         return step
       }
     }
-    return selectRole
+    return basicInfo
   })()
 
   useEffect(() => {
@@ -143,8 +144,8 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
     }
 
     switch (currentStep) {
-      case selectRole:
-        return <SelectRole {...props} data={{ role: stepData?.role }} />
+      // case selectRole:
+      //   return <SelectRole {...props} data={{ role: stepData?.role }} />
       case basicInfo:
         return <BasicInfo {...props} data={stepData || {}} />
       case resume:
@@ -166,7 +167,13 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
             <SidebarTrigger className="bg-main/5"  />
           </div>
           <AccountTooltip user={user}>
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer" asChild>
+            <form action={logout} className="w-full">
+              <button type="submit" className="w-full text-left">
+                Log out
+              </button>
+            </form>
+          </DropdownMenuItem>
           </AccountTooltip>
         </div>
         <div className="h-[80%] overflow-auto w-[90%] mx-auto flex items-center">{renderStep()}</div>

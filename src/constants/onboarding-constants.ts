@@ -1,4 +1,4 @@
-export const selectRole = "select-role"
+// export const selectRole = "select-role"
 export const basicInfo = "basic-info"
 export const resume = "resume"
 export const education = "education"
@@ -6,18 +6,18 @@ export const work = "work"
 export const interests = "interests"
 export const extraActivities = "extra-activities"
 
-export const ROLES = [
-  {
-    id: "PARENT",
-    image: "/onboarding/parent.png",
-    name: "Parent",
-  },
-  {
-    id: "STUDENT",
-    image: "/onboarding/student.png",
-    name: "Student",
-  },
-]
+// export const ROLES = [
+//   {
+//     id: "PARENT",
+//     image: "/onboarding/parent.png",
+//     name: "Parent",
+//   },
+//   {
+//     id: "STUDENT",
+//     image: "/onboarding/student.png",
+//     name: "Student",
+//   },
+// ]
 
 export interface IOnboardingStep {
   value: string
@@ -26,11 +26,11 @@ export interface IOnboardingStep {
 }
 
 const ONBOARDING_STEPS: IOnboardingStep[] = [
-  {
-    value: selectRole,
-    sidebarName: "Select Role",
-    tabName: "Select Role",
-  },
+  // {
+  //   value: selectRole,
+  //   sidebarName: "Select Role",
+  //   tabName: "Select Role",
+  // },
   {
     value: basicInfo,
     sidebarName: "Basic Information",

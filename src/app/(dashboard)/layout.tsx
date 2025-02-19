@@ -9,16 +9,16 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
 
-  // const session = await auth()
+  const session = await auth()
   
-  // if (!session?.user?.email) {
-  //   redirect('/sign-in')
-  // }
+  if (!session?.user?.email) {
+    redirect('/sign-in')
+  }
 
 
   return (
     <SidebarProvider>
-      <Header user={{
+      {/* <Header user={{
         access_token: "test",
         firstName: "John", 
         lastName: "Doe",
@@ -27,8 +27,8 @@ export default async function RootLayout({
         id: "1234567890",
         name: "John Doe",
       token_type: "Bearer",
-      }} />  
-          {/* <Header user={session.user} />   */}
+      }} />   */}
+          <Header user={session.user} />  
       <AppSidebar />
       <SidebarInset>
         <main className="mt-10">{children}</main>

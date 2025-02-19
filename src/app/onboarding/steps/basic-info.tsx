@@ -1,6 +1,6 @@
 "use client"
 
-import React from "react"
+import React, { useEffect } from "react"
 import { getYear } from "date-fns"
 import OnboardingCard from "@/components/onboarding/card"
 import { Input } from "@/components/ui/input"
@@ -100,6 +100,40 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
       toast.error("An error occurred. Please try again.");
     }
   };
+
+  
+  useEffect(() => {
+    const fetchInfo = async () => {
+      try {
+        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
+          method: "GET",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch education details");
+        }
+
+        const result = await response.json();
+        console.log("API Response:", result); // Log the full API response
+
+        setFormData({
+          ...formData,
+          firstName: result.first_name,
+          lastName: result.last_name,
+          gender: result.gender,
+          aboutMe: result.about,
+          email: result.email
+          // dateOfBirth: result.date_of_birth? || "",
+        });
+      } catch (error: any) {
+        console.error("Error fetching education details:", error);
+        toast.error("Something went wrong while fetching the details.");
+      }
+    };
+
+    fetchInfo();
+ 
+  }, []);
   
   
 
@@ -194,7 +228,7 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
           <div>
             <Label htmlFor="phoneNumber">Phone Number</Label>
             <div className="flex">
-              <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-200 border border-r-0 border-gray-300 rounded-l-md">
+              <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
                 +1
               </span>
               <Input
@@ -216,12 +250,13 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
               type="email"
               value={formData.email}
               onChange={handleChange}
+              disabled
               className={errors.email ? "border-red-500" : ""}
             />
             {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
           </div>
         </div>
-        { (
+        {/* { (
           <div>
             <Label htmlFor="parentEmail">Parent's Email</Label>
             <Input
@@ -234,7 +269,7 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
             />
             {errors.parentEmail && <p className="text-sm text-red-500 mt-1">{errors.parentEmail}</p>}
           </div>
-        )}
+        )} */}
         <div>
           <Label htmlFor="aboutMe">About Me</Label>
           <Textarea

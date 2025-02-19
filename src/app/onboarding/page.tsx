@@ -4,17 +4,17 @@ import OnboardingClient from "./onboarding-client"
 import { SidebarProvider } from "@/components/ui/sidebar"
 
 export default async function OnboardingPage() {
-  // const session = await auth()
+  const session = await auth()
 
-  // if (!session) {
-  //   redirect("/sign-in")
-  // }
+  if (!session) {
+    redirect("/sign-in")
+  }
 
   
 
   return (
   <SidebarProvider sidebarWidth="20rem">
-      <OnboardingClient user={{
+      {/* <OnboardingClient user={{
         access_token: "test",
         firstName: "John", 
         lastName: "Doe",
@@ -23,8 +23,8 @@ export default async function OnboardingPage() {
         id: "1234567890",
         name: "John Doe",
       token_type: "Bearer",
-      }} />
-      {/* <OnboardingClient user={session.user} /> */}
+      }} /> */}
+      <OnboardingClient user={session.user} />
     </SidebarProvider>
   )
 }
