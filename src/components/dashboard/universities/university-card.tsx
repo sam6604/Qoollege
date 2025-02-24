@@ -37,8 +37,8 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
             <GraduationCap className="h-10 w-10 text-gray-700" />
           </div>
           <div>
-            <h3 className="font-medium">{university.name}</h3>
-            <p className="text-sm text-muted-foreground">{university.location}</p>
+            <h3 className="font-medium">{university.universityName}</h3>
+            <p className="text-sm text-muted-foreground">{university.location.urbanRural}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -49,11 +49,11 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
             variant="ghost"
             size="icon"
             className="text-muted-foreground hover:text-primary"
-            onClick={() => onToggleLike(university.id)}
+            onClick={() => onToggleLike(university.uuid)}
           >
             <Heart className={cn("h-4 w-4", university.isLiked ? "fill-primary text-primary" : "")} />
             <span className="sr-only">
-              {university.isLiked ? "Unlike" : "Like"} {university.name}
+              {university.isLiked ? "Unlike" : "Like"} {university.universityName}
             </span>
           </Button>
         </div>
@@ -61,12 +61,12 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
       <p className="mb-4 text-sm text-muted-foreground line-clamp-2">{university.description}</p>
       <div className="flex items-center gap-2">
         <Checkbox
-          id={`compare-${university.id}`}
+          id={`compare-${university.uuid}`}
           checked={university.isCompared}
-          onCheckedChange={() => onToggleCompare(university.id)}
+          onCheckedChange={() => onToggleCompare(university.uuid)}
         />
         <label
-          htmlFor={`compare-${university.id}`}
+          htmlFor={`compare-${university.uuid}`}
           className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
         >
           Add to Compare

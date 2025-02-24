@@ -26,7 +26,7 @@ const TABS = [
 ];
 
 const AVAILABLE_SKILLS = [
-    "Freelancing",
+  "Freelancing",
   "Graphic Design",
   "Arts",
   "Computer Arts",
@@ -35,11 +35,86 @@ const AVAILABLE_SKILLS = [
   "Web Design",
   "UI/UX Design",
   "Digital Marketing",
+  "Photography",
+  "Videography",
+  "Motion Graphics",
+  "Illustration",
+  "Animation",
+  "Content Writing",
+  "Copywriting",
+  "SEO",
+  "Social Media Management",
+  "Project Management",
+  "Data Analysis",
+  "Cybersecurity",
+  "Cloud Computing",
+  "DevOps",
+  "Game Development",
+  "3D Modeling",
+  "Blockchain Development",
+  "Artificial Intelligence",
+  "Machine Learning",
+  "AR/VR Development",
+  "Software Development",
+  "Mobile App Development",
+  "Product Management",
+  "Sales",
+  "Marketing",
+  "Branding",
+  "Public Speaking",
+  "Business Strategy",
+  "Entrepreneurship",
+  "Consulting",
+  "Finance",
+  "Investing",
+  "Accounting",
+  "HR & Recruitment",
+  "Leadership",
+  "Customer Service",
+  "Legal Consulting",
+  "Medical & Healthcare",
+  "Engineering",
+  "Architecture",
+  "Interior Design",
+  "Fashion Design",
+  "Music Production",
+  "Acting",
+  "Voice Over",
+  "Video Editing",
+  "Scriptwriting",
+  "E-commerce",
+  "Dropshipping",
+  "Affiliate Marketing",
+  "Game Streaming",
+  "Podcasting",
+  "Event Planning",
+  "Personal Training",
+  "Nutrition",
+  "Life Coaching",
+  "Psychology",
+  "Education & Teaching",
+  "Language Translation",
+  "Sign Language",
+  "Carpentry",
+  "Automotive Repair",
+  "Plumbing",
+  "Electrical Work",
+  "Welding",
+  "Survival Skills",
+  "Agriculture",
+  "Gardening",
+  "Culinary Arts",
+  "Bartending",
+  "Mixology",
+  "Yoga Instruction",
+  "Meditation Coaching",
+  "Tattoo Art",
+  "Sculpting"
 ];
 
 export default function ResumeUpload() {
   const [files, setFiles] = useState<UploadedFile[]>([]);
-  const [selectedSkills, setSelectedSkills] = useState<string[]>(["Graphic Design", "Arts"]);
+  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentlyStudying, setCurrentlyStudying] = useState(false)
 
@@ -107,7 +182,7 @@ export default function ResumeUpload() {
       };
 
       setFiles([newFile]);
-     toast.success("Your resume has been uploaded.")
+      toast.success("Your resume has been uploaded.")
     }
   };
 
@@ -143,10 +218,11 @@ export default function ResumeUpload() {
   };
 
   const filteredSkills = AVAILABLE_SKILLS.filter(
-    (skill) => 
-      !selectedSkills.includes(skill) && 
+    (skill) =>
+      !selectedSkills.includes(skill) &&
       skill.toLowerCase().includes(searchQuery.toLowerCase())
   );
+  const displaySkills = filteredSkills.length > 0 ? filteredSkills : ["No results were found"];
 
   const renderResumeContent = () => (
     <div className="border rounded-lg p-4 sm:p-6" onDrop={handleDrop} onDragOver={handleDragOver}>
@@ -287,11 +363,12 @@ export default function ResumeUpload() {
           <span className="mr-2">+</span> Add
         </Button>
       </form>
+
     </div>
   );
-  
+
   const renderSkillsContent = () => (
-     <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4 sm:space-y-6">
       <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
         <div className="flex-1">
           <Input
@@ -302,10 +379,10 @@ export default function ResumeUpload() {
             className="w-full"
           />
         </div>
-        <Button className="bg-[#0F172A] hover:bg-[#0F172A]/90 w-full sm:w-auto">
+        {/* <Button className="bg-[#0F172A] hover:bg-[#0F172A]/90 w-full sm:w-auto">
           <Search className="h-4 w-4" />
           <span className="ml-2">Search</span>
-        </Button>
+        </Button> */}
       </div>
 
       <div className="space-y-4">
@@ -330,22 +407,29 @@ export default function ResumeUpload() {
 
         {/* Available Skills */}
         <div className="flex flex-wrap gap-2">
-          {filteredSkills.map((skill) => (
+          {displaySkills.map((skill) => (
             <div
               key={skill}
-              className="flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-2 border rounded-full text-sm sm:text-base"
+              className={skill === "No results were found" ? " text-gray-500 italic " : " flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-2 border rounded-full text-sm sm:text-base "}
             >
               <span className="truncate max-w-[150px]">{skill}</span>
-              <button
-                onClick={() => addSkill(skill)}
-                className="text-primary hover:opacity-75 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50"
-                aria-label={`Add ${skill}`}
-              >
-                <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-              </button>
+              {skill !== "No results were found" && (
+                <button
+                  onClick={() => addSkill(skill)}
+                  className="text-primary hover:opacity-75 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50"
+                  aria-label={`Add ${skill}`}
+                >
+                  <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
+                </button>
+              )}
+
             </div>
           ))}
         </div>
+      </div>
+      <div className="mt-6 flex justify-end gap-4">
+        <Button variant="outline">Cancel</Button>
+        <Button>Update</Button>
       </div>
     </div>
   );
@@ -381,10 +465,10 @@ export default function ResumeUpload() {
         </Tabs>
       </div>
 
-      <div className="mt-6 flex justify-end gap-4">
+      {/* <div className="mt-6 flex justify-end gap-4">
         <Button variant="outline">Cancel</Button>
         <Button>Update</Button>
-      </div>
+      </div> */}
     </div>
   );
 }

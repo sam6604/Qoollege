@@ -63,7 +63,7 @@ export default function UniversityList() {
               ))
             : universities?.map((university) => (
                 <UniversityCard
-                  key={university.id}
+                  key={university.uuid}
                   university={university}
                   onToggleLike={handleToggleLike}
                   onToggleCompare={handleToggleCompare}

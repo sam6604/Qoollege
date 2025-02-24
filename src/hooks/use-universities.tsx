@@ -33,8 +33,8 @@ export function useUniversities({
       if (search) {
         filteredUniversities = filteredUniversities.filter(
           (uni) =>
-            uni.name.toLowerCase().includes(search.toLowerCase()) ||
-            uni.location.toLowerCase().includes(search.toLowerCase())
+            uni.universityName.toLowerCase().includes(search.toLowerCase()) ||
+            uni.location.urbanRural.toLowerCase().includes(search.toLowerCase())
         )
       }
 
@@ -49,8 +49,8 @@ export function useUniversities({
       if (gradRate) {
         filteredUniversities = filteredUniversities.filter(
           (uni) =>
-            uni.graduationRate >= gradRate.min &&
-            uni.graduationRate <= gradRate.max
+            uni.admissions.acceptanceRate >= gradRate.min &&
+            uni.admissions.acceptanceRate <= gradRate.max
         )
       }
 
@@ -58,10 +58,10 @@ export function useUniversities({
       if (testScores) {
         filteredUniversities = filteredUniversities.filter(
           (uni) =>
-            uni.testScores.act >= testScores.act.min &&
-            uni.testScores.act <= testScores.act.max &&
-            uni.testScores.sat >= testScores.sat.min &&
-            uni.testScores.sat <= testScores.sat.max
+            uni.admissions.avgGPA >= testScores.act.min &&
+            uni.admissions.avgGPA <= testScores.act.max && //uni.testScores.act
+            uni.admissions.avgGPA >= testScores.sat.min && //uni.testScores.sat
+            uni.admissions.avgGPA <= testScores.sat.max  //uni.testScores.sat
         )
       }
 

@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Camera, Info } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Camera, Info, User } from "lucide-react";
 import { format, getYear } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,12 +46,26 @@ export function PersonalInfoForm({
     }
   );
 
-  
- 
+  const checkData = {
+    firstName: "",
+    lastName: "",
+    phoneNumber: "",
+    dateOfBirth: "",
+    gender: "",
+    about: "",
+    profilePicture: "",
+  };
+
+  //Check for modified data
+  const [isModified, setIsModified] = useState(false);
+  useEffect(() => {
+    setIsModified(JSON.stringify(data) !== JSON.stringify(checkData));
+  }, [data, checkData]);
+
   const { data: session } = useSession()
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     const requestData = {
       first_name: data.firstName || session?.user?.firstName,
       last_name: data.lastName || session?.user?.lastName,
@@ -71,13 +85,13 @@ export function PersonalInfoForm({
       });
 
       // Log the API response
-   
+
       if (!response.ok) {
         // Handle server error response
         try {
           const errorData = await response.json();
           console.error("Server returned an error:", errorData);
-         toast.error(errorData.message || "Failed to update user information.")
+          toast.error(errorData.message || "Failed to update user information.")
         } catch (jsonError) {
           console.error(
             "Failed to parse error response as JSON. Raw response:",
@@ -91,8 +105,8 @@ export function PersonalInfoForm({
       const updatedData = await response.json();
       toast.success("User information updated successfully!")
 
-   
 
+      setIsModified(false);
       // Optionally pass the updated data to a parent component or update the local state
       onSubmit(data);
     } catch (error) {
@@ -105,7 +119,7 @@ export function PersonalInfoForm({
   return (
     <form onSubmit={handleSubmit} className="max-w-5xl">
       <div className="space-y-12">
-        <div className="pb-12">
+        <div className="pb-8">
           <h2 className="text-lg font-medium mb-2">Personal Info</h2>
 
           <div className="mt-10 space-y-12">
@@ -123,9 +137,9 @@ export function PersonalInfoForm({
               <div className="md:col-span-2">
                 <div className="flex flex-col">
                   <div className="h-[136px] w-[136px] rounded-full bg-[#F4F4F5] flex items-center justify-center cursor-pointer">
-                    {data.profilePicture ? (
+                    {session?.user?.image ? (
                       <img
-                        src={data.profilePicture}
+                        src={session.user.image}
                         alt="Profile"
                         className="h-full w-full rounded-full object-cover"
                       />
@@ -179,7 +193,7 @@ export function PersonalInfoForm({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
                 <h3 className="text-sm font-medium text-[#18181B]">Phone Number</h3>
                 <p className="mt-1 text-sm text-[#71717A]">
@@ -188,7 +202,7 @@ export function PersonalInfoForm({
               </div>
 
               <div className="md:col-span-2">
-                <Label htmlFor="phoneNumber">Phone Number</Label>
+                {/* <Label htmlFor="phoneNumber">Phone Number</Label> */}
                 <Input
                   id="phoneNumber"
                   value={data.phoneNumber}
@@ -200,7 +214,7 @@ export function PersonalInfoForm({
             </div>
 
             {/* Date of Birth Section */}
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-medium text-[#18181B]">Date of Birth</h3>
@@ -223,7 +237,7 @@ export function PersonalInfoForm({
               </div>
 
               <div className="md:col-span-2">
-                <Label htmlFor="dateOfBirth">Date of Birth</Label>
+                {/* <Label htmlFor="dateOfBirth">Date of Birth</Label> */}
                 <DatePicker
                   selectedDate={
                     data.dateOfBirth.length === 0
@@ -243,7 +257,7 @@ export function PersonalInfoForm({
             </div>
 
             {/* Gender Section */}
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
                 <h3 className="text-sm font-medium text-[#18181B]">Gender</h3>
                 <p className="mt-1 text-sm text-[#71717A]">
@@ -252,7 +266,7 @@ export function PersonalInfoForm({
               </div>
 
               <div className="md:col-span-2">
-                <Label htmlFor="gender">Gender</Label>
+                {/* <Label htmlFor="gender">Gender</Label> */}
                 <Select
                   value={data.gender}
                   onValueChange={(value) => setData({ ...data, gender: value })}
@@ -270,7 +284,7 @@ export function PersonalInfoForm({
             </div>
 
             {/* About Section */}
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
+            <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
                 <h3 className="text-sm font-medium text-[#18181B]">About</h3>
                 <p className="mt-1 text-sm text-[#71717A]">
@@ -279,13 +293,13 @@ export function PersonalInfoForm({
               </div>
 
               <div className="md:col-span-2">
-                <Label htmlFor="about">About</Label>
+                {/* <Label htmlFor="about">About</Label> */}
                 <Textarea
                   id="about"
                   value={data.about}
                   onChange={(e) => setData({ ...data, about: e.target.value })}
                   placeholder="Write something about yourself"
-                  className="mt-2 min-h-[120px] bg-[#F4F4F5]"
+                  className=" min-h-[120px] bg-[#F4F4F5]"
                 />
               </div>
             </div>
@@ -293,14 +307,15 @@ export function PersonalInfoForm({
         </div>
       </div>
 
-      <div className="mt-6 flex items-center justify-end gap-x-6">
-        <Button type="button" variant="ghost">
+      <div className="mt-6 flex items-center justify-end gap-2">
+        <Button className="border" disabled={!isModified} type="button" variant="ghost">
           Cancel
         </Button>
         <Button
           type="submit"
           variant="default"
-          className="bg-primary hover:bg-[#1939B7]/90 !text-white"
+          className={isModified ? "bg-primary hover:bg-[#1939B7]/90 !text-white" : "bg-gray-300 text-gray-500 cursor-not-allowed"}
+          disabled={!isModified}
         >
           Save
         </Button>

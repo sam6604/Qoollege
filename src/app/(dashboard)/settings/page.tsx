@@ -38,12 +38,12 @@ export default function SettingsPage() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
           <h1 className="text-2xl font-semibold">Settings</h1>
-          <div className="flex gap-2">
+          {/* <div className="flex gap-2">
             <Button variant="outline" className="flex-1 sm:flex-initial">
               Cancel
             </Button>
             <Button className="bg-[#1939B7] hover:bg-[#1939B7]/90 text-white flex-1 sm:flex-initial">Save</Button>
-          </div>
+          </div> */}
         </div>
         <SettingsTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
       </div>

@@ -1,30 +1,62 @@
+"use client";
+import { useState, useEffect } from "react";
 import { Building2, Search, MapPin, ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { StudentCosts } from "@/components/dashboard/universities/student-costs"
 import { SearchResult } from "@/components/dashboard/universities/search-results"
-
+import { University } from "@/types/university";
+import { useSession } from "next-auth/react";
+import { useParams } from "next/navigation";
 
 export default function UniversityProfile() {
-  const searchResults = [
-    {
-      programName: "Aerospace, aeronautical and astronautical/space engineering",
-      graduationRate: 5.5,
-    },
-    {
-      programName: "Aerospace, aeronautical and astronautical/space engineering",
-      graduationRate: 5.5,
-    },
-    {
-      programName: "Aerospace, aeronautical and astronautical/space engineering",
-      graduationRate: 5.5,
-    },
-    {
-      programName: "Aerospace, aeronautical and astronautical/space engineering",
-      graduationRate: 5.5,
-    },
-  ]
+  const [universities, setUniversities] = useState<University>();
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const session = useSession();
+  const params = useParams();
+  const universityId = params?.id as string;
+
+  useEffect(() => {
+    if (!universityId) {
+      console.warn("University ID not found. Skipping API call.");
+      return;
+    }
+
+    async function fetchUniversity() {
+      try {
+        console.log("Fetching university data for ID:", universityId);
+
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities/${universityId}`
+        );
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch university data. Status: ${response.status}`);
+        }
+
+        const data: University = await response.json();
+        setUniversities(data);
+      } catch (err) {
+        console.error("Error fetching university data:", err);
+        setError("Failed to load university data. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchUniversity();
+  }, [universityId]);
+
+  useEffect(() => {
+    console.log("Updated universities state:", universities);
+  }, [universities]);
+
+
+
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p className="text-red-500">{error}</p>;
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
@@ -71,7 +103,7 @@ export default function UniversityProfile() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">The Open University</h1>
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">{universities?.universityName}</h1>
             <div className="flex items-center text-muted-foreground">
               <MapPin className="w-4 h-4 mr-2" />
               York, England
@@ -81,7 +113,7 @@ export default function UniversityProfile() {
             <Button variant="outline">Contact</Button>
             <Button>
               Visit Website
-              <span className="i-lucide-external-link ml-2" />
+
             </Button>
           </div>
         </div>
@@ -93,18 +125,6 @@ export default function UniversityProfile() {
           bibendum. Fusce ac sapien leo. QuisqueMaecenas vehicula ornare hendrerit...
           <button className="text-blue-600 hover:underline ml-1">Read More</button>
         </p>
-
-        {/* Search Section */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-            <Input type="text" placeholder="Search Program" className="pl-10" />
-          </div>
-          <Button className="sm:w-24">Search</Button>
-          <Button variant="outline" className="sm:w-auto">
-            View All Courses
-          </Button>
-        </div>
 
         {/* Contact Info Collapsible */}
         <Collapsible className="border rounded-lg">
@@ -118,24 +138,37 @@ export default function UniversityProfile() {
             </div>
           </CollapsibleContent>
         </Collapsible>
+        {/* Search Section */}
+        <div className="flex flex-col sm:flex-row gap-4">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+            <Input type="text" placeholder="Search Program" className="pl-10" />
+          </div>
+          <Button className="sm:w-24">Search</Button>
+          <Button variant="outline" className="sm:w-auto">
+            View All Courses
+          </Button>
+        </div>
+
+
 
         {/* Add the Student Costs section before the search results */}
-        
+
 
         {/* Search Results section remains the same */}
         <div className="mt-8">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-medium">Search Result</h2>
-            <span className="text-sm text-muted-foreground">{searchResults.length} Results</span>
+            <h2 className="text-lg font-medium">Major Offerings</h2>
+            <span className="text-sm text-muted-foreground">{universities?.admissions.majorOfferings.length} Results</span>
           </div>
 
           <div className="border rounded-lg divide-y">
-            {searchResults.map((result, index) => (
-              <SearchResult key={index} programName={result.programName} graduationRate={result.graduationRate} />
+            {universities?.admissions.majorOfferings.map((result, index) => (
+              <SearchResult key={index} programName={result} graduationRate={55} />
             ))}
           </div>
 
-          <StudentCosts />
+          {universities && <StudentCosts university={universities} />}
         </div>
       </div>
     </div>
