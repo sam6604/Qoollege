@@ -13,7 +13,7 @@ export default async function OnboardingPage() {
   
 
   return (
-  <SidebarProvider sidebarWidth="20rem">
+  <SidebarProvider sidebarWidth="20rem" className="p-0">
       {/* <OnboardingClient user={{
         access_token: "test",
         firstName: "John", 

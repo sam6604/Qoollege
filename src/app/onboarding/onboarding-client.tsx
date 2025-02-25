@@ -162,10 +162,11 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
   }
 
   return (
-    <div className="w-full h-[100vh] flex items-start">
+    <div className="w-full min-h-screen flex items-start">
       <OnboardingSidebar currentStep={currentStep} completedSteps={completedSteps} />
-      <div className="w-full lg:w-[75%] h-full">
-        <div className="h-[10%] flex justify-between items-center p-4">
+      <div className="h-full w-full">
+        {/* header */}
+        <div className="flex justify-between items-center px-4 py-4 fixed top-0 w-full bg-white drop-shadow-md">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="bg-main/5"  />
           </div>
@@ -179,12 +180,14 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
           </DropdownMenuItem>
           </AccountTooltip>
         </div>
-        <div className="h-[80%] overflow-auto w-[90%] mx-auto flex items-center">{renderStep()}</div>
-        <div className="h-[10%] flex items-center w-[90%] mx-auto gap-4">
-          <Link className="text-base text-sidebar-foreground font-medium" href="/">
+        {/* body / step */}
+        <div className="overflow-auto mx-auto flex items-center w-11/12 mt-24">{renderStep()}</div>
+        {/* bottom */}
+        <div className="flex items-center justify-end mx-auto gap-4 text-black/50 text-xs md:text-sm py-4 w-11/12">
+          <Link className="" href={process.env.NEXT_PUBLIC_MARKETING_URL + "/privacy-policy"}>
             Privacy Policy
           </Link>
-          <Link className="text-base text-sidebar-foreground font-medium" href="/">
+          <Link className="" href={process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"}>
             Terms & Conditions
           </Link>
         </div>
