@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query"
-import ONBOARDING_STEPS, { basicInfo, education, resume } from "@/constants/onboarding-constants"
+import ONBOARDING_STEPS, { basicInfo, education, resume, work, interests, extraActivities } from "@/constants/onboarding-constants"
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import Link from "next/link"
@@ -13,6 +13,7 @@ import AccountTooltip from "@/components/ui/account-tooltip"
 import BasicInfo from "./steps/basic-info"
 import Education from "./steps/education"
 import Resume from "./steps/resume"
+import Work from "./steps/work"
 import type { Session } from "next-auth"
 import type { ResumeData } from "@/types/onboarding"
 import toast from "react-hot-toast"
@@ -153,6 +154,8 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
       case education:
         return <Education {...props} data={{ educations: stepData?.educations || [] }} />
       // Add other cases for remaining steps
+      case work:
+        return <Work {...props} />
       default:
         return <p>Step not configured</p>
     }

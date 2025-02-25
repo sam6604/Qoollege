@@ -38,7 +38,7 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
           </div>
           <div>
             <h3 className="font-medium">{university.universityName}</h3>
-            <p className="text-sm text-muted-foreground">{university.location.urbanRural}</p>
+            <p className="text-sm text-muted-foreground">{university.location.address}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">

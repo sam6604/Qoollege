@@ -110,7 +110,7 @@ export default function UniversityProfile() {
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
-            <Button variant="outline">Contact</Button>
+            {/* <Button variant="outline">Contact</Button> */}
             <Button>
               Visit Website
 
@@ -138,7 +138,7 @@ export default function UniversityProfile() {
             </div>
           </CollapsibleContent>
         </Collapsible>
-        {/* Search Section */}
+        {/* Search Section
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -148,7 +148,7 @@ export default function UniversityProfile() {
           <Button variant="outline" className="sm:w-auto">
             View All Courses
           </Button>
-        </div>
+        </div> */}
 
 
 
@@ -158,7 +158,7 @@ export default function UniversityProfile() {
         {/* Search Results section remains the same */}
         <div className="mt-8">
           <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-medium">Major Offerings</h2>
+            <h2 className="text-lg font-medium">Major Program Offerings</h2>
             <span className="text-sm text-muted-foreground">{universities?.admissions.majorOfferings.length} Results</span>
           </div>
 

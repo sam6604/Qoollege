@@ -8,6 +8,7 @@ export interface University {
     urbanRural: string;
     localAmenities: string[];
     studentPopulation: number;
+    address:string;
   };
 
   description: string; // Keeping this in case you need it
