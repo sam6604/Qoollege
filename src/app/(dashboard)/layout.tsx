@@ -31,7 +31,7 @@ export default async function RootLayout({
           <Header user={session.user} />  
       <AppSidebar />
       <SidebarInset>
-        <main className="mt-10">{children}</main>
+        <main className="mt-10 p-2 md:px-4 md:py-2">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

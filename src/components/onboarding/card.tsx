@@ -29,7 +29,7 @@ export default function OnboardingCard({
       {children}
       </div>
       {/* FOOTER  */}
-      <div className={`w-full flex items-center p-4 mt-8 border-t ${firstStep ? "justify-end" : "justify-between"}`}>
+      <div className={`w-full  flex items-center p-4 mt-8 border-t ${firstStep ? "justify-end" : "justify-between"}`}>
         {!firstStep && (
           <Button variant="outline" onClick={onBack} disabled={isLoading}>
             Back
