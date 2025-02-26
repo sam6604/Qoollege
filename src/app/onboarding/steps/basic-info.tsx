@@ -29,7 +29,7 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
     dateOfBirth: data.dateOfBirth || "",
     phoneNumber: data.phoneNumber || "",
     email: data.email || "",
-    parentEmail: data.parentEmail || "",
+    // parentEmail: data.parentEmail || "",
     aboutMe: data.aboutMe || "",
   })
   const [errors, setErrors] = React.useState<Partial<Record<keyof BasicInfoData, string>>>({})
@@ -62,80 +62,81 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
 
   const handleNext = async () => {
     try {
-      const validatedData = basicInfoSchema.safeParse(formData);
-      if(!validatedData.success) {
-        toast.error(validatedData.error)
-        return;
+      const validatedData = basicInfoSchema.safeParse(formData)
+      if (!validatedData.success) {
+        // toast.error(validatedData.error)
+        toast.error(validatedData.error.issues[0].message)
+
+        return
       }
       const requestData = {
         first_name: validatedData.data.firstName,
         last_name: validatedData.data.lastName,
         email: validatedData.data.email,
         date_of_birth: validatedData.data.dateOfBirth ? validatedData.data.dateOfBirth.split("T")[0] : "", // Convert to YYYY-MM-DD
-        gender: validatedData.data.gender, 
+        gender: validatedData.data.gender,
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
-        about: validatedData.data.aboutMe, 
-      };
-  
-      console.log("Request Data:", JSON.stringify(requestData, null, 2));
-  
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(requestData),
-        }
-      );
-      if (!response.ok) {
-        const errorData = await response.json();
-        toast.error(errorData.message || "Failed to update user information.");
-        return;
+        about: validatedData.data.aboutMe,
       }
-  
-   
-      toast.success("Details updated successfully!");
-      onComplete(validatedData.data);
+
+      // console.log("Request Data:", JSON.stringify(requestData, null, 2))
+
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
+        method: "PATCH",
+        body: JSON.stringify(requestData),
+      })
+      if (!response.ok) {
+        const errorData = await response.json()
+        toast.error(errorData.message || "Failed to update user information.")
+        return
+      }
+
+      toast.success("Details updated successfully!")
+      onComplete(validatedData.data)
     } catch (error: any) {
       console.log(error.message)
-      toast.error("An error occurred. Please try again.");
+      toast.error("An error occurred. Please try again.")
     }
-  };
+  }
 
-  
+  const [fetchedData, setFetchedData] = React.useState<Partial<BasicInfoData> | null>(null)
+
   useEffect(() => {
     const fetchInfo = async () => {
       try {
         const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
           method: "GET",
-        });
+        })
 
         if (!response.ok) {
-          throw new Error("Failed to fetch education details");
+          throw new Error("Failed to fetch user details")
         }
 
-        const result = await response.json();
-        console.log("API Response:", result); // Log the full API response
+        const result = await response.json()
+        // console.log("API Response:", result)
 
         setFormData({
-          ...formData,
-          firstName: result.first_name,
-          lastName: result.last_name,
-          gender: result.gender,
-          aboutMe: result.about,
-          email: result.email
-          // dateOfBirth: result.date_of_birth? || "",
-        });
+          firstName: result.first_name || "",
+          lastName: result.last_name || "",
+          gender: result.gender || "",
+          aboutMe: result.about || "",
+          email: result.email || "",
+          dateOfBirth: result.date_of_birth ? result.date_of_birth : "",
+          phoneNumber: result.phone_number || "",
+        })
       } catch (error: any) {
-        console.error("Error fetching education details:", error);
-        toast.error("Something went wrong while fetching the details.");
+        console.error("Error fetching user details:", error)
+        toast.error("Something went wrong while fetching the details.")
       }
-    };
+    }
 
-    fetchInfo();
- 
-  }, []);
-  
-  
+    fetchInfo()
+  }, [])
+
+  const memoizedDate = React.useMemo(
+    () => (formData.dateOfBirth ? new Date(formData.dateOfBirth) : undefined),
+    [formData.dateOfBirth],
+  )
 
   // const calculateAge = (birthDate: string): number => {
   //   const today = new Date()
@@ -216,7 +217,7 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
               </TooltipProvider>
             </Label>
             <DatePicker
-              selectedDate={formData.dateOfBirth ? new Date(formData.dateOfBirth) : undefined}
+              selectedDate={memoizedDate}
               setDateFn={handleDateChange}
               startYear={getYear(new Date()) - 100}
               endYear={getYear(new Date()) - 13}

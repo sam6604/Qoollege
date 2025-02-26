@@ -28,22 +28,22 @@ export const basicInfoSchema = z
     dateOfBirth: z.string().min(1, "Date of birth is required"),
     phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
     email: z.string().email("Invalid email address"),
-    parentEmail: z.union([z.literal(""), z.string().email()]),
+    // parentEmail: z.union([z.literal(""), z.string().email()]),
     aboutMe: z.string().optional(),
   })
-  .refine(
-    (data) => {
-      const age = calculateAge(data.dateOfBirth)
-      if (age < 16) {
-        return !!data.parentEmail
-      }
-      return true
-    },
-    {
-      message: "Parent's email is required for users under 16",
-      path: ["parentEmail"],
-    },
-  )
+  // .refine(
+  //   (data) => {
+  //     const age = calculateAge(data.dateOfBirth)
+  //     if (age < 16) {
+  //       return !!data.parentEmail
+  //     }
+  //     return true
+  //   },
+  //   {
+  //     message: "Parent's email is required for users under 16",
+  //     path: ["parentEmail"],
+  //   },
+  // )
 
 const calculateAge = (dateOfBirth: string): number => {
   const today = new Date()
@@ -62,20 +62,24 @@ export const educationSchema = z.object({
       z.object({
         id: z.string(),
         school: z.string().min(1, "School name is required"),
-        degree: z.string().min(1, "Degree title is required"),
-        fieldOfStudy: z.string().min(1, "Field of study is required"),
-        year: z.string().min(1, "Year is required"),
-        startDate: z.string().min(1, "Graduation year is required"),
-        endDate: z.string().optional(),
-        cgpa: z.string().refine((val) => {
+        startDate: z.string().min(1, "Start date is required"),
+        graduationYear: z.string().min(1, "Graduation year is required"),
+        gpa: z.string().refine((val) => {
           const num = Number.parseFloat(val)
           return !isNaN(num) && num >= 0 && num <= 4
         }, "GPA must be between 0 and 4"),
-        currentlyStudying: z.boolean(),
       }),
     )
     .min(1, "At least one education record is required"),
 })
+export interface School {
+  id: string
+  name: string
+  city?: string | null
+  state?: string | null
+  website?: string | null
+}
+
 
 export const workSchema = z.object({
   works: z
