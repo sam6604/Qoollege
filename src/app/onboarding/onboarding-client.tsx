@@ -20,6 +20,8 @@ import toast from "react-hot-toast"
 import { EducationData, educationSchema } from "@/types/onboarding";
 import { Suspense } from "react"
 import { logout } from "../(auth)/actions/auth-actions"
+import Interest from "./steps/interest"
+import ExtraActivities from "./steps/extraActivities"
 interface OnboardingClientProps {
   user: Session["user"]
 }
@@ -156,6 +158,10 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
       // Add other cases for remaining steps
       case work:
         return <Work {...props} />
+      case interests:
+        return <Interest {...props} />
+      case extraActivities:
+        return <ExtraActivities {...props} />
       default:
         return <p>Step not configured</p>
     }
