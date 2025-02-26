@@ -751,9 +751,13 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { NotificationsPopover } from "../notifications/notifications-popover"
-function Header({user}: {user: Session["user"]}) {
-  
-  const { state , isMobile} = useSidebar();
+
+interface HeaderProps {
+  user: Session["user"];
+  onboarding?: boolean;
+}
+function Header({ user, onboarding = false }: HeaderProps) {
+  const { state, isMobile } = useSidebar();
   const isExpanded = state === "expanded";
 
   return (
@@ -765,50 +769,55 @@ function Header({user}: {user: Session["user"]}) {
     >
       <div className="flex items-center gap-2">
         <SidebarTrigger />
-        <div className="flex w-full max-w-sm items-center gap-2">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search"
-            className="border-0 bg-black/5 focus-visible:ring-0"
-          />
-        </div>
+        {/* {!onboarding && (
+         <div className="relative w-9/12 max-w-sm">
+         <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400 pointer-events-none" />
+         <Input
+           placeholder="Search"
+           className="pl-10 pr-4 py-2 border border-gray-200 bg-white focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 focus-visible:outline-none"
+         />
+       </div>
+        )} */}
       </div>
       <div className="flex items-center gap-4">
-        {/* <Button variant="ghost" size="icon" > */}
+       {!onboarding && (
          <div className="relative bg-black/5 rounded-full" >
-         <NotificationsPopover />
+           <NotificationsPopover />
          </div>
-        {/* </Button> */}
-        {/* Refactor the below such that it looks nice and modern. use shadcn's dropdown menu instead of radix directly. */}
+       )}
         <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="relative h-8 w-8 rounded-full">
-            <Avatar className="h-8 w-8">
-              {user.image && <AvatarImage src={user.image} alt={`${user.name}`} />}
-              <AvatarFallback>{user.firstName.charAt(0) + user.lastName.charAt(0)}</AvatarFallback>
-            </Avatar>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-56" align="end" forceMount>
-          <DropdownMenuLabel className="font-normal">
-            <div className="flex flex-col space-y-1">
-              <p className="text-sm font-medium leading-none">{user.name}</p>
-              <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
-            </div>
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer">Settings</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="cursor-pointer" asChild>
-            <form action={logout} className="w-full">
-              <button type="submit" className="w-full text-left">
-                Log out
-              </button>
-            </form>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="relative h-8 w-8 rounded-full">
+              <Avatar className="h-8 w-8">
+                {user.image && <AvatarImage src={user.image} alt={`${user.name}`} />}
+                <AvatarFallback>{user.firstName.charAt(0) + user.lastName.charAt(0)}</AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="w-56" align="end" forceMount>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">{user.name}</p>
+                <p className="text-xs leading-none text-muted-foreground">{user.email}</p>
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {!onboarding && (
+              <>
+                <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem>
+                <DropdownMenuItem className="cursor-pointer">Settings</DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            <DropdownMenuItem className="cursor-pointer" asChild>
+              <form action={logout} className="w-full">
+                <button type="submit" className="w-full text-left">
+                  Log out
+                </button>
+              </form>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

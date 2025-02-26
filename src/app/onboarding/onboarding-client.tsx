@@ -5,9 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useQueryClient, useQuery, useMutation } from "@tanstack/react-query"
 import ONBOARDING_STEPS, { basicInfo, education, resume, work, interests, extraActivities } from "@/constants/onboarding-constants"
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar"
-import { SidebarTrigger } from "@/components/ui/sidebar"
+import {Header } from "@/components/ui/sidebar"
 import Link from "next/link"
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
+// import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
 import AccountTooltip from "@/components/ui/account-tooltip"
 // import SelectRole from "./steps/select-role"
 import BasicInfo from "./steps/basic-info"
@@ -17,9 +17,9 @@ import Work from "./steps/work"
 import type { Session } from "next-auth"
 import type { ResumeData } from "@/types/onboarding"
 import toast from "react-hot-toast"
-import { EducationData, educationSchema } from "@/types/onboarding";
+import { EducationData } from "@/types/onboarding";
 import { Suspense } from "react"
-import { logout } from "../(auth)/actions/auth-actions"
+
 interface OnboardingClientProps {
   user: Session["user"]
 }
@@ -46,7 +46,7 @@ interface StepData {
 const api = {
   saveStepData: async (step: string, data: StepData): Promise<{ success: boolean }> => {
     // await new Promise((resolve) => setTimeout(resolve, 1000))
-    console.log(`Saving data for step ${step}:`, data)
+    // console.log(`Saving data for step ${step}:`, data)
 
 
     
@@ -54,7 +54,7 @@ const api = {
   },
   loadStepData: async (step: string): Promise<StepData> => {
     // await new Promise((resolve) => setTimeout(resolve, 1000))
-    console.log(`Loading data for step ${step}`)
+    // console.log(`Loading data for step ${step}`)
     return {} // Return empty object as mock data
   },
 }
@@ -104,7 +104,7 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
   })
 
   const handleStepComplete = async (data: StepData) => {
-    console.log("Step completed with data:", data)
+    // console.log("Step completed with data:", data)
     try {
       await saveMutation.mutateAsync(data)
       setCompletedSteps((prev) => {
@@ -157,7 +157,7 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
       case work:
         return <Work {...props} />
       default:
-        return <p>Step not configured</p>
+        return <p>Something went wrong.</p>
     }
   }
 
@@ -166,7 +166,7 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
       <OnboardingSidebar currentStep={currentStep} completedSteps={completedSteps} />
       <div className="h-full w-full">
         {/* header */}
-        <div className="flex justify-between items-center px-4 py-4 fixed top-0 w-full bg-white drop-shadow-md">
+        {/* <div className="flex justify-between items-center px-4 py-4 fixed top-0 w-fit bg-white ">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="bg-main/5"  />
           </div>
@@ -179,7 +179,8 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
             </form>
           </DropdownMenuItem>
           </AccountTooltip>
-        </div>
+        </div> */}
+        <Header user={user} onboarding={true} />
         {/* body / step */}
         <div className="overflow-auto mx-auto flex items-center w-11/12 mt-24">{renderStep()}</div>
         {/* bottom */}

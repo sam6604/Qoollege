@@ -31,21 +31,21 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
   //   sidebarName: "Select Role",
   //   tabName: "Select Role",
   // },
-  // {
-  //   value: basicInfo,
-  //   sidebarName: "Basic Information",
-  //   tabName: "Basic Info",
-  // },
+  {
+    value: basicInfo,
+    sidebarName: "Basic Information",
+    tabName: "Basic Info",
+  },
   // {
   //   value: resume,
   //   sidebarName: "Resume",
   //   tabName: "Resume",
   // },
-  // {
-  //   value: education,
-  //   sidebarName: "Education",
-  //   tabName: "Education",
-  // },
+  {
+    value: education,
+    sidebarName: "Education",
+    tabName: "Education",
+  },
   {
     value: work,
     sidebarName: "Work",
