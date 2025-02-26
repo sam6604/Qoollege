@@ -152,8 +152,8 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
         return <BasicInfo {...props} data={stepData || {}} />
       case resume:
         return <Resume {...props} data={{ resume: stepData?.resume }} />
-      case education:
-        return <Education {...props} data={{ educations: stepData?.educations || [] }} />
+      // case education:
+      //   return <Education {...props} data={{ educations: stepData?.educations || [] }} />
       // Add other cases for remaining steps
       case work:
         return <Work {...props} />
