@@ -26,6 +26,7 @@ interface OnboardingClientProps {
 
 interface StepData {
   role?: {
+
     id: string
     image: string
     name: string
@@ -162,7 +163,7 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
   }
 
   return (
-    <div className="w-full min-h-screen flex items-start">
+   
     <div className="w-full min-h-screen flex items-start">
       <OnboardingSidebar currentStep={currentStep} completedSteps={completedSteps} />
       <div className="h-full w-full">
@@ -189,7 +190,7 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
           <Link className="" href={process.env.NEXT_PUBLIC_MARKETING_URL + "/privacy-policy"}>
             Privacy Policy
           </Link>
-          <Link className="" href={process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"}>
+     
           <Link className="" href={process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"}>
             Terms & Conditions
           </Link>
