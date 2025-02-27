@@ -53,7 +53,7 @@ export function OnboardingSidebar({
               <motion.div
                 className="absolute left-0 top-0"
                 initial={false}
-                animate={{ top: `${currentStepIndex * -4 || 6}px` }}
+                animate={{ top: `${currentStepIndex * 40 || 6}px` }}
                 transition={{ type: "spring", stiffness: 300, damping: 30 }}
               >
                 <ChevronRight className="h-5 w-5 text-primary" />
