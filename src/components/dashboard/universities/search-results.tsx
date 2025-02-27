@@ -10,10 +10,10 @@ interface SearchResultProps {
           <div className="w-2 h-2 rounded-full bg-primary"></div>
           <span className="text-sm md:text-base">{programName}</span>
         </div>
-        <div className="text-right">
+        {/* <div className="text-right">
           <div className="text-emerald-500 font-medium text-sm md:text-base">{graduationRate}%</div>
           <div className="text-xs text-muted-foreground">GRADUATION RATE</div>
-        </div>
+        </div> */}
       </div>
     )
   }

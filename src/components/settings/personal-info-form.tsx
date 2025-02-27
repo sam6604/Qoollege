@@ -46,7 +46,7 @@ export function PersonalInfoForm({
     }
   );
 
-  const checkData = {
+  const [checkData, setCheckData] = useState<PersonalInfo>({
     firstName: "",
     lastName: "",
     phoneNumber: "",
@@ -54,8 +54,49 @@ export function PersonalInfoForm({
     gender: "",
     about: "",
     profilePicture: "",
-  };
+  });
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        console.log("Fetching user data...");
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+          { method: "GET" }
+        );
 
+        console.log("Response Status:", response.status);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error fetching user data:", errorText);
+          toast.error(`Failed to fetch user data`);
+          return;
+        }
+
+        const userData = await response.json();
+        console.log("User Data:", userData);
+
+        const formattedData: PersonalInfo = {
+          firstName: userData.first_name || "",
+          lastName: userData.last_name || "",
+          phoneNumber: userData.phone_number || "",
+          dateOfBirth: userData.date_of_birth || "",
+          gender: userData.gender || "",
+          about: userData.about || "",
+          profilePicture: session?.user?.image || "",
+        };
+
+        setData(formattedData);
+        setCheckData(formattedData);
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+        toast.error("An unexpected error occurred.");
+      }
+    };
+
+    fetchUserData();
+    console.log("Check Data:",checkData);
+  }, []);
   //Check for modified data
   const [isModified, setIsModified] = useState(false);
   useEffect(() => {
@@ -67,14 +108,14 @@ export function PersonalInfoForm({
     e.preventDefault();
 
     const requestData = {
-      first_name: data.firstName || session?.user?.firstName,
-      last_name: data.lastName || session?.user?.lastName,
+      first_name: data.firstName ,
+      last_name: data.lastName ,
       // email: session?.user?.email,
       date_of_birth: data.dateOfBirth,
       gender: data.gender,
       phone_number: data.phoneNumber,
       about: data.about,
-      parent_email: "user@e.com"
+      // parent_email: "user@e.com"
       // Replace with the actual email field if available
     };
 
@@ -174,7 +215,7 @@ export function PersonalInfoForm({
                     onChange={(e) =>
                       setData({ ...data, firstName: e.target.value })
                     }
-                    placeholder={session?.user?.firstName}
+                    placeholder="Enter First Name"
                     className="mt-2 bg-[#F4F4F5]"
                   />
                 </div>
@@ -186,7 +227,7 @@ export function PersonalInfoForm({
                     onChange={(e) =>
                       setData({ ...data, lastName: e.target.value })
                     }
-                    placeholder={session?.user?.lastName}
+                    placeholder="Enter Last Name"
                     className="mt-2 bg-[#F4F4F5]"
                   />
                 </div>
