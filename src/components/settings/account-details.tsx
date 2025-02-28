@@ -6,18 +6,18 @@ import { Button } from "@/components/ui/button"
 import { EyeIcon, EyeOffIcon } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
-import { useSession } from "next-auth/react"
+// import { useSession } from "next-auth/react"
 
 export default function AccountSettingsPage() {
   const [showOldPassword, setShowOldPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const { data: session } = useSession()
+  // const { data: session } = useSession()
 
   return (
     <div className="w-full max-w-8xl mx-auto p-4 space-y-8">
       {/* Email Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+      {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         <div className="space-y-2">
         <h2 className="text-xl font-semibold">
             Email
@@ -34,7 +34,7 @@ export default function AccountSettingsPage() {
           </h4>
           <Input id="new-email" type="email" placeholder={session?.user?.email} className="w-full bg-gray-50" />
         </div>
-      </div>
+      </div> */}
 
       {/* Password Section */}
       <div className="space-y-6">

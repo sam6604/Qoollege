@@ -20,9 +20,24 @@ import toast from "react-hot-toast"
 import { EducationData } from "@/types/onboarding";
 import { Suspense } from "react"
 
+
+interface BasicInfo {
+  firstName: string
+  lastName: string
+  gender: string
+  dateOfBirth: string
+  phoneNumber: string
+  email: string
+  parentEmail: string
+  aboutMe: string
+}
+
 interface OnboardingClientProps {
   user: Session["user"]
+  basicInfo?: BasicInfo
 }
+
+
 
 interface StepData {
   role?: {

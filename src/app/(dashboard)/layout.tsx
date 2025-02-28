@@ -2,6 +2,7 @@ import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { fetchWithAuth } from "@/lib/api";
 
 export default async function RootLayout({
   children,
@@ -14,6 +15,8 @@ export default async function RootLayout({
   if (!session?.user?.email) {
     redirect('/sign-in')
   }
+
+  
 
 
   return (

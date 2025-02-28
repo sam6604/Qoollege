@@ -12,7 +12,6 @@ import ONBOARDING_STEPS, {
 } from "@/constants/onboarding-constants";
 import { Logo } from "../logo";
 import { motion } from "framer-motion";
-import { useSession } from "next-auth/react";
 import Link from "next/link";
 
 export function OnboardingSidebar({

@@ -22,7 +22,6 @@ import {
 
 import { PersonalInfo } from "@/types/settings";
 import { DatePicker } from "../ui/date-picker";
-import { useSession } from "next-auth/react"
 import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 interface PersonalInfoFormProps {
@@ -62,20 +61,17 @@ export function PersonalInfoForm({
     setIsModified(JSON.stringify(data) !== JSON.stringify(checkData));
   }, [data, checkData]);
 
-  const { data: session } = useSession()
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const requestData = {
-      first_name: data.firstName || session?.user?.firstName,
-      last_name: data.lastName || session?.user?.lastName,
+      first_name: data.firstName,
+      last_name: data.lastName,
       // email: session?.user?.email,
       date_of_birth: data.dateOfBirth,
       gender: data.gender,
       phone_number: data.phoneNumber,
       about: data.about,
-      parent_email: "user@e.com"
-      // Replace with the actual email field if available
     };
 
     try {
@@ -124,7 +120,7 @@ export function PersonalInfoForm({
 
           <div className="mt-10 space-y-12">
             {/* Profile Picture Section */}
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
+            {/* <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
               <div>
                 <h3 className="text-sm font-medium text-[#18181B]">
                   Profile Picture
@@ -152,7 +148,7 @@ export function PersonalInfoForm({
                   </p>
                 </div>
               </div>
-            </div>
+            </div> */}
 
             {/* Name Section */}
             <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
@@ -174,7 +170,7 @@ export function PersonalInfoForm({
                     onChange={(e) =>
                       setData({ ...data, firstName: e.target.value })
                     }
-                    placeholder={session?.user?.firstName}
+                    placeholder={data?.firstName}
                     className="mt-2 bg-[#F4F4F5]"
                   />
                 </div>
@@ -186,7 +182,7 @@ export function PersonalInfoForm({
                     onChange={(e) =>
                       setData({ ...data, lastName: e.target.value })
                     }
-                    placeholder={session?.user?.lastName}
+                    placeholder={data?.lastName}
                     className="mt-2 bg-[#F4F4F5]"
                   />
                 </div>
