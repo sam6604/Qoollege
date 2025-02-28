@@ -97,6 +97,7 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
       console.log(error.message)
       toast.error("An error occurred. Please try again.")
     }
+    
   }
 
   const [fetchedData, setFetchedData] = React.useState<Partial<BasicInfoData> | null>(null)
@@ -156,7 +157,8 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
       heading="Basic Information"
       subHeading="We need some of your information."
       onNext={handleNext}
-      onBack={onBack}
+      // onBack={onBack}
+      firstStep
       isLoading={isLoading}
     >
       <div className="space-y-4 mt-8">
