@@ -88,6 +88,20 @@ export const educationSchema = z.object({
             path: ["endDate"],
           }
         )
+        .refine(
+          (data) => {
+            if (data.startDate && data.endDate) {
+              const startDate = new Date(data.startDate);
+              const endDate = new Date(data.endDate);
+              return startDate <= endDate;
+            }
+            return true;
+          },
+          {
+            message: "End date must be after start date",
+            path: ["endDate"],
+          }
+        )
     )
     .min(1, "At least one education record is required"),
 });

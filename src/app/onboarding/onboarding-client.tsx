@@ -31,6 +31,7 @@ import Interest from "./steps/interest";
 import ExtraActivities from "./steps/extraActivities";
 import type { User } from "@/types/user";
 import Congratulations from "./steps/congratulations";
+import { useUserStore } from "@/store/userStore";
 
 interface OnboardingClientProps {
   user: Session["user"];
@@ -80,6 +81,9 @@ export default function OnboardingClientWrapper({
 }
 
 function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
+  const userStore = useUserStore.getState();
+  userStore.setUser(basicDetails || null);
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();

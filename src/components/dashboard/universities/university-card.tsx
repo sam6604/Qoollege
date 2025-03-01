@@ -27,10 +27,7 @@ export function UniversityCard({
   };
 
   return (
-    <Link
-      href={"/universities/" + university.uuid + "/demo"}
-      className="rounded-lg border bg-card p-6 block"
-    >
+    <div className="rounded-lg border bg-card p-6 block hover:bg-main/5 duration-200">
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg">
@@ -46,9 +43,6 @@ export function UniversityCard({
           </div>
           <div>
             <h3 className="font-medium">{university.universityName}</h3>
-            <p className="text-sm text-muted-foreground">
-              {university.location.address}
-            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -90,6 +84,6 @@ export function UniversityCard({
           Add to Compare
         </label>
       </div>
-    </Link>
+    </div>
   );
 }
