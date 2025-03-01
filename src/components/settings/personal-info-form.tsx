@@ -95,7 +95,7 @@ export function PersonalInfoForm({
     };
 
     fetchUserData();
-    console.log("Check Data:",checkData);
+    
   }, []);
   //Check for modified data
   const [isModified, setIsModified] = useState(false);
@@ -108,8 +108,8 @@ export function PersonalInfoForm({
     e.preventDefault();
 
     const requestData = {
-      first_name: data.firstName ,
-      last_name: data.lastName ,
+      first_name: data.firstName,
+      last_name: data.lastName,
       // email: session?.user?.email,
       date_of_birth: data.dateOfBirth,
       gender: data.gender,
@@ -120,7 +120,7 @@ export function PersonalInfoForm({
     };
 
     try {
-      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL +`/api/v1/users/me`, {
+      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/users/me`, {
         method: "PATCH",
         body: JSON.stringify(requestData),
       });
@@ -246,9 +246,17 @@ export function PersonalInfoForm({
                 {/* <Label htmlFor="phoneNumber">Phone Number</Label> */}
                 <Input
                   id="phoneNumber"
+                  type="tel"
                   value={data.phoneNumber}
-                  onChange={(e) => setData({ ...data, phoneNumber: e.target.value })}
-                  placeholder="0000-00000"
+                  onChange={(e) => {
+                    let numericValue = e.target.value.replace(/\D/g, ""); // Remove non-numeric characters
+                    if (numericValue.length > 10) {
+                      numericValue = numericValue.slice(0, 10); // Limit to 10 digits
+                    }
+                    setData({ ...data, phoneNumber: numericValue });
+                  }}
+                  placeholder="Enter 10-digit phone number"
+                  maxLength={10}
                   className="mt-2 bg-[#F4F4F5]"
                 />
               </div>
@@ -349,7 +357,13 @@ export function PersonalInfoForm({
       </div>
 
       <div className="mt-6 flex items-center justify-end gap-2">
-        <Button className="border" disabled={!isModified} type="button" variant="ghost">
+        <Button
+          className="border"
+          disabled={!isModified}
+          type="button"
+          variant="ghost"
+          onClick={() => setData(checkData)} // Reset data to initial state
+        >
           Cancel
         </Button>
         <Button

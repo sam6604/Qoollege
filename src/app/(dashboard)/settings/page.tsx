@@ -13,7 +13,7 @@ import AccountSettingsPage from "@/components/settings/account-details";
 const tabs = [
   { title: "Personal Info", value: "personal-info" },
   { title: "Education Details", value: "education-details" },
-  { title: "Account Details", value: "account-details" },
+  { title: "Account Privacy", value: "account-details" },
   // { title: "Notifications", value: "notifications" },
   // { title: "Password", value: "password" },
   // { title: "Email", value: "email" },

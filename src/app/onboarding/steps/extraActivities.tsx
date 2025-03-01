@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import OnboardingCard from "@/components/onboarding/card";
 import { fetchWithAuth } from "@/lib/api";
+import toast from "react-hot-toast";
 
 interface Activity {
   id: string;
@@ -108,8 +109,15 @@ export default function ExtraActivities({ onComplete, onBack }: any) {
     ? activities.filter((activity) => !activity.selected && activity.name.toLowerCase().includes(searchTerm.toLowerCase()))
     : activities.filter((activity, index) => !activity.selected && index < 15);
 
+    const handleNext = () => {
+      if (selectedActivities.length < 3) {
+        toast.error("Select at least 3 interests before proceeding.");
+        return;
+      }
+      onComplete({});
+    };
   return (
-    <OnboardingCard heading="Extra Activities" subHeading="Select your preferred activities." onNext={onComplete} onBack={onBack} isLoading={loading}>
+    <OnboardingCard heading="Extra Activities" subHeading="Select your preferred activities." onNext={handleNext} onBack={onBack} isLoading={loading}>
       <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
         <div className="text-center space-y-2">
           <p className="text-gray-600 text-sm sm:text-base">Search activities you are interested in.</p>

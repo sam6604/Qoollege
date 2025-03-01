@@ -751,6 +751,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { NotificationsPopover } from "../notifications/notifications-popover"
+import Link from "next/link"
 
 interface HeaderProps {
   user: Session["user"];
@@ -804,8 +805,8 @@ function Header({ user, onboarding = false }: HeaderProps) {
             <DropdownMenuSeparator />
             {!onboarding && (
               <>
-                <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem>
-                <DropdownMenuItem className="cursor-pointer">Settings</DropdownMenuItem>
+                {/* <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem> */}
+                <DropdownMenuItem className="cursor-pointer"><Link href={`/settings`}>Settings</Link></DropdownMenuItem>
                 <DropdownMenuSeparator />
               </>
             )}

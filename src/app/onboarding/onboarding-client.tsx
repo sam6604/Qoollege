@@ -86,8 +86,8 @@ export default function OnboardingClientWrapper({ user }: OnboardingClientProps)
         return step
       }
     }
-    // return basicInfo
-    return "work"
+     return basicInfo
+    // return "work"
   })()
 
   useEffect(() => {

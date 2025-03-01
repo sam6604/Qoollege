@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import OnboardingCard from "@/components/onboarding/card";
 import { fetchWithAuth } from "@/lib/api";
+import toast from "react-hot-toast";
 
 interface Tag {
   id: string;
@@ -108,8 +109,16 @@ export default function Interest({ onComplete, onBack }: any) {
     ? tags.filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTerm.toLowerCase()))
     : tags.filter((tag, index) => !tag.selected && index < 15);
 
+    const handleNext = () => {
+      if (selectedTags.length < 3) {
+        toast.error("Select at least 3 interests before proceeding.");
+        return;
+      }
+      onComplete({});
+    };
+
   return (
-    <OnboardingCard heading="Interests" subHeading="Tell us about your interests." onNext={onComplete} onBack={onBack} isLoading={loading}>
+    <OnboardingCard heading="Interests" subHeading="Tell us about your interests." onNext={handleNext} onBack={onBack} isLoading={loading}>
       <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
         <div className="text-center space-y-2">
           <p className="text-gray-600 text-sm sm:text-base">Search tags you are interested in.</p>
