@@ -22,7 +22,6 @@ import {
 
 import { PersonalInfo } from "@/types/settings";
 import { DatePicker } from "../ui/date-picker";
-import { useSession } from "next-auth/react"
 import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 interface PersonalInfoFormProps {
@@ -83,7 +82,7 @@ export function PersonalInfoForm({
           dateOfBirth: userData.date_of_birth || "",
           gender: userData.gender || "",
           about: userData.about || "",
-          profilePicture: session?.user?.image || "",
+          profilePicture: userData.image || "",
         };
 
         setData(formattedData);
@@ -103,7 +102,6 @@ export function PersonalInfoForm({
     setIsModified(JSON.stringify(data) !== JSON.stringify(checkData));
   }, [data, checkData]);
 
-  const { data: session } = useSession()
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -115,8 +113,6 @@ export function PersonalInfoForm({
       gender: data.gender,
       phone_number: data.phoneNumber,
       about: data.about,
-      // parent_email: "user@e.com"
-      // Replace with the actual email field if available
     };
 
     try {
@@ -132,30 +128,30 @@ export function PersonalInfoForm({
         try {
           const errorData = await response.json();
           console.error("Server returned an error:", errorData);
-          toast.error(errorData.message || "Failed to update user information.")
+          toast.error(
+            errorData.message || "Failed to update user information."
+          );
         } catch (jsonError) {
           console.error(
             "Failed to parse error response as JSON. Raw response:",
             await response.text()
           );
-          toast.error("An unexpected error occurred.")
+          toast.error("An unexpected error occurred.");
         }
         return;
       }
 
       const updatedData = await response.json();
-      toast.success("User information updated successfully!")
-
+      toast.success("User information updated successfully!");
 
       setIsModified(false);
       // Optionally pass the updated data to a parent component or update the local state
       onSubmit(data);
     } catch (error) {
       console.error("Error updating user information:", error);
-      toast.error("An unexpected error occurred. Please try again.")
+      toast.error("An unexpected error occurred. Please try again.");
     }
   };
-
 
   return (
     <form onSubmit={handleSubmit} className="max-w-5xl">
@@ -165,7 +161,7 @@ export function PersonalInfoForm({
 
           <div className="mt-10 space-y-12">
             {/* Profile Picture Section */}
-            <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
+            {/* <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
               <div>
                 <h3 className="text-sm font-medium text-[#18181B]">
                   Profile Picture
@@ -193,7 +189,7 @@ export function PersonalInfoForm({
                   </p>
                 </div>
               </div>
-            </div>
+            </div> */}
 
             {/* Name Section */}
             <div className="grid grid-cols-1 gap-x-8 gap-y-10 md:grid-cols-3">
@@ -215,7 +211,7 @@ export function PersonalInfoForm({
                     onChange={(e) =>
                       setData({ ...data, firstName: e.target.value })
                     }
-                    placeholder="Enter First Name"
+                    placeholder={data?.firstName}
                     className="mt-2 bg-[#F4F4F5]"
                   />
                 </div>
@@ -227,7 +223,7 @@ export function PersonalInfoForm({
                     onChange={(e) =>
                       setData({ ...data, lastName: e.target.value })
                     }
-                    placeholder="Enter Last Name"
+                    placeholder={data?.lastName}
                     className="mt-2 bg-[#F4F4F5]"
                   />
                 </div>
@@ -236,7 +232,9 @@ export function PersonalInfoForm({
 
             <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
-                <h3 className="text-sm font-medium text-[#18181B]">Phone Number</h3>
+                <h3 className="text-sm font-medium text-[#18181B]">
+                  Phone Number
+                </h3>
                 <p className="mt-1 text-sm text-[#71717A]">
                   Edit or enter phone no
                 </p>
@@ -266,23 +264,30 @@ export function PersonalInfoForm({
             <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-medium text-[#18181B]">Date of Birth</h3>
+                  <h3 className="text-sm font-medium text-[#18181B]">
+                    Date of Birth
+                  </h3>
                   <HoverCard>
                     <HoverCardTrigger>
                       <Info className="h-4 w-4 text-[#71717A]" />
                     </HoverCardTrigger>
                     <HoverCardContent className="w-80">
                       <div className="space-y-2">
-                        <h4 className="text-sm font-semibold">Why do we need your DOB?</h4>
+                        <h4 className="text-sm font-semibold">
+                          Why do we need your DOB?
+                        </h4>
                         <p className="text-sm text-muted-foreground">
-                          We need this information to confirm your age and determine whether
-                          we need parental or guardianship consent
+                          We need this information to confirm your age and
+                          determine whether we need parental or guardianship
+                          consent
                         </p>
                       </div>
                     </HoverCardContent>
                   </HoverCard>
                 </div>
-                <p className="mt-1 text-sm text-[#71717A]">Edit your DOB here</p>
+                <p className="mt-1 text-sm text-[#71717A]">
+                  Edit your DOB here
+                </p>
               </div>
 
               <div className="md:col-span-2">
@@ -369,7 +374,11 @@ export function PersonalInfoForm({
         <Button
           type="submit"
           variant="default"
-          className={isModified ? "bg-primary hover:bg-[#1939B7]/90 !text-white" : "bg-gray-300 text-gray-500 cursor-not-allowed"}
+          className={
+            isModified
+              ? "bg-primary hover:bg-[#1939B7]/90 !text-white"
+              : "bg-gray-300 text-gray-500 cursor-not-allowed"
+          }
           disabled={!isModified}
         >
           Save

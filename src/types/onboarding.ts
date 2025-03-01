@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from "zod";
 
 export const selectRoleSchema = z.object({
   role: z
@@ -8,78 +8,96 @@ export const selectRoleSchema = z.object({
       name: z.string(),
     })
     .optional(),
-})
+});
 
 export type BasicInfoData = {
-  firstName: string
-  lastName: string
-  gender: string
-  dateOfBirth: string
-  phoneNumber: string
-  email: string
-  parentEmail?: string
-  aboutMe?: string
-}
-export const basicInfoSchema = z
-  .object({
-    firstName: z.string().min(1, "First name is required"),
-    lastName: z.string().min(1, "Last name is required"),
-    gender: z.string().min(1, "Gender is required"),
-    dateOfBirth: z.string().min(1, "Date of birth is required"),
-    phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
-    email: z.string().email("Invalid email address"),
-    // parentEmail: z.union([z.literal(""), z.string().email()]),
-    aboutMe: z.string().optional(),
-  })
-  // .refine(
-  //   (data) => {
-  //     const age = calculateAge(data.dateOfBirth)
-  //     if (age < 16) {
-  //       return !!data.parentEmail
-  //     }
-  //     return true
-  //   },
-  //   {
-  //     message: "Parent's email is required for users under 16",
-  //     path: ["parentEmail"],
-  //   },
-  // )
+  firstName: string;
+  lastName: string;
+  gender: string;
+  dateOfBirth: string;
+  phoneNumber: string;
+  email: string;
+  parentEmail?: string;
+  aboutMe?: string;
+};
+export const basicInfoSchema = z.object({
+  firstName: z.string().min(1, "First name is required"),
+  lastName: z.string().min(1, "Last name is required"),
+  gender: z.string().min(1, "Gender is required"),
+  dateOfBirth: z.string().min(1, "Date of birth is required"),
+  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+  email: z.string().email("Invalid email address"),
+  // parentEmail: z.union([z.literal(""), z.string().email()]),
+  aboutMe: z.string().optional(),
+});
+// .refine(
+//   (data) => {
+//     const age = calculateAge(data.dateOfBirth)
+//     if (age < 16) {
+//       return !!data.parentEmail
+//     }
+//     return true
+//   },
+//   {
+//     message: "Parent's email is required for users under 16",
+//     path: ["parentEmail"],
+//   },
+// )
 
 const calculateAge = (dateOfBirth: string): number => {
-  const today = new Date()
-  const birthDate = new Date(dateOfBirth)
-  let age = today.getFullYear() - birthDate.getFullYear()
-  const monthDiff = today.getMonth() - birthDate.getMonth()
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-    age--
+  const today = new Date();
+  const birthDate = new Date(dateOfBirth);
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  if (
+    monthDiff < 0 ||
+    (monthDiff === 0 && today.getDate() < birthDate.getDate())
+  ) {
+    age--;
   }
-  return age
-}
+  return age;
+};
 
 export const educationSchema = z.object({
   educations: z
     .array(
-      z.object({
-        id: z.string(),
-        school: z.string().min(1, "School name is required"),
-        startDate: z.string().min(1, "Start date is required"),
-        graduationYear: z.string().min(1, "Graduation year is required"),
-        gpa: z.string().refine((val) => {
-          const num = Number.parseFloat(val)
-          return !isNaN(num) && num >= 0 && num <= 4
-        }, "GPA must be between 0 and 4"),
-      }),
+      z
+        .object({
+          id: z.string(),
+          school: z.object({
+            id: z.string(),
+            name: z.string(),
+            // city: z.string().optional(),
+            // state: z.string().optional(),
+            // website: z.string().optional(),
+          }),
+          startDate: z.string().min(1, "Please enter a start date."),
+          currentlyStudying: z.boolean(),
+          endDate: z.string().optional(),
+          gpa: z.number().min(0).max(4).nullable(),
+        })
+        .refine(
+          (data) => {
+            if (!data.currentlyStudying && !data.endDate) {
+              return false;
+            }
+            return true;
+          },
+          {
+            message: "End date is required if not currently studying",
+            path: ["endDate"],
+          }
+        )
     )
     .min(1, "At least one education record is required"),
-})
+});
 export interface School {
-  id: string
-  name: string
-  city?: string | null
-  state?: string | null
-  website?: string | null
+  id: string;
+  name: string;
+  city?: string | null;
+  state?: string | null;
+  website?: string | null;
 }
-
 
 export const workSchema = z.object({
   works: z
@@ -97,9 +115,9 @@ export const workSchema = z.object({
     .min(1, "At least one work experience record is required"),
 });
 
-export type SelectRoleData = z.infer<typeof selectRoleSchema>
-export type EducationData = z.infer<typeof educationSchema>
-export type WorkData = z.infer<typeof workSchema>
+export type SelectRoleData = z.infer<typeof selectRoleSchema>;
+export type EducationData = z.infer<typeof educationSchema>;
+export type WorkData = z.infer<typeof workSchema>;
 
 export const resumeSchema = z.object({
   resume: z
@@ -113,14 +131,13 @@ export const resumeSchema = z.object({
         "application/pdf",
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "image/png",
-      ]
-      return validTypes.includes(data.file.type)
+      ];
+      return validTypes.includes(data.file.type);
     }, "Invalid file type. Only PDF, DOCX, and PNG files are allowed")
     .refine((data) => {
-      const maxSize = 5 * 1024 * 1024 // 5MB in bytes
-      return data.file.size <= maxSize
+      const maxSize = 5 * 1024 * 1024; // 5MB in bytes
+      return data.file.size <= maxSize;
     }, "File size must be less than 5MB"),
-})
+});
 
-export type ResumeData = z.infer<typeof resumeSchema>
-
+export type ResumeData = z.infer<typeof resumeSchema>;

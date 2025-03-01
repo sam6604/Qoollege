@@ -94,7 +94,7 @@ export default function AccountSettingsPage() {
   return (
     <div className="w-full max-w-8xl mx-auto p-4 space-y-8">
       {/* Email Section */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
+      {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         <div className="space-y-2">
           <h2 className="text-xl font-semibold">Email</h2>
           <p className="text-sm text-muted-foreground">Account email</p>
@@ -109,7 +109,7 @@ export default function AccountSettingsPage() {
             readOnly
           />
         </div>
-      </div>
+      </div> */}
 
       {/* Password Section */}
       <div className="space-y-6">

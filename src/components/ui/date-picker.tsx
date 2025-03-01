@@ -1,20 +1,30 @@
-"use client"
+"use client";
 
-import { format, getMonth, getYear, setMonth, setYear } from "date-fns"
-import * as React from "react"
+import { format, getMonth, getYear, setMonth, setYear } from "date-fns";
+import * as React from "react";
 
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
-import { Button } from "./button"
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./select";
+import { Button } from "./button";
 
 interface DatePickerProps {
-  selectedDate?: Date | null
-  startYear?: number
-  endYear?: number
-  setDateFn: (date: Date) => void
-  className?: string
-  disabled?: boolean
+  selectedDate?: Date | null;
+  startYear?: number;
+  endYear?: number;
+  setDateFn: (date: Date) => void;
+  className?: string;
+  disabled?: boolean;
 }
 
 export function DatePicker({
@@ -25,15 +35,20 @@ export function DatePicker({
   className,
   disabled = false,
 }: DatePickerProps) {
-  const [date, setDate] = React.useState<Date | null>(selectedDate)
-  const [open, setOpen] = React.useState(false)
-  const [selectOpen, setSelectOpen] = React.useState(false)
+  const [date, setDate] = React.useState<Date | null>(selectedDate);
+  const [open, setOpen] = React.useState(false);
+  const [selectOpen, setSelectOpen] = React.useState(false);
+  // Add a separate state for the current month to ensure navigation works
+  const [currentMonth, setCurrentMonth] = React.useState<Date>(
+    date || new Date(endYear, getMonth(new Date()), 1)
+  );
 
   React.useEffect(() => {
     if (selectedDate) {
-      setDate(selectedDate)
+      setDate(selectedDate);
+      setCurrentMonth(selectedDate);
     }
-  }, [selectedDate])
+  }, [selectedDate]);
 
   const months = [
     "January",
@@ -48,65 +63,91 @@ export function DatePicker({
     "October",
     "November",
     "December",
-  ]
-  const years = Array.from({ length: endYear - startYear + 1 }, (_, i) => startYear + i)
+  ];
+  const years = Array.from(
+    { length: endYear - startYear + 1 },
+    (_, i) => startYear + i
+  ).reverse(); // Display years in descending order
 
   const handleMonthChange = (month: string) => {
     if (date) {
-      const newDate = setMonth(date, months.indexOf(month))
-      setDate(newDate)
-      setDateFn(newDate)
+      const newDate = setMonth(date, months.indexOf(month));
+      setDate(newDate);
+      setCurrentMonth(newDate);
+      setDateFn(newDate);
     } else {
-      const newDate = setMonth(setYear(new Date(), endYear), months.indexOf(month))
-      setDate(newDate)
-      setDateFn(newDate)
+      const newDate = setMonth(
+        setYear(new Date(), endYear),
+        months.indexOf(month)
+      );
+      setDate(newDate);
+      setCurrentMonth(newDate);
+      setDateFn(newDate);
     }
-  }
+  };
 
   const handleYearChange = (year: string) => {
     if (date) {
-      const newDate = setYear(date, Number.parseInt(year))
-      setDate(newDate)
-      setDateFn(newDate)
+      const newDate = setYear(date, Number.parseInt(year));
+      setDate(newDate);
+      setCurrentMonth(newDate);
+      setDateFn(newDate);
     } else {
-      const newDate = setYear(setYear(new Date(), endYear), Number.parseInt(year))
-      setDate(newDate)
-      setDateFn(newDate)
+      const newDate = setYear(new Date(), Number.parseInt(year));
+      setDate(newDate);
+      setCurrentMonth(newDate);
+      setDateFn(newDate);
     }
-  }
+  };
 
-  const handleSelect = (selectedData: Date | undefined) => {
-    if (selectedData) {
-      setDate(selectedData)
-      setDateFn(selectedData)
-      setOpen(false)
+  const handleSelect = (selectedDate: Date | undefined) => {
+    if (selectedDate) {
+      setDate(selectedDate);
+      setCurrentMonth(selectedDate);
+      setDateFn(selectedDate);
+      setOpen(false);
     }
-  }
+  };
+
+  // Add handler for month navigation
+  const handleMonthNavigation = (month: Date) => {
+    setCurrentMonth(month);
+
+    // Update select dropdowns to match the navigated month
+    if (
+      getMonth(month) !== getMonth(date || new Date()) ||
+      getYear(month) !== getYear(date || new Date())
+    ) {
+      // Only update selects, don't change the selected date
+    }
+  };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === "Enter" || event.key === " ") {
-      setOpen(true)
+      setOpen(true);
     }
-  }
+  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={`w-full justify-start text-left font-normal ${!date && "text-muted-foreground"} ${className}`}
+          className={`w-full justify-start text-left font-normal ${
+            !date && "text-muted-foreground"
+          } ${className}`}
           onClick={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
         >
-          {date ? format(date, "PPP") : "Pick a date"}
+          {date ? format(date, "PPP") : disabled ? "" : "Pick a date"}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
         <div className="flex justify-between p-2">
           <Select
             onValueChange={handleMonthChange}
-            value={months[getMonth(date ?? setYear(new Date(), endYear))]}
+            value={months[getMonth(currentMonth)]}
             open={selectOpen}
             onOpenChange={setSelectOpen}
           >
@@ -121,7 +162,10 @@ export function DatePicker({
               ))}
             </SelectContent>
           </Select>
-          <Select onValueChange={handleYearChange} value={getYear(date ?? setYear(new Date(), endYear)).toString()}>
+          <Select
+            onValueChange={handleYearChange}
+            value={getYear(currentMonth).toString()}
+          >
             <SelectTrigger className="w-[110px]">
               <SelectValue placeholder="Year" />
             </SelectTrigger>
@@ -136,9 +180,10 @@ export function DatePicker({
         </div>
         <Calendar
           mode="single"
-          selected={date ?? setYear(new Date(), endYear)}
+          selected={date || undefined}
           onSelect={handleSelect}
-          month={date ?? setYear(new Date(), endYear)}
+          month={currentMonth}
+          onMonthChange={handleMonthNavigation}
           initialFocus
           disabled={{ after: new Date(endYear, 11, 31) }}
           fromYear={startYear}
@@ -146,6 +191,5 @@ export function DatePicker({
         />
       </PopoverContent>
     </Popover>
-  )
+  );
 }
-

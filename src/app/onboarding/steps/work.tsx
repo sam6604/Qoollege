@@ -41,9 +41,12 @@ export default function Work({ onComplete, onBack }: any) {
     const fetchWorkExperience = async () => {
       setLoading(true);
       try {
-        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/?skip=0&limit=100`);
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/?skip=0&limit=100`
+        );
         const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Failed to fetch work details");
+        if (!response.ok)
+          throw new Error(result.message || "Failed to fetch work details");
 
         setWorks(Array.isArray(result.data) ? result.data : []);
       } catch (error: any) {
@@ -59,9 +62,12 @@ export default function Work({ onComplete, onBack }: any) {
   const handleDelete = async (id: string) => {
     setLoading(true);
     try {
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${id}`, {
-        method: "DELETE",
-      });
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${id}`,
+        {
+          method: "DELETE",
+        }
+      );
       if (!response.ok) throw new Error("Failed to delete work");
 
       setWorks(works.filter((work) => work.id !== id));
@@ -74,7 +80,9 @@ export default function Work({ onComplete, onBack }: any) {
   };
 
   // Handle input changes
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
@@ -205,26 +213,31 @@ export default function Work({ onComplete, onBack }: any) {
         {works.length > 0 && (
           <div className="space-y-4">
             {works.map((work) => (
-              <div key={work.id} className="border p-4 rounded-lg flex justify-between items-start">
+              <div
+                key={work.id}
+                className="border p-4 rounded-lg flex justify-between items-start"
+              >
                 <div>
                   <p className="font-semibold">{work.job_title} at {work.employer}</p>
                   <p className="text-sm text-gray-500">{work.start_date} to {work.end_date || "Present"}</p>
                   <p className="text-sm">{work.job_description}</p>
                 </div>
                 <div className="flex gap-2">
-
-                  <Button variant="outline" size="icon" onClick={() => handleEdit(work)}>
-
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => handleEdit(work)}
+                  >
                     <Pencil className="h-4 w-4" />
-
                   </Button>
 
-                  <Button variant="outline" size="icon" onClick={() => handleDelete(work.id)}>
-
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    onClick={() => handleDelete(work.id)}
+                  >
                     <Trash className="h-4 w-4 text-red-500" />
-
                   </Button>
-
                 </div>
               </div>
             ))}
@@ -236,25 +249,53 @@ export default function Work({ onComplete, onBack }: any) {
           <div className="space-y-4 p-6 rounded-lg border">
             <div>
               <Label htmlFor="job_title">Job Title</Label>
-              <Input id="job_title" name="job_title" value={formData.job_title} onChange={handleChange} placeholder="Enter Job Title" />
+              <Input
+                id="job_title"
+                name="job_title"
+                value={formData.job_title}
+                onChange={handleChange}
+                placeholder="Enter Job Title"
+              />
             </div>
             <div>
               <Label htmlFor="employer">Employer</Label>
-              <Input id="employer" name="employer" value={formData.employer} onChange={handleChange} placeholder="Enter Employer" />
+              <Input
+                id="employer"
+                name="employer"
+                value={formData.employer}
+                onChange={handleChange}
+                placeholder="Enter Employer"
+              />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <Label htmlFor="start_date">Start Date</Label>
-                <DatePicker selectedDate={formData.start_date ? new Date(formData.start_date) : null} setDateFn={handleDateChange("start_date")} />
+                <DatePicker
+                  selectedDate={
+                    formData.start_date ? new Date(formData.start_date) : null
+                  }
+                  setDateFn={handleDateChange("start_date")}
+                />
               </div>
               <div>
                 <Label htmlFor="end_date">End Date</Label>
-                <DatePicker selectedDate={formData.end_date ? new Date(formData.end_date) : null} setDateFn={handleDateChange("end_date")} />
+                <DatePicker
+                  selectedDate={
+                    formData.end_date ? new Date(formData.end_date) : null
+                  }
+                  setDateFn={handleDateChange("end_date")}
+                />
               </div>
             </div>
             <div>
               <Label htmlFor="job_description">Job Description</Label>
-              <Textarea id="job_description" name="job_description" value={formData.job_description} onChange={handleChange} rows={4} />
+              <Textarea
+                id="job_description"
+                name="job_description"
+                value={formData.job_description}
+                onChange={handleChange}
+                rows={4}
+              />
             </div>
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => {
@@ -275,7 +316,11 @@ export default function Work({ onComplete, onBack }: any) {
         )}
 
         {!isAdding && (
-          <Button variant="outline" className="w-full" onClick={() => setIsAdding(true)}>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={() => setIsAdding(true)}
+          >
             <Plus className="mr-2 h-4 w-4" /> Add Work
           </Button>
         )}

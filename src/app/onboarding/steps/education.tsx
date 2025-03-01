@@ -1,241 +1,399 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { useState, useEffect } from "react"
-import { Plus, GraduationCap, X } from "lucide-react"
-import { format } from "date-fns"
-import toast from "react-hot-toast"
-import Select from "react-select" // Changed from CreatableSelect to regular Select
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { DatePicker } from "@/components/ui/date-picker"
-import OnboardingCard from "@/components/onboarding/card"
-import { type EducationData, educationSchema } from "@/types/onboarding"
-import { fetchWithAuth } from "@/lib/api"
-import { cn } from "@/lib/utils"
+import type React from "react";
+import { useState, useEffect } from "react";
+import { Plus, GraduationCap, X, Edit } from "lucide-react";
+import { format } from "date-fns";
+import toast from "react-hot-toast";
+import CreatableSelect from "react-select/creatable";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/date-picker";
+import OnboardingCard from "@/components/onboarding/card";
+import { type EducationData, educationSchema } from "@/types/onboarding";
+import { fetchWithAuth } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+
+const SINGLE_EDUCATION_ENTRY = true; // Set to false to allow multiple entries
+
+export interface School {
+  id: string;
+  name: string;
+  city?: string | null;
+  state?: string | null;
+  website?: string | null;
+  type?: string | null;
+}
 
 interface EducationProps {
-  onComplete: (data: EducationData) => void
-  onBack: () => void
-  data: EducationData
-  isLoading: boolean
+  onComplete: (data: EducationData) => void;
+  onBack: () => void;
+  data: EducationData;
+  isLoading: boolean;
 }
 
-interface School {
-  id: string
-  name: string
-  city?: string | null
-  state?: string | null
-  website?: string | null
-}
-
-export default function Education({ onComplete, onBack, data, isLoading }: EducationProps) {
-  const [educations, setEducations] = useState<EducationData["educations"]>(data?.educations || [])
-  const [isAdding, setIsAdding] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [schools, setSchools] = useState<School[]>([])
+export default function Education({
+  onComplete,
+  onBack,
+  data,
+  isLoading,
+}: EducationProps) {
+  const [educations, setEducations] = useState<EducationData["educations"]>(
+    data?.educations || []
+  );
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [schools, setSchools] = useState<School[]>([]);
   const [formData, setFormData] = useState({
     school: null as School | null,
     startDate: "",
-    graduationYear: "",
-    gpa: "",
-  })
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [loading, setLoading] = useState(false)
+    endDate: "",
+    gpa: null as number | null,
+    currentlyStudying: false,
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
+  const [isCreatingSchool, setIsCreatingSchool] = useState(false);
 
   useEffect(() => {
     const fetchEducations = async () => {
       try {
-        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`, {
-          method: "GET",
-        })
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`,
+          {
+            method: "GET",
+          }
+        );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch education details")
+          throw new Error("Failed to fetch education details");
         }
 
-        const result = await response.json()
-        setEducations(result.data)
+        const result = await response.json();
+        setEducations(
+          result.data.map((education: any) => ({
+            id: education.id,
+            school: {
+              id: education.highschool.id,
+              name: education.highschool.name,
+            },
+            startDate: education.start_date,
+            endDate: education.end_date,
+            gpa: education.cgpa !== null ? Number(education.cgpa) : null,
+            currentlyStudying: education.currently_studying,
+          }))
+        );
 
         // If no educations, open the form directly
         if (result.data.length === 0) {
-          setIsAdding(true)
+          setIsAdding(true);
         }
       } catch (error: any) {
-        console.error("Error fetching education details:", error)
-        toast.error(error.message || "Something went wrong while fetching education details")
+        console.error("Error fetching education details:", error);
+        toast.error(
+          error.message ||
+            "Something went wrong while fetching education details"
+        );
       }
-    }
+    };
 
     const fetchHighschools = async () => {
       try {
-        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`, {
-          method: "GET",
-        })
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`,
+          {
+            method: "GET",
+          }
+        );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch highschools")
+          throw new Error("Failed to fetch highschools");
         }
 
-        const result = await response.json()
-        setSchools(Array.isArray(result) ? result : []) // Ensure schools is always an array
+        const result = await response.json();
+        setSchools(Array.isArray(result) ? result : []);
       } catch (error: any) {
-        console.error("Error fetching highschools:", error)
-        toast.error(error.message || "Something went wrong while fetching highschools")
-        setSchools([]) // Set to empty array if there's an error
+        console.error("Error fetching highschools:", error);
+        toast.error(
+          error.message || "Something went wrong while fetching highschools"
+        );
+        setSchools([]); // Set to empty array if there's an error
       }
-    }
+    };
 
-    fetchEducations()
-    fetchHighschools()
-  }, [])
+    fetchEducations();
+    fetchHighschools();
+  }, []);
 
   const validateForm = () => {
     try {
       const singleEducation = educationSchema.shape.educations.element.parse({
         id: editingId || crypto.randomUUID(),
         ...formData,
-        school: formData.school?.name || "",
-      })
-      setErrors({})
-      return singleEducation
+        school: formData.school || {
+          id: "",
+          name: "",
+          city: "",
+          state: "",
+          website: "",
+        },
+        gpa: formData.gpa,
+      });
+      setErrors({});
+      return singleEducation;
     } catch (error: any) {
-      const newErrors: Record<string, string> = {}
+      console.log(error);
+      const newErrors: Record<string, string> = {};
       if (error.errors) {
         error.errors.forEach((err: any) => {
-          const field = err.path[err.path.length - 1]
-          newErrors[field] = err.message
-        })
+          const field = err.path[err.path.length - 1];
+          newErrors[field] = err.message;
+        });
       }
-      setErrors(newErrors)
-      return null
+      setErrors(newErrors);
+      return null;
     }
-  }
+  };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
-    }))
+      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
+    }));
 
-    if (errors[e.target.name]) {
-      setErrors((prev) => ({ ...prev, [e.target.name]: "" }))
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
-  }
+  };
 
-  const handleDateChange = (date: Date | undefined) => {
+  const handleDateChange = (
+    date: Date | undefined,
+    field: "startDate" | "endDate"
+  ) => {
     setFormData((prev) => ({
       ...prev,
-      startDate: date ? date.toISOString().split("T")[0] : "",
-    }))
-    if (errors.startDate) {
-      setErrors((prev) => ({ ...prev, startDate: "" }))
+      [field]: date ? date.toISOString().split("T")[0] : "",
+    }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
     }
-  }
+  };
 
-  /* 
-  // Creation functionality commented out as requested
-  // May be enabled later
   const handleCreateSchool = async (schoolName: string) => {
+    if (!schoolName) {
+      return;
+    }
+    setFormData((prev) => ({ ...prev, school: null }));
+    setIsCreatingSchool(true);
     try {
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`, {
-        method: "POST",
-        body: JSON.stringify({ name: schoolName }),
-      })
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
+          schoolName,
+        {
+          method: "POST",
+        }
+      );
 
       if (!response.ok) {
-        throw new Error("Failed to create new school")
+        throw new Error(
+          "Something went wrong while adding a new school. Please try again later."
+        );
       }
 
-      const newSchool: School = await response.json()
-      setSchools((prevSchools) => [...prevSchools, newSchool])
-      setFormData((prev) => ({ ...prev, school: newSchool }))
+      const newSchool: School = await response.json();
+      toast.success("New school added successfully");
+      setSchools((prevSchools) => [...prevSchools, newSchool]);
+      setFormData((prev) => ({ ...prev, school: newSchool }));
     } catch (error: any) {
-      console.error("Error creating new school:", error)
-      toast.error(error.message || "Failed to create new school")
+      console.error("Error creating new school:", error);
+      toast.error(error.message || "Failed to create new school");
+      // Reset the school selection if there's an error
+      setFormData((prev) => ({ ...prev, school: null }));
+    } finally {
+      setIsCreatingSchool(false);
     }
-  }
-  */
+  };
 
   const handleSchoolChange = (selectedOption: School | null) => {
-    setFormData((prev) => ({ ...prev, school: selectedOption }))
-    if (errors.school) {
-      setErrors((prev) => ({ ...prev, school: "" }))
-    }
-  }
-
-  const handleAdd = async () => {
-    const validatedEducation = validateForm()
-    if (!validatedEducation) {
-      toast.error("Please fill in all required fields correctly")
-      return
-    }
-
-    setLoading(true)
-
-    try {
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/`, {
-        method: "POST",
-        body: JSON.stringify({
-          school: formData.school?.id,
-          start_date: formData.startDate,
-          graduation_year: formData.graduationYear,
-          gpa: Number.parseFloat(formData.gpa) || 0,
-        }),
-      })
-
-      const result = await response.json()
-
-      if (!response.ok) {
-        throw new Error(result.message || "Failed to save education details")
+    if (!isCreatingSchool) {
+      setFormData((prev) => ({ ...prev, school: selectedOption }));
+      if (errors.school) {
+        setErrors((prev) => ({ ...prev, school: "" }));
       }
-
-      toast.success("Education details saved successfully")
-
-      setEducations((prev) => [...prev, validatedEducation])
-      setIsAdding(false)
-      setEditingId(null)
-      setFormData({
-        school: null,
-        startDate: "",
-        graduationYear: "",
-        gpa: "",
-      })
-    } catch (error: any) {
-      console.error("Error:", error)
-      toast.error(error.message || "Something went wrong")
-    } finally {
-      setLoading(false)
     }
-  }
+  };
 
   const handleDelete = async (id: string) => {
     try {
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`, {
-        method: "DELETE",
-      })
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`,
+        {
+          method: "DELETE",
+        }
+      );
 
       if (!response.ok) {
-        throw new Error("Failed to delete education")
+        throw new Error("Failed to delete education");
       }
 
-      setEducations((prev) => prev.filter((edu) => edu.id !== id))
-      toast.success("Education deleted successfully")
+      setEducations((prev) => prev.filter((edu) => edu.id !== id));
+      toast.success("Education deleted successfully");
     } catch (error: any) {
-      console.error("Error deleting education:", error)
-      toast.error(error.message || "Failed to delete education")
+      console.error("Error deleting education:", error);
+      toast.error(error.message || "Failed to delete education");
     }
-  }
+  };
+
+  const handleEdit = (education: any) => {
+    // Find the school object from the schools array
+    const schoolObj = schools.find(
+      (school) => school.id === education.school.id
+    ) || {
+      id: education.school.id,
+      name: education.school.name,
+      city: education.school.city,
+      state: education.school.state,
+      website: education.school.website,
+    };
+
+    // Set form data with the education details
+    setFormData({
+      school: schoolObj,
+      startDate: education.startDate,
+      endDate: education.endDate || "",
+      gpa: education.gpa !== null ? Number(education.gpa) : null,
+      currentlyStudying: education.currentlyStudying || false,
+    });
+
+    // Set editing ID and show the form
+    setEditingId(education.id);
+    setIsAdding(true);
+    setErrors({});
+  };
+
+  const handleAdd = async () => {
+    console.log("Form data:", formData);
+    const validatedEducation = validateForm();
+    console.log(validatedEducation);
+    if (!validatedEducation) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const educationData = {
+        highschool_id: formData.school?.id,
+        start_date: formData.startDate,
+        end_date: formData.currentlyStudying ? null : formData.endDate,
+        cgpa: formData.gpa,
+        currently_studying: formData.currentlyStudying,
+      };
+
+      if (editingId) {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${editingId}`,
+          {
+            method: "PUT",
+            body: JSON.stringify(educationData),
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || "Failed to update education details"
+          );
+        }
+
+        toast.success("Education details updated successfully");
+
+        // Update the education in the list
+        setEducations((prev) =>
+          prev.map((edu) =>
+            edu.id === editingId
+              ? {
+                  ...validatedEducation,
+                  id: editingId,
+                }
+              : edu
+          )
+        );
+      } else {
+        // Add new education
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/`,
+          {
+            method: "POST",
+            body: JSON.stringify(educationData),
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to save education details");
+        }
+
+        toast.success("Education details saved successfully");
+
+        setEducations((prev) => [
+          ...prev,
+          {
+            ...validatedEducation,
+            id: result.id,
+          },
+        ]);
+      }
+
+      // Reset form
+      setIsAdding(false);
+      setEditingId(null);
+      setFormData({
+        school: null,
+        startDate: "",
+        endDate: "",
+        gpa: null,
+        currentlyStudying: false,
+      });
+
+      // Log the updated educations state
+      console.log("Updated educations:", educations);
+
+      // If in single entry mode, proceed to the next step
+      // if (SINGLE_EDUCATION_ENTRY) {
+      //   handleNext();
+      // }
+    } catch (error: any) {
+      console.error("Error:", error);
+      toast.error(error.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleNext = () => {
     try {
-      const validatedData = educationSchema.parse({ educations })
-      onComplete(validatedData)
+      if (educations.length === 0) {
+        toast.error("Please add at least one education record");
+        return;
+      }
+      onComplete({ educations: educations });
     } catch (error) {
-      toast.error("Please add at least one education record")
+      console.log(error);
+      console.log("Something went wrong.");
+      //   toast.error(error?.message || "Something went wrong.");
     }
-  }
+  };
+
+  useEffect(() => {
+    console.log("Educations state updated:", educations);
+  }, [educations]);
 
   return (
     <OnboardingCard
@@ -256,162 +414,253 @@ export default function Education({ onComplete, onBack, data, isLoading }: Educa
                 <GraduationCap className="size-7 text-primary" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-semibold text-lg">{education.school}</h3>
+                <h3 className="font-semibold text-lg">
+                  {education.school.name}
+                </h3>
                 <div className="grid grid-cols-3 gap-x-12">
                   <div>
                     <p className="font-medium text-sm">Start Date</p>
                     <p className="text-sm text-muted-foreground">
-                      {education.startDate ? format(new Date(education.startDate), "MMM yyyy") : "N/A"}
+                      {education.startDate
+                        ? format(new Date(education.startDate), "MMM yyyy")
+                        : "N/A"}
                     </p>
                   </div>
                   <div>
-                    <p className="font-medium text-sm">Graduation Year</p>
-                    <p className="text-sm text-muted-foreground">{education.graduationYear}</p>
+                    <p className="font-medium text-sm">End Date</p>
+                    <p className="text-sm text-muted-foreground">
+                      {education.currentlyStudying
+                        ? "Currently Studying"
+                        : education.endDate
+                        ? format(new Date(education.endDate), "MMM yyyy")
+                        : "N/A"}
+                    </p>
                   </div>
                   <div>
                     <p className="font-medium text-sm">GPA</p>
-                    <p className="text-sm text-muted-foreground">{education.gpa}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {education.gpa !== null
+                        ? education.gpa.toFixed(2)
+                        : "N/A"}
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
             <div className="flex gap-2">
-              <Button variant="ghost" size="icon" onClick={() => handleDelete(education.id)}>
+              {/* <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleEdit(education)}
+              >
+                <Edit className="h-4 w-4" />
+              </Button> */}
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => handleDelete(education.id)}
+              >
                 <X className="h-4 w-4" />
               </Button>
             </div>
           </div>
         ))}
 
-        {isAdding ? (
-          <div className="space-y-4 p-6 rounded-lg border">
-            <div>
-              <Label htmlFor="school">High School</Label>
-              <Select
-                id="school"
-                isClearable
-                placeholder="Select a high school..."
-                options={schools.map((school) => ({
-                  value: school.id,
-                  label: school.name,
-                  ...school, // Pass the entire school object
-                }))}
-                onChange={(newValue: any) => {
-                  // Extract the full school object from the selected option
-                  const selectedSchool = newValue
-                    ? {
-                        id: newValue.value,
-                        name: newValue.label,
-                        city: newValue.city,
-                        state: newValue.state,
-                        website: newValue.website,
-                      }
-                    : null
-                  handleSchoolChange(selectedSchool)
-                }}
-                value={
-                  formData.school
-                    ? {
-                        value: formData.school.id,
-                        label: formData.school.name,
-                      }
-                    : null
-                }
-                unstyled
-                classNames={{
-                  control: ({ isFocused }) =>
-                    cn(
-                      "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
-                      "placeholder:text-muted-foreground focus-visible:outline-none",
-                      "disabled:cursor-not-allowed disabled:opacity-50",
-                      isFocused && "ring-1 ring-ring",
-                      errors.school && "border-destructive ring-destructive",
-                    ),
-                  placeholder: () => "text-muted-foreground",
-                  input: () => "text-sm",
-                  menu: () => "mt-2 rounded-md border bg-popover text-popover-foreground shadow-md py-1",
-                  menuList: () => "text-sm",
-                  option: ({ isFocused, isSelected }) =>
-                    cn(
-                      "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
-                      isSelected && "bg-primary text-primary-foreground",
-                      isFocused && !isSelected && "bg-accent text-accent-foreground",
-                      !isFocused &&
-                        !isSelected &&
-                        "text-popover-foreground hover:bg-accent hover:text-accent-foreground",
-                    ),
-                  singleValue: () => "text-foreground",
-                  valueContainer: () => "gap-1 flex flex-wrap items-center",
-                  clearIndicator: () => "p-1 text-muted-foreground hover:text-foreground",
-                  dropdownIndicator: () => "p-1 text-muted-foreground hover:text-foreground",
-                  indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
-                  noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
-                }}
-              />
-              {errors.school && <p className="text-sm text-destructive mt-1">{errors.school}</p>}
-            </div>
-            <div className="grid md:grid-cols-2 gap-4">
+        {(!SINGLE_EDUCATION_ENTRY || educations.length === 0) &&
+          (isAdding ? (
+            <div className="space-y-4 p-6 rounded-lg border">
               <div>
-                <Label htmlFor="startDate">Start Date</Label>
-                <DatePicker
-                  selectedDate={formData.startDate ? new Date(formData.startDate) : undefined}
-                  setDateFn={handleDateChange}
+                <Label htmlFor="school">High School</Label>
+                <CreatableSelect
+                  id="school"
+                  isClearable
+                  isDisabled={isCreatingSchool}
+                  placeholder={
+                    isCreatingSchool
+                      ? "Creating new school..."
+                      : "Select or create a high school..."
+                  }
+                  options={schools.map((school) => ({
+                    value: school.id,
+                    label: school.name,
+                    ...school, // Pass the entire school object
+                  }))}
+                  onChange={(newValue: any) => {
+                    // Extract the full school object from the selected option
+                    const selectedSchool = newValue
+                      ? {
+                          id: newValue.value,
+                          name: newValue.label,
+                          city: newValue.city,
+                          state: newValue.state,
+                          website: newValue.website,
+                        }
+                      : null;
+                    handleSchoolChange(selectedSchool);
+                  }}
+                  onCreateOption={handleCreateSchool}
+                  value={
+                    formData.school
+                      ? {
+                          value: formData.school.id,
+                          label: formData.school.name,
+                        }
+                      : null
+                  }
+                  unstyled
+                  classNames={{
+                    control: ({ isFocused }) =>
+                      cn(
+                        "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
+                        "placeholder:text-muted-foreground focus-visible:outline-none",
+                        "disabled:cursor-not-allowed disabled:opacity-50",
+                        isFocused && "ring-1 ring-ring",
+                        errors.school && "border-destructive ring-destructive"
+                      ),
+                    placeholder: () => "text-muted-foreground",
+                    input: () => "text-sm",
+                    menu: () =>
+                      "mt-2 rounded-md border bg-popover text-popover-foreground shadow-md py-1",
+                    menuList: () => "text-sm",
+                    option: ({ isFocused, isSelected }) =>
+                      cn(
+                        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
+                        isSelected && "bg-primary text-primary-foreground",
+                        isFocused &&
+                          !isSelected &&
+                          "bg-accent text-accent-foreground",
+                        !isFocused &&
+                          !isSelected &&
+                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                      ),
+                    singleValue: () => "text-foreground",
+                    valueContainer: () => "gap-1 flex flex-wrap items-center",
+                    clearIndicator: () =>
+                      "p-1 text-muted-foreground hover:text-foreground",
+                    dropdownIndicator: () =>
+                      "p-1 text-muted-foreground hover:text-foreground",
+                    indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
+                    noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
+                    loadingIndicator: () => "text-muted-foreground",
+                    loadingMessage: () => "text-muted-foreground p-2 text-sm",
+                  }}
+                  components={{
+                    LoadingIndicator: () => (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                    ),
+                  }}
                 />
-                {errors.startDate && <p className="text-sm text-destructive mt-1">{errors.startDate}</p>}
+                {errors.school && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.school}
+                  </p>
+                )}
+              </div>
+              <div className="flex items-center space-x-2 mt-4">
+                <Switch
+                  id="currentlyStudying"
+                  checked={formData.currentlyStudying}
+                  onCheckedChange={(checked) => {
+                    setFormData((prev) => ({
+                      ...prev,
+                      currentlyStudying: checked,
+                      endDate: checked ? "" : prev.endDate,
+                    }));
+                  }}
+                />
+                <Label htmlFor="currentlyStudying">Currently studying</Label>
+              </div>
+              <div className="grid md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="startDate">Start Date</Label>
+                  <DatePicker
+                    selectedDate={
+                      formData.startDate
+                        ? new Date(formData.startDate)
+                        : undefined
+                    }
+                    setDateFn={(date) => handleDateChange(date, "startDate")}
+                  />
+                  {errors.startDate && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.startDate}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <Label htmlFor="endDate">End Date</Label>
+                  <DatePicker
+                    selectedDate={
+                      formData.endDate ? new Date(formData.endDate) : undefined
+                    }
+                    setDateFn={(date) => handleDateChange(date, "endDate")}
+                    disabled={formData.currentlyStudying}
+                  />
+                  {errors.endDate && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.endDate}
+                    </p>
+                  )}
+                </div>
               </div>
               <div>
-                <Label htmlFor="graduationYear">Graduation Year</Label>
+                <Label htmlFor="gpa">
+                  {formData.currentlyStudying
+                    ? "Current GPA (if known)"
+                    : "GPA"}
+                </Label>
                 <Input
-                  id="graduationYear"
-                  name="graduationYear"
-                  value={formData.graduationYear}
+                  id="gpa"
+                  name="gpa"
+                  value={formData.gpa ?? ""}
                   onChange={handleChange}
-                  placeholder="Enter Graduation Year"
-                  className={errors.graduationYear ? "border-destructive" : ""}
+                  placeholder="Enter GPA"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="4"
+                  className={errors.gpa ? "border-destructive" : ""}
                 />
-                {errors.graduationYear && <p className="text-sm text-destructive mt-1">{errors.graduationYear}</p>}
+                {errors.gpa && (
+                  <p className="text-sm text-destructive mt-1">{errors.gpa}</p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsAdding(false);
+                    setEditingId(null);
+                    setErrors({});
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button onClick={handleAdd} disabled={loading}>
+                  {loading
+                    ? editingId
+                      ? "Updating..."
+                      : "Adding..."
+                    : SINGLE_EDUCATION_ENTRY
+                    ? "Add & Proceed"
+                    : editingId
+                    ? "Update Education"
+                    : "Add Education"}
+                </Button>
               </div>
             </div>
-            <div>
-              <Label htmlFor="gpa">GPA</Label>
-              <Input
-                id="gpa"
-                name="gpa"
-                value={formData.gpa}
-                onChange={handleChange}
-                placeholder="Enter GPA"
-                type="number"
-                step="0.01"
-                min="0"
-                max="4"
-                className={errors.gpa ? "border-destructive" : ""}
-              />
-              {errors.gpa && <p className="text-sm text-destructive mt-1">{errors.gpa}</p>}
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsAdding(false)
-                  setEditingId(null)
-                  setErrors({})
-                }}
-              >
-                Cancel
-              </Button>
-              <Button onClick={handleAdd} disabled={loading}>
-                {loading ? "Saving..." : editingId ? "Update" : "Add"} Education
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button variant="outline" className="w-full" onClick={() => setIsAdding(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Add Education
-          </Button>
-        )}
+          ) : (
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setIsAdding(true)}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {SINGLE_EDUCATION_ENTRY ? "Add & Proceed" : "Add Education"}
+            </Button>
+          ))}
       </div>
     </OnboardingCard>
-  )
+  );
 }
-

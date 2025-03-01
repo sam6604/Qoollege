@@ -1,10 +1,10 @@
 // export const selectRole = "select-role"
-export const basicInfo = "basic-info"
-export const resume = "resume"
-export const education = "education"
-export const work = "work"
-export const interests = "interests"
-export const extraActivities = "extra-activities"
+export const basicInfo = "basic-info";
+export const resume = "resume";
+export const education = "education";
+export const work = "work";
+export const interests = "interests";
+export const extraActivities = "extra-activities";
 
 // export const ROLES = [
 //   {
@@ -20,9 +20,9 @@ export const extraActivities = "extra-activities"
 // ]
 
 export interface IOnboardingStep {
-  value: string
-  sidebarName: string
-  tabName: string
+  value: string;
+  sidebarName: string;
+  tabName: string;
 }
 
 const ONBOARDING_STEPS: IOnboardingStep[] = [
@@ -41,11 +41,11 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
   //   sidebarName: "Resume",
   //   tabName: "Resume",
   // },
-  // {
-  //   value: education,
-  //   sidebarName: "Education",
-  //   tabName: "Education",
-  // },
+  {
+    value: education,
+    sidebarName: "Education",
+    tabName: "Education",
+  },
   {
     value: work,
     sidebarName: "Work",
@@ -61,7 +61,6 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
     sidebarName: "Extra Activities",
     tabName: "Activities",
   },
-]
+];
 
-export default ONBOARDING_STEPS
-
+export default ONBOARDING_STEPS;

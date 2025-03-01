@@ -25,23 +25,32 @@ export default function Interest({ onComplete, onBack }: any) {
       setLoading(true);
       try {
         // Fetch all available interests
-        const interestsResponse = await fetch(process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`);
+        const interestsResponse = await fetch(
+          process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`
+        );
         if (!interestsResponse.ok) throw new Error("Failed to fetch interests");
         const interestsData = await interestsResponse.json();
 
         // Fetch user's selected interests
-        const selectedResponse = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`);
-        if (!selectedResponse.ok) throw new Error("Failed to fetch user interests");
+        const selectedResponse = await fetchWithAuth(
+          process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`
+        );
+        if (!selectedResponse.ok)
+          throw new Error("Failed to fetch user interests");
         const selectedData = await selectedResponse.json();
-        
+
         // Create a set of selected IDs for quick lookup
-        const selectedIds = new Set(selectedData.map((item: { id: string }) => item.id));
+        const selectedIds = new Set(
+          selectedData.map((item: { id: string }) => item.id)
+        );
 
         // Merge interests with selection status
-        const mergedTags = interestsData.map((item: { id: string; name: string }) => ({
-          ...item,
-          selected: selectedIds.has(item.id),
-        }));
+        const mergedTags = interestsData.map(
+          (item: { id: string; name: string }) => ({
+            ...item,
+            selected: selectedIds.has(item.id),
+          })
+        );
 
         setTags(mergedTags);
       } catch (error: any) {
@@ -69,7 +78,9 @@ export default function Interest({ onComplete, onBack }: any) {
 
       if (!response.ok) throw new Error("Failed to select interest");
 
-      setTags(tags.map((t) => (t.id === tag.id ? { ...t, selected: true } : t)));
+      setTags(
+        tags.map((t) => (t.id === tag.id ? { ...t, selected: true } : t))
+      );
     } catch (error: any) {
       console.error("Error selecting interest:", error.message);
     }
@@ -88,7 +99,9 @@ export default function Interest({ onComplete, onBack }: any) {
 
       if (!response.ok) throw new Error("Failed to unselect interest");
 
-      setTags(tags.map((t) => (t.id === tag.id ? { ...t, selected: false } : t)));
+      setTags(
+        tags.map((t) => (t.id === tag.id ? { ...t, selected: false } : t))
+      );
     } catch (error: any) {
       console.error("Error unselecting interest:", error.message);
     }
@@ -106,7 +119,11 @@ export default function Interest({ onComplete, onBack }: any) {
   // Separate selected and unselected interests
   const selectedTags = tags.filter((tag) => tag.selected);
   const filteredTags = searchTerm
-    ? tags.filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTerm.toLowerCase()))
+    ? tags.filter(
+        (tag) =>
+          !tag.selected &&
+          tag.name.toLowerCase().includes(searchTerm.toLowerCase())
+      )
     : tags.filter((tag, index) => !tag.selected && index < 15);
 
     const handleNext = () => {
@@ -118,16 +135,30 @@ export default function Interest({ onComplete, onBack }: any) {
     };
 
   return (
-    <OnboardingCard heading="Interests" subHeading="Tell us about your interests." onNext={handleNext} onBack={onBack} isLoading={loading}>
+    <OnboardingCard
+      heading="Interests"
+      subHeading="Tell us about your interests."
+      onNext={onComplete}
+      onBack={onBack}
+      isLoading={loading}
+    >
       <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
         <div className="text-center space-y-2">
-          <p className="text-gray-600 text-sm sm:text-base">Search tags you are interested in.</p>
+          <p className="text-gray-600 text-sm sm:text-base">
+            Search tags you are interested in.
+          </p>
         </div>
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-            <Input type="text" placeholder="Search" className="pl-9 w-full" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+            <Input
+              type="text"
+              placeholder="Search"
+              className="pl-9 w-full"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
         </div>
 
@@ -141,7 +172,7 @@ export default function Interest({ onComplete, onBack }: any) {
                   key={tag.id}
                   variant="outline"
                   onClick={() => toggleTag(tag)}
-                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-main text-white border-transparent hover:bg-main hover:text-white hover:bg-main/80"
                 >
                   {tag.name} <X className="ml-2 h-4 w-4" />
                 </Button>
@@ -167,7 +198,9 @@ export default function Interest({ onComplete, onBack }: any) {
               ))}
             </div>
           ) : (
-            <p className="text-gray-500 text-sm">No interests found with this keyword.</p>
+            <p className="text-gray-500 text-sm">
+              No interests found with this keyword.
+            </p>
           )}
         </div>
       </div>

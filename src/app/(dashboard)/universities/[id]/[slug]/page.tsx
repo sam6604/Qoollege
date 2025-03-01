@@ -2,12 +2,11 @@
 import { useState, useEffect } from "react";
 import { Building2, Search, MapPin, ChevronDown,Phone, Mail } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+// import { Input } from "@/components/ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import { StudentCosts } from "@/components/dashboard/universities/student-costs"
 import { SearchResult } from "@/components/dashboard/universities/search-results"
 import { University } from "@/types/university";
-import { useSession } from "next-auth/react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -15,7 +14,6 @@ export default function UniversityProfile() {
   const [universities, setUniversities] = useState<University>();
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const session = useSession();
   const params = useParams();
   const universityId = params?.id as string;
   const [isOpen, setIsOpen] = useState(false)

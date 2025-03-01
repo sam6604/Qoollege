@@ -1,28 +1,36 @@
-"use client"
+"use client";
 
-import { Heart } from "lucide-react"
-import Image from "next/image"
-import type { University } from "@/types/university"
-import { Button } from "@/components/ui/button"
-import { Checkbox } from "@/components/ui/checkbox"
-import { cn } from "@/lib/utils"
-import { GraduationCap } from "lucide-react"
+import { Heart } from "lucide-react";
+import Image from "next/image";
+import type { University } from "@/types/university";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
+import { GraduationCap } from "lucide-react";
+import Link from "next/link";
 
 interface UniversityCardProps {
-  university: University
-  onToggleLike: (id: string) => void
-  onToggleCompare: (id: string) => void
+  university: University;
+  onToggleLike: (id: string) => void;
+  onToggleCompare: (id: string) => void;
 }
 
-export function UniversityCard({ university, onToggleLike, onToggleCompare }: UniversityCardProps) {
+export function UniversityCard({
+  university,
+  onToggleLike,
+  onToggleCompare,
+}: UniversityCardProps) {
   const getMatchColor = (percentage: number) => {
-    if (percentage >= 95) return "bg-emerald-500 text-white"
-    if (percentage >= 60) return "bg-primary text-white"
-    return "bg-primary text-white"
-  }
+    if (percentage >= 95) return "bg-emerald-500 text-white";
+    if (percentage >= 60) return "bg-primary text-white";
+    return "bg-primary text-white";
+  };
 
   return (
-    <div className="rounded-lg border bg-card p-6">
+    <Link
+      href={"/universities/" + university.uuid + "/demo"}
+      className="rounded-lg border bg-card p-6 block"
+    >
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg">
@@ -38,27 +46,37 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
           </div>
           <div>
             <h3 className="font-medium">{university.universityName}</h3>
-            <p className="text-sm text-muted-foreground">{university.location.address}</p>
+            <p className="text-sm text-muted-foreground">
+              {university.location.address}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <span className={cn("rounded-full px-3 py-1 text-xs font-medium", getMatchColor(university.matchPercentage))}>
+          {/* <span className={cn("rounded-full px-3 py-1 text-xs font-medium", getMatchColor(university.matchPercentage))}>
             {university.matchPercentage}% match
-          </span>
+          </span> */}
           <Button
             variant="ghost"
             size="icon"
             className="text-muted-foreground hover:text-primary"
             onClick={() => onToggleLike(university.uuid)}
           >
-            <Heart className={cn("h-4 w-4", university.isLiked ? "fill-primary text-primary" : "")} />
+            <Heart
+              className={cn(
+                "h-4 w-4",
+                university.isLiked ? "fill-primary text-primary" : ""
+              )}
+            />
             <span className="sr-only">
-              {university.isLiked ? "Unlike" : "Like"} {university.universityName}
+              {university.isLiked ? "Unlike" : "Like"}{" "}
+              {university.universityName}
             </span>
           </Button>
         </div>
       </div>
-      <p className="mb-4 text-sm text-muted-foreground line-clamp-2">{university.description}</p>
+      <p className="mb-4 text-sm text-muted-foreground line-clamp-2">
+        {university.description}
+      </p>
       <div className="flex items-center gap-2">
         <Checkbox
           id={`compare-${university.uuid}`}
@@ -72,7 +90,6 @@ export function UniversityCard({ university, onToggleLike, onToggleCompare }: Un
           Add to Compare
         </label>
       </div>
-    </div>
-  )
+    </Link>
+  );
 }
-

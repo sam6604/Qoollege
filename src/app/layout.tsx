@@ -3,9 +3,8 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { CSPostHogProvider } from "@/lib/PHProvider";
-import { SessionProvider } from "next-auth/react"
+import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
-
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -28,12 +27,10 @@ export default function RootLayout({
         <body
           className={`${geistSans.variable} antialiased font-[family-name:var(--font-geist-sans)]`}
         >
-              <SessionProvider>
-              <Toaster />
-          <QueryProvider>{children}</QueryProvider>
-
+          <SessionProvider refetchOnWindowFocus={false}>
+            <Toaster />
+            <QueryProvider>{children}</QueryProvider>
           </SessionProvider>
-
         </body>
       </CSPostHogProvider>
     </html>
