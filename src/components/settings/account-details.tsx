@@ -19,20 +19,21 @@ export default function AccountSettingsPage() {
       {/* Email Section */}
       {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         <div className="space-y-2">
-        <h2 className="text-xl font-semibold">
+          <h2 className="text-xl font-semibold">
             Email
           </h2>
-          <p className="text-sm text-muted-foreground">You can update your email here</p>
-          <Link href="#" className="text-sm text-blue-600 hover:text-blue-800 hover:underline">
-            Forgot Email?
-          </Link>
+           <p className="text-sm text-muted-foreground">Your current email</p> 
+
         </div>
 
         <div className="space-y-2">
-          <h4 className=" font-semibold">
-            Email
-          </h4>
-          <Input id="new-email" type="email" placeholder={session?.user?.email} className="w-full bg-gray-50" />
+          <Input
+            id="new-email"
+            type="email"
+            value={session?.user?.email || ""}
+            className="mt-3 w-full bg-gray-50 text-gray-500"
+            disabled
+          />
         </div>
       </div> */}
 
@@ -50,7 +51,7 @@ export default function AccountSettingsPage() {
           </div>
 
           <div className="space-y-4">
-            <div className="space-y-2">
+            {/* <div className="space-y-2">
               <Label htmlFor="old-password">Old Password</Label>
               <div className="relative">
                 <Input
@@ -73,7 +74,7 @@ export default function AccountSettingsPage() {
                   )}
                 </Button>
               </div>
-            </div>
+            </div> */}
 
             <div className="space-y-2">
               <Label htmlFor="new-password">New Password</Label>
@@ -131,9 +132,9 @@ export default function AccountSettingsPage() {
         </div>
 
         <div className="mt-6 flex justify-end gap-4">
-        <Button variant="outline">Cancel</Button>
-        <Button>Update</Button>
-      </div>
+          <Button variant="outline">Cancel</Button>
+          <Button>Update</Button>
+        </div>
       </div>
     </div>
   )

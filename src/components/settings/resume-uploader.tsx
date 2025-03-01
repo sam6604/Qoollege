@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { FileIcon, UploadIcon, XIcon, DownloadIcon, CheckCircle, Search, Plus } from 'lucide-react';
+import { useState, useEffect } from "react";
+import { FileIcon, UploadIcon, XIcon, DownloadIcon, CheckCircle, Search, X, Plus } from 'lucide-react';
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -10,6 +10,7 @@ import toast from "react-hot-toast";
 import { Label } from "@/components/ui/label";
 import { Calendar } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox"
+import { fetchWithAuth } from "@/lib/api";
 
 interface UploadedFile {
   name: string;
@@ -19,13 +20,25 @@ interface UploadedFile {
   url: string;
 }
 
+interface Tag {
+  id: string;
+  name: string;
+  selected: boolean;
+}
+
+interface Activity {
+  id: string;
+  name: string;
+  selected: boolean;
+}
+
 const TABS = [
-  { id: "resume", label: "Resume" },
   { id: "education", label: "Education" },
-  { id: "skills", label: "Skills" },
+  { id: "interests", label: "Interests" },
+  { id: "activities", label: "Extra Activities" },
 ];
 
-const AVAILABLE_SKILLS = [
+{/*const AVAILABLE_SKILLS = [
   "Freelancing",
   "Graphic Design",
   "Arts",
@@ -110,7 +123,7 @@ const AVAILABLE_SKILLS = [
   "Meditation Coaching",
   "Tattoo Art",
   "Sculpting"
-];
+];*/}
 
 export default function ResumeUpload() {
   const [files, setFiles] = useState<UploadedFile[]>([]);
@@ -216,15 +229,15 @@ export default function ResumeUpload() {
   const removeSkill = (skill: string) => {
     setSelectedSkills(selectedSkills.filter((s) => s !== skill));
   };
-
+  {/*
   const filteredSkills = AVAILABLE_SKILLS.filter(
     (skill) =>
       !selectedSkills.includes(skill) &&
       skill.toLowerCase().includes(searchQuery.toLowerCase())
   );
   const displaySkills = filteredSkills.length > 0 ? filteredSkills : ["No results were found"];
-
-  const renderResumeContent = () => (
+*/}
+  {/*const renderResumeContent = () => (
     <div className="border rounded-lg p-4 sm:p-6" onDrop={handleDrop} onDragOver={handleDragOver}>
       {files.length > 0 ? (
         <div className="space-y-3">
@@ -295,7 +308,7 @@ export default function ResumeUpload() {
         </div>
       )}
     </div>
-  );
+  );*/}
 
   const renderEducationContent = () => (
     <div className="w-full max-w-8xl mx-auto px-4">
@@ -367,78 +380,282 @@ export default function ResumeUpload() {
     </div>
   );
 
-  const renderSkillsContent = () => (
-    <div className="space-y-4 sm:space-y-6">
-      <div className="flex flex-col sm:flex-row gap-2 sm:gap-4">
-        <div className="flex-1">
-          <Input
-            type="text"
-            placeholder="Search skills"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full"
-          />
-        </div>
-        {/* <Button className="bg-[#0F172A] hover:bg-[#0F172A]/90 w-full sm:w-auto">
-          <Search className="h-4 w-4" />
-          <span className="ml-2">Search</span>
-        </Button> */}
-      </div>
+  const [tagLoading, setTagLoading] = useState(false);
+  const [searchTag, setSearchTag] = useState("");
+  const [tags, setTags] = useState<Tag[]>([]);
 
-      <div className="space-y-4">
-        {/* Selected Skills */}
-        <div className="flex flex-wrap gap-2">
-          {selectedSkills.map((skill) => (
-            <div
-              key={skill}
-              className="flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-2 bg-primary text-white rounded-full text-sm sm:text-base"
-            >
-              <span className="truncate max-w-[150px]">{skill}</span>
-              <button
-                onClick={() => removeSkill(skill)}
-                className="hover:opacity-75 focus:outline-none focus:ring-2 focus:ring-white focus:ring-opacity-50"
-                aria-label={`Remove ${skill}`}
-              >
-                <XIcon className="h-3 w-3 sm:h-4 sm:w-4" />
-              </button>
+  // Fetch interests and user-selected interests
+  useEffect(() => {
+    const fetchInterests = async () => {
+      setTagLoading(true);
+      try {
+        const interestsResponse = await fetch(process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`);
+        if (!interestsResponse.ok) throw new Error("Failed to fetch interests");
+        const interestsData = await interestsResponse.json();
+
+        const selectedResponse = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`);
+        if (!selectedResponse.ok) throw new Error("Failed to fetch user interests");
+        const selectedData = await selectedResponse.json();
+
+        const selectedIds = new Set(selectedData.map((item: { id: string }) => item.id));
+        const mergedTags = interestsData.map((item: { id: string; name: string }) => ({
+          ...item,
+          selected: selectedIds.has(item.id),
+        }));
+
+        setTags(mergedTags);
+      } catch (error: any) {
+        console.error("Error fetching interests:", error.message);
+      } finally {
+        setTagLoading(false);
+      }
+    };
+
+    fetchInterests();
+  }, []);
+
+  // Function to select/unselect an interest
+  const toggleTag = async (tag: Tag) => {
+    try {
+      const url = tag.selected
+        ? `/api/v1/user-interest/unselect`
+        : `/api/v1/user-interest/select`;
+      const method = tag.selected ? "DELETE" : "POST";
+
+      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + url, {
+        method,
+        body: JSON.stringify([tag.id]),
+      });
+
+      if (!response.ok) throw new Error(`Failed to ${tag.selected ? "unselect" : "select"} interest`);
+
+      setTags(tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t)));
+    } catch (error: any) {
+      console.error(`Error ${tag.selected ? "unselecting" : "selecting"} interest:`, error.message);
+    }
+  };
+
+  const filteredTags = tags
+    .filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTag.toLowerCase()))
+    .slice(0, 15);
+    
+  const renderInterestsContent = () => (
+    <>
+      <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-6">
+        {/* <div className="text-center space-y-2">
+          <p className="text-gray-600 text-sm sm:text-base">Search tags you are interested in.</p>
+        </div> */}
+
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <Input
+              type="text"
+              placeholder="Search"
+              className="pl-9 w-full"
+              value={searchTag}
+              onChange={(e) => setSearchTag(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Selected Interests */}
+        {tags.some((tag) => tag.selected) && (
+          <div className="space-y-2">
+            <h3 className="text-lg font-medium">Selected Interests</h3>
+            <div className="flex flex-wrap gap-2">
+              {tags
+                .filter((tag) => tag.selected)
+                .map((tag) => (
+                  <Button
+                    key={tag.id}
+                    variant="outline"
+                    onClick={() => toggleTag(tag)}
+                    className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                  >
+                    {tag.name} <X className="ml-2 h-4 w-4" />
+                  </Button>
+                ))}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
 
-        {/* Available Skills */}
-        <div className="flex flex-wrap gap-2">
-          {displaySkills.map((skill) => (
-            <div
-              key={skill}
-              className={skill === "No results were found" ? " text-gray-500 italic " : " flex items-center gap-2 px-3 py-1 sm:px-4 sm:py-2 border rounded-full text-sm sm:text-base "}
-            >
-              <span className="truncate max-w-[150px]">{skill}</span>
-              {skill !== "No results were found" && (
-                <button
-                  onClick={() => addSkill(skill)}
-                  className="text-primary hover:opacity-75 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-50"
-                  aria-label={`Add ${skill}`}
+        {/* Unselected Interests */}
+        <div className="space-y-2">
+          <h3 className="text-lg font-medium">Explore Interests</h3>
+          {filteredTags.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {filteredTags.map((tag) => (
+                <Button
+                  key={tag.id}
+                  variant="outline"
+                  onClick={() => toggleTag(tag)}
+                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
                 >
-                  <Plus className="h-3 w-3 sm:h-4 sm:w-4" />
-                </button>
-              )}
-
+                  {tag.name} <Plus className="ml-2 h-4 w-4" />
+                </Button>
+              ))}
             </div>
-          ))}
+          ) : (
+            <p className="text-gray-500 text-sm">No interests found with this keyword.</p>
+          )}
         </div>
       </div>
-      <div className="mt-6 flex justify-end gap-4">
-        <Button variant="outline">Cancel</Button>
-        <Button>Update</Button>
+    </>
+  );
+
+  const [loading, setLoading] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activities, setActivities] = useState<Activity[]>([]);
+
+  // Fetch extra activities and user-selected activities
+  useEffect(() => {
+    const fetchActivities = async () => {
+      setLoading(true);
+      try {
+        // Fetch all available activities
+        const activitiesResponse = await fetch(process.env.NEXT_PUBLIC_API_URL + `/api/v1/activities/`);
+        if (!activitiesResponse.ok) throw new Error("Failed to fetch activities");
+        const activitiesData = await activitiesResponse.json();
+
+        // Fetch user's selected activities
+        const selectedResponse = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-activity/me`);
+        if (!selectedResponse.ok) throw new Error("Failed to fetch user activities");
+        const selectedData = await selectedResponse.json();
+
+        // Create a set of selected IDs for quick lookup
+        const selectedIds = new Set(selectedData.map((item: { id: string }) => item.id));
+
+        // Merge activities with selection status
+        const mergedActivities = activitiesData.map((item: { id: string; name: string }) => ({
+          ...item,
+          selected: selectedIds.has(item.id),
+        }));
+
+        setActivities(mergedActivities);
+      } catch (error: any) {
+        console.error("Error fetching activities:", error.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchActivities();
+  }, []);
+
+  // Function to select an activity
+  const selectActivity = async (activity: Activity) => {
+    if (activity.selected) return;
+
+    try {
+      const response = await fetchWithAuth(
+        process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-activity/select`,
+        {
+          method: "POST",
+          body: JSON.stringify([activity.id]),
+        }
+      );
+
+      if (!response.ok) throw new Error("Failed to select activity");
+
+      setActivities(activities.map((a) => (a.id === activity.id ? { ...a, selected: true } : a)));
+    } catch (error: any) {
+      console.error("Error selecting activity:", error.message);
+    }
+  };
+
+  // Function to unselect an activity
+  const unselectActivity = async (activity: Activity) => {
+    try {
+      const response = await fetchWithAuth(
+        process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-activity/unselect`,
+        {
+          method: "DELETE",
+          body: JSON.stringify([activity.id]),
+        }
+      );
+
+      if (!response.ok) throw new Error("Failed to unselect activity");
+
+      setActivities(activities.map((a) => (a.id === activity.id ? { ...a, selected: false } : a)));
+    } catch (error: any) {
+      console.error("Error unselecting activity:", error.message);
+    }
+  };
+
+  // Function to toggle between selecting and unselecting
+  const toggleActivity = (activity: Activity) => {
+    if (!activity.selected) {
+      selectActivity(activity);
+    } else {
+      unselectActivity(activity);
+    }
+  };
+
+  // Separate selected and unselected activities
+  const selectedActivities = activities.filter((activity) => activity.selected);
+  const filteredActivities = searchTerm
+    ? activities.filter((activity) => !activity.selected && activity.name.toLowerCase().includes(searchTerm.toLowerCase()))
+    : activities.filter((activity, index) => !activity.selected && index < 15);
+
+  const renderActivityContent = () => (
+    <>
+      <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-6">
+        <div className="flex flex-col sm:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+            <Input type="text" placeholder="Search" className="pl-9 w-full" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+          </div>
+        </div>
+
+        {/* Selected Activities */}
+        {selectedActivities.length > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-lg font-medium">Selected Activities</h3>
+            <div className="flex flex-wrap gap-2">
+              {selectedActivities.map((activity) => (
+                <Button
+                  key={activity.id}
+                  variant="outline"
+                  onClick={() => toggleActivity(activity)}
+                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                >
+                  {activity.name} <X className="ml-2 h-4 w-4" />
+                </Button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Unselected Activities (Visible + Search Results) */}
+        <div className="space-y-2">
+          <h3 className="text-lg font-medium">Explore Activities</h3>
+          {filteredActivities.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {filteredActivities.map((activity) => (
+                <Button
+                  key={activity.id}
+                  variant="outline"
+                  onClick={() => toggleActivity(activity)}
+                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                >
+                  {activity.name} <Plus className="ml-2 h-4 w-4" />
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-gray-500 text-sm">No activities found with this keyword.</p>
+          )}
+        </div>
       </div>
-    </div>
+    </>
   );
 
   return (
     <div className="w-full max-w-7xl">
       <div className="mb-6">
         <h2 className="text-lg font-medium mb-2">Education Details</h2>
-        <Tabs defaultValue="resume" className="w-full">
+        <Tabs defaultValue="education" className="w-full">
           <TabsList className="bg-transparent data-[state=active]:bg-transparent">
             {TABS.map((tab) => (
               <TabsTrigger
@@ -452,14 +669,15 @@ export default function ResumeUpload() {
           </TabsList>
 
           <div className="mt-6">
-            <TabsContent value="resume">
-              {renderResumeContent()}
-            </TabsContent>
+
             <TabsContent value="education">
               {renderEducationContent()}
             </TabsContent>
-            <TabsContent value="skills">
-              {renderSkillsContent()}
+            <TabsContent value="interests">
+              {renderInterestsContent()}
+            </TabsContent>
+            <TabsContent value="activities">
+              {renderActivityContent()}
             </TabsContent>
           </div>
         </Tabs>

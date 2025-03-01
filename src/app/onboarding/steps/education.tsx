@@ -50,7 +50,7 @@ export default function Education({
     school: null as School | null,
     startDate: "",
     endDate: "",
-    gpa: "",
+    gpa: null as number | null,
     currentlyStudying: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -76,12 +76,12 @@ export default function Education({
           result.data.map((education: any) => ({
             id: education.id,
             school: {
-              id: education.highschool_id,
-              name: education.highschool_name,
+              id: education.highschool.id,
+              name: education.highschool.name,
             },
             startDate: education.start_date,
             endDate: education.end_date,
-            gpa: education.cgpa,
+            gpa: education.cgpa !== null ? Number(education.cgpa) : null,
             currentlyStudying: education.currently_studying,
           }))
         );
@@ -139,10 +139,12 @@ export default function Education({
           state: "",
           website: "",
         },
+        gpa: formData.gpa,
       });
       setErrors({});
       return singleEducation;
     } catch (error: any) {
+      console.log(error);
       const newErrors: Record<string, string> = {};
       if (error.errors) {
         error.errors.forEach((err: any) => {
@@ -159,7 +161,7 @@ export default function Education({
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
     }));
 
     if (errors[name]) {
@@ -262,7 +264,7 @@ export default function Education({
       school: schoolObj,
       startDate: education.startDate,
       endDate: education.endDate || "",
-      gpa: education.gpa,
+      gpa: education.gpa !== null ? Number(education.gpa) : null,
       currentlyStudying: education.currentlyStudying || false,
     });
 
@@ -275,6 +277,7 @@ export default function Education({
   const handleAdd = async () => {
     console.log("Form data:", formData);
     const validatedEducation = validateForm();
+    console.log(validatedEducation);
     if (!validatedEducation) {
       toast.error("Please fill in all required fields correctly");
       return;
@@ -287,7 +290,7 @@ export default function Education({
         highschool_id: formData.school?.id,
         start_date: formData.startDate,
         end_date: formData.currentlyStudying ? null : formData.endDate,
-        cgpa: formData.gpa ? Number.parseFloat(formData.gpa) : null,
+        cgpa: formData.gpa,
         currently_studying: formData.currentlyStudying,
       };
 
@@ -355,7 +358,7 @@ export default function Education({
         school: null,
         startDate: "",
         endDate: "",
-        gpa: "",
+        gpa: null,
         currentlyStudying: false,
       });
 
@@ -363,9 +366,9 @@ export default function Education({
       console.log("Updated educations:", educations);
 
       // If in single entry mode, proceed to the next step
-      if (SINGLE_EDUCATION_ENTRY) {
-        handleNext();
-      }
+      // if (SINGLE_EDUCATION_ENTRY) {
+      //   handleNext();
+      // }
     } catch (error: any) {
       console.error("Error:", error);
       toast.error(error.message || "Something went wrong");
@@ -436,20 +439,22 @@ export default function Education({
                   <div>
                     <p className="font-medium text-sm">GPA</p>
                     <p className="text-sm text-muted-foreground">
-                      {education.gpa}
+                      {education.gpa !== null
+                        ? education.gpa.toFixed(2)
+                        : "N/A"}
                     </p>
                   </div>
                 </div>
               </div>
             </div>
             <div className="flex gap-2">
-              <Button
+              {/* <Button
                 variant="ghost"
                 size="icon"
                 onClick={() => handleEdit(education)}
               >
                 <Edit className="h-4 w-4" />
-              </Button>
+              </Button> */}
               <Button
                 variant="ghost"
                 size="icon"
@@ -607,7 +612,7 @@ export default function Education({
                 <Input
                   id="gpa"
                   name="gpa"
-                  value={formData.gpa}
+                  value={formData.gpa ?? ""}
                   onChange={handleChange}
                   placeholder="Enter GPA"
                   type="number"

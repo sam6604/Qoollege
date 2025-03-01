@@ -59,53 +59,38 @@ const calculateAge = (dateOfBirth: string): number => {
 };
 
 export const educationSchema = z.object({
-  educations: z.array(
-    z
-      .object({
-        id: z.string(),
-        school: z.object({
+  educations: z
+    .array(
+      z
+        .object({
           id: z.string(),
-          name: z.string(),
-          city: z.string().optional(),
-          state: z.string().optional(),
-          website: z.string().optional(),
-        }),
-        startDate: z.string().min(1, "Please enter a start date."),
-        currentlyStudying: z.boolean(),
-        endDate: z.string().optional(),
-        gpa: z
-          .number()
-          .optional()
-          .refine(
-            (val) => {
-              if (!val) {
-                return true;
-              }
-              const num = val;
-              return !isNaN(num) && num >= 0 && num <= 4;
-            },
-            {
-              message: "GPA must be a number between 0.00 and 4.00.",
-              path: ["gpa"],
+          school: z.object({
+            id: z.string(),
+            name: z.string(),
+            // city: z.string().optional(),
+            // state: z.string().optional(),
+            // website: z.string().optional(),
+          }),
+          startDate: z.string().min(1, "Please enter a start date."),
+          currentlyStudying: z.boolean(),
+          endDate: z.string().optional(),
+          gpa: z.number().min(0).max(4).nullable(),
+        })
+        .refine(
+          (data) => {
+            if (!data.currentlyStudying && !data.endDate) {
+              return false;
             }
-          ),
-      })
-      .refine(
-        (data) => {
-          if (!data.currentlyStudying && !data.endDate) {
-            return false;
+            return true;
+          },
+          {
+            message: "End date is required if not currently studying",
+            path: ["endDate"],
           }
-          return true;
-        },
-        {
-          message: "End date is required if not currently studying",
-          path: ["endDate"],
-        }
-      )
-  ),
-  // .min(1, "At least one education record is required"),
+        )
+    )
+    .min(1, "At least one education record is required"),
 });
-
 export interface School {
   id: string;
   name: string;

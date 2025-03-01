@@ -1,0 +1,15 @@
+export interface User {
+  email: string;
+  is_active: boolean;
+  is_superuser: boolean;
+  first_name: string;
+  last_name: string;
+  google_id: string | null;
+  id: string;
+  parent_email: string | null;
+  about: string;
+  date_of_birth: string; // Consider using Date if you plan to parse it
+  phone_number: string;
+  gender: "male" | "female" | "other"; // Assuming a fixed set of gender values
+  state: string; // If "state" has predefined values, consider using an enum
+}

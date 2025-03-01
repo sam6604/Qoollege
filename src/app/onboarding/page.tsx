@@ -3,6 +3,7 @@ import { auth } from "@/auth";
 import OnboardingClient from "./onboarding-client";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { fetchWithAuth } from "@/lib/api";
+import { User } from "@/types/user";
 
 export default async function OnboardingPage() {
   const session = await auth();
@@ -11,18 +12,22 @@ export default async function OnboardingPage() {
     redirect("/sign-in");
   }
 
-  // const response = await fetchWithAuth(
-  //   `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-  //   {
-  //     method: "GET",
-  //   },
-  // );
+  const response = await fetchWithAuth(
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+    {
+      method: "GET",
+    },
+    session.backendToken
+  );
 
-  // if (!response.ok) {
-  //   redirect("/sign-in");
-  // }
-  // const result = await response.json();
+  if (!response.ok) {
+    redirect("/sign-in");
+  }
+  const result = await response.json();
 
+  if (result.state === "completed") {
+    redirect("/");
+  }
   // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
 
   // no need to separately fetch data for basic-info. it's already in the user object.
@@ -48,7 +53,7 @@ export default async function OnboardingPage() {
         name: "John Doe",
       token_type: "Bearer",
       }} /> */}
-      <OnboardingClient user={session.user} basicInfo={undefined} />
+      <OnboardingClient user={session.user} basicDetails={result} />
     </SidebarProvider>
   );
 }

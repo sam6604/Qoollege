@@ -15,32 +15,32 @@ interface EnrollmentStatsProps {
 export default function EnrollmentStats({ title, totalStudents, localStudents, internationalStudents, Label1, Label2 }: EnrollmentStatsProps) {
     const internationalPercentage = (internationalStudents / totalStudents) * 100;
     const localPercentage = (localStudents / totalStudents) * 100;
-
+    
     return (
         <Card className="w-full mx-auto">
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-7">
                 <h3 className="font-medium">{title}</h3>
-                <div className="flex items-center gap-1 text-emerald-500">
+                {/* <div className="flex items-center gap-1 text-emerald-500">
                     <ArrowUpRight className="w-5 h-5" />
                     <span className="font-semibold">{totalStudents}K</span>
-                </div>
+                </div> */}
             </CardHeader>
             <CardContent>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-8 mb-8">
                     <DonutChart percentage={internationalPercentage} color="#4F46E5">
-                        <span className="text-2xl font-semibold">{internationalStudents}k</span>
+                        <span className="text-2xl font-semibold">{internationalPercentage}%</span>
                     </DonutChart>
                     <DonutChart percentage={localPercentage} color="#10B981">
-                        <span className="text-2xl font-semibold">{localStudents}k</span>
+                        <span className="text-2xl font-semibold">{localPercentage}%</span>
                     </DonutChart>
                 </div>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
                     <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 bg-emerald-500" />
+                        <div className="w-3 h-3  bg-indigo-600" />
                         <span className="text-sm font-medium text-gray-600">{Label1}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                        <div className="w-3 h-3 bg-indigo-600" />
+                        <div className="w-3 h-3 bg-emerald-500" />
                         <span className="text-sm font-medium text-gray-600">{Label2}</span>
                     </div>
                 </div>

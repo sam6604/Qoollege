@@ -1,16 +1,36 @@
+/* eslint-disable  @typescript-eslint/no-non-null-assertion */
+
 import { useAuthStore } from "@/store/authStore";
 import { getSession } from "next-auth/react";
 
-export async function fetchWithAuth(url: string, options: RequestInit = {}) {
+export async function fetchWithAuth(
+  url: string,
+  options: RequestInit = {},
+  token?: string
+) {
+  if (token) {
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+      ...Object.fromEntries(new Headers(options.headers)),
+    });
+
+    return fetch(url, {
+      ...options,
+      headers,
+    });
+  }
+
   const authStore = useAuthStore.getState();
-  let token = authStore.backendToken;
+  let backendToken = authStore.backendToken;
 
-  if (!token) {
+  if (!backendToken) {
     const session = await getSession();
-    token = session?.backendToken!;
+    backendToken = session?.backendToken!;
 
-    if (token) {
-      authStore.setBackendToken(token);
+    if (backendToken) {
+      authStore.setBackendToken(backendToken);
     } else {
       throw new Error("No backend token found");
     }
@@ -20,7 +40,7 @@ export async function fetchWithAuth(url: string, options: RequestInit = {}) {
   const headers = new Headers({
     "Content-Type": "application/json",
     Accept: "application/json",
-    Authorization: `Bearer ${token}`,
+    Authorization: `Bearer ${backendToken}`,
     ...Object.fromEntries(new Headers(options.headers)),
   });
 

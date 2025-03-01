@@ -1,27 +1,44 @@
-"use client"
+"use client";
 
-import React, { useEffect } from "react"
-import { getYear } from "date-fns"
-import OnboardingCard from "@/components/onboarding/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { DatePicker } from "@/components/ui/date-picker"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Textarea } from "@/components/ui/textarea"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InfoIcon } from "lucide-react"
-import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding"
-import { fetchWithAuth } from "@/lib/api"
-import toast from "react-hot-toast"
+import React, { useEffect } from "react";
+import { getYear } from "date-fns";
+import OnboardingCard from "@/components/onboarding/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { DatePicker } from "@/components/ui/date-picker";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { InfoIcon } from "lucide-react";
+import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding";
+import { fetchWithAuth } from "@/lib/api";
+import toast from "react-hot-toast";
 
 interface BasicInfoProps {
-  onComplete: (data: BasicInfoData) => void
-  onBack: () => void
-  data: Partial<BasicInfoData>
-  isLoading: boolean
+  onComplete: (data: BasicInfoData) => void;
+  onBack: () => void;
+  data: Partial<BasicInfoData>;
+  isLoading: boolean;
 }
 
-export default function BasicInfo({ onComplete, onBack, data, isLoading }: BasicInfoProps) {
+export default function BasicInfo({
+  onComplete,
+  onBack,
+  data,
+  isLoading,
+}: BasicInfoProps) {
+  console.log(data);
   const [formData, setFormData] = React.useState<BasicInfoData>({
     firstName: data.firstName || "",
     lastName: data.lastName || "",
@@ -31,113 +48,125 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
     email: data.email || "",
     // parentEmail: data.parentEmail || "",
     aboutMe: data.aboutMe || "",
-  })
-  const [errors, setErrors] = React.useState<Partial<Record<keyof BasicInfoData, string>>>({})
+  });
+  const [errors, setErrors] = React.useState<
+    Partial<Record<keyof BasicInfoData, string>>
+  >({});
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = e.target
-    setFormData((prev) => ({ ...prev, [name]: value }))
-    setErrors((prev) => ({ ...prev, [name]: undefined }))
-  }
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
 
   const handleSelectChange = (name: keyof BasicInfoData) => (value: string) => {
-    setFormData((prev) => ({ ...prev, [name]: value }))
-    setErrors((prev) => ({ ...prev, [name]: undefined }))
-  }
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.replace(/\D/g, "").slice(0, 10)
-    const formattedValue = value.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3")
-    setFormData((prev) => ({ ...prev, phoneNumber: formattedValue }))
-    setErrors((prev) => ({ ...prev, phoneNumber: undefined }))
-  }
+    const value = e.target.value.replace(/\D/g, "").slice(0, 10);
+    const formattedValue = value.replace(/(\d{3})(\d{3})(\d{4})/, "($1) $2-$3");
+    setFormData((prev) => ({ ...prev, phoneNumber: formattedValue }));
+    setErrors((prev) => ({ ...prev, phoneNumber: undefined }));
+  };
 
   const handleDateChange = (date: Date | undefined) => {
     setFormData((prev) => ({
       ...prev,
       dateOfBirth: date ? date.toISOString() : "",
-    }))
-    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
-  }
+    }));
+    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
+  };
 
   const handleNext = async () => {
     try {
-      const validatedData = basicInfoSchema.safeParse(formData)
+      const validatedData = basicInfoSchema.safeParse(formData);
       if (!validatedData.success) {
         // toast.error(validatedData.error)
-        toast.error(validatedData.error.issues[0].message)
+        toast.error(validatedData.error.issues[0].message);
 
-        return
+        return;
       }
       const requestData = {
         first_name: validatedData.data.firstName,
         last_name: validatedData.data.lastName,
         email: validatedData.data.email,
-        date_of_birth: validatedData.data.dateOfBirth ? validatedData.data.dateOfBirth.split("T")[0] : "", // Convert to YYYY-MM-DD
+        date_of_birth: validatedData.data.dateOfBirth
+          ? validatedData.data.dateOfBirth.split("T")[0]
+          : "", // Convert to YYYY-MM-DD
         gender: validatedData.data.gender,
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
-      }
+      };
 
       // console.log("Request Data:", JSON.stringify(requestData, null, 2))
 
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
-        method: "PATCH",
-        body: JSON.stringify(requestData),
-      })
-      if (!response.ok) {
-        const errorData = await response.json()
-        toast.error(errorData.message || "Failed to update user information.")
-        return
-      }
-
-      toast.success("Details updated successfully!")
-      onComplete(validatedData.data)
-    } catch (error: any) {
-      console.log(error.message)
-      toast.error("An error occurred. Please try again.")
-    }
-    
-  }
-
-  const [fetchedData, setFetchedData] = React.useState<Partial<BasicInfoData> | null>(null)
-
-  useEffect(() => {
-    const fetchInfo = async () => {
-      try {
-        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, {
-          method: "GET",
-        })
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch user details")
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(requestData),
         }
-
-        const result = await response.json()
-        // console.log("API Response:", result)
-
-        setFormData({
-          firstName: result.first_name || "",
-          lastName: result.last_name || "",
-          gender: result.gender || "",
-          aboutMe: result.about || "",
-          email: result.email || "",
-          dateOfBirth: result.date_of_birth ? result.date_of_birth : "",
-          phoneNumber: result.phone_number || "",
-        })
-      } catch (error: any) {
-        console.error("Error fetching user details:", error)
-        toast.error("Something went wrong while fetching the details.")
+      );
+      if (!response.ok) {
+        const errorData = await response.json();
+        toast.error(errorData.message || "Failed to update user information.");
+        return;
       }
-    }
 
-    fetchInfo()
-  }, [])
+      toast.success("Details updated successfully!");
+      onComplete(validatedData.data);
+    } catch (error: any) {
+      console.log(error.message);
+      toast.error("An error occurred. Please try again.");
+    }
+  };
+
+  const [fetchedData, setFetchedData] =
+    React.useState<Partial<BasicInfoData> | null>(null);
+
+  // useEffect(() => {
+  //   const fetchInfo = async () => {
+  //     try {
+  //       const response = await fetchWithAuth(
+  //         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+  //         {
+  //           method: "GET",
+  //         }
+  //       );
+
+  //       if (!response.ok) {
+  //         throw new Error("Failed to fetch user details");
+  //       }
+
+  //       const result = await response.json();
+  //       // console.log("API Response:", result)
+
+  //       setFormData({
+  //         firstName: result.first_name || "",
+  //         lastName: result.last_name || "",
+  //         gender: result.gender || "",
+  //         aboutMe: result.about || "",
+  //         email: result.email || "",
+  //         dateOfBirth: result.date_of_birth ? result.date_of_birth : "",
+  //         phoneNumber: result.phone_number || "",
+  //       });
+  //     } catch (error: any) {
+  //       console.error("Error fetching user details:", error);
+  //       toast.error("Something went wrong while fetching the details.");
+  //     }
+  //   };
+
+  //   fetchInfo();
+  // }, []);
 
   const memoizedDate = React.useMemo(
     () => (formData.dateOfBirth ? new Date(formData.dateOfBirth) : undefined),
-    [formData.dateOfBirth],
-  )
+    [formData.dateOfBirth]
+  );
 
   // const calculateAge = (birthDate: string): number => {
   //   const today = new Date()
@@ -172,7 +201,9 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
               onChange={handleChange}
               className={errors.firstName ? "border-red-500" : ""}
             />
-            {errors.firstName && <p className="text-sm text-red-500 mt-1">{errors.firstName}</p>}
+            {errors.firstName && (
+              <p className="text-sm text-red-500 mt-1">{errors.firstName}</p>
+            )}
           </div>
           <div>
             <Label htmlFor="lastName">Last Name</Label>
@@ -183,23 +214,32 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
               onChange={handleChange}
               className={errors.lastName ? "border-red-500" : ""}
             />
-            {errors.lastName && <p className="text-sm text-red-500 mt-1">{errors.lastName}</p>}
+            {errors.lastName && (
+              <p className="text-sm text-red-500 mt-1">{errors.lastName}</p>
+            )}
           </div>
         </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
             <Label htmlFor="gender">Gender</Label>
-            <Select onValueChange={handleSelectChange("gender")} value={formData.gender}>
+            <Select
+              onValueChange={handleSelectChange("gender")}
+              value={formData.gender}
+            >
               <SelectTrigger className={errors.gender ? "border-red-500" : ""}>
                 <SelectValue placeholder="Select gender" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="male">Male</SelectItem>
                 <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="non-binary">Non-Binary / Prefer not to say</SelectItem>
+                <SelectItem value="non-binary">
+                  Non-Binary / Prefer not to say
+                </SelectItem>
               </SelectContent>
             </Select>
-            {errors.gender && <p className="text-sm text-red-500 mt-1">{errors.gender}</p>}
+            {errors.gender && (
+              <p className="text-sm text-red-500 mt-1">{errors.gender}</p>
+            )}
           </div>
           <div>
             <Label htmlFor="dateOfBirth" className="flex items-center gap-2">
@@ -211,8 +251,8 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
                   </TooltipTrigger>
                   <TooltipContent>
                     <p>
-                      We need this information to confirm your age and determine whether we need parental or
-                      guardianship consent
+                      We need this information to confirm your age and determine
+                      whether we need parental or guardianship consent
                     </p>
                   </TooltipContent>
                 </Tooltip>
@@ -224,7 +264,9 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
               startYear={getYear(new Date()) - 100}
               endYear={getYear(new Date()) - 13}
             />
-            {errors.dateOfBirth && <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth}</p>}
+            {errors.dateOfBirth && (
+              <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth}</p>
+            )}
           </div>
         </div>
         <div className="grid md:grid-cols-2 gap-4">
@@ -239,11 +281,15 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
                 name="phoneNumber"
                 value={formData.phoneNumber}
                 onChange={handlePhoneChange}
-                className={`rounded-l-none ${errors.phoneNumber ? "border-red-500" : ""}`}
+                className={`rounded-l-none ${
+                  errors.phoneNumber ? "border-red-500" : ""
+                }`}
                 placeholder="(123) 456-7890"
               />
             </div>
-            {errors.phoneNumber && <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>}
+            {errors.phoneNumber && (
+              <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>
+            )}
           </div>
           <div>
             <Label htmlFor="email">Email</Label>
@@ -256,7 +302,9 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
               disabled
               className={errors.email ? "border-red-500" : ""}
             />
-            {errors.email && <p className="text-sm text-red-500 mt-1">{errors.email}</p>}
+            {errors.email && (
+              <p className="text-sm text-red-500 mt-1">{errors.email}</p>
+            )}
           </div>
         </div>
         {/* { (
@@ -283,10 +331,11 @@ export default function BasicInfo({ onComplete, onBack, data, isLoading }: Basic
             rows={4}
             className={errors.aboutMe ? "border-red-500" : ""}
           />
-          {errors.aboutMe && <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>}
+          {errors.aboutMe && (
+            <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>
+          )}
         </div>
       </div>
     </OnboardingCard>
-  )
+  );
 }
-

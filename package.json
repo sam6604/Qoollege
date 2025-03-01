@@ -44,6 +44,7 @@
     "next-auth": "5.0.0-beta.25",
     "posthog-js": "^1.207.0",
     "react": "^19.0.0",
+    "react-confetti": "^6.2.3",
     "react-day-picker": "8.10.1",
     "react-dom": "^19.0.0",
     "react-hook-form": "^7.54.2",

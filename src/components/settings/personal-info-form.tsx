@@ -45,7 +45,7 @@ export function PersonalInfoForm({
     }
   );
 
-  const checkData = {
+  const [checkData, setCheckData] = useState<PersonalInfo>({
     firstName: "",
     lastName: "",
     phoneNumber: "",
@@ -53,8 +53,49 @@ export function PersonalInfoForm({
     gender: "",
     about: "",
     profilePicture: "",
-  };
+  });
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        console.log("Fetching user data...");
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+          { method: "GET" }
+        );
 
+        console.log("Response Status:", response.status);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          console.error("Error fetching user data:", errorText);
+          toast.error(`Failed to fetch user data`);
+          return;
+        }
+
+        const userData = await response.json();
+        console.log("User Data:", userData);
+
+        const formattedData: PersonalInfo = {
+          firstName: userData.first_name || "",
+          lastName: userData.last_name || "",
+          phoneNumber: userData.phone_number || "",
+          dateOfBirth: userData.date_of_birth || "",
+          gender: userData.gender || "",
+          about: userData.about || "",
+          profilePicture: userData.image || "",
+        };
+
+        setData(formattedData);
+        setCheckData(formattedData);
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+        toast.error("An unexpected error occurred.");
+      }
+    };
+
+    fetchUserData();
+    console.log("Check Data:", checkData);
+  }, []);
   //Check for modified data
   const [isModified, setIsModified] = useState(false);
   useEffect(() => {
@@ -75,10 +116,13 @@ export function PersonalInfoForm({
     };
 
     try {
-      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL +`/api/v1/users/me`, {
-        method: "PATCH",
-        body: JSON.stringify(requestData),
-      });
+      const response = await fetchWithAuth(
+        process.env.NEXT_PUBLIC_API_URL + `/api/v1/users/me`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(requestData),
+        }
+      );
 
       // Log the API response
 
@@ -87,30 +131,30 @@ export function PersonalInfoForm({
         try {
           const errorData = await response.json();
           console.error("Server returned an error:", errorData);
-          toast.error(errorData.message || "Failed to update user information.")
+          toast.error(
+            errorData.message || "Failed to update user information."
+          );
         } catch (jsonError) {
           console.error(
             "Failed to parse error response as JSON. Raw response:",
             await response.text()
           );
-          toast.error("An unexpected error occurred.")
+          toast.error("An unexpected error occurred.");
         }
         return;
       }
 
       const updatedData = await response.json();
-      toast.success("User information updated successfully!")
-
+      toast.success("User information updated successfully!");
 
       setIsModified(false);
       // Optionally pass the updated data to a parent component or update the local state
       onSubmit(data);
     } catch (error) {
       console.error("Error updating user information:", error);
-      toast.error("An unexpected error occurred. Please try again.")
+      toast.error("An unexpected error occurred. Please try again.");
     }
   };
-
 
   return (
     <form onSubmit={handleSubmit} className="max-w-5xl">
@@ -191,7 +235,9 @@ export function PersonalInfoForm({
 
             <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
-                <h3 className="text-sm font-medium text-[#18181B]">Phone Number</h3>
+                <h3 className="text-sm font-medium text-[#18181B]">
+                  Phone Number
+                </h3>
                 <p className="mt-1 text-sm text-[#71717A]">
                   Edit or enter phone no
                 </p>
@@ -202,7 +248,9 @@ export function PersonalInfoForm({
                 <Input
                   id="phoneNumber"
                   value={data.phoneNumber}
-                  onChange={(e) => setData({ ...data, phoneNumber: e.target.value })}
+                  onChange={(e) =>
+                    setData({ ...data, phoneNumber: e.target.value })
+                  }
                   placeholder="0000-00000"
                   className="mt-2 bg-[#F4F4F5]"
                 />
@@ -213,23 +261,30 @@ export function PersonalInfoForm({
             <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-medium text-[#18181B]">Date of Birth</h3>
+                  <h3 className="text-sm font-medium text-[#18181B]">
+                    Date of Birth
+                  </h3>
                   <HoverCard>
                     <HoverCardTrigger>
                       <Info className="h-4 w-4 text-[#71717A]" />
                     </HoverCardTrigger>
                     <HoverCardContent className="w-80">
                       <div className="space-y-2">
-                        <h4 className="text-sm font-semibold">Why do we need your DOB?</h4>
+                        <h4 className="text-sm font-semibold">
+                          Why do we need your DOB?
+                        </h4>
                         <p className="text-sm text-muted-foreground">
-                          We need this information to confirm your age and determine whether
-                          we need parental or guardianship consent
+                          We need this information to confirm your age and
+                          determine whether we need parental or guardianship
+                          consent
                         </p>
                       </div>
                     </HoverCardContent>
                   </HoverCard>
                 </div>
-                <p className="mt-1 text-sm text-[#71717A]">Edit your DOB here</p>
+                <p className="mt-1 text-sm text-[#71717A]">
+                  Edit your DOB here
+                </p>
               </div>
 
               <div className="md:col-span-2">
@@ -304,13 +359,22 @@ export function PersonalInfoForm({
       </div>
 
       <div className="mt-6 flex items-center justify-end gap-2">
-        <Button className="border" disabled={!isModified} type="button" variant="ghost">
+        <Button
+          className="border"
+          disabled={!isModified}
+          type="button"
+          variant="ghost"
+        >
           Cancel
         </Button>
         <Button
           type="submit"
           variant="default"
-          className={isModified ? "bg-primary hover:bg-[#1939B7]/90 !text-white" : "bg-gray-300 text-gray-500 cursor-not-allowed"}
+          className={
+            isModified
+              ? "bg-primary hover:bg-[#1939B7]/90 !text-white"
+              : "bg-gray-300 text-gray-500 cursor-not-allowed"
+          }
           disabled={!isModified}
         >
           Save

@@ -1,3 +1,5 @@
+import { ExecFileSyncOptionsWithBufferEncoding } from "child_process";
+
 export interface University {
   uuid: string; // Changed from `id`
   universityName: string; // Changed from `name`
@@ -10,8 +12,7 @@ export interface University {
     studentPopulation: number;
     address:string;
   };
-
-  description: string; // Keeping this in case you need it
+  // Keeping this in case you need it
   logo: string;
   matchPercentage: number;
   isLiked?: boolean;
@@ -30,6 +31,11 @@ export interface University {
     applicationLink: string; 
     departmentRankings: Record<string, string>; 
     testOptional: boolean; 
+  };
+
+  academicData: {
+    graduationRate: number;
+    typeOfSchool: string;
   };
 
   financialData: {
@@ -79,6 +85,19 @@ export interface University {
     updatedPrograms: string; 
   };
 
+  universityMedia:{
+    logo:string;
+    dashboardPhoto: string;
+  };
+
+  contactInformation:{
+    phone:string;
+    email:string;
+    address:string;
+  };
+  
+  officialWebsite:string;
+  description:string[];
   sources?: {
     admissions: string[];
     financialData: string[];

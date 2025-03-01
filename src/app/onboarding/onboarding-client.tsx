@@ -1,3 +1,5 @@
+/* eslint-disable  @typescript-eslint/no-non-null-assertion */
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -14,9 +16,6 @@ import ONBOARDING_STEPS, {
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar";
 import { Header } from "@/components/ui/sidebar";
 import Link from "next/link";
-// import { DropdownMenuItem } from "@/components/ui/dropdown-menu"
-import AccountTooltip from "@/components/ui/account-tooltip";
-// import SelectRole from "./steps/select-role"
 import BasicInfo from "./steps/basic-info";
 import Education from "./steps/education";
 import Resume from "./steps/resume";
@@ -24,23 +23,18 @@ import Work from "./steps/work";
 import type { Session } from "next-auth";
 import type { ResumeData } from "@/types/onboarding";
 import toast from "react-hot-toast";
-import { EducationData } from "@/types/onboarding";
+import type { EducationData } from "@/types/onboarding";
 import { Suspense } from "react";
+import { fetchWithAuth } from "@/lib/api";
 
-interface BasicInfo {
-  firstName: string;
-  lastName: string;
-  gender: string;
-  dateOfBirth: string;
-  phoneNumber: string;
-  email: string;
-  parentEmail: string;
-  aboutMe: string;
-}
+import Interest from "./steps/interest";
+import ExtraActivities from "./steps/extraActivities";
+import type { User } from "@/types/user";
+import Congratulations from "./steps/congratulations";
 
 interface OnboardingClientProps {
   user: Session["user"];
-  basicInfo?: BasicInfo;
+  basicDetails?: User;
 }
 
 interface StepData {
@@ -67,53 +61,71 @@ const api = {
     step: string,
     data: StepData
   ): Promise<{ success: boolean }> => {
-    // await new Promise((resolve) => setTimeout(resolve, 1000))
-    // console.log(`Saving data for step ${step}:`, data)
-
     return { success: true };
   },
   loadStepData: async (step: string): Promise<StepData> => {
-    // await new Promise((resolve) => setTimeout(resolve, 1000))
-    // console.log(`Loading data for step ${step}`)
-    return {}; // Return empty object as mock data
+    return {};
   },
 };
 
 export default function OnboardingClientWrapper({
   user,
+  basicDetails,
 }: OnboardingClientProps) {
   return (
     <Suspense fallback={<div>Loading...</div>}>
-      <OnboardingClient user={user} />
+      <OnboardingClient user={user} basicDetails={basicDetails} />
     </Suspense>
   );
 }
 
-function OnboardingClient({ user }: OnboardingClientProps) {
+function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
   const [completedSteps, setCompletedSteps] = useState<string[]>([]);
+  const [visitedSteps, setVisitedSteps] = useState<string[]>([]);
+  const [showCongratulations, setShowCongratulations] = useState(false);
 
-  const currentStep = (() => {
+  const currentStep = basicDetails?.state || "basic-info";
+
+  useEffect(() => {
     const step = searchParams.get("step");
     if (step && ONBOARDING_STEPS.some((s) => s.value === step)) {
       const stepIndex = ONBOARDING_STEPS.findIndex((s) => s.value === step);
-      if (stepIndex <= completedSteps.length) {
-        return step;
+      const currentStateIndex = ONBOARDING_STEPS.findIndex(
+        (s) => s.value === currentStep
+      );
+      if (stepIndex <= currentStateIndex) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("step", step);
+        router.replace(`${url.pathname}${url.search}`);
+      } else {
+        const url = new URL(window.location.href);
+        url.searchParams.set("step", currentStep);
+        router.replace(`${url.pathname}${url.search}`);
       }
     }
-    return "education";
-    // return basicInfo;
-    // return "work"
-  })();
+  }, [currentStep, router, searchParams]);
 
   useEffect(() => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("step", currentStep);
-    router.replace(`${url.pathname}${url.search}`);
-  }, [currentStep, router]);
+    const initializeCompletedSteps = () => {
+      const currentStateIndex = ONBOARDING_STEPS.findIndex(
+        (step) => step.value === currentStep
+      );
+      if (currentStateIndex > -1) {
+        const completedStepValues = ONBOARDING_STEPS.slice(
+          0,
+          currentStateIndex + 1
+        ).map((step) => step.value);
+        setCompletedSteps(completedStepValues);
+        setVisitedSteps(completedStepValues);
+      }
+    };
+
+    initializeCompletedSteps();
+  }, [currentStep]);
 
   const { data: stepData, isLoading: isLoadingData } = useQuery({
     queryKey: ["onboarding", currentStep],
@@ -129,23 +141,56 @@ function OnboardingClient({ user }: OnboardingClientProps) {
   });
 
   const handleStepComplete = async (data: StepData) => {
-    // console.log("Step completed with data:", data)
     try {
       await saveMutation.mutateAsync(data);
+      const currentIndex = ONBOARDING_STEPS.findIndex(
+        (s) => s.value === currentStep
+      );
+      const nextStep = ONBOARDING_STEPS[currentIndex + 1]?.value;
+
       setCompletedSteps((prev) => {
         if (!prev.includes(currentStep)) {
           return [...prev, currentStep];
         }
         return prev;
       });
-      const currentIndex = ONBOARDING_STEPS.findIndex(
-        (s) => s.value === currentStep
-      );
-      if (currentIndex < ONBOARDING_STEPS.length - 1) {
-        const nextStep = ONBOARDING_STEPS[currentIndex + 1].value;
-        const url = new URL(window.location.href);
-        url.searchParams.set("step", nextStep);
-        router.push(`${url.pathname}${url.search}`);
+      setVisitedSteps((prev) => [...prev, currentStep]);
+
+      if (nextStep) {
+        try {
+          const response = await fetchWithAuth(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=${nextStep}`,
+            { method: "POST" }
+          );
+
+          if (!response.ok) {
+            throw new Error("Failed to update user state");
+          }
+
+          const url = new URL(window.location.href);
+          url.searchParams.set("step", nextStep);
+          router.push(`${url.pathname}${url.search}`);
+        } catch (error) {
+          console.error("Error updating user state:", error);
+          toast.error("Failed to update user state. Please try again.");
+        }
+      } else {
+        // All steps completed
+        try {
+          const response = await fetchWithAuth(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=completed`,
+            { method: "POST" }
+          );
+
+          if (!response.ok) {
+            throw new Error("Failed to update user state to completed");
+          }
+
+          setShowCongratulations(true);
+        } catch (error) {
+          console.error("Error updating user state to completed:", error);
+          toast.error("Failed to update user state. Please try again.");
+        }
       }
     } catch (error) {
       console.error("Error saving step data:", error);
@@ -153,15 +198,31 @@ function OnboardingClient({ user }: OnboardingClientProps) {
     }
   };
 
-  const handleBack = () => {
+  const handleBack = async () => {
     const currentIndex = ONBOARDING_STEPS.findIndex(
       (s) => s.value === currentStep
     );
     if (currentIndex > 0) {
       const prevStep = ONBOARDING_STEPS[currentIndex - 1].value;
-      const url = new URL(window.location.href);
-      url.searchParams.set("step", prevStep);
-      router.push(`${url.pathname}${url.search}`);
+      setVisitedSteps((prev) => prev.filter((step) => step !== currentStep));
+
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=${prevStep}`,
+          { method: "POST" }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to update user state");
+        }
+
+        const url = new URL(window.location.href);
+        url.searchParams.set("step", prevStep);
+        router.push(`${url.pathname}${url.search}`);
+      } catch (error) {
+        console.error("Error updating user state:", error);
+        toast.error("Failed to update user state. Please try again.");
+      }
     }
   };
 
@@ -174,10 +235,22 @@ function OnboardingClient({ user }: OnboardingClientProps) {
     };
 
     switch (currentStep) {
-      // case selectRole:
-      //   return <SelectRole {...props} data={{ role: stepData?.role }} />
       case basicInfo:
-        return <BasicInfo {...props} data={stepData || {}} />;
+        return (
+          <BasicInfo
+            {...props}
+            data={{
+              firstName: basicDetails?.first_name!,
+              lastName: basicDetails?.last_name!,
+              gender: basicDetails?.gender!,
+              dateOfBirth: basicDetails?.date_of_birth!,
+              phoneNumber: basicDetails?.phone_number!,
+              email: basicDetails?.email!,
+              parentEmail: basicDetails?.parent_email!,
+              aboutMe: basicDetails?.about!,
+            }}
+          />
+        );
       case resume:
         return <Resume {...props} data={{ resume: stepData?.resume }} />;
       case education:
@@ -187,9 +260,12 @@ function OnboardingClient({ user }: OnboardingClientProps) {
             data={{ educations: stepData?.educations || [] }}
           />
         );
-      // Add other cases for remaining steps
       case work:
         return <Work {...props} />;
+      case interests:
+        return <Interest {...props} />;
+      case extraActivities:
+        return <ExtraActivities {...props} />;
       default:
         return <p>Something went wrong.</p>;
     }
@@ -202,27 +278,10 @@ function OnboardingClient({ user }: OnboardingClientProps) {
         completedSteps={completedSteps}
       />
       <div className="h-full w-full">
-        {/* header */}
-        {/* <div className="flex justify-between items-center px-4 py-4 fixed top-0 w-fit bg-white ">
-          <div className="flex items-center gap-2">
-            <SidebarTrigger className="bg-main/5"  />
-          </div>
-          <AccountTooltip user={user}>
-          <DropdownMenuItem className="cursor-pointer" asChild>
-            <form action={logout} className="w-full">
-              <button type="submit" className="w-full text-left">
-                Log out
-              </button>
-            </form>
-          </DropdownMenuItem>
-          </AccountTooltip>
-        </div> */}
         <Header user={user} onboarding={true} />
-        {/* body / step */}
         <div className="overflow-auto mx-auto flex items-center w-11/12 mt-24">
-          {renderStep()}
+          {showCongratulations ? <Congratulations /> : renderStep()}
         </div>
-        {/* bottom */}
         <div className="flex items-center justify-end mx-auto gap-4 text-black/50 text-xs md:text-sm py-4 w-11/12">
           <Link
             className=""
@@ -230,7 +289,6 @@ function OnboardingClient({ user }: OnboardingClientProps) {
           >
             Privacy Policy
           </Link>
-
           <Link
             className=""
             href={process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"}
