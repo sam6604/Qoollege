@@ -7,23 +7,97 @@ import { EyeIcon, EyeOffIcon } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { useSession } from "next-auth/react"
+import { fetchWithAuth } from "@/lib/api"; // Ensure this is the correct import for your fetch function
+import toast from "react-hot-toast";
 
 export default function AccountSettingsPage() {
   const [showOldPassword, setShowOldPassword] = useState(false)
   const [showNewPassword, setShowNewPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+
+  const [oldPassword, setOldPassword] = useState("")
+  const [newPassword, setNewPassword] = useState("")
+  const [confirmPassword, setConfirmPassword] = useState("")
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
+  const [success, setSuccess] = useState("")
+
   const { data: session } = useSession()
+
+  const handleUpdatePassword = async () => {
+    setSuccess("");
+
+    if (!oldPassword || !newPassword || !confirmPassword) {
+      toast.error("All fields are required.");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      toast.error("New passwords do not match.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const requestBody = {
+        current_password: oldPassword,
+        new_password: newPassword,
+      };
+
+      console.log("Request Body (Debugging):", requestBody);
+
+      const response = await fetchWithAuth(
+        process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me/password",
+        {
+          method: "PATCH",
+          body: JSON.stringify(requestBody),
+        }
+      );
+
+      console.log("Response Status:", response.status);
+
+      const responseData = await response.json();
+      console.log("Response Data:", responseData);
+
+      if (response.ok) {
+        toast.success(responseData.message || "Password updated successfully!");
+        setOldPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+      } else {
+        if (response.status === 422) {
+          const errorDetails = responseData.detail?.map((err: any) => err.msg).join(", ") || "Invalid request data.";
+          throw new Error(errorDetails);
+        }
+        throw new Error(responseData.message || "Failed to update password. Please try again.");
+      }
+    } catch (err) {
+      console.error("Error:", err);
+
+      if (err instanceof Error) {
+        toast.error(err.message);
+      } else {
+        toast.error("Something went wrong.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+  const isFormValid = oldPassword.trim() !== "" && newPassword.trim() !== "" && confirmPassword.trim() !== "";
+
+  const handleCancel = () => {
+    setOldPassword("");
+    setNewPassword("");
+    setConfirmPassword("");
+  };
 
   return (
     <div className="w-full max-w-8xl mx-auto p-4 space-y-8">
       {/* Email Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
         <div className="space-y-2">
-          <h2 className="text-xl font-semibold">
-            Email
-          </h2>
-           <p className="text-sm text-muted-foreground">Your current email</p> 
-
+          <h2 className="text-xl font-semibold">Email</h2>
+          <p className="text-sm text-muted-foreground">Account email</p>
         </div>
 
         <div className="space-y-2">
@@ -32,7 +106,7 @@ export default function AccountSettingsPage() {
             type="email"
             value={session?.user?.email || ""}
             className="mt-3 w-full bg-gray-50 text-gray-500"
-            disabled
+            readOnly
           />
         </div>
       </div>
@@ -44,21 +118,23 @@ export default function AccountSettingsPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
           <div className="space-y-2">
             <h3 className="text-base font-medium">Create a new password</h3>
-            <p className="text-sm text-muted-foreground">password requirements here</p>
+            <p className="text-sm text-muted-foreground">Password requirements here</p>
             <Link href="#" className="text-sm text-blue-600 hover:text-blue-800 hover:underline">
               Forgot Password?
             </Link>
           </div>
 
           <div className="space-y-4">
-            {/* <div className="space-y-2">
-              <Label htmlFor="old-password">Old Password</Label>
+            <div className="space-y-2">
+              <Label htmlFor="old-password">Current Password</Label>
               <div className="relative">
                 <Input
                   id="old-password"
                   type={showOldPassword ? "text" : "password"}
                   placeholder="Enter Old Password"
                   className="w-full bg-gray-50 pr-10"
+                  value={oldPassword}
+                  onChange={(e) => setOldPassword(e.target.value)}
                 />
                 <Button
                   type="button"
@@ -67,14 +143,10 @@ export default function AccountSettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                   onClick={() => setShowOldPassword(!showOldPassword)}
                 >
-                  {showOldPassword ? (
-                    <EyeOffIcon className="h-4 w-4 text-gray-500" />
-                  ) : (
-                    <EyeIcon className="h-4 w-4 text-gray-500" />
-                  )}
+                  {showOldPassword ? <EyeOffIcon className="h-4 w-4 text-gray-500" /> : <EyeIcon className="h-4 w-4 text-gray-500" />}
                 </Button>
               </div>
-            </div> */}
+            </div>
 
             <div className="space-y-2">
               <Label htmlFor="new-password">New Password</Label>
@@ -84,6 +156,8 @@ export default function AccountSettingsPage() {
                   type={showNewPassword ? "text" : "password"}
                   placeholder="Enter New Password"
                   className="w-full bg-gray-50 pr-10"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
                 />
                 <Button
                   type="button"
@@ -92,11 +166,7 @@ export default function AccountSettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                   onClick={() => setShowNewPassword(!showNewPassword)}
                 >
-                  {showNewPassword ? (
-                    <EyeOffIcon className="h-4 w-4 text-gray-500" />
-                  ) : (
-                    <EyeIcon className="h-4 w-4 text-gray-500" />
-                  )}
+                  {showNewPassword ? <EyeOffIcon className="h-4 w-4 text-gray-500" /> : <EyeIcon className="h-4 w-4 text-gray-500" />}
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground">
@@ -110,8 +180,10 @@ export default function AccountSettingsPage() {
                 <Input
                   id="confirm-password"
                   type={showConfirmPassword ? "text" : "password"}
-                  placeholder="Enter New Password"
+                  placeholder="Confirm New Password"
                   className="w-full bg-gray-50 pr-10"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
                 />
                 <Button
                   type="button"
@@ -120,23 +192,23 @@ export default function AccountSettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 >
-                  {showConfirmPassword ? (
-                    <EyeOffIcon className="h-4 w-4 text-gray-500" />
-                  ) : (
-                    <EyeIcon className="h-4 w-4 text-gray-500" />
-                  )}
+                  {showConfirmPassword ? <EyeOffIcon className="h-4 w-4 text-gray-500" /> : <EyeIcon className="h-4 w-4 text-gray-500" />}
                 </Button>
               </div>
             </div>
           </div>
         </div>
 
+        {error && <p className="text-red-500">{error}</p>}
+        {success && <p className="text-green-500">{success}</p>}
+
         <div className="mt-6 flex justify-end gap-4">
-          <Button variant="outline">Cancel</Button>
-          <Button>Update</Button>
+          <Button variant="outline" onClick={handleCancel}>Cancel</Button>
+          <Button disabled={!isFormValid} className={!isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed" : ""} onClick={handleUpdatePassword}>
+            Update
+          </Button>
         </div>
       </div>
     </div>
   )
 }
-
