@@ -114,6 +114,9 @@ const genAI = new GoogleGenerativeAI(apiKey!);
 const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/ChatMessages/";
 const RECOMMENDATIONS_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/recommendations/";
+// Add the UNIVERSITIES_ENDPOINT constant near the other endpoint definitions
+const UNIVERSITIES_ENDPOINT =
+  process.env.NEXT_PUBLIC_API_URL + "/api/v1/universities";
 
 // Define the function declaration for getting university recommendations
 const getRecommendationsFunctionDeclaration = {
@@ -124,6 +127,25 @@ const getRecommendationsFunctionDeclaration = {
     type: "OBJECT",
     properties: {},
     required: [],
+  },
+};
+
+// Add a new function declaration for getting university information
+// Add this after the existing getRecommendationsFunctionDeclaration
+
+const getUniversityInfoFunctionDeclaration = {
+  name: "get_university_info",
+  description: "Fetch information about a specific university by name",
+  parameters: {
+    type: "OBJECT",
+    properties: {
+      universityName: {
+        type: "STRING",
+        description:
+          "The name of the university to search for (full or partial name)",
+      },
+    },
+    required: ["universityName"],
   },
 };
 
@@ -250,6 +272,9 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Update the model initialization to include both function declarations
+    // Replace the existing model initialization with this:
+
     // Initialize the model with function declarations
     const model = genAI.getGenerativeModel({
       model: "gemini-2.0-flash",
@@ -266,7 +291,6 @@ export async function POST(request: NextRequest) {
                 // @ts-ignore
                 type: "OBJECT",
                 properties: {
-                  // Add at least one property, even if it's not used
                   fetch: {
                     // @ts-ignore
                     type: "BOOLEAN",
@@ -274,6 +298,24 @@ export async function POST(request: NextRequest) {
                   },
                 },
                 required: [],
+              },
+            },
+            {
+              name: "get_university_info",
+              description:
+                "Fetch information about a specific university by name",
+              parameters: {
+                // @ts-ignore
+                type: "OBJECT",
+                properties: {
+                  universityName: {
+                    // @ts-ignore
+                    type: "STRING",
+                    description:
+                      "The name of the university to search for (full or partial name)",
+                  },
+                },
+                required: ["universityName"],
               },
             },
           ],
@@ -298,134 +340,274 @@ export async function POST(request: NextRequest) {
           // Send the user message to the model and get a response
           const result = await chatSession.sendMessage(message);
 
-          // Check if the model wants to call the get_recommendations function
+          // Update the function call handling logic in the stream ReadableStream
+          // Replace the existing if-block that checks for function calls with this:
+
+          // Check if the model wants to call any functions
           const functionCalls = result.response.functionCalls();
 
           console.log(functionCalls);
-          if (
-            functionCalls &&
-            functionCalls.length > 0 &&
-            functionCalls[0].name === "get_recommendations"
-          ) {
-            // Only fetch recommendations when the function is called
-            let recommendedUniversities: UniversityRecommendation[] = [];
-            try {
-              const response = await fetchWithAuth(
-                RECOMMENDATIONS_ENDPOINT,
-                { method: "GET" },
-                backendToken
-              );
+          if (functionCalls && functionCalls.length > 0) {
+            const functionCall = functionCalls[0];
 
-              if (!response.ok) {
-                const error = await response.json();
-                console.log(error);
-                throw new Error("Failed to fetch universities");
-              }
+            if (functionCall.name === "get_recommendations") {
+              // Existing get_recommendations logic
+              let recommendedUniversities: UniversityRecommendation[] = [];
+              try {
+                const response = await fetchWithAuth(
+                  RECOMMENDATIONS_ENDPOINT,
+                  { method: "GET" },
+                  backendToken
+                );
 
-              recommendedUniversities = await response.json();
+                if (!response.ok) {
+                  const error = await response.json();
+                  console.log(error);
+                  throw new Error("Failed to fetch universities");
+                }
 
-              // Process the recommendations to create a simplified version for the model
-              const processedRecommendations = recommendedUniversities.map(
-                (rec) => ({
-                  universityName: rec.university.universityName,
-                  classification: rec.classification,
-                  userScore: rec.user_score,
-                  location: {
-                    address: rec.university.location.address,
-                    urbanRural: rec.university.location.urbanRural,
-                    studentPopulation:
-                      rec.university.location.studentPopulation,
-                  },
-                  academics: {
-                    majorOfferings: rec.university.admissions.majorOfferings,
-                    departmentRankings:
-                      rec.university.admissions.departmentRankings,
-                    typeOfSchool: rec.university.academicData.typeOfSchool,
-                    graduationRate: rec.university.academicData.graduationRate,
-                    acceptanceRate: rec.university.admissions.acceptanceRate,
-                    testScores: {
-                      satRange: rec.university.admissions.satRange,
-                      actRange: rec.university.admissions.actRange,
-                      avgGPA: rec.university.admissions.avgGPA,
+                recommendedUniversities = await response.json();
+
+                // Process the recommendations to create a simplified version for the model
+                const processedRecommendations = recommendedUniversities.map(
+                  (rec) => ({
+                    universityName: rec.university.universityName,
+                    classification: rec.classification,
+                    userScore: rec.user_score,
+                    location: {
+                      address: rec.university.location.address,
+                      urbanRural: rec.university.location.urbanRural,
+                      studentPopulation:
+                        rec.university.location.studentPopulation,
                     },
-                  },
-                  financials: {
-                    inStateTuition: rec.university.financialData.inStateTuition,
-                    outOfStateTuition:
-                      rec.university.financialData.outOfStateTuition,
-                    avgFinancialAid:
-                      rec.university.financialData.avgFinancialAid,
-                    notableScholarships:
-                      rec.university.financialData.notableScholarships,
-                  },
-                  careerOutcomes: {
-                    jobPlacementRate:
-                      rec.university.careerOutcomes.jobPlacementRate,
-                    internshipOpportunities:
-                      rec.university.careerOutcomes.internshipOpportunities,
-                  },
-                  athletics: {
-                    ncaaDivision:
-                      rec.university.extracurricularAthletics.ncaaDivision,
-                    sportsPrograms:
-                      rec.university.extracurricularAthletics
-                        .sportsClubPrograms,
-                  },
-                  description: rec.university.description.join(" "),
-                  officialWebsite: rec.university.officialWebsite,
-                })
-              );
+                    academics: {
+                      majorOfferings: rec.university.admissions.majorOfferings,
+                      departmentRankings:
+                        rec.university.admissions.departmentRankings,
+                      typeOfSchool: rec.university.academicData.typeOfSchool,
+                      graduationRate:
+                        rec.university.academicData.graduationRate,
+                      acceptanceRate: rec.university.admissions.acceptanceRate,
+                      testScores: {
+                        satRange: rec.university.admissions.satRange,
+                        actRange: rec.university.admissions.actRange,
+                        avgGPA: rec.university.admissions.avgGPA,
+                      },
+                    },
+                    financials: {
+                      inStateTuition:
+                        rec.university.financialData.inStateTuition,
+                      outOfStateTuition:
+                        rec.university.financialData.outOfStateTuition,
+                      avgFinancialAid:
+                        rec.university.financialData.avgFinancialAid,
+                      notableScholarships:
+                        rec.university.financialData.notableScholarships,
+                    },
+                    careerOutcomes: {
+                      jobPlacementRate:
+                        rec.university.careerOutcomes.jobPlacementRate,
+                      internshipOpportunities:
+                        rec.university.careerOutcomes.internshipOpportunities,
+                    },
+                    athletics: {
+                      ncaaDivision:
+                        rec.university.extracurricularAthletics.ncaaDivision,
+                      sportsPrograms:
+                        rec.university.extracurricularAthletics
+                          .sportsClubPrograms,
+                    },
+                    description: rec.university.description.join(" "),
+                    officialWebsite: rec.university.officialWebsite,
+                  })
+                );
 
-              // Send the function response back to the model
-              const functionResponse = {
-                name: "get_recommendations",
-                response: {
-                  recommendations: processedRecommendations,
-                  count: processedRecommendations.length,
-                },
-              };
+                // Send the function response back to the model
+                const functionResponse = {
+                  name: "get_recommendations",
+                  response: {
+                    recommendations: processedRecommendations,
+                    count: processedRecommendations.length,
+                  },
+                };
 
-              // Get a new response from the model with the recommendations data (streaming)
-              const newResult = await chatSession.sendMessageStream([
-                {
-                  functionResponse,
-                },
-              ]);
+                // Get a new response from the model with the recommendations data (streaming)
+                const newResult = await chatSession.sendMessageStream([
+                  {
+                    functionResponse,
+                  },
+                ]);
 
-              // Process the new response chunks
-              for await (const chunk of newResult.stream) {
-                const text = chunk.text();
-                if (text) {
-                  completeResponse += text;
-                  controller.enqueue(encoder.encode(text));
+                // Process the new response chunks
+                for await (const chunk of newResult.stream) {
+                  const text = chunk.text();
+                  if (text) {
+                    completeResponse += text;
+                    controller.enqueue(encoder.encode(text));
+                  }
+                }
+              } catch (error) {
+                console.error(
+                  "Error fetching recommended universities:",
+                  error
+                );
+
+                // Send a failure response to the model
+                const functionResponse = {
+                  name: "get_recommendations",
+                  response: {
+                    error: "Failed to fetch universities",
+                    recommendations: [],
+                    count: 0,
+                  },
+                };
+
+                // Get a new response from the model with the error data
+                const newResult = await chatSession.sendMessageStream([
+                  {
+                    functionResponse,
+                  },
+                ]);
+
+                // Process the error response
+                for await (const chunk of newResult.stream) {
+                  const text = chunk.text();
+                  if (text) {
+                    completeResponse += text;
+                    controller.enqueue(encoder.encode(text));
+                  }
                 }
               }
-            } catch (error) {
-              console.error("Error fetching recommended universities:", error);
+            } else if (functionCall.name === "get_university_info") {
+              // New function to get information about a specific university
+              try {
+                // Get the university name from the function call arguments
+                const args = functionCall.args;
+                const universityName = args.universityName;
 
-              // Send a failure response to the model
-              const functionResponse = {
-                name: "get_recommendations",
-                response: {
-                  error: "Failed to fetch universities",
-                  recommendations: [],
-                  count: 0,
-                },
-              };
+                console.log(`Searching for university: ${universityName}`);
 
-              // Get a new response from the model with the error data
-              const newResult = await chatSession.sendMessageStream([
-                {
-                  functionResponse,
-                },
-              ]);
+                // Fetch all universities
+                const response = await fetchWithAuth(
+                  UNIVERSITIES_ENDPOINT,
+                  { method: "GET" },
+                  backendToken
+                );
 
-              // Process the error response
-              for await (const chunk of newResult.stream) {
-                const text = chunk.text();
-                if (text) {
-                  completeResponse += text;
-                  controller.enqueue(encoder.encode(text));
+                if (!response.ok) {
+                  const error = await response.json();
+                  console.log(error);
+                  throw new Error("Failed to fetch universities");
+                }
+
+                const universities: University[] = await response.json();
+
+                // Filter universities by name (case-insensitive partial match)
+                const matchedUniversities = universities.filter((uni) =>
+                  uni.universityName
+                    .toLowerCase()
+                    .includes(universityName.toLowerCase())
+                );
+
+                console.log(
+                  `Found ${matchedUniversities.length} matching universities`
+                );
+
+                // Process the universities to create a simplified version for the model
+                const processedUniversities = matchedUniversities.map(
+                  (uni) => ({
+                    universityName: uni.universityName,
+                    location: {
+                      address: uni.location.address,
+                      urbanRural: uni.location.urbanRural,
+                      studentPopulation: uni.location.studentPopulation,
+                    },
+                    academics: {
+                      majorOfferings: uni.admissions.majorOfferings,
+                      departmentRankings: uni.admissions.departmentRankings,
+                      typeOfSchool: uni.academicData.typeOfSchool,
+                      graduationRate: uni.academicData.graduationRate,
+                      acceptanceRate: uni.admissions.acceptanceRate,
+                      testScores: {
+                        satRange: uni.admissions.satRange,
+                        actRange: uni.admissions.actRange,
+                        avgGPA: uni.admissions.avgGPA,
+                      },
+                    },
+                    financials: {
+                      inStateTuition: uni.financialData.inStateTuition,
+                      outOfStateTuition: uni.financialData.outOfStateTuition,
+                      avgFinancialAid: uni.financialData.avgFinancialAid,
+                      notableScholarships:
+                        uni.financialData.notableScholarships,
+                    },
+                    careerOutcomes: {
+                      jobPlacementRate: uni.careerOutcomes.jobPlacementRate,
+                      internshipOpportunities:
+                        uni.careerOutcomes.internshipOpportunities,
+                    },
+                    athletics: {
+                      ncaaDivision: uni.extracurricularAthletics.ncaaDivision,
+                      sportsPrograms:
+                        uni.extracurricularAthletics.sportsClubPrograms,
+                    },
+                    description: uni.description.join(" "),
+                    officialWebsite: uni.officialWebsite,
+                  })
+                );
+
+                // Send the function response back to the model
+                const functionResponse = {
+                  name: "get_university_info",
+                  response: {
+                    universities: processedUniversities,
+                    count: processedUniversities.length,
+                    searchTerm: universityName,
+                  },
+                };
+
+                // Get a new response from the model with the university data
+                const newResult = await chatSession.sendMessageStream([
+                  {
+                    functionResponse,
+                  },
+                ]);
+
+                // Process the new response chunks
+                for await (const chunk of newResult.stream) {
+                  const text = chunk.text();
+                  if (text) {
+                    completeResponse += text;
+                    controller.enqueue(encoder.encode(text));
+                  }
+                }
+              } catch (error) {
+                console.error("Error fetching university information:", error);
+
+                // Send a failure response to the model
+                const functionResponse = {
+                  name: "get_university_info",
+                  response: {
+                    error: "Failed to fetch university information",
+                    universities: [],
+                    count: 0,
+                  },
+                };
+
+                // Get a new response from the model with the error data
+                const newResult = await chatSession.sendMessageStream([
+                  {
+                    functionResponse,
+                  },
+                ]);
+
+                // Process the error response
+                for await (const chunk of newResult.stream) {
+                  const text = chunk.text();
+                  if (text) {
+                    completeResponse += text;
+                    controller.enqueue(encoder.encode(text));
+                  }
                 }
               }
             }

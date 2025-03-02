@@ -46,12 +46,18 @@ export default async function ChatContainer() {
     const data: ChatMessagesResponse = await response.json();
 
     // Transform the API response to match our Message interface
+
+    // sort the below by timestamp
     initialMessages = data.data.map((item) => ({
       id: item.id,
       content: item.content,
       sender: item.sender === "user" ? "user" : "bot",
       timestamp: new Date(item.created_at),
     }));
+
+    initialMessages.sort(
+      (a, b) => a.timestamp.getTime() - b.timestamp.getTime()
+    );
   }
 
   // try {
