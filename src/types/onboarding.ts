@@ -114,19 +114,18 @@ export interface School {
 }
 
 export const workSchema = z.object({
-  works: z
-    .array(
-      z.object({
-        id: z.string(),
-        job_title: z.string().min(1, "Job title is required"),
-        employer: z.string().min(1, "Employer name is required"),
-        job_description: z.string().min(1, "Job description is required"),
-        start_date: z.string().min(1, "Start date is required"),
-        end_date: z.string().optional(),
-        currentlyWorking: z.boolean(),
-      })
-    )
-    .min(1, "At least one work experience record is required"),
+  works: z.array(
+    z.object({
+      id: z.string(),
+      job_title: z.string().min(1, "Job title is required"),
+      employer: z.string().min(1, "Employer name is required"),
+      job_description: z.string().min(1, "Job description is required"),
+      start_date: z.string().min(1, "Start date is required"),
+      end_date: z.string().optional(),
+      currentlyWorking: z.boolean(),
+    })
+  ),
+  // .min(1, "At least one work experience record is required"),
 });
 
 export type SelectRoleData = z.infer<typeof selectRoleSchema>;
