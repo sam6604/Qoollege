@@ -62,13 +62,32 @@ export default async function HomePage() {
   }
   const user = await response.json();
 
-  const universities = await getUniversities(session.backendToken);
+  if (user.state === "basic-info") {
+    redirect("/onboarding?step=basic-info");
+  }
+
+  let universities: RecommendedUniversity[] = [];
+  if (user.state !== "education") {
+    universities = await getUniversities(session.backendToken);
+  }
+
+  console.log(user.state);
 
   // console.log(universities[0].location.);
 
   return (
     <div className="mx-auto space-y-4 py-8">
-      {user.state !== "completed" && <OnboardingBanner />}
+      {user.state !== "completed" && (
+        <OnboardingBanner
+          link={"/onboarding?step=" + user.state}
+          title="Onboarding pending!"
+          subtitle={
+            user.state === "education"
+              ? "Please add your education details before we can start recommending universities."
+              : "Please complete your onboarding to help us curate better matches for you!"
+          }
+        />
+      )}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-medium">
@@ -79,16 +98,19 @@ export default async function HomePage() {
       </div>
 
       <HeroSlider />
-
-      <div className="mx-auto">
-        <Suspense
-          fallback={
-            <p className="text-center text-gray-500">Loading universities...</p>
-          }
-        >
-          <UniversityList initialUniversities={universities} />
-        </Suspense>
-      </div>
+      {user.state !== "basic-info" && user.state !== "education" && (
+        <div className="mx-auto">
+          <Suspense
+            fallback={
+              <p className="text-center text-gray-500">
+                Loading universities...
+              </p>
+            }
+          >
+            <UniversityList initialUniversities={universities} />
+          </Suspense>
+        </div>
+      )}
     </div>
   );
 }

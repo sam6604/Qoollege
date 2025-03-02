@@ -14,6 +14,15 @@ export function UniversityList({
 }: {
   initialUniversities: RecommendedUniversity[];
 }) {
+  if (initialUniversities.length === 0) {
+    return (
+      <p>
+        Sorry, but we couldn't find any universities matching your profile at
+        this moment. Please try again later, or contact one of our executives at
+        help@qoollege.com for personalized recommendations.
+      </p>
+    );
+  }
   const [universities, setUniversities] =
     useState<RecommendedUniversity[]>(initialUniversities);
 

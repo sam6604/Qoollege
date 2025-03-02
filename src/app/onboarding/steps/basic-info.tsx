@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { use, useEffect } from "react";
 import { getYear } from "date-fns";
 import OnboardingCard from "@/components/onboarding/card";
 import { Input } from "@/components/ui/input";
@@ -24,6 +24,7 @@ import { InfoIcon } from "lucide-react";
 import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
+import { useUserStore } from "@/store/userStore";
 
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void;
@@ -38,7 +39,6 @@ export default function BasicInfo({
   data,
   isLoading,
 }: BasicInfoProps) {
-  console.log(data);
   const [formData, setFormData] = React.useState<BasicInfoData>({
     firstName: data.firstName || "",
     lastName: data.lastName || "",
@@ -116,8 +116,12 @@ export default function BasicInfo({
         toast.error(errorData.message || "Failed to update user information.");
         return;
       }
-
+      const res = await response.json();
+      console.log(res);
       toast.success("Details updated successfully!");
+      useUserStore.setState({
+        user: res,
+      });
       onComplete(validatedData.data);
     } catch (error: any) {
       console.log(error.message);
@@ -242,7 +246,10 @@ export default function BasicInfo({
             )}
           </div>
           <div>
-            <Label htmlFor="dateOfBirth" className="flex items-center gap-2">
+            <Label
+              htmlFor="dateOfBirth"
+              className="flex items-center gap-3 mt-1"
+            >
               Date of Birth
               <TooltipProvider>
                 <Tooltip>
@@ -259,6 +266,7 @@ export default function BasicInfo({
               </TooltipProvider>
             </Label>
             <DatePicker
+              className="mt-1"
               selectedDate={memoizedDate}
               setDateFn={handleDateChange}
               startYear={getYear(new Date()) - 100}

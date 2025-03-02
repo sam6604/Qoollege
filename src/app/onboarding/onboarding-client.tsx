@@ -91,8 +91,9 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
   const [completedSteps, setCompletedSteps] = useState<string[]>([]);
   const [visitedSteps, setVisitedSteps] = useState<string[]>([]);
   const [showCongratulations, setShowCongratulations] = useState(false);
-
-  const currentStep = basicDetails?.state || "basic-info";
+  const [currentStep, setCurrentStep] = useState<string>(
+    basicDetails?.state || "basic-info"
+  );
 
   useEffect(() => {
     const step = searchParams.get("step");
@@ -152,6 +153,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
       );
       const nextStep = ONBOARDING_STEPS[currentIndex + 1]?.value;
 
+      console.log(nextStep);
       setCompletedSteps((prev) => {
         if (!prev.includes(currentStep)) {
           return [...prev, currentStep];
@@ -170,6 +172,8 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
           if (!response.ok) {
             throw new Error("Failed to update user state");
           }
+
+          setCurrentStep(nextStep);
 
           const url = new URL(window.location.href);
           url.searchParams.set("step", nextStep);
@@ -219,6 +223,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
         if (!response.ok) {
           throw new Error("Failed to update user state");
         }
+        setCurrentStep(prevStep);
 
         const url = new URL(window.location.href);
         url.searchParams.set("step", prevStep);
@@ -255,8 +260,8 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
             }}
           />
         );
-      case resume:
-        return <Resume {...props} data={{ resume: stepData?.resume }} />;
+      // case resume:
+      //   return <Resume {...props} data={{ resume: stepData?.resume }} />;
       case education:
         return (
           <Education
@@ -268,8 +273,8 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
         return <Work {...props} />;
       case interests:
         return <Interest {...props} />;
-      case extraActivities:
-        return <ExtraActivities {...props} />;
+      // case extraActivities:
+      //   return <ExtraActivities {...props} />;
       default:
         return <p>Something went wrong.</p>;
     }

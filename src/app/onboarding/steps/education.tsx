@@ -363,7 +363,7 @@ export default function Education({
 
       // If in single entry mode, proceed to the next step
       if (SINGLE_EDUCATION_ENTRY && !editingId) {
-        handleNext();
+        handleNext(true);
       }
     } catch (error: any) {
       console.error("Error:", error);
@@ -373,12 +373,15 @@ export default function Education({
     }
   };
 
-  const handleNext = () => {
+  const handleNext = (skip = false) => {
     try {
-      if (educations.length === 0) {
-        toast.error("Please add at least one education record");
-        return;
+      if (!skip) {
+        if (educations.length === 0) {
+          toast.error("Please add your education details to proceed.");
+          return;
+        }
       }
+
       onComplete({ educations: educations });
     } catch (error) {
       console.log(error);

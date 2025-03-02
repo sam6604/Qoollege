@@ -53,14 +53,14 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
   },
   {
     value: interests,
-    sidebarName: "Interests",
-    tabName: "Interests",
+    sidebarName: "Preferences",
+    tabName: "Preferences",
   },
-  {
-    value: extraActivities,
-    sidebarName: "Extra Activities",
-    tabName: "Activities",
-  },
+  // {
+  //   value: extraActivities,
+  //   sidebarName: "Extra Activities",
+  //   tabName: "Activities",
+  // },
 ];
 
 export default ONBOARDING_STEPS;

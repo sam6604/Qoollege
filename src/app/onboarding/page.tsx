@@ -23,9 +23,11 @@ export default async function OnboardingPage() {
   if (!response.ok) {
     redirect("/sign-in");
   }
-  const result = await response.json();
+  const basicDetails = await response.json();
 
-  if (result.state === "completed") {
+  console.log(session);
+
+  if (basicDetails.state === "completed") {
     redirect("/");
   }
   // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
@@ -53,7 +55,7 @@ export default async function OnboardingPage() {
         name: "John Doe",
       token_type: "Bearer",
       }} /> */}
-      <OnboardingClient user={session.user} basicDetails={result} />
+      <OnboardingClient user={session.user} basicDetails={basicDetails} />
     </SidebarProvider>
   );
 }

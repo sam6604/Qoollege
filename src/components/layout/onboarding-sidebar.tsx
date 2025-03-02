@@ -14,6 +14,7 @@ import { Logo } from "../logo";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useUserStore } from "@/store/userStore";
 
 export function OnboardingSidebar({
   currentStep,
@@ -27,6 +28,8 @@ export function OnboardingSidebar({
     (step) => step.value === currentStep
   );
 
+  const userData = useUserStore.getState();
+
   useEffect(() => {
     setMounted(true);
   }, []);
@@ -34,13 +37,15 @@ export function OnboardingSidebar({
   return (
     <Sidebar>
       <SidebarHeader className="">
-        <Link
-          href={"/"}
-          className="flex items-center gap-2 text-sm text-black/60 pl-2 group hover:text-black transition-colors duration-200"
-        >
-          <MoveLeft className="h-4 w-4" />
-          <div>Back to Dashboard</div>
-        </Link>
+        {userData.user?.state !== "basic-info" && (
+          <Link
+            href={"/"}
+            className="flex items-center gap-2 text-sm text-black/60 pl-2 group hover:text-black transition-colors duration-200"
+          >
+            <MoveLeft className="h-4 w-4" />
+            <div>Back to Dashboard</div>
+          </Link>
+        )}
 
         <div className="p-1 h-20">
           <Logo />

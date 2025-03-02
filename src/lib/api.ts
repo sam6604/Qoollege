@@ -22,19 +22,8 @@ export async function fetchWithAuth(
     });
   }
 
-  const authStore = useAuthStore.getState();
-  let backendToken = authStore.backendToken;
-
-  if (!backendToken) {
-    const session = await getSession();
-    backendToken = session?.backendToken!;
-
-    if (backendToken) {
-      authStore.setBackendToken(backendToken);
-    } else {
-      throw new Error("No backend token found");
-    }
-  }
+  const session = await getSession();
+  const backendToken = session?.backendToken!;
 
   // Merge headers properly
   const headers = new Headers({

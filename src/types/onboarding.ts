@@ -20,16 +20,31 @@ export type BasicInfoData = {
   parentEmail?: string;
   aboutMe?: string;
 };
-export const basicInfoSchema = z.object({
-  firstName: z.string().min(1, "First name is required"),
-  lastName: z.string().min(1, "Last name is required"),
-  gender: z.string().min(1, "Gender is required"),
-  dateOfBirth: z.string().min(1, "Date of birth is required"),
-  phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
-  email: z.string().email("Invalid email address"),
-  // parentEmail: z.union([z.literal(""), z.string().email()]),
-  aboutMe: z.string().optional(),
-});
+export const basicInfoSchema = z
+  .object({
+    firstName: z.string().min(1, "First name is required"),
+    lastName: z.string().min(1, "Last name is required"),
+    gender: z.string().min(1, "Gender is required"),
+    dateOfBirth: z.string().min(1, "Date of birth is required"),
+    phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+    email: z.string().email("Invalid email address"),
+    // parentEmail: z.union([z.literal(""), z.string().email()]),
+    aboutMe: z.string().optional(),
+  })
+  .refine(
+    (data) => {
+      const age = calculateAge(data.dateOfBirth);
+      if (age < 13) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Date of birth must be at least 13 years old",
+      path: ["dateOfBirth"],
+    }
+  );
+
 // .refine(
 //   (data) => {
 //     const age = calculateAge(data.dateOfBirth)
@@ -59,51 +74,50 @@ const calculateAge = (dateOfBirth: string): number => {
 };
 
 export const educationSchema = z.object({
-  educations: z
-    .array(
-      z
-        .object({
+  educations: z.array(
+    z
+      .object({
+        id: z.string(),
+        school: z.object({
           id: z.string(),
-          school: z.object({
-            id: z.string(),
-            name: z.string(),
-            // city: z.string().optional(),
-            // state: z.string().optional(),
-            // website: z.string().optional(),
-          }),
-          startDate: z.string().min(1, "Please enter a start date."),
-          currentlyStudying: z.boolean(),
-          endDate: z.string().optional(),
-          gpa: z.number().min(0).max(4).nullable(),
-        })
-        .refine(
-          (data) => {
-            if (!data.currentlyStudying && !data.endDate) {
-              return false;
-            }
-            return true;
-          },
-          {
-            message: "End date is required if not currently studying",
-            path: ["endDate"],
+          name: z.string(),
+          // city: z.string().optional(),
+          // state: z.string().optional(),
+          // website: z.string().optional(),
+        }),
+        startDate: z.string().min(1, "Please enter a start date."),
+        currentlyStudying: z.boolean(),
+        endDate: z.string().optional(),
+        gpa: z.number().min(0).max(4).nullable(),
+      })
+      .refine(
+        (data) => {
+          if (!data.currentlyStudying && !data.endDate) {
+            return false;
           }
-        )
-        .refine(
-          (data) => {
-            if (data.startDate && data.endDate) {
-              const startDate = new Date(data.startDate);
-              const endDate = new Date(data.endDate);
-              return startDate <= endDate;
-            }
-            return true;
-          },
-          {
-            message: "End date must be after start date",
-            path: ["endDate"],
+          return true;
+        },
+        {
+          message: "End date is required if not currently studying",
+          path: ["endDate"],
+        }
+      )
+      .refine(
+        (data) => {
+          if (data.startDate && data.endDate) {
+            const startDate = new Date(data.startDate);
+            const endDate = new Date(data.endDate);
+            return startDate <= endDate;
           }
-        )
-    )
-    .min(1, "At least one education record is required"),
+          return true;
+        },
+        {
+          message: "End date must be after start date",
+          path: ["endDate"],
+        }
+      )
+  ),
+  // .min(1, "At least one education record is required"),
 });
 export interface School {
   id: string;
