@@ -55,7 +55,7 @@ export default function UniversityList({
           </Button>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid gap-4">
           {isLoading
             ? // Loading skeletons
               Array.from({ length: 3 }).map((_, i) => (

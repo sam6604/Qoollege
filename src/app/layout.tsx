@@ -5,6 +5,7 @@ import { QueryProvider } from "@/lib/QueryProvider";
 import { CSPostHogProvider } from "@/lib/PHProvider";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
+import NextTopLoader from "nextjs-toploader";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -27,6 +28,7 @@ export default function RootLayout({
         <body
           className={`${geistSans.variable} antialiased font-[family-name:var(--font-geist-sans)]`}
         >
+          <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
           <SessionProvider refetchOnWindowFocus={false}>
             <Toaster />
             <QueryProvider>{children}</QueryProvider>

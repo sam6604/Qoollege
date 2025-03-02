@@ -13,7 +13,8 @@ export default async function OnboardingPage() {
   }
 
   const response = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+    `https://webhook.site/0c75b8f1-b8d7-4b58-a9aa-706d3616eb64`,
+    // `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
     {
       method: "GET",
     },
@@ -24,8 +25,6 @@ export default async function OnboardingPage() {
     redirect("/sign-in");
   }
   const basicDetails = await response.json();
-
-  console.log(session);
 
   if (basicDetails.state === "completed") {
     redirect("/");

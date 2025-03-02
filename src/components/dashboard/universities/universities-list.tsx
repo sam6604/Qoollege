@@ -48,7 +48,7 @@ export function UniversityList({
     <>
       <div className="mb-6 flex items-center justify-between mt-6">
         <h2 className="text-xl font-medium">
-          Universities matching your profile
+          Here are some universities matching your profile:
         </h2>
         {compareCount > 0 && (
           <Button
@@ -63,16 +63,16 @@ export function UniversityList({
 
       <div className="grid gap-6 lg:grid-cols-2 mt-4">
         {universities.map((university) => (
-          <Link
-            href={`/universities/${university.uuid}/demo`}
-            key={university.uuid}
-          >
-            <RecomUniversityCard
-              university={university}
-              onToggleLike={toggleLike}
-              onToggleCompare={toggleCompare}
-            />
-          </Link>
+          // <Link
+          //   href={`/universities/${university.uuid}/demo`}
+          //   key={university.uuid}
+          // >
+          <RecomUniversityCard
+            university={university}
+            onToggleLike={toggleLike}
+            onToggleCompare={toggleCompare}
+          />
+          // </Link>
         ))}
       </div>
     </>

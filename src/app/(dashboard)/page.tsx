@@ -71,8 +71,6 @@ export default async function HomePage() {
     universities = await getUniversities(session.backendToken);
   }
 
-  console.log(user.state);
-
   // console.log(universities[0].location.);
 
   return (
@@ -93,11 +91,11 @@ export default async function HomePage() {
           <h1 className="text-2xl font-medium">
             Welcome back, {session?.user?.firstName || "John"}!
           </h1>
-          <p className="text-muted-foreground">{"Here's what's new."}</p>
+          {/* <p className="text-muted-foreground">{"Here's what's new."}</p> */}
         </div>
       </div>
 
-      <HeroSlider />
+      {/* <HeroSlider /> */}
       {user.state !== "basic-info" && user.state !== "education" && (
         <div className="mx-auto">
           <Suspense

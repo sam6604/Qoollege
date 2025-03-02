@@ -1,0 +1,354 @@
+"use client";
+
+import { useState, useRef, useEffect, useCallback } from "react";
+import { format } from "date-fns";
+import { Paperclip, Send } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Markdown } from "@/components/chat/markdown";
+import { Message } from "./page";
+import { useUserStore } from "@/store/userStore";
+import { Session } from "next-auth";
+import { fetchWithAuth } from "@/lib/api";
+
+// Add these styles for the fade-in animation
+const fadeInKeyframes = `
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+`;
+
+interface ChatInterfaceProps {
+  initialMessages: Message[];
+  session: Session | null;
+}
+
+export default function ChatInterface({
+  initialMessages,
+  session,
+}: ChatInterfaceProps) {
+  // Initialize messages with initialMessages from props or a default message if empty
+  useUserStore.setState({
+    user: {
+      first_name: session?.user?.firstName || "",
+      last_name: session?.user?.lastName || "",
+      email: session?.user?.email || "",
+      id: session?.user?.id || "",
+    },
+  });
+
+  const user = useUserStore.getState();
+
+  useEffect(() => {
+    async function getData() {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/ChatMessages?skip=0&limit=100`,
+        {
+          method: "GET",
+          headers: {
+            accept: "application/json",
+          },
+        },
+        session?.backendToken
+      );
+      const res = await response.json();
+    }
+  }, []);
+
+  const [messages, setMessages] = useState<Message[]>(() => {
+    if (initialMessages && initialMessages.length > 0) {
+      return initialMessages;
+    }
+
+    // Default message if no initial messages are provided
+    return [
+      {
+        id: "1",
+        content: `Hello ${user.user?.first_name}! It's your friendly educational mentor! 😄 How can I help you today?`,
+        sender: "bot",
+        timestamp: new Date(),
+      },
+    ];
+  });
+
+  const [newMessage, setNewMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  const scrollToBottom = useCallback(() => {
+    if (chatContainerRef.current) {
+      const { scrollHeight, clientHeight } = chatContainerRef.current;
+      chatContainerRef.current.scrollTo({
+        top: scrollHeight - clientHeight,
+        behavior: "smooth",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [scrollToBottom]);
+
+  // Clean up any pending requests on unmount
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, []);
+
+  const handleSend = async () => {
+    if (!newMessage.trim() || isLoading) return;
+
+    // Cancel any ongoing request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const userMessage: Message = {
+      id: Date.now().toString(),
+      content: newMessage,
+      sender: "user",
+      timestamp: new Date(),
+    };
+
+    // Add a placeholder for the bot's response with streaming flag
+    const botMessageId = (Date.now() + 1).toString();
+    const botMessage: Message = {
+      id: botMessageId,
+      content: "",
+      sender: "bot",
+      timestamp: new Date(),
+      isStreaming: true,
+    };
+
+    setMessages((prev) => [...prev, userMessage, botMessage]);
+    setNewMessage("");
+    setIsLoading(true);
+
+    // Add immediate scroll to bottom after user message is added
+    setTimeout(scrollToBottom, 0);
+
+    // Create a new AbortController for this request
+    abortControllerRef.current = new AbortController();
+    const signal = abortControllerRef.current.signal;
+
+    try {
+      // Skip the initial bot greeting when sending history to API
+      const historyToSend = messages.length > 1 ? messages : [];
+
+      const response = await fetchWithAuth(
+        "/api/chat",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            message: newMessage,
+            history: historyToSend.map((msg) => ({
+              role: msg.sender === "user" ? "user" : "model",
+              parts: msg.content,
+            })),
+          }),
+          signal,
+        },
+        session?.backendToken
+      );
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
+      }
+
+      if (!response.body) {
+        throw new Error("Response body is null");
+      }
+
+      // Read the stream
+      let previousContentLength = 0;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let accumulatedContent = "";
+
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) {
+          break;
+        }
+
+        // Decode the chunk and append to accumulated content
+        const chunk = decoder.decode(value, { stream: true });
+        accumulatedContent += chunk;
+
+        // Calculate the new content that needs to be animated
+        const newContentStartIndex = previousContentLength;
+        previousContentLength = accumulatedContent.length;
+
+        // Update the message with the accumulated content and animation data
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === botMessageId
+              ? {
+                  ...msg,
+                  content: accumulatedContent,
+                  newContentStartIndex: newContentStartIndex,
+                }
+              : msg
+          )
+        );
+
+        // Scroll to bottom with each update
+        scrollToBottom();
+      }
+
+      // Final update to remove streaming flag
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === botMessageId ? { ...msg, isStreaming: false } : msg
+        )
+      );
+    } catch (error) {
+      // Only handle error if it's not an abort error
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        console.error("Error:", error);
+
+        // Update the message with error content
+        setMessages((prev) =>
+          prev.map((msg) =>
+            msg.id === botMessageId
+              ? {
+                  ...msg,
+                  content: "Sorry, I encountered an error. Please try again.",
+                  isStreaming: false,
+                }
+              : msg
+          )
+        );
+      }
+    } finally {
+      setIsLoading(false);
+      abortControllerRef.current = null;
+    }
+  };
+
+  // Add the style tag with keyframes in the return statement, right after the opening div
+  return (
+    <div className="flex flex-col h-[calc(100vh-5rem)] rounded-lg border bg-white mt-6">
+      <style dangerouslySetInnerHTML={{ __html: fadeInKeyframes }} />
+      {/* Fixed Header */}
+      <div className="flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-lg font-medium">Chat Assistant</h2>
+      </div>
+
+      {/* Scrollable Messages Container */}
+      <div
+        ref={chatContainerRef}
+        className="flex-1 overflow-y-auto px-6 py-4"
+        style={{ scrollbarWidth: "thin" }}
+      >
+        {messages.map((message) => (
+          <div key={message.id} className="mb-4">
+            <div
+              className={`flex items-center gap-2 mb-1 ${
+                message.sender === "user" ? "justify-end" : "justify-start"
+              }`}
+            >
+              <span className="text-sm text-[#71717A]">
+                {message.sender === "bot" ? "Assistant" : "Me"}
+              </span>
+              <span className="text-sm text-[#71717A]">
+                {format(message.timestamp, "HH:mm")}
+              </span>
+            </div>
+            <div
+              className={`flex ${
+                message.sender === "user" ? "justify-end" : "justify-start"
+              }`}
+            >
+              {message.sender === "user" ? (
+                <div
+                  className={`rounded-2xl px-4 py-3 max-w-[85%] ${
+                    message.sender === "user"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-[#F4F4F5]"
+                  }`}
+                >
+                  <div className="text-sm whitespace-pre-wrap">
+                    {message.content}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className={`rounded-2xl px-4 py-3 max-w-[85%] bg-[#F4F4F5]`}
+                >
+                  <div className="text-sm markdown-content">
+                    {message.isStreaming &&
+                    message.newContentStartIndex !== undefined ? (
+                      <>
+                        <Markdown>
+                          {message.content.substring(
+                            0,
+                            message.newContentStartIndex
+                          )}
+                        </Markdown>
+                        <span
+                          style={{
+                            animation: "fadeIn 0.3s ease-in-out",
+                            display: "inline-block",
+                          }}
+                        >
+                          <Markdown>
+                            {message.content.substring(
+                              message.newContentStartIndex
+                            )}
+                          </Markdown>
+                        </span>
+                      </>
+                    ) : (
+                      <Markdown>{message.content}</Markdown>
+                    )}
+                    {message.isStreaming && (
+                      <span className="inline-block ml-1">⋯</span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Fixed Input Area */}
+      <div className="border-t bg-white px-6 py-4">
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="icon" className="shrink-0">
+            <Paperclip className="h-5 w-5" />
+          </Button>
+          <Input
+            placeholder="Type your message here..."
+            value={newMessage}
+            onChange={(e) => setNewMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                handleSend();
+              }
+            }}
+            className="flex-1"
+            disabled={isLoading}
+          />
+          <Button
+            onClick={handleSend}
+            size="icon"
+            className="shrink-0 bg-primary text-primary-foreground"
+            disabled={isLoading || !newMessage.trim()}
+          >
+            <Send className="h-5 w-5" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
