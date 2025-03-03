@@ -39,7 +39,7 @@ export function UniversityList({ initialUniversities }: { initialUniversities: U
       )}
       <div className="grid gap-6 lg:grid-cols-2">
         {universities.map((university) => (
-          <Link href={`/universities/${university.uuid}/demo`} key={university.uuid}>
+          <Link href={`/universities/${university.uuid}`} key={university.uuid}>
             <UniversityCard
               university={university}
               onToggleLike={toggleLike}

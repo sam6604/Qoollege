@@ -145,7 +145,7 @@ export function StudentCosts({ university }: StudentCostsProps) {
         <Card className="mt-8">
           <CardContent className="pt-4">
             <div>
-              <h3 className="font-medium mb-4">Extra Cirucular</h3>
+              <h3 className="font-medium mb-4">Extra Curricular</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {university.extracurricularAthletics.sportsClubPrograms.map((result, index) => (
                   <CostItem key={index} label={result} value={university.extracurricularAthletics.ncaaDivision} />

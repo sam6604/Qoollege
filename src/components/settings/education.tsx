@@ -1,0 +1,597 @@
+"use client";
+
+import type React from "react";
+import { useState, useEffect } from "react";
+import {  X, Plus } from 'lucide-react';
+import { format } from "date-fns";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import toast from "react-hot-toast";
+import { Label } from "@/components/ui/label";
+import { fetchWithAuth } from "@/lib/api";
+import { GraduationCap, Edit } from "lucide-react";
+import CreatableSelect from "react-select/creatable";
+import { DatePicker } from "@/components/ui/date-picker";
+import { type EducationData, educationSchema } from "@/types/onboarding";
+import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+
+interface School {
+    id: string;
+    name: string;
+    city?: string | null;
+    state?: string | null;
+    website?: string | null;
+    type?: string | null;
+  }
+  
+  interface Education {
+    id: string;
+    school: School;
+    startDate: string;
+    currentlyStudying: boolean;
+    endDate?: string;
+    gpa: number | null;
+  }
+
+
+
+  export default function EducationContent() {
+    const [educations, setEducations] = useState<Education[]>([]);
+  const [isAdding, setIsAdding] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [schools, setSchools] = useState<School[]>([]);
+  const [formData, setFormData] = useState({
+    school: null as School | null,
+    startDate: "",
+    endDate: "",
+    gpa: null as number | null,
+    currentlyStudying: false,
+  });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [loading, setLoading] = useState(false);
+  const [isCreatingSchool, setIsCreatingSchool] = useState(false);
+  const SINGLE_EDUCATION_ENTRY = true;
+  useEffect(() => {
+    const fetchEducations = async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`,
+          {
+            method: "GET",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch education details");
+        }
+
+        const result = await response.json();
+        setEducations(
+          result.data.map((education: any) => ({
+            id: education.id,
+            school: {
+              id: education.highschool.id,
+              name: education.highschool.name,
+            },
+            startDate: education.start_date,
+            endDate: education.end_date,
+            gpa: education.cgpa !== null ? Number(education.cgpa) : null,
+            currentlyStudying: education.currently_studying,
+          }))
+        );
+
+        // If no educations, open the form directly
+        if (result.data.length === 0) {
+          setIsAdding(true);
+        }
+      } catch (error: any) {
+        console.error("Error fetching education details:", error);
+        toast.error(
+          error.message ||
+            "Something went wrong while fetching education details"
+        );
+      }
+    };
+
+    const fetchHighschools = async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`,
+          {
+            method: "GET",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch highschools");
+        }
+
+        const result = await response.json();
+        setSchools(Array.isArray(result) ? result : []);
+      } catch (error: any) {
+        console.error("Error fetching highschools:", error);
+        toast.error(
+          error.message || "Something went wrong while fetching highschools"
+        );
+        setSchools([]); // Set to empty array if there's an error
+      }
+    };
+
+    fetchEducations();
+    fetchHighschools();
+  }, []);
+
+  const validateForm = () => {
+    try {
+      const singleEducation = educationSchema.shape.educations.element.parse({
+        id: editingId || crypto.randomUUID(),
+        ...formData,
+        school: formData.school || {
+          id: "",
+          name: "",
+          city: "",
+          state: "",
+          website: "",
+        },
+        gpa: formData.gpa,
+      });
+      setErrors({});
+      return singleEducation;
+    } catch (error: any) {
+      console.log(error);
+      const newErrors: Record<string, string> = {};
+      if (error.errors) {
+        error.errors.forEach((err: any) => {
+          const field = err.path[err.path.length - 1];
+          newErrors[field] = err.message;
+        });
+      }
+      setErrors(newErrors);
+      return null;
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
+    }));
+
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
+  };
+
+  const handleDateChange = (
+    date: Date | undefined,
+    field: "startDate" | "endDate"
+  ) => {
+    setFormData((prev) => ({
+      ...prev,
+      [field]: date ? date.toISOString().split("T")[0] : "",
+    }));
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+  };
+
+  const handleCreateSchool = async (schoolName: string) => {
+    if (!schoolName) {
+      return;
+    }
+    setFormData((prev) => ({ ...prev, school: null }));
+    setIsCreatingSchool(true);
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
+          schoolName,
+        {
+          method: "POST",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error(
+          "Something went wrong while adding a new school. Please try again later."
+        );
+      }
+
+      const newSchool: School = await response.json();
+      toast.success("New school added successfully");
+      setSchools((prevSchools) => [...prevSchools, newSchool]);
+      setFormData((prev) => ({ ...prev, school: newSchool }));
+    } catch (error: any) {
+      console.error("Error creating new school:", error);
+      toast.error(error.message || "Failed to create new school");
+      // Reset the school selection if there's an error
+      setFormData((prev) => ({ ...prev, school: null }));
+    } finally {
+      setIsCreatingSchool(false);
+    }
+  };
+
+  const handleSchoolChange = (selectedOption: School | null) => {
+    if (!isCreatingSchool) {
+      setFormData((prev) => ({ ...prev, school: selectedOption }));
+      if (errors.school) {
+        setErrors((prev) => ({ ...prev, school: "" }));
+      }
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`,
+        {
+          method: "DELETE",
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to delete education");
+      }
+
+      setEducations((prev) => prev.filter((edu) => edu.id !== id));
+      toast.success("Education deleted successfully");
+    } catch (error: any) {
+      console.error("Error deleting education:", error);
+      toast.error(error.message || "Failed to delete education");
+    }
+  };
+
+  const handleEdit = (education: any) => {
+    // Find the school object from the schools array
+    const schoolObj = schools.find(
+      (school) => school.id === education.school.id
+    ) || {
+      id: education.school.id,
+      name: education.school.name,
+      city: education.school.city,
+      state: education.school.state,
+      website: education.school.website,
+    };
+
+    // Set form data with the education details
+    setFormData({
+      school: schoolObj,
+      startDate: education.startDate,
+      endDate: education.endDate || "",
+      gpa: education.gpa !== null ? Number(education.gpa) : null,
+      currentlyStudying: education.currentlyStudying || false,
+    });
+
+    // Set editing ID and show the form
+    setEditingId(education.id);
+    setIsAdding(true);
+    setErrors({});
+  };
+
+  const handleAdd = async () => {
+    console.log("Form data:", formData);
+    const validatedEducation = validateForm();
+    console.log(validatedEducation);
+    if (!validatedEducation) {
+      toast.error("Please fill in all required fields correctly");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const educationData = {
+        highschool_id: formData.school?.id,
+        start_date: formData.startDate,
+        end_date: formData.currentlyStudying ? null : formData.endDate,
+        cgpa: formData.gpa,
+        currently_studying: formData.currentlyStudying,
+      };
+
+      if (editingId) {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${editingId}`,
+          {
+            method: "PUT",
+            body: JSON.stringify(educationData),
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            result.message || "Failed to update education details"
+          );
+        }
+
+        toast.success("Education details updated successfully");
+
+        // Update the education in the list
+        setEducations((prev) =>
+          prev.map((edu) =>
+            edu.id === editingId
+              ? {
+                  ...validatedEducation,
+                  id: editingId,
+                }
+              : edu
+          )
+        );
+      } else {
+        // Add new education
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/`,
+          {
+            method: "POST",
+            body: JSON.stringify(educationData),
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.message || "Failed to save education details");
+        }
+
+        toast.success("Education details saved successfully");
+
+        setEducations((prev) => [
+          ...prev,
+          {
+            ...validatedEducation,
+            id: result.id,
+          },
+        ]);
+      }
+
+      // Reset form
+      setIsAdding(false);
+      setEditingId(null);
+      setFormData({
+        school: null,
+        startDate: "",
+        endDate: "",
+        gpa: null,
+        currentlyStudying: false,
+      });
+
+      // Log the updated educations state
+      console.log("Updated educations:", educations);
+
+      // If in single entry mode, proceed to the next step
+      // if (SINGLE_EDUCATION_ENTRY) {
+      //   handleNext();
+      // }
+    } catch (error: any) {
+      console.error("Error:", error);
+      toast.error(error.message || "Something went wrong");
+    } finally {
+      setLoading(false);
+    }
+  };
+    return (
+      <>
+        <div className="space-y-6 mt-8">
+          {educations.map((education) => (
+            <div
+              key={education.id}
+              className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+            >
+              <div className="flex gap-4">
+                <div className="p-4 bg-main/10 rounded-lg flex items-center">
+                  <GraduationCap className="size-7 text-primary" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="font-semibold text-lg">
+                    {education.school.name}
+                  </h3>
+                  <div className="grid grid-cols-3 gap-x-12">
+                    <div>
+                      <p className="font-medium text-sm">Start Date</p>
+                      <p className="text-sm text-muted-foreground">
+                        {education.startDate
+                          ? format(new Date(education.startDate), "MMM yyyy")
+                          : "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">End Date</p>
+                      <p className="text-sm text-muted-foreground">
+                        {education.currentlyStudying
+                          ? "Currently Studying"
+                          : education.endDate
+                          ? format(new Date(education.endDate), "MMM yyyy")
+                          : "N/A"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="font-medium text-sm">GPA</p>
+                      <p className="text-sm text-muted-foreground">
+                        {education.gpa !== null
+                          ? education.gpa.toFixed(2)
+                          : "N/A"}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => handleDelete(education.id)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+  
+          {(!SINGLE_EDUCATION_ENTRY || educations.length === 0) &&
+            (isAdding ? (
+              <div className="space-y-4 p-6 rounded-lg border">
+                <div>
+                  <Label htmlFor="school">High School</Label>
+                  <CreatableSelect
+                    id="school"
+                    isClearable
+                    isDisabled={isCreatingSchool}
+                    placeholder={
+                      isCreatingSchool
+                        ? "Creating new school..."
+                        : "Select or create a high school..."
+                    }
+                    options={schools.map((school) => ({
+                      value: school.id,
+                      label: school.name,
+                      ...school,
+                    }))}
+                    onChange={(newValue: any) => {
+                      const selectedSchool = newValue
+                        ? {
+                            id: newValue.value,
+                            name: newValue.label,
+                            city: newValue.city,
+                            state: newValue.state,
+                            website: newValue.website,
+                          }
+                        : null;
+                      handleSchoolChange(selectedSchool);
+                    }}
+                    onCreateOption={handleCreateSchool}
+                    value={
+                      formData.school
+                        ? {
+                            value: formData.school.id,
+                            label: formData.school.name,
+                          }
+                        : null
+                    }
+                    unstyled
+                    classNames={{
+                      control: ({ isFocused }) =>
+                        cn(
+                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
+                          "placeholder:text-muted-foreground focus-visible:outline-none",
+                          "disabled:cursor-not-allowed disabled:opacity-50",
+                          isFocused && "ring-1 ring-ring",
+                          errors.school && "border-destructive ring-destructive"
+                        ),
+                    }}
+                  />
+                  {errors.school && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.school}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center space-x-2 mt-4">
+                  <Switch
+                    id="currentlyStudying"
+                    checked={formData.currentlyStudying}
+                    onCheckedChange={(checked) => {
+                      setFormData((prev) => ({
+                        ...prev,
+                        currentlyStudying: checked,
+                        endDate: checked ? "" : prev.endDate,
+                      }));
+                    }}
+                  />
+                  <Label htmlFor="currentlyStudying">Currently studying</Label>
+                </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="startDate">Start Date</Label>
+                    <DatePicker
+                      selectedDate={
+                        formData.startDate
+                          ? new Date(formData.startDate)
+                          : undefined
+                      }
+                      setDateFn={(date) => handleDateChange(date, "startDate")}
+                    />
+                    {errors.startDate && (
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.startDate}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="endDate">End Date</Label>
+                    <DatePicker
+                      selectedDate={
+                        formData.endDate ? new Date(formData.endDate) : undefined
+                      }
+                      setDateFn={(date) => handleDateChange(date, "endDate")}
+                      disabled={formData.currentlyStudying}
+                    />
+                    {errors.endDate && (
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.endDate}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div>
+                  <Label htmlFor="gpa">
+                    {formData.currentlyStudying
+                      ? "Current GPA (if known)"
+                      : "GPA"}
+                  </Label>
+                  <Input
+                    id="gpa"
+                    name="gpa"
+                    value={formData.gpa ?? ""}
+                    onChange={handleChange}
+                    placeholder="Enter GPA"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="4"
+                    className={errors.gpa ? "border-destructive" : ""}
+                  />
+                  {errors.gpa && (
+                    <p className="text-sm text-destructive mt-1">{errors.gpa}</p>
+                  )}
+                </div>
+  
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsAdding(false);
+                      setEditingId(null);
+                      setErrors({});
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={handleAdd} disabled={loading}>
+                    {loading
+                      ? editingId
+                        ? "Updating..."
+                        : "Adding..."
+                      : SINGLE_EDUCATION_ENTRY
+                      ? "Add & Proceed"
+                      : editingId
+                      ? "Update Education"
+                      : "Add Education"}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setIsAdding(true)}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                {SINGLE_EDUCATION_ENTRY ? "Add & Proceed" : "Add Education"}
+              </Button>
+            ))}
+        </div>
+      </>
+    );
+  };
