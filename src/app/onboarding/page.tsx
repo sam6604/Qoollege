@@ -13,7 +13,8 @@ export default async function OnboardingPage() {
   }
 
   const response = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+    `https://webhook.site/0c75b8f1-b8d7-4b58-a9aa-706d3616eb64`,
+    // `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
     {
       method: "GET",
     },
@@ -23,9 +24,9 @@ export default async function OnboardingPage() {
   if (!response.ok) {
     redirect("/sign-in");
   }
-  const result = await response.json();
+  const basicDetails = await response.json();
 
-  if (result.state === "completed") {
+  if (basicDetails.state === "completed") {
     redirect("/");
   }
   // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
@@ -53,7 +54,7 @@ export default async function OnboardingPage() {
         name: "John Doe",
       token_type: "Bearer",
       }} /> */}
-      <OnboardingClient user={session.user} basicDetails={result} />
+      <OnboardingClient user={session.user} basicDetails={basicDetails} />
     </SidebarProvider>
   );
 }

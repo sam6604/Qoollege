@@ -1,11 +1,22 @@
 "use client";
 import { useState, useEffect } from "react";
-import { Building2, Search, MapPin, ChevronDown,Phone, Mail } from "lucide-react"
-import { Button } from "@/components/ui/button"
+import {
+  Building2,
+  Search,
+  MapPin,
+  ChevronDown,
+  Phone,
+  Mail,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 // import { Input } from "@/components/ui/input"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { StudentCosts } from "@/components/dashboard/universities/student-costs"
-import { SearchResult } from "@/components/dashboard/universities/search-results"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import { StudentCosts } from "@/components/dashboard/universities/student-costs";
+import { SearchResult } from "@/components/dashboard/universities/search-results";
 import { University } from "@/types/university";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -16,7 +27,7 @@ export default function UniversityProfile() {
   const [error, setError] = useState<string | null>(null);
   const params = useParams();
   const universityId = params?.id as string;
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(true);
   useEffect(() => {
     if (!universityId) {
       console.warn("University ID not found. Skipping API call.");
@@ -32,7 +43,9 @@ export default function UniversityProfile() {
         );
 
         if (!response.ok) {
-          throw new Error(`Failed to fetch university data. Status: ${response.status}`);
+          throw new Error(
+            `Failed to fetch university data. Status: ${response.status}`
+          );
         }
 
         const data: University = await response.json();
@@ -51,8 +64,6 @@ export default function UniversityProfile() {
   useEffect(() => {
     console.log("Updated universities state:", universities);
   }, [universities]);
-
-
 
   if (loading) return <p>Loading...</p>;
   if (error) return <p className="text-red-500">{error}</p>;
@@ -102,7 +113,9 @@ export default function UniversityProfile() {
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">{universities?.universityName}</h1>
+            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">
+              {universities?.universityName}
+            </h1>
             <div className="flex items-center text-muted-foreground">
               <MapPin className="w-4 h-4 mr-2" />
               York, England
@@ -110,53 +123,64 @@ export default function UniversityProfile() {
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             {/* <Button variant="outline">Contact</Button> */}
-            <Link href={universities?.officialWebsite || "#"} key={universities?.uuid}>
-            <Button>
-              Visit Website
-            </Button>
+            <Link
+              href={universities?.officialWebsite || "#"}
+              key={universities?.uuid}
+            >
+              <Button>Visit Website</Button>
             </Link>
           </div>
         </div>
 
         {/* Description */}
-        <p className="text-muted-foreground">
-          {descriptionString}
-        </p>
+        <p className="text-muted-foreground">{descriptionString}</p>
 
         {/* Contact Info Collapsible */}
         <Collapsible
-      open={isOpen}
-      onOpenChange={setIsOpen}
-      className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
-    >
-      <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-        <span className="font-medium text-lg">Contact Info</span>
-        <ChevronDown className={`w-5 h-5 transition-transform duration-200 ${isOpen ? "transform rotate-180" : ""}`} />
-      </CollapsibleTrigger>
-      <CollapsibleContent className="p-4 border-t bg-white">
-        <div className="space-y-4">
-          <div className="flex items-center space-x-3">
-            <p className="text-muted-foreground">Phone Number: </p>
-            <Phone className="w-5 h-5 text-blue-500" />
-            <a href={`tel:${universities?.contactInformation.phone}`} className="text-blue-600 hover:underline">
-              {universities?.contactInformation.phone}
-            </a>
-          </div>
-          <div className="flex items-center space-x-3">
-          <p className="text-muted-foreground">University Mail: </p>
-            <Mail className="w-5 h-5 text-green-500" />
-            <a href={`mailto:${universities?.contactInformation.email}`} className="text-blue-600 hover:underline">
-              {universities?.contactInformation.email}
-            </a>
-          </div>
-          <div className="flex items-start space-x-3">
-          <p className="text-muted-foreground">University Address: </p>
-            <MapPin className="w-5 h-5 text-red-500 mt-1" />
-            <address className="not-italic">{universities?.contactInformation.address}</address>
-          </div>
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
+          open={isOpen}
+          onOpenChange={setIsOpen}
+          className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+        >
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
+            <span className="font-medium text-lg">Contact Info</span>
+            <ChevronDown
+              className={`w-5 h-5 transition-transform duration-200 ${
+                isOpen ? "transform rotate-180" : ""
+              }`}
+            />
+          </CollapsibleTrigger>
+          <CollapsibleContent className="p-4 border-t bg-white">
+            <div className="space-y-4">
+              <div className="flex items-center space-x-3">
+                <p className="text-muted-foreground">Phone Number: </p>
+                <Phone className="w-5 h-5 text-blue-500" />
+                <a
+                  href={`tel:${universities?.contactInformation.phone}`}
+                  className="text-blue-600 hover:underline"
+                >
+                  {universities?.contactInformation.phone}
+                </a>
+              </div>
+              <div className="flex items-center space-x-3">
+                <p className="text-muted-foreground">University Mail: </p>
+                <Mail className="w-5 h-5 text-green-500" />
+                <a
+                  href={`mailto:${universities?.contactInformation.email}`}
+                  className="text-blue-600 hover:underline"
+                >
+                  {universities?.contactInformation.email}
+                </a>
+              </div>
+              <div className="flex items-start space-x-3">
+                <p className="text-muted-foreground">University Address: </p>
+                <MapPin className="w-5 h-5 text-red-500 mt-1" />
+                <address className="not-italic">
+                  {universities?.contactInformation.address}
+                </address>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
         {/* Search Section
         <div className="flex flex-col sm:flex-row gap-4">
           <div className="relative flex-1">
@@ -169,21 +193,21 @@ export default function UniversityProfile() {
           </Button>
         </div> */}
 
-
-
         {/* Add the Student Costs section before the search results */}
-
 
         {/* Search Results section remains the same */}
         <div className="mt-8">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-medium">Major Offerings</h2>
-            
           </div>
 
           <div className="border rounded-lg divide-y">
             {universities?.admissions.majorOfferings.map((result, index) => (
-              <SearchResult key={index} programName={result} graduationRate={55} />
+              <SearchResult
+                key={index}
+                programName={result}
+                graduationRate={55}
+              />
             ))}
           </div>
 
@@ -191,6 +215,5 @@ export default function UniversityProfile() {
         </div>
       </div>
     </div>
-  )
+  );
 }
-

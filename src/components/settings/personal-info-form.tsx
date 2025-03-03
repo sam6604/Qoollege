@@ -94,7 +94,6 @@ export function PersonalInfoForm({
     };
 
     fetchUserData();
-    
   }, []);
   //Check for modified data
   const [isModified, setIsModified] = useState(false);
@@ -116,10 +115,13 @@ export function PersonalInfoForm({
     };
 
     try {
-      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/users/me`, {
-        method: "PATCH",
-        body: JSON.stringify(requestData),
-      });
+      const response = await fetchWithAuth(
+        process.env.NEXT_PUBLIC_API_URL + `/api/v1/users/me`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(requestData),
+        }
+      );
 
       // Log the API response
 
@@ -173,7 +175,7 @@ export function PersonalInfoForm({
 
               <div className="md:col-span-2">
                 <div className="flex flex-col">
-                  <div className="h-[136px] w-[136px] rounded-full bg-[#F4F4F5] flex items-center justify-center cursor-pointer">
+                  <div className="h-[136px] w-[136px] rounded-full  flex items-center justify-center cursor-pointer">
                     {session?.user?.image ? (
                       <img
                         src={session.user.image}
@@ -212,7 +214,7 @@ export function PersonalInfoForm({
                       setData({ ...data, firstName: e.target.value })
                     }
                     placeholder={data?.firstName}
-                    className="mt-2 bg-[#F4F4F5]"
+                    className="mt-2 "
                   />
                 </div>
                 <div>
@@ -224,7 +226,7 @@ export function PersonalInfoForm({
                       setData({ ...data, lastName: e.target.value })
                     }
                     placeholder={data?.lastName}
-                    className="mt-2 bg-[#F4F4F5]"
+                    className="mt-2 "
                   />
                 </div>
               </div>
@@ -255,7 +257,7 @@ export function PersonalInfoForm({
                   }}
                   placeholder="Enter 10-digit phone number"
                   maxLength={10}
-                  className="mt-2 bg-[#F4F4F5]"
+                  className="mt-2 "
                 />
               </div>
             </div>
@@ -325,7 +327,7 @@ export function PersonalInfoForm({
                   value={data.gender}
                   onValueChange={(value) => setData({ ...data, gender: value })}
                 >
-                  <SelectTrigger className="mt-2 bg-[#F4F4F5]">
+                  <SelectTrigger className="mt-2 ">
                     <SelectValue placeholder="Select" />
                   </SelectTrigger>
                   <SelectContent>
@@ -353,7 +355,7 @@ export function PersonalInfoForm({
                   value={data.about}
                   onChange={(e) => setData({ ...data, about: e.target.value })}
                   placeholder="Write something about yourself"
-                  className=" min-h-[120px] bg-[#F4F4F5]"
+                  className=" min-h-[120px] "
                 />
               </div>
             </div>

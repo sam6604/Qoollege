@@ -126,18 +126,18 @@ export default function Interest({ onComplete, onBack }: any) {
       )
     : tags.filter((tag, index) => !tag.selected && index < 15);
 
-    const handleNext = () => {
-      if (selectedTags.length < 3) {
-        toast.error("Select at least 3 interests before proceeding.");
-        return;
-      }
-      onComplete({});
-    };
+  const handleNext = () => {
+    if (selectedTags.length < 3) {
+      toast.error("Select at least 3 interests before proceeding.");
+      return;
+    }
+    onComplete({});
+  };
 
   return (
     <OnboardingCard
-      heading="Interests"
-      subHeading="Tell us about your interests."
+      heading="Preferences"
+      subHeading="Tell us about your interests and preferences."
       onNext={onComplete}
       onBack={onBack}
       isLoading={loading}

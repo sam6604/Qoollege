@@ -8,6 +8,8 @@ export async function fetchWithAuth(
   options: RequestInit = {},
   token?: string
 ) {
+  // token =
+  //   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJleHAiOjE3NDE2MjkyMDgsInN1YiI6ImU0ZTk0YTdiLTZhMTgtNGFjOC1iNTdjLTUyMDhkOGIxYWRhMyIsImZpcnN0X25hbWUiOiJNZWV0IiwibGFzdF9uYW1lIjoiVnlhcyIsImVtYWlsIjoibWVldHd5YXNAZ21haWwuY29tIn0.se1wukIh3hKEvPMdB00FmcAAdEEH9jlwyEV0hPri6ko";
   if (token) {
     const headers = new Headers({
       "Content-Type": "application/json",
@@ -22,19 +24,8 @@ export async function fetchWithAuth(
     });
   }
 
-  const authStore = useAuthStore.getState();
-  let backendToken = authStore.backendToken;
-
-  if (!backendToken) {
-    const session = await getSession();
-    backendToken = session?.backendToken!;
-
-    if (backendToken) {
-      authStore.setBackendToken(backendToken);
-    } else {
-      throw new Error("No backend token found");
-    }
-  }
+  const session = await getSession();
+  const backendToken = session?.backendToken!;
 
   // Merge headers properly
   const headers = new Headers({

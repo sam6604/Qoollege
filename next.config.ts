@@ -11,8 +11,22 @@ const nextConfig: NextConfig = {
         pathname: "/**",
         search: "",
       },
+      {
+        protocol: "https",
+        hostname: "1000logos.net",
+        port: "",
+        pathname: "/**",
+        search: "",
+      },
+      {
+        protocol: "https",
+        hostname: "shrunkenhead.com",
+        port: "",
+        pathname: "/**",
+        search: "",
+      },
     ],
-  }
+  },
 };
 
 export default nextConfig;

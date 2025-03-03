@@ -87,38 +87,44 @@ export default function Work({ onComplete, onBack }: any) {
   };
 
   // Handle date changes
-  const handleDateChange = (field: "start_date" | "end_date") => (date: Date | undefined) => {
-    if (!date) {
-      setFormData({ ...formData, [field]: "" });
-      return;
-    }
-
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Remove time to compare only dates
-
-    if (date > today) {
-      toast.error(`${field === "start_date" ? "Start" : "End"} date cannot be in the future!`);
-      return;
-    }
-
-    if (field === "end_date" && formData.start_date) {
-      const startDate = new Date(formData.start_date);
-      if (date < startDate) {
-        toast.error("End date cannot be before the start date!");
+  const handleDateChange =
+    (field: "start_date" | "end_date") => (date: Date | undefined) => {
+      if (!date) {
+        setFormData({ ...formData, [field]: "" });
         return;
       }
-    }
 
-    setFormData({ ...formData, [field]: format(date, "yyyy-MM-dd") });
-  };
+      // const today = new Date();
+      // today.setHours(0, 0, 0, 0); // Remove time to compare only dates
 
+      // if (date > today) {
+      //   toast.error(
+      //     `${
+      //       field === "start_date" ? "Start" : "End"
+      //     } date cannot be in the future!`
+      //   );
+      //   return;
+      // }
+
+      // if (field === "end_date" && formData.start_date) {
+      //   const startDate = new Date(formData.start_date);
+      //   if (date < startDate) {
+      //     toast.error("End date cannot be before the start date!");
+      //     return;
+      //   }
+      // }
+
+      setFormData({ ...formData, [field]: format(date, "yyyy-MM-dd") });
+    };
 
   // Handle add/update work
   const handleSave = async () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const startDate = formData.start_date ? new Date(formData.start_date) : null;
+    const startDate = formData.start_date
+      ? new Date(formData.start_date)
+      : null;
     const endDate = formData.end_date ? new Date(formData.end_date) : null;
 
     // Validation: Start date cannot be in the future
@@ -127,11 +133,11 @@ export default function Work({ onComplete, onBack }: any) {
       return;
     }
 
-    // Validation: End date cannot be in the future
-    if (endDate && endDate > today) {
-      toast.error("End date cannot be in the future!");
-      return;
-    }
+    // // Validation: End date cannot be in the future
+    // if (endDate && endDate > today) {
+    //   toast.error("End date cannot be in the future!");
+    //   return;
+    // }
 
     // Validation: End date cannot be before start date
     if (startDate && endDate && endDate < startDate) {
@@ -153,13 +159,18 @@ export default function Work({ onComplete, onBack }: any) {
       });
 
       const result = await response.json();
-      if (!response.ok) throw new Error(result.message || "Failed to save work details");
+      if (!response.ok)
+        throw new Error(result.message || "Failed to save work details");
 
-      toast.success(editingId ? "Work updated successfully" : "Work added successfully");
+      toast.success(
+        editingId ? "Work updated successfully" : "Work added successfully"
+      );
 
       setWorks((prevWorks) => {
         if (editingId) {
-          return prevWorks.map((work) => (work.id === editingId ? { ...work, ...result } : work));
+          return prevWorks.map((work) =>
+            work.id === editingId ? { ...work, ...result } : work
+          );
         } else {
           return [...prevWorks, result];
         }
@@ -175,7 +186,6 @@ export default function Work({ onComplete, onBack }: any) {
         job_description: "",
         currently_working: false,
       });
-
     } catch (error: any) {
       toast.error(error.message || "Something went wrong");
     } finally {
@@ -183,12 +193,9 @@ export default function Work({ onComplete, onBack }: any) {
     }
   };
 
-
   const handleNext = () => {
-    onComplete({})
-  }
-
-
+    onComplete({});
+  };
 
   // Handle edit work
   const handleEdit = (work: WorkData) => {
@@ -205,7 +212,14 @@ export default function Work({ onComplete, onBack }: any) {
   };
 
   return (
-    <OnboardingCard heading="Work Experience" subHeading="Tell us about your Work Experience." onNext={handleNext} onBack={onBack} isLoading={loading}>
+    <OnboardingCard
+      heading="Work Experience (Optional)"
+      subHeading="If you have any work experience, feel free to add it for better matching!"
+      onNext={handleNext}
+      onBack={onBack}
+      isLoading={loading}
+      nextContent={works.length > 0 ? "Next" : "Skip"}
+    >
       <div className="space-y-6 mt-8">
         {loading && <p>Loading work experiences...</p>}
 
@@ -218,8 +232,12 @@ export default function Work({ onComplete, onBack }: any) {
                 className="border p-4 rounded-lg flex justify-between items-start"
               >
                 <div>
-                  <p className="font-semibold">{work.job_title} at {work.employer}</p>
-                  <p className="text-sm text-gray-500">{work.start_date} to {work.end_date || "Present"}</p>
+                  <p className="font-semibold">
+                    {work.job_title} at {work.employer}
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {work.start_date} to {work.end_date || "Present"}
+                  </p>
                   <p className="text-sm">{work.job_description}</p>
                 </div>
                 <div className="flex gap-2">
@@ -298,19 +316,26 @@ export default function Work({ onComplete, onBack }: any) {
               />
             </div>
             <div className="flex justify-end gap-2">
-              <Button variant="outline" onClick={() => {
-                setIsAdding(false);
-                setEditingId(null);
-                setFormData({
-                  job_title: "",
-                  employer: "",
-                  start_date: "",
-                  end_date: "",
-                  job_description: "",
-                  currently_working: false,
-                });
-              }}>Cancel</Button>
-              <Button onClick={handleSave}>{editingId ? "Update Work" : "Add Work"}</Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsAdding(false);
+                  setEditingId(null);
+                  setFormData({
+                    job_title: "",
+                    employer: "",
+                    start_date: "",
+                    end_date: "",
+                    job_description: "",
+                    currently_working: false,
+                  });
+                }}
+              >
+                Cancel
+              </Button>
+              <Button onClick={handleSave}>
+                {editingId ? "Update Work" : "Add Work"}
+              </Button>
             </div>
           </div>
         )}
