@@ -57,7 +57,7 @@ export default function Congratulations() {
             seconds...
           </p>
           <Button
-            onClick={() => router.push("/dashboard")}
+            onClick={() => router.push("/")}
             className="bg-primary text-white font-bold py-2 px-4 rounded-full transition-colors duration-300 flex items-center justify-center"
           >
             Go to Dashboard

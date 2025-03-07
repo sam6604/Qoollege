@@ -1,13 +1,15 @@
-"use client"
+import ComparePage from "@/components/compare/comparePage";
+import type { University } from "@/types/university";
 
-export default function Preferences() {
-    return (
-        <div className="mt-7 flex items-center justify-center overflow-hidden">
-            <h2 className="text-center font-bold text-xl">
-                This is currently being developed. Please be patient. We’ll notify you as soon as there’s an update.
-            </h2>
-        </div>
+export default async function Compare() {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities`);
 
-    )
+    if (!response.ok) {
+        console.error("Failed to fetch universities");
+        return <p className="text-center text-red-500">Failed to load universities.</p>;
+    }
+
+    const universities: University[] = await response.json();
+
+    return <ComparePage universities={universities} />;
 }
-

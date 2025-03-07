@@ -54,6 +54,18 @@ export function PersonalInfoForm({
     about: "",
     profilePicture: "",
   });
+
+  const formatPhoneNumber = (phone: string) => {
+    let numericValue = phone.replace(/\D/g, ""); // Remove non-numeric characters
+    numericValue = numericValue.slice(0, 10); // Limit to 10 digits
+
+    // Format as (XXX) XXX-XXXX if length is 10
+    return numericValue.length === 10
+      ? numericValue.replace(/(\d{3})(\d{3})(\d{4})/, (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`)
+      : numericValue; // Return unformatted if not 10 digits
+  };
+
+
   useEffect(() => {
     const fetchUserData = async () => {
       try {
@@ -78,7 +90,7 @@ export function PersonalInfoForm({
         const formattedData: PersonalInfo = {
           firstName: userData.first_name || "",
           lastName: userData.last_name || "",
-          phoneNumber: userData.phone_number || "",
+          phoneNumber: formatPhoneNumber(userData.phone_number || ""),
           dateOfBirth: userData.date_of_birth || "",
           gender: userData.gender || "",
           about: userData.about || "",
@@ -243,22 +255,23 @@ export function PersonalInfoForm({
               </div>
 
               <div className="md:col-span-2">
-                {/* <Label htmlFor="phoneNumber">Phone Number</Label> */}
-                <Input
-                  id="phoneNumber"
-                  type="tel"
-                  value={data.phoneNumber}
-                  onChange={(e) => {
-                    let numericValue = e.target.value.replace(/\D/g, ""); // Remove non-numeric characters
-                    if (numericValue.length > 10) {
-                      numericValue = numericValue.slice(0, 10); // Limit to 10 digits
-                    }
-                    setData({ ...data, phoneNumber: numericValue });
-                  }}
-                  placeholder="Enter 10-digit phone number"
-                  maxLength={10}
-                  className="mt-2 "
-                />
+                <div className="flex">
+                  <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-gray-100 border border-r-0 border-gray-300 rounded-l-md">
+                    +1
+                  </span>
+                  <Input
+                    id="phoneNumber"
+                    type="tel"
+                    value={data.phoneNumber}
+                    onChange={(e) => {
+                      const formattedValue = formatPhoneNumber(e.target.value); // Format the phone number
+                      setData({ ...data, phoneNumber: formattedValue });
+                    }}
+                    placeholder="(123) 456-7890"
+                    className="rounded-l-none"
+                  />
+
+                </div>
               </div>
             </div>
 

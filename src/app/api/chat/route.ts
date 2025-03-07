@@ -483,6 +483,7 @@ export async function POST(request: NextRequest) {
               try {
                 // Get the university name from the function call arguments
                 const args = functionCall.args;
+                //@ts-ignore 
                 const universityName = args.universityName;
 
                 console.log(`Searching for university: ${universityName}`);

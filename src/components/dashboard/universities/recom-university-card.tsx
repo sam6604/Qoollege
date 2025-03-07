@@ -27,7 +27,7 @@ export function RecomUniversityCard({
   };
 
   return (
-    <Link href={`/universities/${university.uuid}/demo`}>
+    <Link href={`/universities/${university.uuid}`}>
       <div className="rounded-lg border bg-card p-6 block hover:bg-main/5 duration-200">
         <div className="mb-4 flex items-start justify-between">
           <div className="flex items-center gap-3 max-w-[19rem]">
@@ -40,7 +40,7 @@ export function RecomUniversityCard({
                 alt={university.university.universityName}
                 width={40}
                 height={40}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
               {/* <GraduationCap className="h-10 w-10 text-gray-700" /> */}
             </div>

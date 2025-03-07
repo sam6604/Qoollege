@@ -15,6 +15,7 @@ import { type EducationData, educationSchema } from "@/types/onboarding";
 import { fetchWithAuth } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
+import Loader from "@/components/ui/loader";
 
 const SINGLE_EDUCATION_ENTRY = true; // Set to false to allow multiple entries
 
@@ -44,17 +45,17 @@ export default function Education({
     data?.educations || []
   );
   const [isAdding, setIsAdding] = useState(false);
+  const [isDisable, setIsDisable] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [schools, setSchools] = useState<School[]>([]);
   const [formData, setFormData] = useState({
     school: null as School | null,
-    startDate: "",
-    endDate: "",
+    graduationYear: "",
     gpa: null as number | null,
     currentlyStudying: false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
 
   useEffect(() => {
@@ -72,6 +73,7 @@ export default function Education({
         }
 
         const result = await response.json();
+        setLoading(false);
         setEducations(
           result.data.map((education: any) => ({
             id: education.id,
@@ -79,12 +81,12 @@ export default function Education({
               id: education.highschool.id,
               name: education.highschool.name,
             },
-            startDate: education.start_date,
-            endDate: education.end_date,
+            graduationYear: String(education.graduation_year),
             gpa: education.cgpa !== null ? Number(education.cgpa) : null,
             currentlyStudying: education.currently_studying,
           }))
         );
+        
 
         // If no educations, open the form directly
         if (result.data.length === 0) {
@@ -94,7 +96,7 @@ export default function Education({
         console.error("Error fetching education details:", error);
         toast.error(
           error.message ||
-            "Something went wrong while fetching education details"
+          "Something went wrong while fetching education details"
         );
       }
     };
@@ -169,16 +171,18 @@ export default function Education({
     }
   };
 
-  const handleDateChange = (
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => (
     date: Date | undefined,
-    field: "startDate" | "endDate"
+    field: "graduationYear"
   ) => {
+    const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
-      [field]: date ? date.toISOString().split("T")[0] : "",
+      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
     }));
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: "" }));
+
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
 
@@ -191,7 +195,7 @@ export default function Education({
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
-          schoolName,
+        schoolName,
         {
           method: "POST",
         }
@@ -262,8 +266,7 @@ export default function Education({
     // Set form data with the education details
     setFormData({
       school: schoolObj,
-      startDate: education.startDate,
-      endDate: education.endDate || "",
+      graduationYear: education.graduationYear,
       gpa: education.gpa !== null ? Number(education.gpa) : null,
       currentlyStudying: education.currentlyStudying || false,
     });
@@ -288,8 +291,7 @@ export default function Education({
     try {
       const educationData = {
         highschool_id: formData.school?.id,
-        start_date: formData.startDate,
-        end_date: formData.currentlyStudying ? null : formData.endDate,
+        graduation_year: formData.graduationYear,
         cgpa: formData.gpa,
         currently_studying: formData.currentlyStudying,
       };
@@ -312,13 +314,13 @@ export default function Education({
           }
         );
       }
-
+      console.log(educationData);
       const result = await response.json();
 
       if (!response.ok) {
         throw new Error(
           result.message ||
-            `Failed to ${editingId ? "update" : "save"} education details`
+          `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -331,9 +333,9 @@ export default function Education({
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                  ...validatedEducation,
-                  id: editingId,
-                }
+                ...validatedEducation,
+                id: editingId,
+              }
               : edu
           )
         );
@@ -352,8 +354,7 @@ export default function Education({
       setEditingId(null);
       setFormData({
         school: null,
-        startDate: "",
-        endDate: "",
+        graduationYear: "",
         gpa: null,
         currentlyStudying: false,
       });
@@ -405,7 +406,11 @@ export default function Education({
       <div className="space-y-6 mt-8">
         {!isAdding && (
           <>
+            {loading && <div className="flex justify-center items-center">
+              <Loader />
+            </div>}
             {educations.map((education) => (
+
               <div
                 key={education.id}
                 className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
@@ -419,22 +424,21 @@ export default function Education({
                       {education.school.name}
                     </h3>
                     <div className="grid grid-cols-3 gap-x-12">
-                      <div>
+                      {/* <div>
                         <p className="font-medium text-sm">Start Date</p>
                         <p className="text-sm text-muted-foreground">
                           {education.startDate
                             ? format(new Date(education.startDate), "MMM yyyy")
                             : "N/A"}
                         </p>
-                      </div>
+                      </div> */}
                       <div>
-                        <p className="font-medium text-sm">End Date</p>
+                        <p className="font-medium text-sm">Graduation Year</p>
                         <p className="text-sm text-muted-foreground">
-                          {education.currentlyStudying
-                            ? "Currently Studying"
-                            : education.endDate
-                            ? format(new Date(education.endDate), "MMM yyyy")
-                            : "N/A"}
+                          {education.graduationYear
+                            ? format(new Date(education.graduationYear), "MMM yyyy")
+                            : "N/A"
+                          }
                         </p>
                       </div>
                       <div>
@@ -456,26 +460,27 @@ export default function Education({
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleDelete(education.id)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
+                  {(educations.length != 1) && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDelete(education.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>)}
                 </div>
               </div>
             ))}
-            {(!SINGLE_EDUCATION_ENTRY || educations.length === 0) && (
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => setIsAdding(true)}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                Add {educations.length > 0 ? "Another " : ""}Education
-              </Button>
-            )}
+
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setIsAdding(true)}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add {educations.length > 0 ? "Another " : ""}Education
+            </Button>
+
           </>
         )}
 
@@ -501,12 +506,12 @@ export default function Education({
                   // Extract the full school object from the selected option
                   const selectedSchool = newValue
                     ? {
-                        id: newValue.value,
-                        name: newValue.label,
-                        city: newValue.city,
-                        state: newValue.state,
-                        website: newValue.website,
-                      }
+                      id: newValue.value,
+                      name: newValue.label,
+                      city: newValue.city,
+                      state: newValue.state,
+                      website: newValue.website,
+                    }
                     : null;
                   handleSchoolChange(selectedSchool);
                 }}
@@ -514,9 +519,9 @@ export default function Education({
                 value={
                   formData.school
                     ? {
-                        value: formData.school.id,
-                        label: formData.school.name,
-                      }
+                      value: formData.school.id,
+                      label: formData.school.name,
+                    }
                     : null
                 }
                 unstyled
@@ -539,11 +544,11 @@ export default function Education({
                       "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                       isSelected && "bg-primary text-primary-foreground",
                       isFocused &&
-                        !isSelected &&
-                        "bg-accent text-accent-foreground",
+                      !isSelected &&
+                      "bg-accent text-accent-foreground",
                       !isFocused &&
-                        !isSelected &&
-                        "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                      !isSelected &&
+                      "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                     ),
                   singleValue: () => "text-foreground",
                   valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -574,14 +579,13 @@ export default function Education({
                   setFormData((prev) => ({
                     ...prev,
                     currentlyStudying: checked,
-                    endDate: checked ? "" : prev.endDate,
                   }));
                 }}
               />
               <Label htmlFor="currentlyStudying">Currently studying</Label>
             </div>
             <div className="grid md:grid-cols-2 gap-4">
-              <div>
+              {/* <div>
                 <Label htmlFor="startDate">Start Date</Label>
                 <DatePicker
                   // endYear={new Date().getFullYear() + 1}
@@ -597,44 +601,46 @@ export default function Education({
                     {errors.startDate}
                   </p>
                 )}
-              </div>
+              </div> */}
               <div>
-                <Label htmlFor="endDate">End Date</Label>
-                <DatePicker
-                  endYear={new Date().getFullYear() + 4}
-                  selectedDate={
-                    formData.endDate ? new Date(formData.endDate) : undefined
-                  }
-                  setDateFn={(date) => handleDateChange(date, "endDate")}
-                  // disabled={formData.currentlyStudying}
+                <Label htmlFor="Graduation Year">Graduation Year</Label>
+                <Input
+                  id="graduationYear"
+                  name="graduationYear"
+                  value={formData.graduationYear ?? ""}
+                  onChange={handleChange}
+                  placeholder="Enter graduation Year"
+
+                  className={errors.graduationYear ? "border-destructive" : ""}
                 />
-                {errors.endDate && (
+                {errors.graduationYear && (
                   <p className="text-sm text-destructive mt-1">
-                    {errors.endDate}
+                    {errors.graduationYear}
                   </p>
                 )}
               </div>
+              <div>
+                <Label htmlFor="gpa">
+                  {formData.currentlyStudying ? "Current GPA (if known)" : "GPA"}
+                </Label>
+                <Input
+                  id="gpa"
+                  name="gpa"
+                  value={formData.gpa ?? ""}
+                  onChange={handleChange}
+                  placeholder="Enter GPA"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="4"
+                  className={errors.gpa ? "border-destructive" : ""}
+                />
+                {errors.gpa && (
+                  <p className="text-sm text-destructive mt-1">{errors.gpa}</p>
+                )}
+              </div>
             </div>
-            <div>
-              <Label htmlFor="gpa">
-                {formData.currentlyStudying ? "Current GPA (if known)" : "GPA"}
-              </Label>
-              <Input
-                id="gpa"
-                name="gpa"
-                value={formData.gpa ?? ""}
-                onChange={handleChange}
-                placeholder="Enter GPA"
-                type="number"
-                step="0.01"
-                min="0"
-                max="4"
-                className={errors.gpa ? "border-destructive" : ""}
-              />
-              {errors.gpa && (
-                <p className="text-sm text-destructive mt-1">{errors.gpa}</p>
-              )}
-            </div>
+
 
             <div className="flex justify-end gap-2">
               <Button
@@ -643,6 +649,12 @@ export default function Education({
                   setIsAdding(false);
                   setEditingId(null);
                   setErrors({});
+                  setFormData({
+                    school: null,
+                    graduationYear: "",
+                    gpa: null,
+                    currentlyStudying: false,
+                  });
                 }}
               >
                 Cancel
@@ -653,8 +665,8 @@ export default function Education({
                     ? "Updating..."
                     : "Adding..."
                   : editingId
-                  ? "Update Education"
-                  : "Add Education"}
+                    ? "Update Education"
+                    : "Add Education"}
               </Button>
             </div>
           </div>
