@@ -34,7 +34,7 @@ export function RecomUniversityCard({
             <div className="h-10 w-10 rounded-lg">
               <img
                 src={
-                  university.university.universityMedia.logo ||
+                  university?.university?.universityMedia?.logo ||
                   "/placeholder.svg"
                 }
                 alt={university.university.universityName}

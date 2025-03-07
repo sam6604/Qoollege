@@ -122,3 +122,14 @@ export interface Sources {
   diversityCulture: string[];
   dynamicData: string[];
 }
+
+export interface UniversityFilters {
+  search: string;
+  actRange: { min: number; max: number };
+  admissionRate: { min: number; max: number };
+  satRange: { min: number; max: number };
+  studentPopulation: { min: number; max: number };
+  graduationRate: { min: number; max: number };
+  annualCost: { min: number; max: number };
+  schoolTypes: string[];
+}

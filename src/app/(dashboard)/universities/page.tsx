@@ -50,7 +50,7 @@ export default async function UniversitiesPage() {
   );
   // console.log(universities);
   return (
-    <div className="">
+    <div className="mt-4">
       <Suspense
         fallback={
           <div className="flex justify-center items-center min-h-[400px]">
