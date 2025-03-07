@@ -20,8 +20,7 @@ import { University } from "@/types/university";
 
 async function getUniversities(): Promise<University[]> {
   const response = await fetch(
-    process.env.NEXT_PUBLIC_API_URL + `/api/v1/universities`,
-    { next: { revalidate: 3600 } } // Revalidate every hour
+    process.env.NEXT_PUBLIC_API_URL + `/api/v1/universities`
   );
 
   if (!response.ok) {
