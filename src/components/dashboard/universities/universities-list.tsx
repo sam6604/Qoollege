@@ -6,7 +6,6 @@ import { MoveUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 // import { UniversityCard } from "@/components/dashboard/universities/university-card";
 import { RecommendedUniversity, University } from "@/types/university";
-import Link from "next/link";
 import { RecomUniversityCard } from "./recom-university-card";
 
 export function UniversityList({
@@ -14,7 +13,9 @@ export function UniversityList({
 }: {
   initialUniversities: RecommendedUniversity[];
 }) {
-  if (initialUniversities.length === 0) {
+  const [universities, setUniversities] = useState<RecommendedUniversity[]>(initialUniversities);
+
+  if (universities.length === 0) {
     return (
       <p>
         Sorry, but we couldn't find any universities matching your profile at
@@ -23,9 +24,7 @@ export function UniversityList({
       </p>
     );
   }
-  const [universities, setUniversities] =
-    useState<RecommendedUniversity[]>(initialUniversities);
-
+  
   const toggleLike = (id: string) => {
     setUniversities(
       universities.map((uni) =>
@@ -62,7 +61,7 @@ export function UniversityList({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2 mt-4">
-        {universities.map((university) => (
+        {universities.map((university,index) => (
           // <Link
           //   href={`/universities/${university.uuid}/demo`}
           //   key={university.uuid}
@@ -71,6 +70,7 @@ export function UniversityList({
             university={university}
             onToggleLike={toggleLike}
             onToggleCompare={toggleCompare}
+            key={index}
           />
           // </Link>
         ))}

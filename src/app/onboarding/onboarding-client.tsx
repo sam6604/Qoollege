@@ -1,4 +1,4 @@
-/* eslint-disable  @typescript-eslint/no-non-null-assertion */
+
 
 "use client";
 
@@ -24,6 +24,7 @@ import type { Session } from "next-auth";
 import type { ResumeData } from "@/types/onboarding";
 import toast from "react-hot-toast";
 import type { EducationData } from "@/types/onboarding";
+import type { WorkData } from "@/types/onboarding";
 import { Suspense } from "react";
 import { fetchWithAuth } from "@/lib/api";
 
@@ -54,6 +55,7 @@ interface StepData {
   aboutMe?: string;
   educations?: EducationData["educations"];
   resume?: ResumeData["resume"];
+  works?: WorkData["works"];
   [key: string]: any;
 }
 
@@ -270,7 +272,8 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
           />
         );
       case work:
-        return <Work {...props} />;
+        return <Work {...props} data={{ works: stepData?.works || [] }} />;
+        
       case interests:
         return <Interest {...props} />;
       // case extraActivities:

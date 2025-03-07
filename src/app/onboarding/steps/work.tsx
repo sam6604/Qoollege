@@ -11,19 +11,26 @@ import { Textarea } from "@/components/ui/textarea";
 import OnboardingCard from "@/components/onboarding/card";
 import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
+import { type WorkData, workSchema } from "@/types/onboarding";
+import Loader from "@/components/ui/loader";
 
-interface WorkData {
-  id: string;
-  job_title: string;
-  employer: string;
-  start_date: string;
-  end_date?: string;
-  job_description: string;
-  currently_working: boolean;
+
+interface WorkProps {
+  onComplete: (data: WorkData) => void;
+  onBack: () => void;
+  data: WorkData;
+  isLoading: boolean;
 }
 
-export default function Work({ onComplete, onBack }: any) {
-  const [works, setWorks] = useState<WorkData[]>([]);
+export default function Work({ onComplete,
+  onBack,
+  data,
+  isLoading,
+}: WorkProps) {
+  const [works, setWorks] = useState<WorkData["works"]>(
+    data?.works || []
+  );
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -48,7 +55,17 @@ export default function Work({ onComplete, onBack }: any) {
         if (!response.ok)
           throw new Error(result.message || "Failed to fetch work details");
 
-        setWorks(Array.isArray(result.data) ? result.data : []);
+        setWorks(
+          result.data.map((work: any) => ({
+            id: work.id,
+            job_title: work.job_title,
+            employer: work.employer,
+            job_description: work.job_description,
+            start_date: work.start_date,
+            end_date: work.end_date,
+            currently_working: work.currently_working,
+          }))
+        );
       } catch (error: any) {
         toast.error(error.message || "Error fetching work experiences");
       } finally {
@@ -59,6 +76,27 @@ export default function Work({ onComplete, onBack }: any) {
     fetchWorkExperience();
   }, []);
 
+  const validateForm = () => {
+    try {
+      const singleWork = workSchema.shape.works.element.parse({
+        id: editingId || crypto.randomUUID(),
+        ...formData,
+      });
+      setErrors({});
+      return singleWork;
+    } catch (error: any) {
+      console.log(error);
+      const newErrors: Record<string, string> = {};
+      if (error.errors) {
+        error.errors.forEach((err: any) => {
+          const field = err.path[err.path.length - 1];
+          newErrors[field] = err.message;
+        });
+      }
+      setErrors(newErrors);
+      return null;
+    }
+  };
   const handleDelete = async (id: string) => {
     setLoading(true);
     try {
@@ -84,54 +122,61 @@ export default function Work({ onComplete, onBack }: any) {
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+
+    if (errors[e.target.name]) {
+      setErrors((prev) => ({ ...prev, [e.target.name]: "" }));
+    }
   };
 
   // Handle date changes
-  const handleDateChange =
-    (field: "start_date" | "end_date") => (date: Date | undefined) => {
-      if (!date) {
-        setFormData({ ...formData, [field]: "" });
-        return;
-      }
+  const handleDateChange = (field: "start_date" | "end_date") => (date: Date | undefined) => {
+    if (!date) {
+      setFormData({ ...formData, [field]: "" });
+      return;
+    }
 
-      // const today = new Date();
-      // today.setHours(0, 0, 0, 0); // Remove time to compare only dates
+    // const today = new Date();
+    // today.setHours(0, 0, 0, 0); // Remove time to compare only dates
 
-      // if (date > today) {
-      //   toast.error(
-      //     `${
-      //       field === "start_date" ? "Start" : "End"
-      //     } date cannot be in the future!`
-      //   );
-      //   return;
-      // }
+    // if (date > today) {
+    //   toast.error(
+    //     `${
+    //       field === "start_date" ? "Start" : "End"
+    //     } date cannot be in the future!`
+    //   );
+    //   return;
+    // }
 
-      // if (field === "end_date" && formData.start_date) {
-      //   const startDate = new Date(formData.start_date);
-      //   if (date < startDate) {
-      //     toast.error("End date cannot be before the start date!");
-      //     return;
-      //   }
-      // }
+    // if (field === "end_date" && formData.start_date) {
+    //   const startDate = new Date(formData.start_date);
+    //   if (date < startDate) {
+    //     toast.error("End date cannot be before the start date!");
+    //     return;
+    //   }
+    // }
 
-      setFormData({ ...formData, [field]: format(date, "yyyy-MM-dd") });
-    };
+    setFormData({ ...formData, [field]: format(date, "yyyy-MM-dd") });
+
+    if (errors[field]) {
+      setErrors((prev) => ({ ...prev, [field]: "" }));
+    }
+  };
 
   // Handle add/update work
   const handleSave = async () => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    // const today = new Date();
+    // today.setHours(0, 0, 0, 0);
 
-    const startDate = formData.start_date
-      ? new Date(formData.start_date)
-      : null;
-    const endDate = formData.end_date ? new Date(formData.end_date) : null;
+    // const startDate = formData.start_date
+    //   ? new Date(formData.start_date)
+    //   : null;
+    // const endDate = formData.end_date ? new Date(formData.end_date) : null;
 
-    // Validation: Start date cannot be in the future
-    if (startDate && startDate > today) {
-      toast.error("Start date cannot be in the future!");
-      return;
-    }
+    // // Validation: Start date cannot be in the future
+    // if (startDate && startDate > today) {
+    //   toast.error("Start date cannot be in the future!");
+    //   return;
+    // }
 
     // // Validation: End date cannot be in the future
     // if (endDate && endDate > today) {
@@ -140,11 +185,15 @@ export default function Work({ onComplete, onBack }: any) {
     // }
 
     // Validation: End date cannot be before start date
-    if (startDate && endDate && endDate < startDate) {
-      toast.error("End date cannot be before the start date!");
+    // if (startDate && endDate && endDate < startDate) {
+    //   toast.error("End date cannot be before the start date!");
+    //   return;
+    // }
+    const validatedWork = validateForm();
+    if (!validatedWork) {
+      toast.error("Please fill in all required fields correctly");
       return;
     }
-
     setLoading(true);
     try {
       const url = editingId
@@ -194,11 +243,11 @@ export default function Work({ onComplete, onBack }: any) {
   };
 
   const handleNext = () => {
-    onComplete({});
+    onComplete({ works: works });
   };
 
   // Handle edit work
-  const handleEdit = (work: WorkData) => {
+  const handleEdit = (work: any) => {
     setEditingId(work.id);
     setIsAdding(true);
     setFormData({
@@ -209,6 +258,7 @@ export default function Work({ onComplete, onBack }: any) {
       job_description: work.job_description,
       currently_working: work.currently_working,
     });
+    setErrors({});
   };
 
   return (
@@ -221,7 +271,9 @@ export default function Work({ onComplete, onBack }: any) {
       nextContent={works.length > 0 ? "Next" : "Skip"}
     >
       <div className="space-y-6 mt-8">
-        {loading && <p>Loading work experiences...</p>}
+        {loading && <div className="flex justify-center items-center">
+          <Loader />
+        </div>}
 
         {/* Display Work Experiences */}
         {works.length > 0 && (
@@ -274,6 +326,11 @@ export default function Work({ onComplete, onBack }: any) {
                 onChange={handleChange}
                 placeholder="Enter Job Title"
               />
+              {errors.job_title && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.job_title}
+                </p>
+              )}
             </div>
             <div>
               <Label htmlFor="employer">Employer</Label>
@@ -284,6 +341,11 @@ export default function Work({ onComplete, onBack }: any) {
                 onChange={handleChange}
                 placeholder="Enter Employer"
               />
+              {errors.employer && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.employer}
+                </p>
+              )}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
@@ -294,6 +356,11 @@ export default function Work({ onComplete, onBack }: any) {
                   }
                   setDateFn={handleDateChange("start_date")}
                 />
+                {errors.start_date && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.start_date}
+                  </p>
+                )}
               </div>
               <div>
                 <Label htmlFor="end_date">End Date</Label>
@@ -303,6 +370,11 @@ export default function Work({ onComplete, onBack }: any) {
                   }
                   setDateFn={handleDateChange("end_date")}
                 />
+                {errors.end_date && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.end_date}
+                  </p>
+                )}
               </div>
             </div>
             <div>
@@ -314,6 +386,11 @@ export default function Work({ onComplete, onBack }: any) {
                 onChange={handleChange}
                 rows={4}
               />
+              {errors.job_description && (
+                <p className="text-sm text-destructive mt-1">
+                  {errors.job_description}
+                </p>
+              )}
             </div>
             <div className="flex justify-end gap-2">
               <Button
@@ -334,7 +411,13 @@ export default function Work({ onComplete, onBack }: any) {
                 Cancel
               </Button>
               <Button onClick={handleSave}>
-                {editingId ? "Update Work" : "Add Work"}
+              {loading
+                  ? editingId
+                    ? "Updating..."
+                    : "Adding..."
+                  : editingId
+                  ? "Update Work"
+                  : "Add Work"}
               </Button>
             </div>
           </div>
@@ -346,7 +429,7 @@ export default function Work({ onComplete, onBack }: any) {
             className="w-full"
             onClick={() => setIsAdding(true)}
           >
-            <Plus className="mr-2 h-4 w-4" /> Add Work
+            <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work
           </Button>
         )}
       </div>

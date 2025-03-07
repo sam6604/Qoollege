@@ -7,6 +7,7 @@ import { useState, useEffect } from "react";
 import OnboardingCard from "@/components/onboarding/card";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
+import Loader from "@/components/ui/loader";
 
 interface Tag {
   id: string;
@@ -15,7 +16,7 @@ interface Tag {
 }
 
 export default function Interest({ onComplete, onBack }: any) {
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
   const [tags, setTags] = useState<Tag[]>([]);
 
@@ -162,47 +163,57 @@ export default function Interest({ onComplete, onBack }: any) {
           </div>
         </div>
 
-        {/* Selected Interests */}
-        {selectedTags.length > 0 && (
-          <div className="space-y-2">
-            <h3 className="text-lg font-medium">Selected Interests</h3>
-            <div className="flex flex-wrap gap-2">
-              {selectedTags.map((tag) => (
-                <Button
-                  key={tag.id}
-                  variant="outline"
-                  onClick={() => toggleTag(tag)}
-                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-main text-white border-transparent hover:bg-main hover:text-white hover:bg-main/80"
-                >
-                  {tag.name} <X className="ml-2 h-4 w-4" />
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Unselected Interests (Visible + Search Results) */}
-        <div className="space-y-2">
-          <h3 className="text-lg font-medium">Explore Interests</h3>
-          {filteredTags.length > 0 ? (
-            <div className="flex flex-wrap gap-2">
-              {filteredTags.map((tag) => (
-                <Button
-                  key={tag.id}
-                  variant="outline"
-                  onClick={() => toggleTag(tag)}
-                  className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                >
-                  {tag.name} <Plus className="ml-2 h-4 w-4" />
-                </Button>
-              ))}
-            </div>
-          ) : (
-            <p className="text-gray-500 text-sm">
-              No interests found with this keyword.
-            </p>
-          )}
+        {loading ? (
+          <div className="flex justify-center items-center">
+          <Loader />
         </div>
+        ) : (
+          <>
+            {/* Selected Interests */}
+            {tags.some((tag) => tag.selected) && (
+              <div className="space-y-2">
+                <h3 className="text-lg font-medium">Selected Preferences</h3>
+                <div className="flex flex-wrap gap-2">
+                  {tags
+                    .filter((tag) => tag.selected)
+                    .map((tag) => (
+                      <Button
+                        key={tag.id}
+                        variant="outline"
+                        onClick={() => toggleTag(tag)}
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                        // disabled={isUpdating} // Disable while updating
+                      >
+                        {tag.name} <X className="ml-2 h-4 w-4" />
+                      </Button>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* Unselected Interests */}
+            <div className="space-y-2">
+              <h3 className="text-lg font-medium">Explore Preferences</h3>
+              {filteredTags.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                  {filteredTags.map((tag) => (
+                    <Button
+                      key={tag.id}
+                      variant="outline"
+                      onClick={() => toggleTag(tag)}
+                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                      // disabled={isUpdating} // Disable while updating
+                    >
+                      {tag.name} <Plus className="ml-2 h-4 w-4" />
+                    </Button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-gray-500 text-sm">No Preferences found with this keyword.</p>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </OnboardingCard>
   );

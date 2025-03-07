@@ -85,35 +85,20 @@ export const educationSchema = z.object({
           // state: z.string().optional(),
           // website: z.string().optional(),
         }),
-        startDate: z.string().min(1, "Please enter a start date."),
         currentlyStudying: z.boolean(),
-        endDate: z.string().optional(),
+        graduationYear: z.string().min(1, "Please enter a graduation year."),
         gpa: z.number().min(0).max(4).nullable(),
       })
       .refine(
         (data) => {
-          if (!data.currentlyStudying && !data.endDate) {
+          if (!data.currentlyStudying && !data.graduationYear) {
             return false;
           }
           return true;
         },
         {
-          message: "End date is required if not currently studying",
-          path: ["endDate"],
-        }
-      )
-      .refine(
-        (data) => {
-          if (data.startDate && data.endDate) {
-            const startDate = new Date(data.startDate);
-            const endDate = new Date(data.endDate);
-            return startDate <= endDate;
-          }
-          return true;
-        },
-        {
-          message: "End date must be after start date",
-          path: ["endDate"],
+          message: "Graduation Year is required if not currently studying",
+          path: ["graduationYear"],
         }
       )
   ),
@@ -136,8 +121,34 @@ export const workSchema = z.object({
       job_description: z.string().min(1, "Job description is required"),
       start_date: z.string().min(1, "Start date is required"),
       end_date: z.string().optional(),
-      currentlyWorking: z.boolean(),
+      currently_working: z.boolean(),
     })
+    .refine(
+      (data) => {
+        if (!data.currently_working && !data.end_date) {
+          return false;
+        }
+        return true;
+      },
+      {
+        message: "End date is required if not currently studying",
+        path: ["end_date"],
+      }
+    )
+    .refine(
+      (data) => {
+        if (data.start_date && data.end_date) {
+          const startDate = new Date(data.start_date);
+          const endDate = new Date(data.end_date);
+          return startDate <= endDate;
+        }
+        return true;
+      },
+      {
+        message: "End date must be after start date",
+        path: ["end_date"],
+      }
+    )
   ),
   // .min(1, "At least one work experience record is required"),
 });
