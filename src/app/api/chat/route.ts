@@ -88,11 +88,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Get the auth token from the request
-    const token = await getToken({
-      req: request,
-      secret: process.env.AUTH_SECRET,
-    });
-    const backendToken = token?.backendToken as string;
+    // const token = await getToken({
+    //   req: request,
+    //   secret: process.env.AUTH_SECRET,
+    // });
+    // const backendToken = token?.backendToken as string;
+    const backendToken = request.headers.get("Authorization")?.split(" ")[1];
 
     if (!backendToken) {
       return new Response(
