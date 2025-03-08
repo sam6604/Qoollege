@@ -2,14 +2,14 @@ import { Suspense } from "react";
 import { auth } from "@/auth";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
 import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
-import type { RecommendedUniversity } from "@/types/university";
+import type { UniversityRecommendation } from "@/types/recommendation";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { HeroSlider } from "@/components/dashboard/hero-slider";
 
 async function getUniversities(
   token: string
-): Promise<RecommendedUniversity[] | null> {
+): Promise<UniversityRecommendation[] | null> {
   try {
     const response = await fetchWithAuth(
       process.env.NEXT_PUBLIC_API_URL + `/api/v1/recommendations/`,
@@ -54,7 +54,7 @@ export default async function HomePage() {
     redirect("/onboarding?step=basic-info");
   }
 
-  let universities: RecommendedUniversity[] | null = null;
+  let universities: UniversityRecommendation[] | null = null;
   if (user.state !== "education") {
     universities = await getUniversities(session.backendToken);
   }

@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
-import { MoveUpRight, SlidersHorizontal } from "lucide-react";
+import { useState, useEffect } from "react";
+import { MoveUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { SlidersHorizontal } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type {
   University,
   UniversityFilters as FiltersType,
@@ -18,6 +20,7 @@ export default function UniversityList({
 }: {
   initialUniversities: University[];
 }) {
+  const router = useRouter();
   const [filters, setFilters] = useState<FiltersType>({
     search: "",
     actRange: { min: 0, max: 36 },
@@ -40,13 +43,26 @@ export default function UniversityList({
 
   const handleToggleCompare = (id: string) => {
     setComparedUniversities((prev) => {
+      // If already in the list, remove it
       if (prev.includes(id)) {
         return prev.filter((uniId) => uniId !== id);
-      } else {
+      }
+      // If not in the list and we have less than 2, add it
+      else if (prev.length < 2) {
         return [...prev, id];
       }
+      // Otherwise, don't change the list (limit reached)
+      return prev;
     });
   };
+
+  // Navigate to compare page when 2 universities are selected
+  useEffect(() => {
+    if (comparedUniversities.length === 2) {
+      const [uuid1, uuid2] = comparedUniversities;
+      router.prefetch(`/compare?uuid1=${uuid1}&uuid2=${uuid2}`);
+    }
+  }, [comparedUniversities, router]);
 
   // Apply the comparison state to the university objects
   const universitiesWithCompareState = universities.map((university) => ({
@@ -54,8 +70,15 @@ export default function UniversityList({
     isCompared: comparedUniversities.includes(university.uuid),
   }));
 
+  const handleCompareButtonClick = () => {
+    if (comparedUniversities.length === 2) {
+      const [uuid1, uuid2] = comparedUniversities;
+      router.push(`/compare?uuid1=${uuid1}&uuid2=${uuid2}`);
+    }
+  };
+
   return (
-    <div className="flex flex-col md:flex-row gap-4 p-4">
+    <div className="flex flex-col md:flex-row gap-8 p-6">
       <div className="flex-1">
         {/* Sticky header section */}
         <div className="sticky top-16 z-10 bg-background pt-2 pb-4 mb-4 border-b-2 border-gray-200/60">
@@ -69,9 +92,10 @@ export default function UniversityList({
 
             <Button
               className="gap-2"
-              disabled={comparedUniversities.length === 0}
+              disabled={comparedUniversities.length !== 2}
+              onClick={handleCompareButtonClick}
             >
-              Compare Selected ({comparedUniversities.length})
+              Compare Selected ({comparedUniversities.length}/2)
               <MoveUpRight className="h-4 w-4" />
             </Button>
           </div>
@@ -98,6 +122,7 @@ export default function UniversityList({
                   key={university.uuid}
                   university={university}
                   onToggleCompare={handleToggleCompare}
+                  compareCount={comparedUniversities.length}
                 />
               ))}
 
@@ -129,14 +154,14 @@ export default function UniversityList({
       </div>
 
       {/* Desktop Filters - Using the original layout */}
-      <div className="hidden lg:block w-4/12">
-        <div className="w-full shrink-0 space-y-5 ">
+      <div className="hidden md:block">
+        <div className="w-80 shrink-0 space-y-5 border-l pl-6">
           <UniversityFilters filters={filters} onChange={setFilters} />
         </div>
       </div>
 
       {/* Mobile Filters - Using Sheet component */}
-      <div className="lg:hidden">
+      <div className="md:hidden">
         <Sheet>
           <SheetTrigger asChild>
             <Button

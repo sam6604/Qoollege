@@ -68,6 +68,7 @@ export function UniversityFilters({
     onChange({
       ...filters,
       [key]: {
+        // @ts-ignore
         ...filters[key as keyof FiltersType],
         [subKey]: value,
       },
