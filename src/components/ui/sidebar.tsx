@@ -797,7 +797,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
                   <AvatarImage src={user.image} alt={`${user.name}`} />
                 )}
                 <AvatarFallback>
-                  {user.firstName.charAt(0) + user.lastName.charAt(0)}
+                  {user?.firstName?.charAt(0) + user?.lastName?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
             </Button>
