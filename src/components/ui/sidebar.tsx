@@ -780,11 +780,11 @@ function Header({ user, onboarding = false }: HeaderProps) {
         )} */}
       </div>
       <div className="flex items-center gap-4">
-        {!onboarding && (
+        {/* {!onboarding && (
           <div className="relative bg-black/5 rounded-full">
             <NotificationsPopover />
           </div>
-        )}
+        )} */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

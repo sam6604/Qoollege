@@ -65,6 +65,7 @@ export default async function HomePage() {
     universities &&
     universities.length > 0;
 
+  const topUniversities = universities?.slice(0, 6) || [];
   return (
     <div className="mx-auto space-y-4 py-8">
       {user.state !== "completed" && (
@@ -96,7 +97,7 @@ export default async function HomePage() {
               </p>
             }
           >
-            <UniversityList initialUniversities={universities || []} />
+            <UniversityList initialUniversities={topUniversities || []} />
           </Suspense>
         </div>
       )}

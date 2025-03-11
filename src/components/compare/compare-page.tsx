@@ -145,8 +145,8 @@ export default function ComparePage({
                     isSelected
                       ? "bg-blue-500/20 border-2 border-blue-500 rounded-lg"
                       : isSelectionDisabled
-                      ? "bg-gray-200/60 cursor-not-allowed"
-                      : "bg-black/0 hover:bg-black/5 cursor-pointer"
+                        ? "bg-gray-200/60 cursor-not-allowed"
+                        : "bg-black/0 hover:bg-black/5 cursor-pointer"
                   )}
                   onClick={() => !isSelectionDisabled && handleSelect(uni)}
                 >
@@ -183,7 +183,7 @@ export default function ComparePage({
                 <div className={cn(isSelectionDisabled && "opacity-50")}>
                   <SelectionCard
                     university={uni}
-                    onToggleCompare={() => {}}
+                    onToggleCompare={() => { }}
                     compareCount={selectedUniversities.length}
                   />
                 </div>
@@ -316,7 +316,7 @@ function UniversityCard({
   return (
     <div
       className={cn(
-        "border h-full rounded-lg p-6 shadow-sm transition",
+        "border h-full rounded-lg px-6 pb-6 pt-2 shadow-sm transition",
         isMobile
           ? "min-w-full w-full flex-shrink-0 snap-center"
           : "hover:shadow-md",
@@ -324,22 +324,22 @@ function UniversityCard({
       )}
     >
       {isMobile && (
-        <div className="sticky top-16 bg-white z-10 pt-4 pb-2 px-2 rounded-md bg-slate-200">
-          <div className="flex justify-between items-center mb-4">
-            <span className="text-sm font-medium text-muted-foreground">
-              {index! + 1} of {total}
-            </span>
-            <button
-              onClick={() => onDeselect(university.uuid)}
-              className="text-gray-500 hover:text-red-500 transition"
-              aria-label="Remove university"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        <div>
+          <div className="sticky top-16 bg-white z-10 pt-4 pb-2 px-2 rounded-md bg-slate-200">
+            <div className="flex justify-between items-center mb-4">
+              <span className="text-sm font-medium text-muted-foreground">
+                {index! + 1} of {total}
+              </span>
+              <button
+                onClick={() => onDeselect(university.uuid)}
+                className="text-gray-500 hover:text-red-500 transition"
+                aria-label="Remove university"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <h2 className={cn("font-bold mb-2", "text-2xl")}>{university.universityName}</h2>
           </div>
-          <h2 className={cn("font-bold mb-2", "text-2xl")}>
-            {university.universityName}
-          </h2>
         </div>
       )}
 
@@ -368,7 +368,7 @@ function UniversityCard({
       </div>
 
       {/* Basic Contact Information */}
-      <div className={cn("space-y-3", isMobile && "space-y-4 mb-6")}>
+      <div className={cn("space-y-3", isMobile && " sticky space-y-4 mb-6")}>
         <div className="flex items-center space-x-3">
           <Phone className="w-5 h-5 text-blue-500 flex-shrink-0" />
           {safeGet(() => university.contactInformation.phone, "") ? (
@@ -424,15 +424,15 @@ function UniversityCard({
         </div>
         {safeGet(() => university.admissions.acceptanceRate, undefined) !==
           undefined && (
-          <div className="w-full bg-gray-200 rounded-full h-2.5">
-            <div
-              className="bg-blue-600 h-2.5 rounded-full"
-              style={{
-                width: `${university.admissions.acceptanceRate * 100}%`,
-              }}
-            ></div>
-          </div>
-        )}
+            <div className="w-full bg-gray-200 rounded-full h-2.5">
+              <div
+                className="bg-blue-600 h-2.5 rounded-full"
+                style={{
+                  width: `${university.admissions.acceptanceRate * 100}%`,
+                }}
+              ></div>
+            </div>
+          )}
 
         <div className="flex justify-between">
           <span className="text-muted-foreground">SAT Range</span>
@@ -452,7 +452,7 @@ function UniversityCard({
           <span className="text-muted-foreground">Average GPA</span>
           <span className="font-medium">
             {safeGet(() => university.admissions.avgGPA, undefined) !==
-            undefined
+              undefined
               ? university.admissions.avgGPA.toFixed(1)
               : "No data available"}
           </span>
@@ -462,7 +462,7 @@ function UniversityCard({
           <span className="text-muted-foreground">Test Optional</span>
           <span className="font-medium">
             {safeGet(() => university.admissions.testOptional, undefined) !==
-            undefined
+              undefined
               ? university.admissions.testOptional
                 ? "Yes"
                 : "No"
@@ -481,7 +481,7 @@ function UniversityCard({
           <span className="text-muted-foreground">Student Population</span>
           <span className="font-medium">
             {safeGet(() => university.location.studentPopulation, undefined) !==
-            undefined
+              undefined
               ? university.location.studentPopulation.toLocaleString()
               : "No data available"}
           </span>
@@ -549,34 +549,34 @@ function UniversityCard({
         </div>
         {safeGet(() => university.academicData.graduationRate, undefined) !==
           undefined && (
-          <div className="w-full bg-gray-200 rounded-full h-2.5">
-            <div
-              className="bg-green-600 h-2.5 rounded-full"
-              style={{
-                width: `${university.academicData.graduationRate * 100}%`,
-              }}
-            ></div>
-          </div>
-        )}
+            <div className="w-full bg-gray-200 rounded-full h-2.5">
+              <div
+                className="bg-green-600 h-2.5 rounded-full"
+                style={{
+                  width: `${university.academicData.graduationRate * 100}%`,
+                }}
+              ></div>
+            </div>
+          )}
 
         {/* Special Designations */}
         {safeGet(() => university.diversityCulture.specialDesignations, [])
           .length > 0 && (
-          <div>
-            <span className="text-sm text-muted-foreground">
-              Special Designations
-            </span>
-            <div className="flex flex-wrap gap-2 mt-1">
-              {university.diversityCulture.specialDesignations.map(
-                (designation, i) => (
-                  <Badge key={i} variant="secondary" className="text-xs">
-                    {designation}
-                  </Badge>
-                )
-              )}
+            <div>
+              <span className="text-sm text-muted-foreground">
+                Special Designations
+              </span>
+              <div className="flex flex-wrap gap-2 mt-1">
+                {university.diversityCulture.specialDesignations.map(
+                  (designation, i) => (
+                    <Badge key={i} variant="secondary" className="text-xs">
+                      {designation}
+                    </Badge>
+                  )
+                )}
+              </div>
             </div>
-          </div>
-        )}
+          )}
       </div>
 
       {/* Career Outcomes */}
@@ -600,15 +600,15 @@ function UniversityCard({
           () => university.careerOutcomes.jobPlacementRate,
           undefined
         ) !== undefined && (
-          <div className="w-full bg-gray-200 rounded-full h-2.5">
-            <div
-              className="bg-purple-600 h-2.5 rounded-full"
-              style={{
-                width: `${university.careerOutcomes.jobPlacementRate * 100}%`,
-              }}
-            ></div>
-          </div>
-        )}
+            <div className="w-full bg-gray-200 rounded-full h-2.5">
+              <div
+                className="bg-purple-600 h-2.5 rounded-full"
+                style={{
+                  width: `${university.careerOutcomes.jobPlacementRate * 100}%`,
+                }}
+              ></div>
+            </div>
+          )}
 
         <div>
           <span className="text-sm text-muted-foreground">
@@ -688,13 +688,13 @@ function UniversityCard({
                   ))}
                 {university.extracurricularAthletics.sportsClubPrograms.length >
                   3 && (
-                  <Badge variant="outline" className="text-xs">
-                    +
-                    {university.extracurricularAthletics.sportsClubPrograms
-                      .length - 3}{" "}
-                    more
-                  </Badge>
-                )}
+                    <Badge variant="outline" className="text-xs">
+                      +
+                      {university.extracurricularAthletics.sportsClubPrograms
+                        .length - 3}{" "}
+                      more
+                    </Badge>
+                  )}
               </div>
             ) : (
               <div className="text-sm mt-1 text-muted-foreground">
@@ -791,19 +791,19 @@ function UniversityCard({
       {/* Notable Scholarships */}
       {safeGet(() => university.financialData.notableScholarships, []).length >
         0 && (
-        <>
-          <h4 className="font-medium text-sm mb-2">Notable Scholarships</h4>
-          <div className="space-y-1 mb-6">
-            {university.financialData.notableScholarships.map(
-              (scholarship, i) => (
-                <div key={i} className="text-sm">
-                  • {scholarship}
-                </div>
-              )
-            )}
-          </div>
-        </>
-      )}
+          <>
+            <h4 className="font-medium text-sm mb-2">Notable Scholarships</h4>
+            <div className="space-y-1 mb-6">
+              {university.financialData.notableScholarships.map(
+                (scholarship, i) => (
+                  <div key={i} className="text-sm">
+                    • {scholarship}
+                  </div>
+                )
+              )}
+            </div>
+          </>
+        )}
 
       <div className={cn("mt-auto", isMobile ? "pt-6" : "pt-4")}>
         <a

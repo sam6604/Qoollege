@@ -137,18 +137,18 @@ export default function Interest({ onComplete, onBack }: any) {
 
   return (
     <OnboardingCard
-      heading="Preferences"
-      subHeading="Tell us about your interests and preferences."
+      heading="Interests"
+      subHeading="Tell us about your interests"
       onNext={onComplete}
       onBack={onBack}
       isLoading={loading}
     >
       <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
-        <div className="text-center space-y-2">
+        {/* <div className="text-center space-y-2">
           <p className="text-gray-600 text-sm sm:text-base">
-            Search tags you are interested in.
+            Search your interests.
           </p>
-        </div>
+        </div> */}
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
@@ -172,7 +172,7 @@ export default function Interest({ onComplete, onBack }: any) {
             {/* Selected Interests */}
             {tags.some((tag) => tag.selected) && (
               <div className="space-y-2">
-                <h3 className="text-lg font-medium">Selected Preferences</h3>
+                <h3 className="text-lg font-medium">Selected Interests</h3>
                 <div className="flex flex-wrap gap-2">
                   {tags
                     .filter((tag) => tag.selected)
@@ -193,7 +193,7 @@ export default function Interest({ onComplete, onBack }: any) {
 
             {/* Unselected Interests */}
             <div className="space-y-2">
-              <h3 className="text-lg font-medium">Explore Preferences</h3>
+              <h3 className="text-lg font-medium">Explore Interests</h3>
               {filteredTags.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {filteredTags.map((tag) => (
@@ -209,7 +209,7 @@ export default function Interest({ onComplete, onBack }: any) {
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">No Preferences found with this keyword.</p>
+                <p className="text-gray-500 text-sm">No Interests found with this keyword.</p>
               )}
             </div>
           </>
