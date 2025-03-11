@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard as SelectionCard } from "../dashboard/universities/university-card";
 import { cn } from "@/lib/utils";
+import { AnimatePresence } from "framer-motion";
 
 export default function ComparePage({
   universities,

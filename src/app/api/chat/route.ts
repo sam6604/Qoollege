@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
         backendToken
       );
       const dbResponse = await res.json();
-      console.log("DB Response:", dbResponse);
+      // console.log("DB Response:", dbResponse);
     } catch (dbError) {
       console.error("Error storing user message in database:", dbError);
       // Continue with the process even if database storage fails
@@ -219,7 +219,7 @@ export async function POST(request: NextRequest) {
           // Check if the model wants to call any functions
           const functionCalls = result.response.functionCalls();
 
-          console.log(functionCalls);
+          // console.log(functionCalls);
           if (functionCalls && functionCalls.length > 0) {
             const functionCall = functionCalls[0];
 
