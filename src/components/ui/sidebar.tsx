@@ -813,13 +813,13 @@ function Header({ user, onboarding = false }: HeaderProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             {!onboarding && (
-              <>
+              <Link href={`/settings`}>
                 {/* <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem> */}
                 <DropdownMenuItem className="cursor-pointer">
-                  <Link href={`/settings`}>Settings</Link>
+                  Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-              </>
+              </Link>
             )}
             <DropdownMenuItem className="cursor-pointer" asChild>
               <form action={logout} className="w-full">
