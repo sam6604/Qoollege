@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState, useEffect } from "react";
-import { X, Plus } from 'lucide-react';
+import { X, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import { type EducationData, educationSchema } from "@/types/onboarding";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import Loader from "../ui/loader";
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface School {
   id: string;
@@ -78,11 +78,10 @@ export default function EducationContent() {
         console.error("Error fetching education details:", error);
         toast.error(
           error.message ||
-          "Something went wrong while fetching education details"
+            "Something went wrong while fetching education details"
         );
-      }
-      finally{
-        setLoading(false)
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -146,11 +145,32 @@ export default function EducationContent() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
-    }));
 
+    if (name === "gpa") {
+      if (value === "") {
+        setFormData((prev) => ({
+          ...prev,
+          [name]: null,
+        }));
+      } else {
+        // Process GPA value: limit to 2 decimal places and cap at 4
+        let parsedValue = parseFloat(parseFloat(value).toFixed(2));
+        parsedValue = Math.min(parsedValue, 4); // Cap at 4
+
+        setFormData((prev) => ({
+          ...prev,
+          [name]: parsedValue,
+        }));
+      }
+    } else {
+      // Original handling for other fields
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
+
+    // Clear errors when field is changed
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
@@ -165,7 +185,7 @@ export default function EducationContent() {
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
-        schoolName,
+          schoolName,
         {
           method: "POST",
         }
@@ -290,7 +310,7 @@ export default function EducationContent() {
       if (!response.ok) {
         throw new Error(
           result.message ||
-          `Failed to ${editingId ? "update" : "save"} education details`
+            `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -303,9 +323,9 @@ export default function EducationContent() {
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                ...validatedEducation,
-                id: editingId,
-              }
+                  ...validatedEducation,
+                  id: editingId,
+                }
               : edu
           )
         );
@@ -331,7 +351,6 @@ export default function EducationContent() {
 
       // Log the updated educations state
       console.log("Updated educations:", educations);
-
     } catch (error: any) {
       console.error("Error:", error);
       toast.error(error.message || "Something went wrong");
@@ -370,7 +389,9 @@ export default function EducationContent() {
   }, [educations]);
   return (
     <>
-      {loading ? <EducationSkeleton /> : (
+      {loading ? (
+        <EducationSkeleton />
+      ) : (
         <>
           <div className="space-y-6 mt-8">
             {!isAdding && (
@@ -398,12 +419,16 @@ export default function EducationContent() {
                         </p>
                       </div> */}
                           <div>
-                            <p className="font-medium text-sm">Graduation Year</p>
+                            <p className="font-medium text-sm">
+                              Graduation Year
+                            </p>
                             <p className="text-sm text-muted-foreground">
                               {education.graduationYear
-                                ? format(new Date(education.graduationYear), "MMM yyyy")
-                                : "N/A"
-                              }
+                                ? format(
+                                    new Date(education.graduationYear),
+                                    "MMM yyyy"
+                                  )
+                                : "N/A"}
                             </p>
                           </div>
                           <div>
@@ -425,14 +450,15 @@ export default function EducationContent() {
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      {(educations.length != 1) && (
+                      {educations.length != 1 && (
                         <Button
                           variant="ghost"
                           size="icon"
                           onClick={() => handleDelete(education.id)}
                         >
                           <X className="h-4 w-4" />
-                        </Button>)}
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -445,7 +471,6 @@ export default function EducationContent() {
                   <Plus className="mr-2 h-4 w-4" />
                   Add {educations.length > 0 ? "Another " : ""}Education
                 </Button>
-
               </>
             )}
 
@@ -471,12 +496,12 @@ export default function EducationContent() {
                       // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
-                          id: newValue.value,
-                          name: newValue.label,
-                          city: newValue.city,
-                          state: newValue.state,
-                          website: newValue.website,
-                        }
+                            id: newValue.value,
+                            name: newValue.label,
+                            city: newValue.city,
+                            state: newValue.state,
+                            website: newValue.website,
+                          }
                         : null;
                       handleSchoolChange(selectedSchool);
                     }}
@@ -484,9 +509,9 @@ export default function EducationContent() {
                     value={
                       formData.school
                         ? {
-                          value: formData.school.id,
-                          label: formData.school.name,
-                        }
+                            value: formData.school.id,
+                            label: formData.school.name,
+                          }
                         : null
                     }
                     unstyled
@@ -509,11 +534,11 @@ export default function EducationContent() {
                           "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
-                          !isSelected &&
-                          "bg-accent text-accent-foreground",
+                            !isSelected &&
+                            "bg-accent text-accent-foreground",
                           !isFocused &&
-                          !isSelected &&
-                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                            !isSelected &&
+                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                         ),
                       singleValue: () => "text-foreground",
                       valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -522,7 +547,8 @@ export default function EducationContent() {
                       dropdownIndicator: () =>
                         "p-1 text-muted-foreground hover:text-foreground",
                       indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
-                      noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
+                      noOptionsMessage: () =>
+                        "text-muted-foreground p-2 text-sm",
                       loadingIndicator: () => "text-muted-foreground",
                       loadingMessage: () => "text-muted-foreground p-2 text-sm",
                     }}
@@ -533,7 +559,9 @@ export default function EducationContent() {
                     }}
                   />
                   {errors.school && (
-                    <p className="text-sm text-destructive mt-1">{errors.school}</p>
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.school}
+                    </p>
                   )}
                 </div>
                 <div className="flex items-center space-x-2 mt-4">
@@ -575,8 +603,9 @@ export default function EducationContent() {
                       value={formData.graduationYear ?? ""}
                       onChange={handleChange}
                       placeholder="Enter graduation Year"
-
-                      className={errors.graduationYear ? "border-destructive" : ""}
+                      className={
+                        errors.graduationYear ? "border-destructive" : ""
+                      }
                     />
                     {errors.graduationYear && (
                       <p className="text-sm text-destructive mt-1">
@@ -586,7 +615,9 @@ export default function EducationContent() {
                   </div>
                   <div>
                     <Label htmlFor="gpa">
-                      {formData.currentlyStudying ? "Current GPA (if known)" : "GPA"}
+                      {formData.currentlyStudying
+                        ? "Current GPA (if known)"
+                        : "GPA"}
                     </Label>
                     <Input
                       id="gpa"
@@ -601,11 +632,12 @@ export default function EducationContent() {
                       className={errors.gpa ? "border-destructive" : ""}
                     />
                     {errors.gpa && (
-                      <p className="text-sm text-destructive mt-1">{errors.gpa}</p>
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.gpa}
+                      </p>
                     )}
                   </div>
                 </div>
-
 
                 <div className="flex justify-end gap-2">
                   <Button
@@ -630,8 +662,8 @@ export default function EducationContent() {
                         ? "Updating..."
                         : "Adding..."
                       : editingId
-                        ? "Update Education"
-                        : "Add Education"}
+                      ? "Update Education"
+                      : "Add Education"}
                   </Button>
                 </div>
               </div>
@@ -641,4 +673,4 @@ export default function EducationContent() {
       )}
     </>
   );
-};
+}

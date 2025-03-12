@@ -13,7 +13,7 @@ import AccountSettingsPage from "@/components/settings/account-details";
 const tabs = [
   { title: "Personal Info", value: "personal-info" },
   { title: "Education Details", value: "education-details" },
-  { title: "Account", value: "account-details" },
+  { title: "Account Privacy", value: "account-details" },
   // { title: "Notifications", value: "notifications" },
   // { title: "Password", value: "password" },
   // { title: "Email", value: "email" },
@@ -45,10 +45,16 @@ export default function SettingsPage() {
             <Button className="bg-[#1939B7] hover:bg-[#1939B7]/90 text-white flex-1 sm:flex-initial">Save</Button>
           </div> */}
         </div>
-        <SettingsTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+        <SettingsTabs
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        />
       </div>
       <div className="p-4">
-        {activeTab === "personal-info" && <PersonalInfoForm onSubmit={handleSubmit} />}
+        {activeTab === "personal-info" && (
+          <PersonalInfoForm onSubmit={handleSubmit} />
+        )}
         {activeTab === "notifications" && <NotificationSettings />}
         {activeTab === "account-details" && <AccountSettingsPage />}
         {activeTab === "education-details" && <ResumeUpload />}

@@ -86,7 +86,6 @@ export default function Education({
             currentlyStudying: education.currently_studying,
           }))
         );
-        
 
         // If no educations, open the form directly
         if (result.data.length === 0) {
@@ -96,7 +95,7 @@ export default function Education({
         console.error("Error fetching education details:", error);
         toast.error(
           error.message ||
-          "Something went wrong while fetching education details"
+            "Something went wrong while fetching education details"
         );
       }
     };
@@ -161,30 +160,54 @@ export default function Education({
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
-    }));
 
+    if (name === "gpa") {
+      if (value === "") {
+        // Handle empty input
+        setFormData((prev) => ({
+          ...prev,
+          [name]: null,
+        }));
+      } else {
+        // Parse the value
+        let parsedValue = parseFloat(parseFloat(value).toFixed(2));
+
+        // Ensure the value doesn't exceed 4
+        if (parsedValue > 4) {
+          parsedValue = 4;
+        }
+
+        setFormData((prev) => ({
+          ...prev,
+          [name]: parsedValue,
+        }));
+      }
+    } else {
+      // Handle other fields normally
+      setFormData((prev) => ({
+        ...prev,
+        [name]: value,
+      }));
+    }
+
+    // Clear errors when field is changed
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
   };
+  const handleDateChange =
+    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (date: Date | undefined, field: "graduationYear") => {
+      const { name, value } = e.target;
+      setFormData((prev) => ({
+        ...prev,
+        [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
+      }));
 
-  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => (
-    date: Date | undefined,
-    field: "graduationYear"
-  ) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
-    }));
-
-    if (errors[name]) {
-      setErrors((prev) => ({ ...prev, [name]: "" }));
-    }
-  };
+      if (errors[name]) {
+        setErrors((prev) => ({ ...prev, [name]: "" }));
+      }
+    };
 
   const handleCreateSchool = async (schoolName: string) => {
     if (!schoolName) {
@@ -195,7 +218,7 @@ export default function Education({
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
-        schoolName,
+          schoolName,
         {
           method: "POST",
         }
@@ -320,7 +343,7 @@ export default function Education({
       if (!response.ok) {
         throw new Error(
           result.message ||
-          `Failed to ${editingId ? "update" : "save"} education details`
+            `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -333,9 +356,9 @@ export default function Education({
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                ...validatedEducation,
-                id: editingId,
-              }
+                  ...validatedEducation,
+                  id: editingId,
+                }
               : edu
           )
         );
@@ -406,11 +429,12 @@ export default function Education({
       <div className="space-y-6 mt-8">
         {!isAdding && (
           <>
-            {loading && <div className="flex justify-center items-center">
-              <Loader />
-            </div>}
+            {loading && (
+              <div className="flex justify-center items-center">
+                <Loader />
+              </div>
+            )}
             {educations.map((education) => (
-
               <div
                 key={education.id}
                 className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
@@ -436,9 +460,11 @@ export default function Education({
                         <p className="font-medium text-sm">Graduation Year</p>
                         <p className="text-sm text-muted-foreground">
                           {education.graduationYear
-                            ? format(new Date(education.graduationYear), "MMM yyyy")
-                            : "N/A"
-                          }
+                            ? format(
+                                new Date(education.graduationYear),
+                                "MMM yyyy"
+                              )
+                            : "N/A"}
                         </p>
                       </div>
                       <div>
@@ -460,14 +486,15 @@ export default function Education({
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
-                  {(educations.length != 1) && (
+                  {educations.length != 1 && (
                     <Button
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDelete(education.id)}
                     >
                       <X className="h-4 w-4" />
-                    </Button>)}
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}
@@ -480,7 +507,6 @@ export default function Education({
               <Plus className="mr-2 h-4 w-4" />
               Add {educations.length > 0 ? "Another " : ""}Education
             </Button>
-
           </>
         )}
 
@@ -506,12 +532,12 @@ export default function Education({
                   // Extract the full school object from the selected option
                   const selectedSchool = newValue
                     ? {
-                      id: newValue.value,
-                      name: newValue.label,
-                      city: newValue.city,
-                      state: newValue.state,
-                      website: newValue.website,
-                    }
+                        id: newValue.value,
+                        name: newValue.label,
+                        city: newValue.city,
+                        state: newValue.state,
+                        website: newValue.website,
+                      }
                     : null;
                   handleSchoolChange(selectedSchool);
                 }}
@@ -519,9 +545,9 @@ export default function Education({
                 value={
                   formData.school
                     ? {
-                      value: formData.school.id,
-                      label: formData.school.name,
-                    }
+                        value: formData.school.id,
+                        label: formData.school.name,
+                      }
                     : null
                 }
                 unstyled
@@ -544,11 +570,11 @@ export default function Education({
                       "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                       isSelected && "bg-primary text-primary-foreground",
                       isFocused &&
-                      !isSelected &&
-                      "bg-accent text-accent-foreground",
+                        !isSelected &&
+                        "bg-accent text-accent-foreground",
                       !isFocused &&
-                      !isSelected &&
-                      "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                        !isSelected &&
+                        "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                     ),
                   singleValue: () => "text-foreground",
                   valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -610,7 +636,6 @@ export default function Education({
                   value={formData.graduationYear ?? ""}
                   onChange={handleChange}
                   placeholder="Enter graduation Year"
-
                   className={errors.graduationYear ? "border-destructive" : ""}
                 />
                 {errors.graduationYear && (
@@ -621,7 +646,9 @@ export default function Education({
               </div>
               <div>
                 <Label htmlFor="gpa">
-                  {formData.currentlyStudying ? "Current GPA (if known)" : "GPA"}
+                  {formData.currentlyStudying
+                    ? "Current GPA (if known)"
+                    : "GPA"}
                 </Label>
                 <Input
                   id="gpa"
@@ -640,7 +667,6 @@ export default function Education({
                 )}
               </div>
             </div>
-
 
             <div className="flex justify-end gap-2">
               <Button
@@ -665,8 +691,8 @@ export default function Education({
                     ? "Updating..."
                     : "Adding..."
                   : editingId
-                    ? "Update Education"
-                    : "Add Education"}
+                  ? "Update Education"
+                  : "Add Education"}
               </Button>
             </div>
           </div>
