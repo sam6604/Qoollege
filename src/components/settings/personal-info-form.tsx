@@ -17,6 +17,7 @@ import type { PersonalInfo } from "@/types/settings"
 import { DatePicker } from "../ui/date-picker"
 import toast from "react-hot-toast"
 import { fetchWithAuth } from "@/lib/api"
+import Loader from "../ui/loader"
 
 interface PersonalInfoFormProps {
   initialData?: PersonalInfo
@@ -112,6 +113,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
     }
 
     try {
+      setIsLoading(true)
       const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/users/me`, {
         method: "PATCH",
         body: JSON.stringify(requestData),
@@ -131,7 +133,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
 
       const updatedData = await response.json()
       toast.success("User information updated successfully!")
-
+      setIsLoading(false)
       setIsModified(false)
       onSubmit(data)
     } catch (error) {
@@ -322,6 +324,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
           disabled={!isModified || isLoading}
         >
           Save
+          {isLoading ? <Loader/> : ""}
         </Button>
       </div>
     </form>

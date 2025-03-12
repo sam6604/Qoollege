@@ -18,6 +18,7 @@ export default function PreferencesContent() {
   const [searchTag, setSearchTag] = useState("")
   const [tags, setTags] = useState<Tag[]>([])
   const [isUpdating, setIsUpdating] = useState(false)
+  const [creatingInterest, setCreatingInterest] = useState(false)
 
   useEffect(() => {
     const fetchInterests = async () => {
@@ -65,6 +66,26 @@ export default function PreferencesContent() {
       console.error(`Error ${tag.selected ? "unselecting" : "selecting"} interest:`, error.message)
     } finally {
       setIsUpdating(false)
+    }
+  }
+
+  const createInterest = async () => {
+    if (!searchTag.trim()) return
+    setCreatingInterest(true)
+
+    try {
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/interests/?name=${encodeURIComponent(searchTag)}`, {
+        method: "POST",
+      })
+
+      if (!response.ok) throw new Error("Failed to create interest")
+
+      const newInterest: Tag = await response.json()
+      setTags((prevTags) => [...prevTags, { ...newInterest, selected: true }]) // Add and mark as selected
+    } catch (error: any) {
+      console.error("Error creating interest:", error.message)
+    } finally {
+      setCreatingInterest(false)
     }
   }
 
@@ -148,7 +169,17 @@ export default function PreferencesContent() {
                 ))}
               </div>
             ) : (
-              <p className="text-gray-500 text-sm">No Interests found with this keyword.</p>
+              <div className="text-gray-500 text-sm">
+                No interests found. Would you like to create "<strong>{searchTag}</strong>"?
+                <Button
+                  variant="outline"
+                  className="ml-2 px-3 py-1 text-sm"
+                  onClick={createInterest}
+                  disabled={creatingInterest}
+                >
+                  {creatingInterest ? "Creating..." : "Create Interest"}
+                </Button>
+              </div>
             )}
           </div>
         </>
@@ -156,4 +187,3 @@ export default function PreferencesContent() {
     </div>
   )
 }
-
