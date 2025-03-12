@@ -1,28 +1,28 @@
-"use client"
+"use client";
 
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
-import { EyeIcon, EyeOffIcon } from "lucide-react"
-import Link from "next/link"
-import { useState } from "react"
-import { useSession } from "next-auth/react"
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
+import Link from "next/link";
+import { useState } from "react";
+import { useSession } from "next-auth/react";
 import { fetchWithAuth } from "@/lib/api"; // Ensure this is the correct import for your fetch function
 import toast from "react-hot-toast";
 
 export default function AccountSettingsPage() {
-  const [showOldPassword, setShowOldPassword] = useState(false)
-  const [showNewPassword, setShowNewPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [showOldPassword, setShowOldPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const [oldPassword, setOldPassword] = useState("")
-  const [newPassword, setNewPassword] = useState("")
-  const [confirmPassword, setConfirmPassword] = useState("")
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState("")
-  const [success, setSuccess] = useState("")
+  const [oldPassword, setOldPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
-  const { data: session } = useSession()
+  const { data: session } = useSession();
 
   const handleUpdatePassword = async () => {
     setSuccess("");
@@ -44,8 +44,6 @@ export default function AccountSettingsPage() {
         new_password: newPassword,
       };
 
-      console.log("Request Body (Debugging):", requestBody);
-
       const response = await fetchWithAuth(
         process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me/password",
         {
@@ -66,10 +64,14 @@ export default function AccountSettingsPage() {
         setConfirmPassword("");
       } else {
         if (response.status === 422) {
-          const errorDetails = responseData.detail?.map((err: any) => err.msg).join(", ") || "Invalid request data.";
+          const errorDetails =
+            responseData.detail?.map((err: any) => err.msg).join(", ") ||
+            "Invalid request data.";
           throw new Error(errorDetails);
         }
-        throw new Error(responseData.message || "Failed to update password. Please try again.");
+        throw new Error(
+          responseData.message || "Failed to update password. Please try again."
+        );
       }
     } catch (err) {
       console.error("Error:", err);
@@ -83,7 +85,10 @@ export default function AccountSettingsPage() {
       setLoading(false);
     }
   };
-  const isFormValid = oldPassword.trim() !== "" && newPassword.trim() !== "" && confirmPassword.trim() !== "";
+  const isFormValid =
+    oldPassword.trim() !== "" &&
+    newPassword.trim() !== "" &&
+    confirmPassword.trim() !== "";
 
   const handleCancel = () => {
     setOldPassword("");
@@ -113,15 +118,20 @@ export default function AccountSettingsPage() {
 
       {/* Password Section */}
       <div className="space-y-6">
-        <h2 className="text-xl font-semibold">Password</h2>
+        {/* <h2 className="text-xl font-semibold">Password</h2> */}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8">
           <div className="space-y-2">
-            <h3 className="text-base font-medium">Create a new password</h3>
-            <p className="text-sm text-muted-foreground">Password requirements here</p>
-            <Link href="#" className="text-sm text-blue-600 hover:text-blue-800 hover:underline">
+            <h3 className="text-lg font-medium">Password</h3>
+            <p className="text-sm text-muted-foreground">
+              For changing your current password.
+            </p>
+            {/* <Link
+              href="#"
+              className="text-sm text-blue-600 hover:text-blue-800 hover:underline"
+            >
               Forgot Password?
-            </Link>
+            </Link> */}
           </div>
 
           <div className="space-y-4">
@@ -143,7 +153,11 @@ export default function AccountSettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                   onClick={() => setShowOldPassword(!showOldPassword)}
                 >
-                  {showOldPassword ? <EyeOffIcon className="h-4 w-4 text-gray-500" /> : <EyeIcon className="h-4 w-4 text-gray-500" />}
+                  {showOldPassword ? (
+                    <EyeOffIcon className="h-4 w-4 text-gray-500" />
+                  ) : (
+                    <EyeIcon className="h-4 w-4 text-gray-500" />
+                  )}
                 </Button>
               </div>
             </div>
@@ -166,11 +180,16 @@ export default function AccountSettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                   onClick={() => setShowNewPassword(!showNewPassword)}
                 >
-                  {showNewPassword ? <EyeOffIcon className="h-4 w-4 text-gray-500" /> : <EyeIcon className="h-4 w-4 text-gray-500" />}
+                  {showNewPassword ? (
+                    <EyeOffIcon className="h-4 w-4 text-gray-500" />
+                  ) : (
+                    <EyeIcon className="h-4 w-4 text-gray-500" />
+                  )}
                 </Button>
               </div>
               <p className="text-sm text-muted-foreground">
-                Minimum 8 characters, Password must contain uppercase, special characters & numbers.
+                Minimum 8 characters, Password must contain uppercase, special
+                characters & numbers.
               </p>
             </div>
 
@@ -192,7 +211,11 @@ export default function AccountSettingsPage() {
                   className="absolute right-0 top-0 h-full px-3 hover:bg-transparent"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                 >
-                  {showConfirmPassword ? <EyeOffIcon className="h-4 w-4 text-gray-500" /> : <EyeIcon className="h-4 w-4 text-gray-500" />}
+                  {showConfirmPassword ? (
+                    <EyeOffIcon className="h-4 w-4 text-gray-500" />
+                  ) : (
+                    <EyeIcon className="h-4 w-4 text-gray-500" />
+                  )}
                 </Button>
               </div>
             </div>
@@ -203,12 +226,20 @@ export default function AccountSettingsPage() {
         {success && <p className="text-green-500">{success}</p>}
 
         <div className="mt-6 flex justify-end gap-4">
-          <Button variant="outline" onClick={handleCancel}>Cancel</Button>
-          <Button disabled={!isFormValid} className={!isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed" : ""} onClick={handleUpdatePassword}>
+          <Button variant="outline" onClick={handleCancel}>
+            Cancel
+          </Button>
+          <Button
+            disabled={!isFormValid}
+            className={
+              !isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed" : ""
+            }
+            onClick={handleUpdatePassword}
+          >
             Update
           </Button>
         </div>
       </div>
     </div>
-  )
+  );
 }

@@ -42,7 +42,7 @@ interface Education {
 
 const TABS = [
   { id: "education", label: "Education" },
-  { id: "preferences", label: "Preferences" },
+  { id: "interests", label: "Interests" },
   // { id: "activities", label: "Extra Activities" },
 ];
 
@@ -484,11 +484,10 @@ export default function ResumeUpload() {
           </TabsList>
 
           <div className="mt-6">
-
             <TabsContent value="education">
               <EducationContent />
             </TabsContent>
-            <TabsContent value="preferences">
+            <TabsContent value="interests">
               <PreferencesContent />
             </TabsContent>
           </div>

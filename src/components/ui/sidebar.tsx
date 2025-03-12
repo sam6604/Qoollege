@@ -780,11 +780,11 @@ function Header({ user, onboarding = false }: HeaderProps) {
         )} */}
       </div>
       <div className="flex items-center gap-4">
-        {!onboarding && (
+        {/* {!onboarding && (
           <div className="relative bg-black/5 rounded-full">
             <NotificationsPopover />
           </div>
-        )}
+        )} */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -813,13 +813,13 @@ function Header({ user, onboarding = false }: HeaderProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             {!onboarding && (
-              <>
+              <Link href={`/settings`}>
                 {/* <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem> */}
                 <DropdownMenuItem className="cursor-pointer">
-                  <Link href={`/settings`}>Settings</Link>
+                  Settings
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-              </>
+              </Link>
             )}
             <DropdownMenuItem className="cursor-pointer" asChild>
               <form action={logout} className="w-full">

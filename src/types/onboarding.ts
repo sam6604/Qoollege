@@ -101,6 +101,18 @@ export const educationSchema = z.object({
           path: ["graduationYear"],
         }
       )
+      .refine(
+        (data) => {
+          if (!data.currentlyStudying && !data.gpa) {
+            return false;
+          }
+          return true;
+        },
+        {
+          message: "GPA is required if education is completed",
+          path: ["gpa"],
+        }
+      )
   ),
   // .min(1, "At least one education record is required"),
 });

@@ -27,7 +27,7 @@ import type { EducationData } from "@/types/onboarding";
 import type { WorkData } from "@/types/onboarding";
 import { Suspense } from "react";
 import { fetchWithAuth } from "@/lib/api";
-
+import { motion, AnimatePresence } from "framer-motion"
 import Interest from "./steps/interest";
 import ExtraActivities from "./steps/extraActivities";
 import type { User } from "@/types/user";
@@ -284,15 +284,43 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
   };
 
   return (
-    <div className="w-full min-h-screen flex items-start">
+    <div className="w-full min-h-screen flex items-start overflow-x-hidden">
       <OnboardingSidebar
         currentStep={currentStep}
         completedSteps={completedSteps}
       />
       <div className="h-full w-full">
         <Header user={user} onboarding={true} />
-        <div className="overflow-auto mx-auto flex items-center w-11/12 mt-24">
-          {showCongratulations ? <Congratulations /> : renderStep()}
+        <div className="overflow-y-auto overflow-x-hidden mx-auto flex items-center w-11/12 mt-24">
+          {showCongratulations ? (
+            <Congratulations />
+          ) : (
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={currentStep}
+                initial={{
+                  opacity: 0,
+                  x: visitedSteps.includes(currentStep) ? -100 : 100,
+                }}
+                animate={{
+                  opacity: 1,
+                  x: 0,
+                }}
+                exit={{
+                  opacity: 0,
+                  x: visitedSteps.includes(currentStep) ? 100 : -100,
+                }}
+                transition={{
+                  type: "tween",
+                  ease: "easeInOut",
+                  duration: 0.4,
+                }}
+                className="w-full"
+              >
+                {renderStep()}
+              </motion.div>
+            </AnimatePresence>
+          )}
         </div>
         <div className="flex items-center justify-end mx-auto gap-4 text-black/50 text-xs md:text-sm py-4 w-11/12">
           <Link
