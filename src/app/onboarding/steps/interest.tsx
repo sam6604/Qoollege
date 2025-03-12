@@ -8,6 +8,7 @@ import OnboardingCard from "@/components/onboarding/card";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import Loader from "@/components/ui/loader";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Tag {
   id: string;
@@ -135,6 +136,8 @@ export default function Interest({ onComplete, onBack }: any) {
     onComplete({});
   };
 
+  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />
+
   return (
     <OnboardingCard
       heading="Interests"
@@ -164,10 +167,25 @@ export default function Interest({ onComplete, onBack }: any) {
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center">
-          <Loader />
-        </div>
-        ) : (
+        <>
+          <div className="space-y-2">
+            <h3 className="text-lg font-medium">Selected Interests</h3>
+            <div className="flex flex-wrap gap-2">
+              {[...Array(5)].map((_, index) => (
+                <SkeletonBadge key={`selected-${index}`} />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-lg font-medium">Explore Interests</h3>
+            <div className="flex flex-wrap gap-2">
+              {[...Array(10)].map((_, index) => (
+                <SkeletonBadge key={`explore-${index}`} />
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
           <>
             {/* Selected Interests */}
             {tags.some((tag) => tag.selected) && (
@@ -181,7 +199,7 @@ export default function Interest({ onComplete, onBack }: any) {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white hover:text-white border-transparent hover:bg-[#2851db]"
                         // disabled={isUpdating} // Disable while updating
                       >
                         {tag.name} <X className="ml-2 h-4 w-4" />
