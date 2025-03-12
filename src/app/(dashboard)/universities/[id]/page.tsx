@@ -1,13 +1,15 @@
-// src/app/(dashboard)/universities/[id]/page.tsx
 import { notFound } from "next/navigation";
 import { University } from "@/types/university";
 import UniversityProfile from "@/components/dashboard/universities/university-profile";
 
 async function getUniversity(id: string): Promise<University | null> {
   try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities/${id}`, {
-      cache: "no-store", // Disable caching for fresh data
-    });
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities/${id}`,
+      {
+        cache: "no-store",
+      }
+    );
 
     if (!res.ok) return null;
 
@@ -18,10 +20,17 @@ async function getUniversity(id: string): Promise<University | null> {
   }
 }
 
-export default async function UniversityPage({ params }: { params: { id: string } }) {
-  const university = await getUniversity(params.id);
+export default async function UniversityPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  // Await the params object to get the id
+  const { id } = await params;
 
-  if (!university) return notFound(); // Shows Next.js 404 page if university not found
+  const university = await getUniversity(id);
+
+  if (!university) notFound();
 
   return <UniversityProfile university={university} />;
 }
