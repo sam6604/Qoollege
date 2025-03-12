@@ -16,14 +16,14 @@ export default function Congratulations() {
       setCountdown((prev) => {
         if (prev <= 1) {
           clearInterval(timer);
-          router.push("/");
+          router.replace("/");
         }
         return prev - 1;
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [router]);
+  }, []);
 
   return (
     <div className="flex flex-col items-center justify-center h-full w-full min-h-[50vh] ">

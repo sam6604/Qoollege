@@ -1,58 +1,104 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MoveUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
-import { useUniversities } from "@/hooks/use-universities";
 import { Skeleton } from "@/components/ui/skeleton";
-import { University } from "@/types/university";
+import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { SlidersHorizontal } from "lucide-react";
+import { useRouter } from "next/navigation";
+import type {
+  University,
+  UniversityFilters as FiltersType,
+} from "@/types/university";
+import { useUniversities } from "@/hooks/use-universities";
 
 export default function UniversityList({
   initialUniversities,
 }: {
-  initialUniversities?: University[];
+  initialUniversities: University[];
 }) {
-  const [filters, setFilters] = useState({
+  const router = useRouter();
+  const [filters, setFilters] = useState<FiltersType>({
     search: "",
-    degreeTypes: [] as string[],
-    gradRate: { min: 0, max: 200 },
-    testScores: {
-      act: { min: 0, max: 100 },
-      sat: { min: 0, max: 100 },
-    },
+    actRange: { min: 0, max: 36 },
+    admissionRate: { min: 0, max: 1 },
+    satRange: { min: 0, max: 1600 },
+    studentPopulation: { min: 0, max: 100000 },
+    graduationRate: { min: 0, max: 1 },
+    annualCost: { min: 0, max: 100000 },
+    schoolTypes: [],
   });
 
-  const { data: universities, isLoading } = useUniversities(filters);
+  // Track compared universities
+  const [comparedUniversities, setComparedUniversities] = useState<string[]>(
+    []
+  );
+  const { data: universities, isLoading } = useUniversities(
+    initialUniversities,
+    filters
+  );
 
-  const handleToggleLike = async (id: string) => {
-    // In a real app, this would be an API call
-    console.log("Toggle like for university:", id);
+  const handleToggleCompare = (id: string) => {
+    setComparedUniversities((prev) => {
+      // If already in the list, remove it
+      if (prev.includes(id)) {
+        return prev.filter((uniId) => uniId !== id);
+      }
+      // If not in the list and we have less than 2, add it
+      else if (prev.length < 2) {
+        return [...prev, id];
+      }
+      // Otherwise, don't change the list (limit reached)
+      return prev;
+    });
   };
 
-  const handleToggleCompare = async (id: string) => {
-    // In a real app, this would be an API call
-    console.log("Toggle compare for university:", id);
+  // Navigate to compare page when 2 universities are selected
+  useEffect(() => {
+    if (comparedUniversities.length === 2) {
+      const [uuid1, uuid2] = comparedUniversities;
+      router.prefetch(`/compare?uuid1=${uuid1}&uuid2=${uuid2}`);
+    }
+  }, [comparedUniversities, router]);
+
+  // Apply the comparison state to the university objects
+  const universitiesWithCompareState = universities.map((university) => ({
+    ...university,
+    isCompared: comparedUniversities.includes(university.uuid),
+  }));
+
+  const handleCompareButtonClick = () => {
+    if (comparedUniversities.length === 2) {
+      const [uuid1, uuid2] = comparedUniversities;
+      router.push(`/compare?uuid1=${uuid1}&uuid2=${uuid2}`);
+    }
   };
 
   return (
-    <div className="flex gap-8 p-6">
-      <UniversityFilters
-        filters={filters}
-        onChange={(newFilters) => setFilters(newFilters)}
-      />
-
+    <div className="flex flex-col md:flex-row gap-8 p-6">
       <div className="flex-1">
-        <div className="mb-6 flex items-center justify-between">
-          <h2 className="text-xl font-medium">
-            Universities that Match your Profile
-          </h2>
+        {/* Sticky header section */}
+        <div className="sticky top-16 z-10 bg-background pt-2 pb-4 mb-4 border-b-2 border-gray-200/60">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-medium">
+              Universities that Match your Profile
+              <span className="ml-2 text-sm text-muted-foreground">
+                {universities.length} results
+              </span>
+            </h2>
 
-          <Button className="gap-2">
-            Compare Selected
-            <MoveUpRight className="h-4 w-4" />
-          </Button>
+            <Button
+              className="gap-2"
+              disabled={comparedUniversities.length !== 2}
+              onClick={handleCompareButtonClick}
+            >
+              Compare Selected ({comparedUniversities.length}/2)
+              <MoveUpRight className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
 
         <div className="grid gap-4">
@@ -71,15 +117,66 @@ export default function UniversityList({
                   </div>
                 </div>
               ))
-            : initialUniversities?.map((university) => (
+            : universitiesWithCompareState.map((university) => (
                 <UniversityCard
                   key={university.uuid}
                   university={university}
-                  onToggleLike={handleToggleLike}
                   onToggleCompare={handleToggleCompare}
+                  compareCount={comparedUniversities.length}
                 />
               ))}
+
+          {!isLoading && universities.length === 0 && (
+            <div className="rounded-lg border bg-card p-6 text-center">
+              <p className="text-muted-foreground">
+                No universities match your filters.
+              </p>
+              <Button
+                variant="link"
+                onClick={() =>
+                  setFilters({
+                    search: "",
+                    actRange: { min: 0, max: 36 },
+                    admissionRate: { min: 0, max: 1 },
+                    satRange: { min: 0, max: 1600 },
+                    studentPopulation: { min: 0, max: 100000 },
+                    graduationRate: { min: 0, max: 1 },
+                    annualCost: { min: 0, max: 100000 },
+                    schoolTypes: [],
+                  })
+                }
+              >
+                Reset filters
+              </Button>
+            </div>
+          )}
         </div>
+      </div>
+
+      {/* Desktop Filters - Using the original layout */}
+      <div className="hidden md:block">
+        <div className="w-80 shrink-0 space-y-5 border-l pl-6">
+          <UniversityFilters filters={filters} onChange={setFilters} />
+        </div>
+      </div>
+
+      {/* Mobile Filters - Using Sheet component */}
+      <div className="md:hidden">
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button
+              variant="outline"
+              size="icon"
+              className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-50"
+            >
+              <SlidersHorizontal className="h-5 w-5" />
+              <span className="sr-only">Filters</span>
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right" className="w-full sm:w-[400px] p-0">
+            <UniversityFilters filters={filters} onChange={setFilters} />
+          </SheetContent>
+        </Sheet>
       </div>
     </div>
   );

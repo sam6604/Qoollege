@@ -762,7 +762,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
 
   return (
     <header
-      className="fixed top-0 right-0 flex h-16 items-center justify-between border-b bg-gray-50 px-4 transition-all duration-200 ease-linear z-10"
+      className="fixed top-0 right-0 flex h-16 items-center justify-between border-b bg-gray-50 px-4 transition-all duration-200 ease-linear z-20"
       style={{
         left: isExpanded && !isMobile ? "var(--sidebar-width)" : "0",
       }}
@@ -780,11 +780,11 @@ function Header({ user, onboarding = false }: HeaderProps) {
         )} */}
       </div>
       <div className="flex items-center gap-4">
-        {!onboarding && (
+        {/* {!onboarding && (
           <div className="relative bg-black/5 rounded-full">
             <NotificationsPopover />
           </div>
-        )}
+        )} */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -797,7 +797,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
                   <AvatarImage src={user.image} alt={`${user.name}`} />
                 )}
                 <AvatarFallback>
-                  {user.firstName.charAt(0) + user.lastName.charAt(0)}
+                  {user?.firstName?.charAt(0) + user?.lastName?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
             </Button>

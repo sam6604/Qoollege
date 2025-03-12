@@ -20,8 +20,7 @@ import { University } from "@/types/university";
 
 async function getUniversities(): Promise<University[]> {
   const response = await fetch(
-    process.env.NEXT_PUBLIC_API_URL + `/api/v1/universities`,
-    { next: { revalidate: 3600 } } // Revalidate every hour
+    process.env.NEXT_PUBLIC_API_URL + `/api/v1/universities`
   );
 
   if (!response.ok) {
@@ -51,7 +50,7 @@ export default async function UniversitiesPage() {
   );
   // console.log(universities);
   return (
-    <div className="">
+    <div className="mt-4">
       <Suspense
         fallback={
           <div className="flex justify-center items-center min-h-[400px]">

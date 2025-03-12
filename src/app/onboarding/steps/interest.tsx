@@ -8,6 +8,7 @@ import OnboardingCard from "@/components/onboarding/card";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import Loader from "@/components/ui/loader";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Tag {
   id: string;
@@ -135,20 +136,22 @@ export default function Interest({ onComplete, onBack }: any) {
     onComplete({});
   };
 
+  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />
+
   return (
     <OnboardingCard
-      heading="Preferences"
-      subHeading="Tell us about your interests and preferences."
+      heading="Interests"
+      subHeading="Tell us about your interests"
       onNext={onComplete}
       onBack={onBack}
       isLoading={loading}
     >
       <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
-        <div className="text-center space-y-2">
+        {/* <div className="text-center space-y-2">
           <p className="text-gray-600 text-sm sm:text-base">
-            Search tags you are interested in.
+            Search your interests.
           </p>
-        </div>
+        </div> */}
 
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
@@ -164,15 +167,30 @@ export default function Interest({ onComplete, onBack }: any) {
         </div>
 
         {loading ? (
-          <div className="flex justify-center items-center">
-          <Loader />
-        </div>
-        ) : (
+        <>
+          <div className="space-y-2">
+            <h3 className="text-lg font-medium">Selected Interests</h3>
+            <div className="flex flex-wrap gap-2">
+              {[...Array(5)].map((_, index) => (
+                <SkeletonBadge key={`selected-${index}`} />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h3 className="text-lg font-medium">Explore Interests</h3>
+            <div className="flex flex-wrap gap-2">
+              {[...Array(10)].map((_, index) => (
+                <SkeletonBadge key={`explore-${index}`} />
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
           <>
             {/* Selected Interests */}
             {tags.some((tag) => tag.selected) && (
               <div className="space-y-2">
-                <h3 className="text-lg font-medium">Selected Preferences</h3>
+                <h3 className="text-lg font-medium">Selected Interests</h3>
                 <div className="flex flex-wrap gap-2">
                   {tags
                     .filter((tag) => tag.selected)
@@ -181,7 +199,7 @@ export default function Interest({ onComplete, onBack }: any) {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white hover:text-white border-transparent hover:bg-[#2851db]"
                         // disabled={isUpdating} // Disable while updating
                       >
                         {tag.name} <X className="ml-2 h-4 w-4" />
@@ -193,7 +211,7 @@ export default function Interest({ onComplete, onBack }: any) {
 
             {/* Unselected Interests */}
             <div className="space-y-2">
-              <h3 className="text-lg font-medium">Explore Preferences</h3>
+              <h3 className="text-lg font-medium">Explore Interests</h3>
               {filteredTags.length > 0 ? (
                 <div className="flex flex-wrap gap-2">
                   {filteredTags.map((tag) => (
@@ -209,7 +227,7 @@ export default function Interest({ onComplete, onBack }: any) {
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">No Preferences found with this keyword.</p>
+                <p className="text-gray-500 text-sm">No Interests found with this keyword.</p>
               )}
             </div>
           </>

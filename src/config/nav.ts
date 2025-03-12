@@ -22,11 +22,11 @@ export const navigationItems: NavItem[] = [
     href: "/chatbot",
     icon: MessageSquare,
   },
-  {
-    title: "Help Center",
-    href: "/help",
-    icon: HelpCircle,
-  },
+  // {
+  //   title: "Help Center",
+  //   href: "/help",
+  //   icon: HelpCircle,
+  // },
 ]
 
 export const accountItems: NavItem[] = [
@@ -35,16 +35,16 @@ export const accountItems: NavItem[] = [
     href: "/preferences",
     icon: Settings,
   },
-  {
-    title: "Linked Accounts",
-    href: "/linked-accounts",
-    icon: Link2,
-  },
-  {
-    title: "Notifications",
-    href: "/notifications",
-    icon: Bell,
-  },
+  // {
+  //   title: "Linked Accounts",
+  //   href: "/linked-accounts",
+  //   icon: Link2,
+  // },
+  // {
+  //   title: "Notifications",
+  //   href: "/notifications",
+  //   icon: Bell,
+  // },
   {
     title: "Settings",
     href: "/settings",
