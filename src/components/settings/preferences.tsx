@@ -121,7 +121,7 @@ export default function PreferencesContent() {
                       key={tag.id}
                       variant="outline"
                       onClick={() => toggleTag(tag)}
-                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white border-transparent hover:bg-[#2851db]"
+                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db]"
                       disabled={isUpdating}
                     >
                       {tag.name} <X className="ml-2 h-4 w-4" />
