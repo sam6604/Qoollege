@@ -6,7 +6,7 @@ export interface GeographyPreferences {
 }
 
 export interface AcademicPreferences {
-  major: string[];
+  major: string[] | null;
 }
 
 export interface FinancialPreferences {
@@ -63,7 +63,7 @@ export interface GeographyPreferences {
 }
 
 export interface AcademicPreferences {
-  major: string[];
+  major: string[] | null;
 }
 
 export interface FinancialPreferences {

@@ -1,0 +1,237 @@
+"use client";
+
+import { useState } from "react";
+import toast from "react-hot-toast";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
+import { fetchWithAuth } from "@/lib/api";
+import type { PreferencesData, PreferencesState } from "@/types/preferences";
+import GeographyTab from "./tabs/geography-tab";
+import AcademicsTab from "./tabs/academics-tab";
+import FinancialTab from "./tabs/financial-tab";
+import FacilitiesTab from "./tabs/facilities-tab";
+import DemographicsTab from "./tabs/demographics-tab";
+import AthleticsTab from "./tabs/athletics-tab";
+import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
+
+// Add a function to check for deep equality between objects
+const isEqual = (obj1: any, obj2: any): boolean => {
+  if (obj1 === obj2) return true;
+
+  if (
+    typeof obj1 !== "object" ||
+    typeof obj2 !== "object" ||
+    obj1 === null ||
+    obj2 === null
+  ) {
+    return obj1 === obj2;
+  }
+
+  const keys1 = Object.keys(obj1);
+  const keys2 = Object.keys(obj2);
+
+  if (keys1.length !== keys2.length) return false;
+
+  return keys1.every((key) => isEqual(obj1[key], obj2[key]));
+};
+
+// Add originalPreferences state and hasChanges function
+interface PreferencesFormProps {
+  initialPreferences: PreferencesData;
+}
+
+export default function PreferencesForm({
+  initialPreferences,
+}: PreferencesFormProps) {
+  const [activeTab, setActiveTab] = useState("geography");
+  const [isSaving, setIsSaving] = useState(false);
+  const [preferences, setPreferences] = useState<PreferencesState>({
+    geography: initialPreferences.geography || {
+      state: "",
+      urbanRural: "",
+      localAmenities: [],
+      campusSize: "",
+    },
+    academics: initialPreferences.academics || {
+      major: [],
+    },
+    financialData: initialPreferences.financialData || {
+      budget: 50000,
+      scholarships: false,
+    },
+    campusFacilities: initialPreferences.campusFacilities || {
+      dormFacilities: false,
+      cafeteria: false,
+      library: false,
+      commuteServices: false,
+      labfacilities: [],
+    },
+    demographic: initialPreferences.demographic ||
+      initialPreferences.Demographic || {
+        genderParticipation: "",
+      },
+    athletics: initialPreferences.athletics || {
+      professional: [],
+      general: [],
+    },
+  });
+
+  // Track the original state to detect changes
+  const [originalPreferences, setOriginalPreferences] =
+    useState<PreferencesState>(preferences);
+
+  // Function to check if current preferences differ from original
+  const hasChanges = (section?: keyof PreferencesState): boolean => {
+    if (section) {
+      return !isEqual(preferences[section], originalPreferences[section]);
+    }
+    return !isEqual(preferences, originalPreferences);
+  };
+
+  // Function to update preferences
+  const updatePreferences = <K extends keyof PreferencesState>(
+    section: K,
+    field: keyof PreferencesState[K],
+    value: PreferencesState[K][keyof PreferencesState[K]]
+  ) => {
+    setPreferences((prev) => ({
+      ...prev,
+      [section]: {
+        ...prev[section],
+        [field]: value,
+      },
+    }));
+  };
+
+  // Update the saveCurrentTab function to update originalPreferences after successful save
+  const saveCurrentTab = async () => {
+    try {
+      setIsSaving(true);
+
+      // Format the data for submission
+      const formattedData: PreferencesData = {
+        ...preferences,
+        // Ensure demographic is capitalized to match the expected format
+        Demographic: preferences.demographic,
+      };
+
+      // Remove the lowercase demographic key
+      if (formattedData.demographic) {
+        delete formattedData.demographic;
+      }
+
+      // Send the data to the server
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
+        {
+          method: "POST",
+          body: JSON.stringify(JSON.stringify(formattedData)),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to save preferences");
+      }
+
+      // Update the original preferences to match current state after successful save
+      setOriginalPreferences({ ...preferences });
+
+      toast.success("Preferences saved successfully!");
+    } catch (error) {
+      console.error("Error saving preferences:", error);
+      toast.error(
+        error instanceof Error ? error.message : "Failed to save preferences"
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Update the TabsContent sections to pass hasChanges to each tab
+  const tabs = [
+    { value: "geography", title: "Location" },
+    { value: "academics", title: "Academics" },
+    { value: "financial", title: "Financial" },
+    { value: "facilities", title: "Facilities" },
+    { value: "demographics", title: "Demographics" },
+    { value: "athletics", title: "Athletics" },
+  ];
+
+  return (
+    <div className="max-w-4xl">
+      <Card className="border-0 shadow-sm">
+        <CardContent className="">
+          <PreferencesTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
+
+          <div className="mt-6">
+            <Tabs value={activeTab}>
+              <TabsContent value="geography" className="space-y-4 pt-2">
+                <GeographyTab
+                  preferences={preferences.geography}
+                  updatePreferences={updatePreferences}
+                  onSave={saveCurrentTab}
+                  hasChanges={hasChanges("geography")}
+                  isSaving={isSaving}
+                />
+              </TabsContent>
+
+              <TabsContent value="academics" className="space-y-4 pt-2">
+                <AcademicsTab
+                  preferences={preferences.academics}
+                  updatePreferences={updatePreferences}
+                  onSave={saveCurrentTab}
+                  hasChanges={hasChanges("academics")}
+                  isSaving={isSaving}
+                />
+              </TabsContent>
+
+              <TabsContent value="financial" className="space-y-4 pt-2">
+                <FinancialTab
+                  preferences={preferences.financialData}
+                  updatePreferences={updatePreferences}
+                  onSave={saveCurrentTab}
+                  hasChanges={hasChanges("financialData")}
+                  isSaving={isSaving}
+                />
+              </TabsContent>
+
+              <TabsContent value="facilities" className="space-y-4 pt-2">
+                <FacilitiesTab
+                  preferences={preferences.campusFacilities}
+                  updatePreferences={updatePreferences}
+                  onSave={saveCurrentTab}
+                  hasChanges={hasChanges("campusFacilities")}
+                  isSaving={isSaving}
+                />
+              </TabsContent>
+
+              <TabsContent value="demographics" className="space-y-4 pt-2">
+                <DemographicsTab
+                  preferences={preferences.demographic}
+                  updatePreferences={updatePreferences}
+                  onSave={saveCurrentTab}
+                  hasChanges={hasChanges("demographic")}
+                  isSaving={isSaving}
+                />
+              </TabsContent>
+
+              <TabsContent value="athletics" className="space-y-4 pt-2">
+                <AthleticsTab
+                  preferences={preferences.athletics}
+                  updatePreferences={updatePreferences}
+                  onSave={saveCurrentTab}
+                  hasChanges={hasChanges("athletics")}
+                  isSaving={isSaving}
+                />
+              </TabsContent>
+            </Tabs>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

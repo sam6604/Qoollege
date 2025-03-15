@@ -1,0 +1,88 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import Loader from "@/components/ui/loader";
+import type { PreferencesState } from "@/types/preferences";
+
+interface FinancialTabProps {
+  preferences: PreferencesState["financialData"];
+  updatePreferences: <K extends keyof PreferencesState>(
+    section: K,
+    field: keyof PreferencesState[K],
+    value: PreferencesState[K][keyof PreferencesState[K]]
+  ) => void;
+  onSave: () => Promise<void>;
+  hasChanges: boolean;
+  isSaving: boolean;
+}
+
+export default function FinancialTab({
+  preferences,
+  updatePreferences,
+  onSave,
+  hasChanges,
+  isSaving,
+}: FinancialTabProps) {
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center mb-6">
+        <h2 className="text-xl font-semibold">Financial Considerations</h2>
+        <Button onClick={onSave} disabled={!hasChanges || isSaving}>
+          {isSaving ? (
+            <span className="flex items-center gap-2">
+              <Loader className="size-4" /> Saving...
+            </span>
+          ) : hasChanges ? (
+            "Save"
+          ) : (
+            "Saved"
+          )}
+        </Button>
+      </div>
+
+      <div className="space-y-4">
+        <div className="space-y-2">
+          <div className="flex justify-between">
+            <Label htmlFor="budget" className="text-sm font-medium">
+              Annual Budget
+            </Label>
+            <span className="text-sm text-muted-foreground font-medium">
+              ${preferences.budget.toLocaleString()}
+            </span>
+          </div>
+          <Slider
+            id="budget"
+            min={10000}
+            max={100000}
+            step={1000}
+            value={[preferences.budget]}
+            onValueChange={(value) => {
+              updatePreferences("financialData", "budget", value[0]);
+            }}
+          />
+          <div className="flex justify-between text-sm text-muted-foreground">
+            <span>$10,000</span>
+            <span>$100,000</span>
+          </div>
+        </div>
+
+        <div className="flex items-center space-x-3">
+          <Switch
+            id="scholarships"
+            className="h-5 w-9"
+            checked={preferences.scholarships}
+            onCheckedChange={(checked) => {
+              updatePreferences("financialData", "scholarships", checked);
+            }}
+          />
+          <Label htmlFor="scholarships" className="text-sm font-medium">
+            Interested in scholarships
+          </Label>
+        </div>
+      </div>
+    </div>
+  );
+}
