@@ -236,7 +236,12 @@ export default function ChatInterface({
   // Add the style tag with keyframes in the return statement, right after the opening div
   return (
     <div className="flex flex-col h-[calc(100vh-5rem)] rounded-lg border bg-white mt-6">
-      <style dangerouslySetInnerHTML={{ __html: fadeInKeyframes }} />
+     <style dangerouslySetInnerHTML={{ __html: `
+    ::selection {
+      background-color: #000000;
+      color: #ffffff;
+    }
+  `}} />
       {/* Fixed Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h2 className="text-lg font-medium">Chat Assistant</h2>

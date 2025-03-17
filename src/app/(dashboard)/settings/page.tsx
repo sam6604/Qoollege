@@ -9,8 +9,9 @@ import ResumeUpload from "@/components/settings/resume-uploader";
 import NotificationSettings from "@/components/settings/notification-settings";
 import { useSidebar } from "@/components/ui/sidebar";
 import AccountSettingsPage from "@/components/settings/account-details";
+import { useSession } from "next-auth/react";
 
-const tabs = [
+const baseTabs = [
   { title: "Personal Info", value: "personal-info" },
   { title: "Education Details", value: "education-details" },
   { title: "Account Privacy", value: "account-details" },
@@ -21,12 +22,16 @@ const tabs = [
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("personal-info");
-
+  const { data: session } = useSession(); 
   const handleSubmit = (data: PersonalInfo) => {
     console.log("Form submitted:", data);
   };
   const { state } = useSidebar();
   const isExpanded = state === "expanded";
+
+  const hasGoogleId = session?.user?.firstName //.google_id;
+
+  const tabs = hasGoogleId ? baseTabs : baseTabs.filter(tab => tab.value !== "account-details");
 
   return (
     <main className=" mt-4">
@@ -56,8 +61,10 @@ export default function SettingsPage() {
           <PersonalInfoForm onSubmit={handleSubmit} />
         )}
         {activeTab === "notifications" && <NotificationSettings />}
-        {activeTab === "account-details" && <AccountSettingsPage />}
         {activeTab === "education-details" && <ResumeUpload />}
+        {activeTab === "account-details" && hasGoogleId && (
+          <AccountSettingsPage />
+        )}
       </div>
     </main>
   );

@@ -620,7 +620,11 @@ export default function EducationContent() {
                 )}
               </div> */}
                   <div>
-                    <Label htmlFor="Graduation Year">Graduation Year</Label>
+                  <Label htmlFor="Graduation Year">
+                  {formData.currentlyStudying
+                    ? "Graduation Year (Tentative)"
+                    : "Graduation Year"}
+                </Label>
                     <Input
                       id="graduationYear"
                       name="graduationYear"
