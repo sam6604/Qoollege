@@ -28,6 +28,7 @@ interface School {
 
 export default function EducationContent() {
   const [educations, setEducations] = useState<EducationData["educations"]>([]);
+  const [orginalEducations, setOriginalEducations] = useState<EducationData["educations"]>([]);
   const [isAdding, setIsAdding] = useState(false);
   const [isDisable, setIsDisable] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -41,7 +42,29 @@ export default function EducationContent() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
+  const [isFormModified, setIsFormModified] = useState(false)
+  useEffect(() => {
+    if (editingId) {
+      // Find the original education being edited
+      const originalEducation = educations.find((edu) => edu.id === editingId)
 
+      if (originalEducation) {
+        // Check if any field has been modified
+        const isModified =
+          originalEducation.school?.id !== formData.school?.id ||
+          originalEducation.graduationYear !== formData.graduationYear ||
+          originalEducation.gpa !== formData.gpa ||
+          originalEducation.currentlyStudying !== formData.currentlyStudying
+
+        setIsFormModified(isModified)
+      }
+    } else {
+      // For new entries, check if required fields are filled
+      const isValid = formData.school !== null && formData.graduationYear !== ""
+
+      setIsFormModified(isValid)
+    }
+  }, [formData, editingId, educations])
   useEffect(() => {
     const fetchEducations = async () => {
       try {
@@ -265,6 +288,7 @@ export default function EducationContent() {
     setEditingId(education.id);
     setIsAdding(true);
     setErrors({});
+    setIsFormModified(false) // Reset modification state
   };
 
   const handleAdd = async () => {
@@ -656,7 +680,15 @@ export default function EducationContent() {
                   >
                     Cancel
                   </Button>
-                  <Button onClick={handleAdd} disabled={loading}>
+                  <Button
+                    onClick={handleAdd}
+                    className={
+                      isFormModified && !loading
+                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                    }
+                    disabled={!isFormModified || loading}
+                  >
                     {loading
                       ? editingId
                         ? "Updating..."

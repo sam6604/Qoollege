@@ -13,7 +13,8 @@ import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 import { type WorkData, workSchema } from "@/types/onboarding";
 import Loader from "@/components/ui/loader";
-
+import { Checkbox } from "@/components/ui/checkbox"
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface WorkProps {
   onComplete: (data: WorkData) => void;
@@ -242,10 +243,43 @@ export default function Work({ onComplete,
     }
   };
 
+  const handleCheckboxChange = (checked: boolean) => {
+    setFormData({
+      ...formData,
+      currently_working: checked,
+      // Clear end date if currently working
+      // ...(checked ? { end_date: "" } : {}),
+    })
+  }
+
   const handleNext = () => {
     onComplete({ works: works });
   };
-
+  // Work skeleton
+  const WorkSkeleton = () => (
+    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
+      <div className="flex gap-4">
+        <Skeleton className="w-16 h-16 rounded-lg" />
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-48" />
+          <div className="grid grid-cols-3 gap-x-12">
+            <div>
+              <Skeleton className="h-4 w-24 mb-1" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <div>
+              <Skeleton className="h-4 w-24 mb-1" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="w-8 h-8 rounded-full" />
+        <Skeleton className="w-8 h-8 rounded-full" />
+      </div>
+    </div>
+  );
   // Handle edit work
   const handleEdit = (work: any) => {
     setEditingId(work.id);
@@ -272,11 +306,11 @@ export default function Work({ onComplete,
     >
       <div className="space-y-6 mt-8">
         {loading && <div className="flex justify-center items-center">
-          <Loader />
+          <WorkSkeleton />
         </div>}
 
         {/* Display Work Experiences */}
-        {works.length > 0 && (
+        {works.length > 0 && !editingId &&(
           <div className="space-y-4">
             {works.map((work) => (
               <div
@@ -376,6 +410,20 @@ export default function Work({ onComplete,
                   </p>
                 )}
               </div>
+            </div>
+            {/* Currently Working Checkbox */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="currently_working"
+                checked={formData.currently_working}
+                onCheckedChange={handleCheckboxChange}
+              />
+              <Label
+                htmlFor="currently_working"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              >
+                Currently Working
+              </Label>
             </div>
             <div>
               <Label htmlFor="job_description">Job Description</Label>

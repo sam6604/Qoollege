@@ -140,20 +140,16 @@ export function UniversityCard({
             id={`compare-${university.uuid}`}
             checked={university.isCompared}
             disabled={!university.isCompared && compareCount >= 2}
-            onCheckedChange={() => {
-              if (!(!university.isCompared && compareCount >= 2)) {
-                onToggleCompare(university.uuid);
-              }
-            }}
-            onClick={(e) => e.stopPropagation()}
+            onCheckedChange={() => handleCompareToggle()}
+            onClick={(e) => e.stopPropagation()} // Prevent triggering card click
           />
+
           <label
             htmlFor={`compare-${university.uuid}`}
-            className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 2
+            className={`text-sm font-medium leading-none ${!university.isCompared && compareCount >= 2
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
-            }`}
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             Add to Compare

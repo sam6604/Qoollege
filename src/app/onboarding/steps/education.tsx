@@ -16,6 +16,7 @@ import { fetchWithAuth } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import Loader from "@/components/ui/loader";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const SINGLE_EDUCATION_ENTRY = true; // Set to false to allow multiple entries
 
@@ -413,6 +414,31 @@ export default function Education({
       //   toast.error(error?.message || "Something went wrong.");
     }
   };
+// Education skeleton
+  const EducationSkeleton = () => (
+    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
+      <div className="flex gap-4">
+        <Skeleton className="w-16 h-16 rounded-lg" />
+        <div className="space-y-2">
+          <Skeleton className="h-6 w-48" />
+          <div className="grid grid-cols-3 gap-x-12">
+            <div>
+              <Skeleton className="h-4 w-24 mb-1" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <div>
+              <Skeleton className="h-4 w-24 mb-1" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Skeleton className="w-8 h-8 rounded-full" />
+        <Skeleton className="w-8 h-8 rounded-full" />
+      </div>
+    </div>
+  );
 
   useEffect(() => {
     console.log("Educations state updated:", educations);
@@ -425,13 +451,16 @@ export default function Education({
       onNext={handleNext}
       onBack={onBack}
       isLoading={isLoading}
-    >
+    >{loading ? (
+      <EducationSkeleton />
+    ) : (
+      <>
       <div className="space-y-6 mt-8">
         {!isAdding && (
           <>
             {loading && (
               <div className="flex justify-center items-center">
-                <Loader />
+                <EducationSkeleton />
               </div>
             )}
             {educations.map((education) => (
@@ -698,6 +727,8 @@ export default function Education({
           </div>
         )}
       </div>
+      </>
+      )}
     </OnboardingCard>
   );
 }

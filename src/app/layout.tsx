@@ -6,6 +6,7 @@ import { CSPostHogProvider } from "@/lib/PHProvider";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
+import Head from "next/head";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -24,6 +25,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
+      
+      <Head>
+        <link rel="icon" href="/favicon.ico" />
+      </Head>
       <CSPostHogProvider>
         <body
           className={`${geistSans.variable} antialiased font-[family-name:var(--font-geist-sans)]`}

@@ -147,6 +147,12 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
   }
 
   return (
+    <>
+      {isLoading ? (
+        <div className="flex justify-center items-center">
+        <Loader className="w-16 h-16" />
+      </div> 
+      ) : (<>
     <form onSubmit={handleSubmit} className="max-w-5xl">
       <div className="space-y-12">
         <div className="pb-8">
@@ -161,30 +167,42 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
               </div>
 
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:col-span-2">
-                <div>
-                  <Label htmlFor="firstName">First Name</Label>
-                  {renderSkeletonOrContent(
-                    <Input
-                      id="firstName"
-                      value={data.firstName}
-                      onChange={(e) => setData({ ...data, firstName: e.target.value })}
-                      placeholder={data?.firstName}
-                      className="mt-2"
-                    />,
-                  )}
-                </div>
-                <div>
-                  <Label htmlFor="lastName">Last Name</Label>
-                  {renderSkeletonOrContent(
-                    <Input
-                      id="lastName"
-                      value={data.lastName}
-                      onChange={(e) => setData({ ...data, lastName: e.target.value })}
-                      placeholder={data?.lastName}
-                      className="mt-2"
-                    />,
-                  )}
-                </div>
+              <div>
+  <Label htmlFor="firstName">First Name</Label>
+  {renderSkeletonOrContent(
+    <Input
+      id="firstName"
+      value={data.firstName}
+      onChange={(e) => {
+        const value = e.target.value;
+        if (/^[A-Za-z]*$/.test(value)) {
+          setData({ ...data, firstName: value });
+        }
+      }}
+      placeholder="Enter your first name"
+      className="mt-2"
+    />,
+  )}
+</div>
+
+<div>
+  <Label htmlFor="lastName">Last Name</Label>
+  {renderSkeletonOrContent(
+    <Input
+      id="lastName"
+      value={data.lastName}
+      onChange={(e) => {
+        const value = e.target.value;
+        if (/^[A-Za-z]*$/.test(value)) {
+          setData({ ...data, lastName: value });
+        }
+      }}
+      placeholder="Enter your last name"
+      className="mt-2"
+    />,
+  )}
+</div>
+
               </div>
             </div>
 
@@ -328,6 +346,8 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
         </Button>
       </div>
     </form>
+    </>)}
+    </>
   )
 }
 
