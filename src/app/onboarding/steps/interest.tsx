@@ -136,7 +136,7 @@ export default function Interest({ onComplete, onBack }: any) {
     onComplete({});
   };
 
-  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />
+  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
 
   return (
     <OnboardingCard
@@ -167,25 +167,25 @@ export default function Interest({ onComplete, onBack }: any) {
         </div>
 
         {loading ? (
-        <>
-          <div className="space-y-2">
-            <h3 className="text-lg font-medium">Selected Interests</h3>
-            <div className="flex flex-wrap gap-2">
-              {[...Array(5)].map((_, index) => (
-                <SkeletonBadge key={`selected-${index}`} />
-              ))}
+          <>
+            <div className="space-y-2">
+              <h3 className="text-lg font-medium">Selected Interests</h3>
+              <div className="flex flex-wrap gap-2">
+                {[...Array(5)].map((_, index) => (
+                  <SkeletonBadge key={`selected-${index}`} />
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="space-y-2">
-            <h3 className="text-lg font-medium">Explore Interests</h3>
-            <div className="flex flex-wrap gap-2">
-              {[...Array(10)].map((_, index) => (
-                <SkeletonBadge key={`explore-${index}`} />
-              ))}
+            <div className="space-y-2">
+              <h3 className="text-lg font-medium">Explore Interests</h3>
+              <div className="flex flex-wrap gap-2">
+                {[...Array(10)].map((_, index) => (
+                  <SkeletonBadge key={`explore-${index}`} />
+                ))}
+              </div>
             </div>
-          </div>
-        </>
-      ) : (
+          </>
+        ) : (
           <>
             {/* Selected Interests */}
             {tags.some((tag) => tag.selected) && (
@@ -227,7 +227,9 @@ export default function Interest({ onComplete, onBack }: any) {
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">No Interests found with this keyword.</p>
+                <p className="text-gray-500 text-sm">
+                  No Interests found with this keyword.
+                </p>
               )}
             </div>
           </>
