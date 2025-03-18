@@ -94,16 +94,22 @@ export const {
             }
           );
 
-          if (!response.ok) {
-            throw new Error("Invalid credentials");
+          const data = await response.json();
+
+          // Check for specific error messages in the response
+          if (data.detail === "Incorrect email or password") {
+            return null; // This will trigger a CredentialsSignin error
           }
 
-          const data = await response.json();
+          if (!response.ok) {
+            console.error("API error:", data);
+            return null; // Return null instead of throwing to let NextAuth handle it
+          }
 
           return data;
         } catch (error) {
           console.error("Login error:", error);
-          return null;
+          return null; // Return null instead of throwing to let NextAuth handle it
         }
       },
     }),
@@ -207,7 +213,7 @@ export const {
     },
   },
   pages: {
-    signIn: "/login",
+    signIn: "/sign-in",
     error: "/auth/error", // Add a custom error page
   },
 });

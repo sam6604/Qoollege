@@ -1,41 +1,53 @@
 "use client";
 
 import type React from "react";
+
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
-import type { UniversityFilters as FiltersType } from "@/types/university";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import type { UniversityFilters as FiltersType } from "@/types/university";
+import { defaultFilters, buildFilterQueryString } from "@/lib/utils";
 
 interface UniversityFiltersProps {
-  filters: FiltersType;
-  onChange: (filters: FiltersType) => void;
+  initialFilters: FiltersType;
 }
 
-// Default filter values
-const defaultFilters: FiltersType = {
-  search: "",
-  actRange: { min: 0, max: 36 },
-  admissionRate: { min: 0, max: 1 },
-  satRange: { min: 0, max: 1600 },
-  studentPopulation: { min: 0, max: 100000 },
-  graduationRate: { min: 0, max: 1 },
-  annualCost: { min: 0, max: 100000 },
-  schoolTypes: [],
-};
+export function UniversityFilters({ initialFilters }: UniversityFiltersProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [isPending, startTransition] = useTransition();
 
-export function UniversityFilters({
-  filters,
-  onChange,
-}: UniversityFiltersProps) {
+  // Local state for filters
+  const [filters, setFilters] = useState<FiltersType>(initialFilters);
+
+  // Debounce filter changes to avoid too many URL updates
+  const [debouncedFilters, setDebouncedFilters] =
+    useState<FiltersType>(initialFilters);
+
+  useEffect(() => {
+    setDebouncedFilters(filters);
+  }, [filters]);
+
+  // Update URL when filters change
+  useEffect(() => {
+    startTransition(() => {
+      const queryString = buildFilterQueryString(debouncedFilters);
+      router.push(`${pathname}?${queryString}`);
+    });
+  }, [debouncedFilters, pathname, router]);
+
   // Check if filters have been modified from default
   const isFiltersModified = () => {
     return (
@@ -57,7 +69,7 @@ export function UniversityFilters({
   };
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onChange({ ...filters, search: e.target.value });
+    setFilters({ ...filters, search: e.target.value });
   };
 
   const handleRangeChange = (
@@ -65,7 +77,7 @@ export function UniversityFilters({
     subKey: "min" | "max",
     value: number
   ) => {
-    onChange({
+    setFilters({
       ...filters,
       [key]: {
         // @ts-ignore
@@ -80,14 +92,14 @@ export function UniversityFilters({
       ? [...filters.schoolTypes, type]
       : filters.schoolTypes.filter((t) => t !== type);
 
-    onChange({
+    setFilters({
       ...filters,
       schoolTypes: updatedTypes,
     });
   };
 
   const resetFilters = () => {
-    onChange({ ...defaultFilters });
+    setFilters({ ...defaultFilters });
   };
 
   return (
@@ -101,6 +113,7 @@ export function UniversityFilters({
               size="sm"
               onClick={resetFilters}
               className="mb-3"
+              disabled={isPending}
             >
               Reset All
             </Button>

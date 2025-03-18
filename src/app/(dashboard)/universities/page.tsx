@@ -1,65 +1,72 @@
-import { universities } from "@/data/universities";
-import Loader from "@/components/ui/loader";
-
 import { Suspense } from "react";
-import UniversityList from "@/components/dashboard/universities/university-list";
-import { auth } from "@/auth";
-import { fetchWithAuth } from "@/lib/api";
-import { redirect } from "next/navigation";
-import { University } from "@/types/university";
+import { UniversityList } from "@/components/universities/university-list";
+import { UniversityFilters } from "@/components/universities/university-filters";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getUniversities } from "@/lib/api";
+import { parseFiltersFromSearchParams } from "@/lib/utils";
 
-// async function getUniversities() {
-//   // Simulate API latency
-//   await new Promise((resolve) => setTimeout(resolve, 2000));
-//   return universities.map((uni) => ({
-//     ...uni,
-//     isLiked: false,
-//     isCompared: false
-//   }));
-// }
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
-async function getUniversities(): Promise<University[]> {
-  const response = await fetch(
-    process.env.NEXT_PUBLIC_API_URL + `/api/v1/universities`
-  );
+export default async function UniversitiesPage({
+  searchParams,
+}: {
+  searchParams: { [key: string]: string | string[] | undefined };
+}) {
+  // Parse filters from search params - ensure searchParams is properly handled
+  const { filters, skip, limit } = parseFiltersFromSearchParams(searchParams);
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch universities");
-  }
+  // Fetch universities with filters
+  const { universities, total, currentPage, totalPages } =
+    await getUniversities(filters, skip, limit);
 
-  const data: University[] = await response.json();
-  return data.map((uni, i) => ({
-    ...uni,
-    isLiked: i === 0,
-    isCompared: i === 0 || i === 1,
-  }));
-}
-export default async function UniversitiesPage() {
-  const universities = await getUniversities();
-
-  const session = await auth();
-  if (!session) {
-    redirect("/sign-in");
-  }
-  const response = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-    {
-      method: "GET",
-    },
-    session.backendToken
-  );
-  // console.log(universities);
   return (
-    <div className="mt-4">
-      <Suspense
-        fallback={
-          <div className="flex justify-center items-center min-h-[400px]">
-            <Loader />
+    <div className="container mx-auto py-8">
+      <h1 className="text-3xl font-bold mb-8">Find Universities</h1>
+
+      <div className="flex flex-col md:flex-row gap-8">
+        <div className="w-full md:w-80 shrink-0">
+          <UniversityFilters initialFilters={filters} />
+        </div>
+
+        <div className="flex-1">
+          <Suspense fallback={<UniversityListSkeleton />}>
+            <UniversityList
+              universities={universities}
+              total={total}
+              currentPage={currentPage}
+              pageSize={limit}
+            />
+          </Suspense>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function UniversityListSkeleton() {
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between items-center">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-8 w-32" />
+      </div>
+
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="rounded-lg border bg-card p-6">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <Skeleton className="h-10 w-10 rounded-lg" />
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-3 w-24" />
+              </div>
+            </div>
           </div>
-        }
-      >
-        <UniversityList initialUniversities={universities} />
-      </Suspense>
+        </div>
+      ))}
+
+      <Skeleton className="h-10 w-full" />
     </div>
   );
 }
