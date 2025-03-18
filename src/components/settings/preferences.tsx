@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { fetchWithAuth } from "@/lib/api"
 import { Skeleton } from "@/components/ui/skeleton"
+import toast from "react-hot-toast"
 
 interface Tag {
   id: string
@@ -72,23 +73,31 @@ export default function PreferencesContent() {
   const createInterest = async () => {
     if (!searchTag.trim()) return
     setCreatingInterest(true)
-
+  
     try {
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/interests/?name=${encodeURIComponent(searchTag)}`, {
-        method: "POST",
-      })
-
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
+        {
+          method: "POST",
+        }
+      )
+  
       if (!response.ok) throw new Error("Failed to create interest")
-
+      toast.success("New Interest added successfully!")
       const newInterest: Tag = await response.json()
-      setTags((prevTags) => [...prevTags, { ...newInterest, selected: true }]) // Add and mark as selected
+      setTags((prevTags) => [
+        ...prevTags,
+        { ...newInterest, selected: false }, 
+      ])
+      
+      setSearchTag("") 
     } catch (error: any) {
       console.error("Error creating interest:", error.message)
     } finally {
       setCreatingInterest(false)
     }
   }
-
+  
   const filteredTags = tags
     .filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTag.toLowerCase()))
     .slice(0, 15)
