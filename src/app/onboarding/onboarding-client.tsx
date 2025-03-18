@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -12,7 +10,7 @@ import ONBOARDING_STEPS, {
   work,
   interests,
   extraActivities,
-  major
+  major,
 } from "@/constants/onboarding-constants";
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar";
 import { Header } from "@/components/ui/sidebar";
@@ -28,7 +26,7 @@ import type { EducationData } from "@/types/onboarding";
 import type { WorkData } from "@/types/onboarding";
 import { Suspense } from "react";
 import { fetchWithAuth } from "@/lib/api";
-import { motion, AnimatePresence } from "framer-motion"
+import { motion, AnimatePresence } from "framer-motion";
 import Interest from "./steps/interest";
 import Major from "./steps/major";
 import ExtraActivities from "./steps/extraActivities";
@@ -275,12 +273,13 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
         );
       case work:
         return <Work {...props} data={{ works: stepData?.works || [] }} />;
-        
+
       case interests:
         return <Interest {...props} />;
       // case extraActivities:
       //   return <ExtraActivities {...props} />;
       case major:
+        // @ts-ignore
         return <Major {...props} />;
 
       default:
