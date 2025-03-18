@@ -101,7 +101,7 @@ export default function EducationContent() {
         console.error("Error fetching education details:", error);
         toast.error(
           error.message ||
-            "Something went wrong while fetching education details"
+          "Something went wrong while fetching education details"
         );
       } finally {
         setLoading(false);
@@ -208,7 +208,7 @@ export default function EducationContent() {
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
-          schoolName,
+        schoolName,
         {
           method: "POST",
         }
@@ -334,7 +334,7 @@ export default function EducationContent() {
       if (!response.ok) {
         throw new Error(
           result.message ||
-            `Failed to ${editingId ? "update" : "save"} education details`
+          `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -347,9 +347,9 @@ export default function EducationContent() {
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                  ...validatedEducation,
-                  id: editingId,
-                }
+                ...validatedEducation,
+                id: editingId,
+              }
               : edu
           )
         );
@@ -408,6 +408,14 @@ export default function EducationContent() {
     </div>
   );
 
+
+  const handleConfirmDelete = (id: string) => {
+    const isConfirmed = window.confirm("Are you sure you want to delete this education?");
+    if (isConfirmed) {
+      handleDelete(id);
+    }
+  };
+
   useEffect(() => {
     console.log("Educations state updated:", educations);
   }, [educations]);
@@ -449,9 +457,9 @@ export default function EducationContent() {
                             <p className="text-sm text-muted-foreground">
                               {education.graduationYear
                                 ? format(
-                                    new Date(education.graduationYear),
-                                    "MMM yyyy"
-                                  )
+                                  new Date(education.graduationYear),
+                                  "yyyy"
+                                )
                                 : "N/A"}
                             </p>
                           </div>
@@ -474,11 +482,11 @@ export default function EducationContent() {
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
-                      {educations.length != 1 && (
+                      {educations.length !== 1 && (
                         <Button
                           variant="ghost"
                           size="icon"
-                          onClick={() => handleDelete(education.id)}
+                          onClick={() => handleConfirmDelete(education.id)}
                         >
                           <X className="h-4 w-4" />
                         </Button>
@@ -520,12 +528,12 @@ export default function EducationContent() {
                       // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
-                            id: newValue.value,
-                            name: newValue.label,
-                            city: newValue.city,
-                            state: newValue.state,
-                            website: newValue.website,
-                          }
+                          id: newValue.value,
+                          name: newValue.label,
+                          city: newValue.city,
+                          state: newValue.state,
+                          website: newValue.website,
+                        }
                         : null;
                       handleSchoolChange(selectedSchool);
                     }}
@@ -533,9 +541,9 @@ export default function EducationContent() {
                     value={
                       formData.school
                         ? {
-                            value: formData.school.id,
-                            label: formData.school.name,
-                          }
+                          value: formData.school.id,
+                          label: formData.school.name,
+                        }
                         : null
                     }
                     unstyled
@@ -558,11 +566,11 @@ export default function EducationContent() {
                           "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
-                            !isSelected &&
-                            "bg-accent text-accent-foreground",
+                          !isSelected &&
+                          "bg-accent text-accent-foreground",
                           !isFocused &&
-                            !isSelected &&
-                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                          !isSelected &&
+                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                         ),
                       singleValue: () => "text-foreground",
                       valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -620,11 +628,11 @@ export default function EducationContent() {
                 )}
               </div> */}
                   <div>
-                  <Label htmlFor="Graduation Year">
-                  {formData.currentlyStudying
-                    ? "Graduation Year (Tentative)"
-                    : "Graduation Year"}
-                </Label>
+                    <Label htmlFor="Graduation Year">
+                      {formData.currentlyStudying
+                        ? "Graduation Year (Tentative)"
+                        : "Graduation Year"}
+                    </Label>
                     <Input
                       id="graduationYear"
                       name="graduationYear"
@@ -698,8 +706,8 @@ export default function EducationContent() {
                         ? "Updating..."
                         : "Adding..."
                       : editingId
-                      ? "Update Education"
-                      : "Add Education"}
+                        ? "Update Education"
+                        : "Add Education"}
                   </Button>
                 </div>
               </div>

@@ -440,6 +440,13 @@ export default function Education({
     </div>
   );
 
+  const handleConfirmDelete = (id: string) => {
+    const isConfirmed = window.confirm("Are you sure you want to delete this education?");
+    if (isConfirmed) {
+      handleDelete(id);
+    }
+  };
+
   useEffect(() => {
     console.log("Educations state updated:", educations);
   }, [educations]);
@@ -491,7 +498,7 @@ export default function Education({
                           {education.graduationYear
                             ? format(
                                 new Date(education.graduationYear),
-                                "MMM yyyy"
+                                "yyyy"
                               )
                             : "N/A"}
                         </p>
@@ -515,11 +522,11 @@ export default function Education({
                   >
                     <Edit className="h-4 w-4" />
                   </Button>
-                  {educations.length != 1 && (
+                  {educations.length !== 1 && (
                     <Button
                       variant="ghost"
                       size="icon"
-                      onClick={() => handleDelete(education.id)}
+                      onClick={() => handleConfirmDelete(education.id)}
                     >
                       <X className="h-4 w-4" />
                     </Button>

@@ -9,6 +9,7 @@ import { Autoplay, Pagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/autoplay";
+import Link from "next/link";
 
 const slides = [
   {
@@ -54,6 +55,7 @@ export function HeroSlider() {
                 <h1 className="mb-6 max-w-sm lg:max-w-md xl:max-w-2xl text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-semibold">
                   {slide.title}
                 </h1>
+                <Link href={`/universities`}>
                 <Button
                   className="w-fit gap-2 bg-primary hover:bg-main/80"
                   size="lg"
@@ -61,6 +63,7 @@ export function HeroSlider() {
                   <Compass className="h-5 w-5" />
                   Explore Universities
                 </Button>
+                </Link>
               </div>
               <div className="sm:absolute right-0 top-1/2 sm:-translate-y-1/2 justify-self-start">
                 <img
