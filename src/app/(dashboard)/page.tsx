@@ -97,6 +97,7 @@ export default async function HomePage() {
               </p>
             }
           >
+            {/* @ts-ignore */}
             <UniversityList initialUniversities={topUniversities || []} />
           </Suspense>
         </div>

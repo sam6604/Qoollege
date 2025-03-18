@@ -17,21 +17,21 @@ interface Major {
 }
 
 interface MajorProps {
-  preferences: PreferencesState["academics"];
+  preferences?: PreferencesState["academics"];
   onComplete: () => void;
   onBack: () => void;
 }
 
 export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedMajors, setSelectedMajors] = useState<string[]>(preferences?.major || []); 
+  const [selectedMajors, setSelectedMajors] = useState<string[]>(
+    preferences?.major || []
+  );
 
-  
   useEffect(() => {
     setSelectedMajors(preferences?.major || []);
   }, [preferences]);
 
-  
   const { data: majorOptions = [], isLoading: isFetchingMajors } = useQuery({
     queryKey: ["majors"],
     queryFn: async () => {
@@ -51,14 +51,13 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     },
   });
 
-  const majorPreferences = preferences?.major || []; 
+  const majorPreferences = preferences?.major || [];
 
-  
   const updatePreferencesMutation = useMutation({
     mutationFn: async (updatedMajors: string[]) => {
       const updatedPreferences = {
         ...preferences,
-        academics: { major: updatedMajors }, 
+        academics: { major: updatedMajors },
       };
 
       const response = await fetchWithAuth(
@@ -76,7 +75,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     },
     onSuccess: (_, updatedMajors) => {
       toast.success("Major preferences updated!");
-      setSelectedMajors(updatedMajors); 
+      setSelectedMajors(updatedMajors);
     },
     onError: () => {
       toast.error("Failed to update preferences. Please try again.");
@@ -85,21 +84,21 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
 
   const toggleMajor = (major: Major) => {
     const updatedMajors = selectedMajors.includes(major.value)
-      ? selectedMajors.filter((m) => m !== major.value) 
-      : [...selectedMajors, major.value]; 
+      ? selectedMajors.filter((m) => m !== major.value)
+      : [...selectedMajors, major.value];
 
     updatePreferencesMutation.mutate(updatedMajors);
   };
 
   const filteredMajors = searchTerm
-  ? majorOptions.filter(
-      (major) =>
-        major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
-        !selectedMajors.includes(major.value) 
-    )
-  : majorOptions
-      .filter((major) => !selectedMajors.includes(major.value)) 
-      .slice(0, 15);
+    ? majorOptions.filter(
+        (major) =>
+          major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
+          !selectedMajors.includes(major.value)
+      )
+    : majorOptions
+        .filter((major) => !selectedMajors.includes(major.value))
+        .slice(0, 15);
 
   return (
     <OnboardingCard
@@ -138,7 +137,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 <h3 className="text-lg font-medium">Selected Majors</h3>
                 <div className="flex flex-wrap gap-2">
                   {selectedMajors.map((majorValue) => {
-                    const major = majorOptions.find((m) => m.value === majorValue);
+                    const major = majorOptions.find(
+                      (m) => m.value === majorValue
+                    );
                     return (
                       major && (
                         <Button
@@ -175,7 +176,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                   ))}
                 </div>
               ) : (
-                <p className="text-gray-500 text-sm">No majors found with this keyword.</p>
+                <p className="text-gray-500 text-sm">
+                  No majors found with this keyword.
+                </p>
               )}
             </div>
           </>
