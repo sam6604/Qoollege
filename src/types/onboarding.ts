@@ -80,7 +80,7 @@ export const educationSchema = z.object({
         id: z.string(),
         school: z.object({
           id: z.string(),
-          name: z.string(),
+          name: z.string().min(1, "Please enter a School."),
           // city: z.string().optional(),
           // state: z.string().optional(),
           // website: z.string().optional(),
@@ -111,6 +111,18 @@ export const educationSchema = z.object({
         {
           message: "GPA is required if education is completed",
           path: ["gpa"],
+        }
+      )
+      .refine(
+        (data) => {
+          if (!data.school.name) {
+            return false;
+          }
+          return true;
+        },
+        {
+          message: "High School name is required",
+          path: ["school"],
         }
       )
   ),

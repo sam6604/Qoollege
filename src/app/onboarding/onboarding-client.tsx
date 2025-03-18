@@ -12,6 +12,7 @@ import ONBOARDING_STEPS, {
   work,
   interests,
   extraActivities,
+  major
 } from "@/constants/onboarding-constants";
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar";
 import { Header } from "@/components/ui/sidebar";
@@ -29,6 +30,7 @@ import { Suspense } from "react";
 import { fetchWithAuth } from "@/lib/api";
 import { motion, AnimatePresence } from "framer-motion"
 import Interest from "./steps/interest";
+import Major from "./steps/major";
 import ExtraActivities from "./steps/extraActivities";
 import type { User } from "@/types/user";
 import Congratulations from "./steps/congratulations";
@@ -278,6 +280,9 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
         return <Interest {...props} />;
       // case extraActivities:
       //   return <ExtraActivities {...props} />;
+      case major:
+        return <Major {...props} />;
+
       default:
         return <p>Something went wrong.</p>;
     }

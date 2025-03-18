@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import { PersonalInfoForm } from "@/components/settings/personal-info-form";
@@ -9,8 +9,10 @@ import ResumeUpload from "@/components/settings/resume-uploader";
 import NotificationSettings from "@/components/settings/notification-settings";
 import { useSidebar } from "@/components/ui/sidebar";
 import AccountSettingsPage from "@/components/settings/account-details";
+import { fetchWithAuth } from "@/lib/api"; 
+import Loader from "@/components/ui/loader"; 
 
-const tabs = [
+const baseTabs = [
   { title: "Personal Info", value: "personal-info" },
   { title: "Education Details", value: "education-details" },
   { title: "Account Privacy", value: "account-details" },
@@ -21,15 +23,59 @@ const tabs = [
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState("personal-info");
+  const [googleId, setGoogleId] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const { state } = useSidebar();
+  const isExpanded = state === "expanded";
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        setIsLoading(true);
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+          {
+            method: "GET",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch user data");
+        }
+
+        const userData = await response.json();
+        setGoogleId(userData.google_id); 
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchUserData();
+  }, []);
 
   const handleSubmit = (data: PersonalInfo) => {
     console.log("Form submitted:", data);
   };
-  const { state } = useSidebar();
-  const isExpanded = state === "expanded";
+
+  const tabs = useMemo(() => {
+    console.log("googleId:", googleId); 
+    return googleId
+      ? baseTabs.filter((tab) => tab.value !== "account-details")
+      : baseTabs;
+  }, [googleId]);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <Loader className="w-12 h-12" />
+      </div>
+    );
+  }
 
   return (
-    <main className=" mt-4">
+    <main className="mt-4">
       <div
         className="sticky top-16 left-0 bg-white z-10 py-4 shadow-sm px-4 transition-all duration-200 ease-linear"
         style={{
@@ -38,12 +84,6 @@ export default function SettingsPage() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
           <h1 className="text-2xl font-semibold">Settings</h1>
-          {/* <div className="flex gap-2">
-            <Button variant="outline" className="flex-1 sm:flex-initial">
-              Cancel
-            </Button>
-            <Button className="bg-[#1939B7] hover:bg-[#1939B7]/90 text-white flex-1 sm:flex-initial">Save</Button>
-          </div> */}
         </div>
         <SettingsTabs
           tabs={tabs}
@@ -56,8 +96,10 @@ export default function SettingsPage() {
           <PersonalInfoForm onSubmit={handleSubmit} />
         )}
         {activeTab === "notifications" && <NotificationSettings />}
-        {activeTab === "account-details" && <AccountSettingsPage />}
         {activeTab === "education-details" && <ResumeUpload />}
+        {activeTab === "account-details" && googleId && (
+          <AccountSettingsPage />
+        )}
       </div>
     </main>
   );
