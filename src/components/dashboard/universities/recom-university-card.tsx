@@ -146,7 +146,7 @@ export function RecomUniversityCard({
                 getMatchColor(university.zone)
               )}
             >
-              {university.user_score}% match
+              {Math.round(university.user_score)}% match
             </span>
           </div>
         </div>
