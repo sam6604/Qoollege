@@ -24,14 +24,31 @@ interface MajorProps {
 
 export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedMajors, setSelectedMajors] = useState<string[]>(
-    preferences?.major || []
-  );
+  const [selectedMajors, setSelectedMajors] = useState<string[]>([]);
 
-  useEffect(() => {
-    setSelectedMajors(preferences?.major || []);
-  }, [preferences]);
+  const {
+    data: userPreferences,
+    isLoading: isFetchingPreferences,
+    isError: preferencesError,
+  } = useQuery({
+    queryKey: ["userPreferences"],
+    queryFn: async () => {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
+      );
+  
+      if (!response.ok) {
+        throw new Error("Failed to fetch user preferences");
+      }
 
+      const rawData = await response.json();
+      const parsedData =
+        typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+
+      return parsedData?.academics?.major || []; 
+    },
+  });
+  
   const { data: majorOptions = [], isLoading: isFetchingMajors } = useQuery({
     queryKey: ["majors"],
     queryFn: async () => {
@@ -51,12 +68,20 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     },
   });
 
-  const majorPreferences = preferences?.major || [];
+useEffect(() => {
+  if (userPreferences && majorOptions.length > 0) {
+
+    const preselectedMajors = majorOptions
+      .filter((major) => userPreferences.includes(major.value))
+      .map((major) => major.value); 
+
+    setSelectedMajors(preselectedMajors);
+  }
+}, [userPreferences, majorOptions]);
 
   const updatePreferencesMutation = useMutation({
     mutationFn: async (updatedMajors: string[]) => {
       const updatedPreferences = {
-        ...preferences,
         academics: { major: updatedMajors },
       };
 
@@ -84,8 +109,8 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
 
   const toggleMajor = (major: Major) => {
     const updatedMajors = selectedMajors.includes(major.value)
-      ? selectedMajors.filter((m) => m !== major.value)
-      : [...selectedMajors, major.value];
+      ? selectedMajors.filter((m) => m !== major.value) 
+      : [...selectedMajors, major.value]; 
 
     updatePreferencesMutation.mutate(updatedMajors);
   };
@@ -96,9 +121,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
           major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
           !selectedMajors.includes(major.value)
       )
-    : majorOptions
-        .filter((major) => !selectedMajors.includes(major.value))
-        .slice(0, 15);
+    : majorOptions.filter((major) => !selectedMajors.includes(major.value));
 
   return (
     <OnboardingCard
@@ -106,7 +129,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       subHeading="Tell us about your preferred majors"
       onNext={onComplete}
       onBack={onBack}
-      isLoading={isFetchingMajors || updatePreferencesMutation.isPending}
+      isLoading={
+        isFetchingMajors || isFetchingPreferences || updatePreferencesMutation.isPending
+      }
     >
       <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row gap-2">
@@ -122,7 +147,8 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
           </div>
         </div>
 
-        {isFetchingMajors ? (
+        {/* Loading State */}
+        {isFetchingMajors || isFetchingPreferences ? (
           <div className="flex items-center justify-center py-4">
             <Loader />
             <span className="ml-2 text-sm text-muted-foreground">
@@ -159,9 +185,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
             )}
 
             {/* Available Majors */}
-            <div className="space-y-2">
-              <h3 className="text-lg font-medium">Explore Majors</h3>
-              {filteredMajors.length > 0 ? (
+            {filteredMajors.length > 0 ? (
+              <div className="space-y-2">
+                <h3 className="text-lg font-medium">Explore Majors</h3>
                 <div className="flex flex-wrap gap-2">
                   {filteredMajors.map((major) => (
                     <Button
@@ -175,12 +201,12 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                     </Button>
                   ))}
                 </div>
-              ) : (
-                <p className="text-gray-500 text-sm">
-                  No majors found with this keyword.
-                </p>
-              )}
-            </div>
+              </div>
+            ) : (
+              <p className="text-gray-500 text-sm">
+                No majors found with this keyword.
+              </p>
+            )}
           </>
         )}
       </div>

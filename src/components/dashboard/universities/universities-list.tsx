@@ -64,7 +64,7 @@ export function UniversityList({
   }, [comparedUniversities, router]);
 
   // Apply the comparison state to the university objects
-  const universitiesWithCompareState = universities.map((university) => ({
+  const universitiesWithCompareState = universities?.map((university) => ({
     ...university,
     isCompared: comparedUniversities.includes(university.uuid),
   }));
@@ -107,8 +107,8 @@ export function UniversityList({
       </div>
 
       <div className="grid gap-4">
-        {universitiesWithCompareState.length > 0 ? (
-          universitiesWithCompareState.map((university) => (
+        {universitiesWithCompareState?.length > 0 ? (
+          universitiesWithCompareState?.map((university) => (
             <UniversityCard
               key={university.uuid}
               university={university}

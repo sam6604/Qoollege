@@ -17,126 +17,103 @@ interface Tag {
 }
 
 export default function Interest({ onComplete, onBack }: any) {
-  const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [tags, setTags] = useState<Tag[]>([]);
+  const [tagLoading, setTagLoading] = useState(true)
+  const [searchTag, setSearchTag] = useState("")
+  const [tags, setTags] = useState<Tag[]>([])
+  const [isUpdating, setIsUpdating] = useState(false)
+  const [creatingInterest, setCreatingInterest] = useState(false)
 
-  // Fetch interests and user-selected interests
   useEffect(() => {
     const fetchInterests = async () => {
-      setLoading(true);
       try {
-        // Fetch all available interests
-        const interestsResponse = await fetch(
-          process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`
-        );
-        if (!interestsResponse.ok) throw new Error("Failed to fetch interests");
-        const interestsData = await interestsResponse.json();
+        const interestsResponse = await fetch(process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`)
+        if (!interestsResponse.ok) throw new Error("Failed to fetch interests")
+        const interestsData = await interestsResponse.json()
 
-        // Fetch user's selected interests
-        const selectedResponse = await fetchWithAuth(
-          process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`
-        );
-        if (!selectedResponse.ok)
-          throw new Error("Failed to fetch user interests");
-        const selectedData = await selectedResponse.json();
+        const selectedResponse = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`)
+        if (!selectedResponse.ok) throw new Error("Failed to fetch user interests")
+        const selectedData = await selectedResponse.json()
 
-        // Create a set of selected IDs for quick lookup
-        const selectedIds = new Set(
-          selectedData.map((item: { id: string }) => item.id)
-        );
+        const selectedIds = new Set(selectedData.map((item: { id: string }) => item.id))
+        const mergedTags = interestsData.map((item: { id: string; name: string }) => ({
+          ...item,
+          selected: selectedIds.has(item.id),
+        }))
 
-        // Merge interests with selection status
-        const mergedTags = interestsData.map(
-          (item: { id: string; name: string }) => ({
-            ...item,
-            selected: selectedIds.has(item.id),
-          })
-        );
-
-        setTags(mergedTags);
+        setTags(mergedTags)
       } catch (error: any) {
-        console.error("Error fetching interests:", error.message);
+        console.error("Error fetching Interests:", error.message)
       } finally {
-        setLoading(false);
+        setTagLoading(false)
       }
-    };
+    }
 
-    fetchInterests();
-  }, []);
+    fetchInterests()
+  }, [])
 
-  // Function to select an interest
-  const selectInterest = async (tag: Tag) => {
-    if (tag.selected) return; // Prevent re-selecting
+  const toggleTag = async (tag: Tag) => {
+    setIsUpdating(true)
+    try {
+      const url = tag.selected ? `/api/v1/user-interest/unselect` : `/api/v1/user-interest/select`
+      const method = tag.selected ? "DELETE" : "POST"
+
+      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + url, {
+        method,
+        body: JSON.stringify([tag.id]),
+      })
+
+      if (!response.ok) throw new Error(`Failed to ${tag.selected ? "unselect" : "select"} interest`)
+
+      setTags(tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t)))
+    } catch (error: any) {
+      console.error(`Error ${tag.selected ? "unselecting" : "selecting"} interest:`, error.message)
+    } finally {
+      setIsUpdating(false)
+    }
+  }
+
+  const createInterest = async () => {
+    if (!searchTag.trim()) return
+    setCreatingInterest(true)
 
     try {
       const response = await fetchWithAuth(
-        process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/select`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
-          body: JSON.stringify([tag.id]),
         }
-      );
-
-      if (!response.ok) throw new Error("Failed to select interest");
-
-      setTags(
-        tags.map((t) => (t.id === tag.id ? { ...t, selected: true } : t))
-      );
-    } catch (error: any) {
-      console.error("Error selecting interest:", error.message);
-    }
-  };
-
-  // Function to unselect an interest
-  const unselectInterest = async (tag: Tag) => {
-    try {
-      const response = await fetchWithAuth(
-        process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/unselect`,
-        {
-          method: "DELETE",
-          body: JSON.stringify([tag.id]),
-        }
-      );
-
-      if (!response.ok) throw new Error("Failed to unselect interest");
-
-      setTags(
-        tags.map((t) => (t.id === tag.id ? { ...t, selected: false } : t))
-      );
-    } catch (error: any) {
-      console.error("Error unselecting interest:", error.message);
-    }
-  };
-
-  // Function to toggle between selecting and unselecting
-  const toggleTag = (tag: Tag) => {
-    if (!tag.selected) {
-      selectInterest(tag);
-    } else {
-      unselectInterest(tag);
-    }
-  };
-
-  // Separate selected and unselected interests
-  const selectedTags = tags.filter((tag) => tag.selected);
-  const filteredTags = searchTerm
-    ? tags.filter(
-        (tag) =>
-          !tag.selected &&
-          tag.name.toLowerCase().includes(searchTerm.toLowerCase())
       )
-    : tags.filter((tag, index) => !tag.selected && index < 15);
 
-  const handleNext = () => {
-    if (selectedTags.length < 3) {
-      toast.error("Select at least 3 interests before proceeding.");
-      return;
+      if (!response.ok) throw new Error("Failed to create interest")
+      toast.success("New Interest added successfully!")
+      const newInterest: Tag = await response.json()
+      setTags((prevTags) => [
+        ...prevTags,
+        { ...newInterest, selected: false },
+      ])
+
+      setSearchTag("")
+    } catch (error: any) {
+      console.error("Error creating interest:", error.message)
+    } finally {
+      setCreatingInterest(false)
     }
-    onComplete({});
-  };
+  }
 
-  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
+  const filteredTags = tags
+    .filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTag.toLowerCase()))
+    .slice(0, 15)
+
+  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />
+
+  // const handleNext = () => {
+  //   if (selectedTags.length < 3) {
+  //     toast.error("Select at least 3 interests before proceeding.");
+  //     return;
+  //   }
+  //   onComplete({});
+  // };
+
 
   return (
     <OnboardingCard
@@ -144,15 +121,9 @@ export default function Interest({ onComplete, onBack }: any) {
       subHeading="Tell us about your interests"
       onNext={onComplete}
       onBack={onBack}
-      isLoading={loading}
+      isLoading={tagLoading}
     >
-      <div className="w-full max-w-3xl mx-auto px-4 py-8 space-y-6">
-        {/* <div className="text-center space-y-2">
-          <p className="text-gray-600 text-sm sm:text-base">
-            Search your interests.
-          </p>
-        </div> */}
-
+      <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-6">
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
@@ -160,13 +131,13 @@ export default function Interest({ onComplete, onBack }: any) {
               type="text"
               placeholder="Search"
               className="pl-9 w-full"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              value={searchTag}
+              onChange={(e) => setSearchTag(e.target.value)}
             />
           </div>
         </div>
 
-        {loading ? (
+        {tagLoading ? (
           <>
             <div className="space-y-2">
               <h3 className="text-lg font-medium">Selected Interests</h3>
@@ -187,7 +158,6 @@ export default function Interest({ onComplete, onBack }: any) {
           </>
         ) : (
           <>
-            {/* Selected Interests */}
             {tags.some((tag) => tag.selected) && (
               <div className="space-y-2">
                 <h3 className="text-lg font-medium">Selected Interests</h3>
@@ -199,8 +169,8 @@ export default function Interest({ onComplete, onBack }: any) {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] text-white hover:text-white border-transparent hover:bg-[#2851db]"
-                        // disabled={isUpdating} // Disable while updating
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db]"
+                        disabled={isUpdating}
                       >
                         {tag.name} <X className="ml-2 h-4 w-4" />
                       </Button>
@@ -209,28 +179,44 @@ export default function Interest({ onComplete, onBack }: any) {
               </div>
             )}
 
-            {/* Unselected Interests */}
             <div className="space-y-2">
-              <h3 className="text-lg font-medium">Explore Interests</h3>
-              {filteredTags.length > 0 ? (
-                <div className="flex flex-wrap gap-2">
-                  {filteredTags.map((tag) => (
-                    <Button
-                      key={tag.id}
-                      variant="outline"
-                      onClick={() => toggleTag(tag)}
-                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                      // disabled={isUpdating} // Disable while updating
-                    >
-                      {tag.name} <Plus className="ml-2 h-4 w-4" />
-                    </Button>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-gray-500 text-sm">
-                  No Interests found with this keyword.
-                </p>
-              )}
+              {filteredTags.length > 0 || searchTag ? (
+                <>
+                  <h3 className="text-lg font-medium">Explore Interests</h3>
+                  {filteredTags.length > 0 ? (
+                    <div className="flex flex-wrap gap-2">
+                      {filteredTags.map((tag) => (
+                        <Button
+                          key={tag.id}
+                          variant="outline"
+                          onClick={() => toggleTag(tag)}
+                          className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                          disabled={isUpdating}
+                        >
+                          {tag.name} <Plus className="ml-2 h-4 w-4" />
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    searchTag.trim() === "" ? (
+                      <div className="text-gray-500 text-sm">No interests found.</div>
+                    ) : (
+                      <div className="text-gray-500 text-sm">
+                        No interests found. Would you like to create "<strong>{searchTag}</strong>"?
+                        <Button
+                          variant="outline"
+                          className="ml-2 px-3 py-1 text-sm"
+                          onClick={createInterest}
+                          disabled={creatingInterest}
+                        >
+                          {creatingInterest ? "Creating..." : "Create Interest"}
+                        </Button>
+                      </div>
+                    )
+                  )}
+                </>
+              ) : null}
+
             </div>
           </>
         )}
