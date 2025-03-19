@@ -304,11 +304,11 @@ export default function Work({ onComplete,
       isLoading={loading}
       nextContent={works.length > 0 ? "Next" : "Skip"}
     >
+      {loading ? (
+      <WorkSkeleton />
+    ) : (
+      <>
       <div className="space-y-6 mt-8">
-        {loading && <div className="flex justify-center items-center">
-          <WorkSkeleton />
-        </div>}
-
         {/* Display Work Experiences */}
         {works.length > 0 && !editingId &&(
           <div className="space-y-4">
@@ -481,6 +481,8 @@ export default function Work({ onComplete,
           </Button>
         )}
       </div>
+      </>
+    )}
     </OnboardingCard>
   );
 }
