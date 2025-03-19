@@ -1,27 +1,39 @@
-"use client"
+"use client";
 
-import * as React from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { Eye, EyeOff } from 'lucide-react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
-import { login } from '@/app/(auth)/actions/auth-actions'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
-import { Logo } from "@/components/logo"
-import Loader from '@/components/ui/loader'
-import toast from 'react-hot-toast'
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
-import { loginSchema, LoginFormValues } from '@/types/auth'
-import OAuthButtons from './oauth-buttons'
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { login } from "@/app/(auth)/actions/auth-actions";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Logo } from "@/components/logo";
+import Loader from "@/components/ui/loader";
+import toast from "react-hot-toast";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { loginSchema, LoginFormValues } from "@/types/auth";
+import OAuthButtons from "./oauth-buttons";
 
 export function LoginForm() {
-  const [showPassword, setShowPassword] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-  const router = useRouter()
+  const [showPassword, setShowPassword] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const router = useRouter();
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -29,16 +41,15 @@ export function LoginForm() {
       email: "",
       password: "",
     },
-  })
+  });
 
   const onSubmit = async (data: LoginFormValues) => {
     try {
-    
-      const formData = new FormData()
-      formData.append("action", "credentials")
-      formData.append("email", data.email)
-      formData.append("password", data.password)
-      const result = await login(formData)
+      const formData = new FormData();
+      formData.append("action", "credentials");
+      formData.append("email", data.email);
+      formData.append("password", data.password);
+      const result = await login(formData);
 
       if (result?.error) {
         // toast({
@@ -46,18 +57,18 @@ export function LoginForm() {
         //   description: result.error || "Invalid credentials",
         //   variant: "destructive",
         // })
-        toast.error(result.error)
-        setError(result.error)
-        return
+        toast.error(result.error);
+        setError(result.error);
+        return;
       }
 
-     toast.success("You have been logged in successfully.")
+      toast.success("You have been logged in successfully.");
 
-      router.push("/") // Redirect after successful login
-    }catch (error) {
-      console.log(error)
+      router.push("/"); // Redirect after successful login
+    } catch (error) {
+      console.log(error);
     }
-  }
+  };
 
   return (
     <Card className="mx-auto w-full max-w-md shadow-none">
@@ -75,7 +86,7 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter Username" {...field} />
+                    <Input placeholder="Enter email" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -89,7 +100,11 @@ export function LoginForm() {
                   <FormLabel>Password</FormLabel>
                   <FormControl>
                     <div className="relative">
-                      <Input type={showPassword ? "text" : "password"} placeholder="Enter Password" {...field} />
+                      <Input
+                        type={showPassword ? "text" : "password"}
+                        placeholder="Enter Password"
+                        {...field}
+                      />
                       <Button
                         type="button"
                         variant="ghost"
@@ -102,7 +117,9 @@ export function LoginForm() {
                         ) : (
                           <Eye className="h-4 w-4 text-muted-foreground" />
                         )}
-                        <span className="sr-only">{showPassword ? "Hide password" : "Show password"}</span>
+                        <span className="sr-only">
+                          {showPassword ? "Hide password" : "Show password"}
+                        </span>
                       </Button>
                     </div>
                   </FormControl>
@@ -118,13 +135,15 @@ export function LoginForm() {
                 </Button>
               </Link>
             </div>
-            <Button 
-              type="submit" 
-              className="w-full" 
+            <Button
+              type="submit"
+              className="w-full"
               disabled={form.formState.isSubmitting}
             >
-              {form.formState.isSubmitting ? <Loader className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {form.formState.isSubmitting ? 'Logging in...' : 'Login'}
+              {form.formState.isSubmitting ? (
+                <Loader className="mr-2 h-4 w-4 animate-spin" />
+              ) : null}
+              {form.formState.isSubmitting ? "Logging in..." : "Login"}
             </Button>
           </form>
         </Form>
@@ -133,11 +152,13 @@ export function LoginForm() {
             <Separator />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="bg-background px-3 text-muted-foreground">Or continue with</span>
+            <span className="bg-background px-3 text-muted-foreground">
+              Or continue with
+            </span>
           </div>
         </div>
         {/* @ts-ignore */}
-       <OAuthButtons />
+        <OAuthButtons />
       </CardContent>
       <CardFooter>
         <div className="mx-auto text-center w-full">
@@ -150,5 +171,5 @@ export function LoginForm() {
         </div>
       </CardFooter>
     </Card>
-  )
+  );
 }

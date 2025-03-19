@@ -1,23 +1,28 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation'; // Import useRouter
-import { useState } from 'react';
-import Link from 'next/link';
-import { Eye, EyeOff } from 'lucide-react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
+import { useRouter } from "next/navigation"; // Import useRouter
+import { useState } from "react";
+import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
 
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { Checkbox } from '@/components/ui/checkbox';
-import { Logo } from "@/components/logo"
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Logo } from "@/components/logo";
 
-import { DatePicker } from '@/components/ui/date-picker';
+import { DatePicker } from "@/components/ui/date-picker";
 
-import Loader from '@/components/ui/loader';
+import Loader from "@/components/ui/loader";
 import {
   Dialog,
   DialogContent,
@@ -25,11 +30,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/components/ui/dialog';
-import { baseSchema, FormData } from '@/types/auth';
-import { login } from '@/app/(auth)/actions/auth-actions';
-import OAuthButtons from './oauth-buttons';
-import toast from 'react-hot-toast';
+} from "@/components/ui/dialog";
+import { baseSchema, FormData } from "@/types/auth";
+import { login } from "@/app/(auth)/actions/auth-actions";
+import OAuthButtons from "./oauth-buttons";
+import toast from "react-hot-toast";
 
 // API call for signup
 // const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
@@ -41,34 +46,46 @@ import toast from 'react-hot-toast';
 //   });
 // };
 
+const signUpApi = async (
+  data: FormData
+): Promise<{ success: boolean } | any> => {
+  try {
+    const response = await fetch(
+      process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/signup",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          email: data.email,
+          password: data.password,
+          first_name: data.firstName,
+          last_name: data.lastName,
+          date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
+          // Send date in 'YYYY-MM-DD' format
+        }),
+      }
+    );
 
-const signUpApi = async (data: FormData): Promise<{ success: boolean } | any> => {
-  try{
-    const response = await fetch(process.env.NEXT_PUBLIC_API_URL +'/api/v1/users/signup', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email: data.email,
-        password: data.password,
-        first_name: data.firstName,
-        last_name: data.lastName,
-        date_of_birth: data.dateOfBirth?.toISOString().split('T')[0],
-         // Send date in 'YYYY-MM-DD' format
-      }),
-    });
-  
     if (!response.ok) {
       const errorData = await response.json();
       console.error("Signup error response:", errorData);
-  
+
       // Handle specific error cases
-      if (response.status === 400 && errorData.detail === "The user with this email already exists in the system") {
-        throw new Error("This email is already in use. Please try another.");
+      if (
+        response.status === 400 &&
+        errorData.detail ===
+          "The user with this email already exists in the system"
+      ) {
+        throw new Error(
+          "This email is already in use. Please try logging in, or resetting password if you forgot it."
+        );
       } else if (response.status === 400) {
-        throw new Error(errorData.detail || "Bad Request. Please check your input.");
-      }else if (response.status === 422) {
+        throw new Error(
+          errorData.detail || "Bad Request. Please check your input."
+        );
+      } else if (response.status === 422) {
         throw new Error("Validation Error: Please check your input fields");
       } else if (response.status === 502) {
         throw new Error("Bad Gateway: Server is unreachable. Try again later.");
@@ -76,51 +93,59 @@ const signUpApi = async (data: FormData): Promise<{ success: boolean } | any> =>
         throw new Error("Failed to sign up. Please try again.");
       }
     }
-  
-  
+
     return new Promise((resolve) => resolve({ success: true }));
-  }catch (e: any) {
+  } catch (e: any) {
     if (e.message.includes("Failed to fetch")) {
-      throw new Error("Unable to connect to the server. Please check your internet connection and try again.");
+      throw new Error(
+        "Unable to connect to the server. Please check your internet connection and try again."
+      );
     } else {
       throw new Error(e.message || "Something went wrong. Please try again.");
+    }
   }
-  }    
 };
 
 export function SignUpForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showParentEmailModal, setShowParentEmailModal] = useState(false);
-  const [parentEmailInput, setParentEmailInput] = useState('');
-  const router = useRouter(); 
+  const [parentEmailInput, setParentEmailInput] = useState("");
+  const router = useRouter();
 
   const form = useForm<FormData>({
     resolver: zodResolver(baseSchema),
     defaultValues: {
-      email: '',
-      firstName: '',
-      lastName: '',
+      email: "",
+      firstName: "",
+      lastName: "",
       dateOfBirth: null,
-      password: '',
-      confirmPassword: '',
+      password: "",
+      confirmPassword: "",
       acceptTerms: false,
-      parentEmail: '',
+      parentEmail: "",
     },
   });
 
-  const { register, handleSubmit, formState: { errors }, watch, setValue, getValues } = form;
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+    watch,
+    setValue,
+    getValues,
+  } = form;
 
   const signUpMutation = useMutation({
     mutationFn: signUpApi,
     onSuccess: () => {
-      toast.success("Your account has been created successfully!")
-      
+      toast.success("Your account has been created successfully!");
+
       // Redirect to the sign-in page
-      router.push('/sign-in');
+      router.push("/sign-in");
     },
     onError: (error: Error) => {
-     toast.error(error.message)
+      toast.error(error.message);
     },
   });
 
@@ -137,29 +162,30 @@ export function SignUpForm() {
   };
 
   const onSubmit = (data: FormData) => {
-    if (isUserUnder16(data.dateOfBirth)) {
-      setShowParentEmailModal(true);
-      return; // Stop here and don't submit yet
-    } else {
-      signUpMutation.mutate(data);
-    }
+    // if (isUserUnder16(data.dateOfBirth)) {
+    //   setShowParentEmailModal(true);
+    //   return; // Stop here and don't submit yet
+    // } else {
+    //   signUpMutation.mutate(data);
+    // }
+    signUpMutation.mutate(data);
   };
 
   const handleParentEmailSubmit = () => {
     if (!parentEmailInput) {
       toast({
-        title: 'Error',
+        title: "Error",
         description: "Parent's email is required",
-        variant: 'destructive',
+        variant: "destructive",
       });
       return;
     }
 
-    if (parentEmailInput === getValues('email')) {
+    if (parentEmailInput === getValues("email")) {
       toast({
-        title: 'Error',
+        title: "Error",
         description: "Your parent's email can't be the same as yours.",
-        variant: 'destructive',
+        variant: "destructive",
       });
       return;
     }
@@ -187,7 +213,7 @@ export function SignUpForm() {
                 Email
               </label>
               <Input
-                {...register('email')}
+                {...register("email")}
                 type="email"
                 placeholder="Enter your email"
               />
@@ -201,11 +227,13 @@ export function SignUpForm() {
                 First Name
               </label>
               <Input
-                {...register('firstName')}
+                {...register("firstName")}
                 placeholder="Enter your first name"
               />
               {errors.firstName && (
-                <p className="text-sm text-red-500">{errors.firstName.message}</p>
+                <p className="text-sm text-red-500">
+                  {errors.firstName.message}
+                </p>
               )}
             </div>
 
@@ -214,112 +242,130 @@ export function SignUpForm() {
                 Last Name
               </label>
               <Input
-                {...register('lastName')}
+                {...register("lastName")}
                 placeholder="Enter your last name"
               />
               {errors.lastName && (
-                <p className="text-sm text-red-500">{errors.lastName.message}</p>
+                <p className="text-sm text-red-500">
+                  {errors.lastName.message}
+                </p>
               )}
             </div>
 
-              {/* Date of Birth */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
-                <DatePicker
-                  className="text-sm"
-                  selectedDate={watch('dateOfBirth')}
-                  setDateFn={(date) => setValue('dateOfBirth', date)}
-                  startYear={new Date().getFullYear() - 100}
-                  endYear={new Date().getFullYear() - 13}
-                />
-                {errors.dateOfBirth && (
-                  <p className="text-sm text-red-500">{errors.dateOfBirth.message}</p>
-                )}
-              </div>
-
-              {/* Password */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">Password</label>
-                <div className="relative">
-                  <Input
-                    {...register('password')}
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Enter password"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                    onClick={() => setShowPassword(!showPassword)}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </Button>
-                </div>
-                {errors.password && (
-                  <p className="text-sm text-red-500">{errors.password.message}</p>
-                )}
-              </div>
-
-              {/* Confirm Password */}
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-muted-foreground">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <Input
-                    {...register('confirmPassword')}
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder="Confirm password"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </Button>
-                </div>
-                {errors.confirmPassword && (
-                  <p className="text-sm text-red-500">{errors.confirmPassword.message}</p>
-                )}
-              </div>
-
-              {/* Terms Checkbox */}
-              <div className="flex items-center space-x-2">
-                <Checkbox
-                  id="acceptTerms"
-                  onCheckedChange={(checked) =>
-                    setValue('acceptTerms', checked === true)
-                  }
-                />
-                <label
-                  htmlFor="acceptTerms"
-                  className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-                >
-                  I accept the terms and conditions
-                </label>
-              </div>
-              {errors.acceptTerms && (
-                <p className="text-sm text-red-500">{errors.acceptTerms.message}</p>
+            {/* Date of Birth */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">
+                Date of Birth
+              </label>
+              <DatePicker
+                className="text-sm"
+                selectedDate={watch("dateOfBirth")}
+                setDateFn={(date) => setValue("dateOfBirth", date)}
+                startYear={new Date().getFullYear() - 100}
+                endYear={new Date().getFullYear() - 13}
+              />
+              {errors.dateOfBirth && (
+                <p className="text-sm text-red-500">
+                  {errors.dateOfBirth.message}
+                </p>
               )}
+            </div>
+
+            {/* Password */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">
+                Password
+              </label>
+              <div className="relative">
+                <Input
+                  {...register("password")}
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter password"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <Eye className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </Button>
+              </div>
+              {errors.password && (
+                <p className="text-sm text-red-500">
+                  {errors.password.message}
+                </p>
+              )}
+            </div>
+
+            {/* Confirm Password */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">
+                Confirm Password
+              </label>
+              <div className="relative">
+                <Input
+                  {...register("confirmPassword")}
+                  type={showConfirmPassword ? "text" : "password"}
+                  placeholder="Confirm password"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                >
+                  {showConfirmPassword ? (
+                    <EyeOff className="h-4 w-4 text-muted-foreground" />
+                  ) : (
+                    <Eye className="h-4 w-4 text-muted-foreground" />
+                  )}
+                </Button>
+              </div>
+              {errors.confirmPassword && (
+                <p className="text-sm text-red-500">
+                  {errors.confirmPassword.message}
+                </p>
+              )}
+            </div>
+
+            {/* Terms Checkbox */}
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="acceptTerms"
+                onCheckedChange={(checked) =>
+                  setValue("acceptTerms", checked === true)
+                }
+              />
+              <label
+                htmlFor="acceptTerms"
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+              >
+                I accept the terms and conditions
+              </label>
+            </div>
+            {errors.acceptTerms && (
+              <p className="text-sm text-red-500">
+                {errors.acceptTerms.message}
+              </p>
+            )}
 
             <Button
               type="submit"
               className="w-full"
               disabled={signUpMutation.isPending}
             >
-              {signUpMutation.isPending ? <Loader className="w-4 h-4" /> : 'Get Started'}
+              {signUpMutation.isPending ? (
+                <Loader className="w-4 h-4" />
+              ) : (
+                "Get Started"
+              )}
             </Button>
           </form>
 
@@ -334,11 +380,13 @@ export function SignUpForm() {
             </div>
           </div>
 
-        <OAuthButtons />
+          <OAuthButtons />
         </CardContent>
         <CardFooter>
           <div className="mx-auto text-center w-full">
-            <p className="text-sm text-muted-foreground">Already have an account?</p>
+            <p className="text-sm text-muted-foreground">
+              Already have an account?
+            </p>
             <Link href="/sign-in" className="w-full">
               <Button variant="outline" className="mt-2 w-full">
                 Sign in
@@ -348,13 +396,16 @@ export function SignUpForm() {
         </CardFooter>
       </Card>
 
-
-      <Dialog open={showParentEmailModal} onOpenChange={setShowParentEmailModal}>
+      <Dialog
+        open={showParentEmailModal}
+        onOpenChange={setShowParentEmailModal}
+      >
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Parent's Email Needed</DialogTitle>
-            <DialogDescription className='pt-2 md:pt-0'>
-              It looks like you're under 16. Please add your parent's email to continue.
+            <DialogDescription className="pt-2 md:pt-0">
+              It looks like you're under 16. Please add your parent's email to
+              continue.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
@@ -375,7 +426,7 @@ export function SignUpForm() {
               variant="outline"
               onClick={() => {
                 setShowParentEmailModal(false);
-                setParentEmailInput(''); // Reset the input when closing
+                setParentEmailInput(""); // Reset the input when closing
               }}
             >
               Go Back
@@ -387,13 +438,12 @@ export function SignUpForm() {
               {signUpMutation.isPending ? (
                 <Loader className="w-4 h-4" />
               ) : (
-                'Proceed'
+                "Proceed"
               )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </>
-  )
+  );
 }
-

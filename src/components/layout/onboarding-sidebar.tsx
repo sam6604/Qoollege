@@ -37,7 +37,7 @@ export function OnboardingSidebar({
   return (
     <Sidebar>
       <SidebarHeader className="">
-        {userData.user?.state !== "basic-info" && (
+        {/* {userData.user?.state !== "basic-info" && (
           <Link
             href={"/"}
             className="flex items-center gap-2 text-sm text-black/60 pl-2 group hover:text-black transition-colors duration-200"
@@ -45,7 +45,7 @@ export function OnboardingSidebar({
             <MoveLeft className="h-4 w-4" />
             <div>Back to Dashboard</div>
           </Link>
-        )}
+        )} */}
 
         <div className="p-1 h-20">
           <Logo />

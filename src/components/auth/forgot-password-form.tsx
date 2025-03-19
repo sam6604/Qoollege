@@ -1,20 +1,20 @@
-'use client'
+"use client";
 
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
-import Link from "next/link"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Form,
   FormControl,
@@ -22,53 +22,60 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { Logo } from "@/components/logo"
-import Loader from "@/components/ui/loader"
-import { forgotPasswordSchema, ForgotPasswordFormData } from "@/types/auth"
-import toast from "react-hot-toast"
+} from "@/components/ui/form";
+import { Logo } from "@/components/logo";
+import Loader from "@/components/ui/loader";
+import { forgotPasswordSchema, ForgotPasswordFormData } from "@/types/auth";
+import toast from "react-hot-toast";
 
 const simulatePasswordReset = async (email: string): Promise<void> => {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL + `/api/v1/password-recovery/${encodeURIComponent(email)}`
+  const apiUrl =
+    process.env.NEXT_PUBLIC_API_URL +
+    `/api/v1/password-recovery/${encodeURIComponent(
+      email.toLocaleLowerCase()
+    )}`;
 
   const response = await fetch(apiUrl, {
     method: "POST",
     headers: {
       Accept: "application/json",
     },
-  })
+  });
 
   if (!response.ok) {
-    throw new Error("Failed to send reset instructions. Please try again.")
+    throw new Error("Failed to send reset instructions. Please try again.");
   }
 
-  return Promise.resolve()
-}
+  return Promise.resolve();
+};
 
 export function ForgotPasswordForm() {
-  const [isSuccess, setIsSuccess] = useState(false)
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const form = useForm<ForgotPasswordFormData>({
     resolver: zodResolver(forgotPasswordSchema),
     defaultValues: {
       email: "",
     },
-  })
+  });
 
   const mutation = useMutation({
-    mutationFn: (data: ForgotPasswordFormData) => simulatePasswordReset(data.email),
+    mutationFn: (data: ForgotPasswordFormData) =>
+      simulatePasswordReset(data.email),
     onSuccess: () => {
-      setIsSuccess(true)
-      toast.success("Password reset instructions have been sent to your email.")
+      setIsSuccess(true);
+      toast.success(
+        "Password reset instructions have been sent to your email."
+      );
     },
     onError: (error) => {
-      toast.error(error.message)
+      toast.error(error.message);
     },
-  })
+  });
 
   const onSubmit = (data: ForgotPasswordFormData) => {
-    mutation.mutate(data)
-  }
+    mutation.mutate(data);
+  };
 
   return (
     <div className={cn("flex flex-col gap-6")}>
@@ -77,7 +84,8 @@ export function ForgotPasswordForm() {
           <Logo />
           <CardTitle className="text-2xl ">Forgot Password</CardTitle>
           <CardDescription>
-            No worries, simply put in your email and we'll send you further instructions.
+            No worries, simply put in your email and we'll send you further
+            instructions.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -87,7 +95,10 @@ export function ForgotPasswordForm() {
             </p>
           ) : (
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-4"
+              >
                 <FormField
                   control={form.control}
                   name="email"
@@ -98,7 +109,10 @@ export function ForgotPasswordForm() {
                         <Input placeholder="Enter your email" {...field} />
                       </FormControl>
                       <div className="flex justify-end">
-                        <Link href="/forgot-email" className="text-sm text-primary hover:underline">
+                        <Link
+                          href="/forgot-email"
+                          className="text-sm text-primary hover:underline"
+                        >
                           Forgot Email?
                         </Link>
                       </div>
@@ -124,5 +138,5 @@ export function ForgotPasswordForm() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
