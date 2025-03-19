@@ -97,7 +97,7 @@ export default function SettingsPage() {
         )}
         {activeTab === "notifications" && <NotificationSettings />}
         {activeTab === "education-details" && <ResumeUpload />}
-        {activeTab === "account-details" && googleId && (
+        {activeTab === "account-details" && !googleId && (
           <AccountSettingsPage />
         )}
       </div>
