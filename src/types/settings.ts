@@ -12,10 +12,10 @@ export interface SettingsTab {
 }
 
 export interface PersonalInfo {
-  firstName: string;
-  lastName: string;
-  phoneNumber: string;
-  dateOfBirth: string;
+  first_name: string;
+  last_name: string;
+  phone_number: string;
+  date_of_birth: string;
   gender: string;
   about: string;
   profilePicture?: string;
@@ -23,18 +23,18 @@ export interface PersonalInfo {
 
 export const PersonalInfoSchema = z
   .object({
-    firstName: z.string().min(1, "First name is required"),
-    lastName: z.string().min(1, "Last name is required"),
+    first_name: z.string().min(1, "First name is required"),
+    last_name: z.string().min(1, "Last name is required"),
     gender: z.string().min(1, "Gender is required"),
-    dateOfBirth: z.string().min(1, "Date of birth is required"),
-    phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+    date_of_birth: z.string().min(1, "Date of birth is required"),
+    phone_number: z.string().min(10, "Phone number must be at least 10 digits"),
     // email: z.string().email("Invalid email address").optional(),
     // parentEmail: z.union([z.literal(""), z.string().email()]),
     about: z.string().optional(),
   })
   .refine(
     (data) => {
-      const age = calculateAge(data.dateOfBirth);
+      const age = calculateAge(data.date_of_birth);
       if (age < 13) {
         return false;
       }

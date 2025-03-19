@@ -23,17 +23,15 @@ interface PersonalInfoFormProps {
 }
 
 export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProps) {
-  const [data, setData] = useState<PersonalInfo>(
-    initialData || {
-      firstName: "",
-      lastName: "",
-      phoneNumber: "",
-      dateOfBirth: "",
-      gender: "",
-      about: "",
-      profilePicture: "",
-    }
-  )
+  const [data, setData] = useState<PersonalInfo>({
+    first_name: initialData?.first_name || "",
+    last_name: initialData?.last_name || "",
+    phone_number: initialData?.phone_number || "",
+    date_of_birth: initialData?.date_of_birth || "",
+    gender: initialData?.gender || "",
+    about: initialData?.about || "",
+    profilePicture: initialData?.profilePicture || "",
+  })
 
   const [errors, setErrors] = useState<Partial<Record<keyof PersonalInfo, string>>>({})
   const [checkData, setCheckData] = useState<PersonalInfo>(data)
@@ -50,26 +48,14 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        setIsLoading(true)
-        const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`, { method: "GET" })
-
-        if (!response.ok) {
-          const errorText = await response.text()
-          console.error("Error fetching user data:", errorText)
-          toast.error(`Failed to fetch user data`)
-          return
-        }
-
-        const userData = await response.json()
-
         const formattedData: PersonalInfo = {
-          firstName: userData.first_name || "",
-          lastName: userData.last_name || "",
-          phoneNumber: formatPhoneNumber(userData.phone_number || ""),
-          dateOfBirth: userData.date_of_birth || "",
-          gender: userData.gender || "",
-          about: userData.about || "",
-          profilePicture: userData.image || "",
+          first_name: initialData?.first_name || "",
+          last_name: initialData?.last_name || "",
+          phone_number: formatPhoneNumber(initialData?.phone_number || ""),
+          date_of_birth: initialData?.date_of_birth || "",
+          gender: initialData?.gender || "",
+          about: initialData?.about || "",
+          profilePicture: initialData?.profilePicture || "",
         }
 
         setData(formattedData)
@@ -91,9 +77,10 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
   }, [data, checkData])
 
   const validateForm = () => {
-    const result = PersonalInfoSchema.safeParse(data)
-
+    const result = PersonalInfoSchema.safeParse(data) 
+  
     if (!result.success) {
+  
       const newErrors: Partial<Record<keyof PersonalInfo, string>> = {}
       result.error.errors.forEach((err) => {
         const fieldName = err.path[0] as keyof PersonalInfo
@@ -102,57 +89,65 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
       setErrors(newErrors)
       return false
     }
-
+  
     setErrors({})
     return true
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
+    e.preventDefault();
+  
     if (!validateForm()) {
-      toast.error("Please fill all required fields.")
-      return
+      toast.error("Please fill all required fields.");
+      return;
     }
-
+  
     const requestData = {
-      first_name: data.firstName,
-      last_name: data.lastName,
-      date_of_birth: data.dateOfBirth,
-      gender: data.gender,
-      phone_number: data.phoneNumber.replace(/\D/g, ''),
-      about: data.about,
-    }
-
+      first_name: data.first_name || "",
+      last_name: data.last_name || "",
+      date_of_birth: data.date_of_birth || "",
+      gender: data.gender || "",
+      phone_number: data.phone_number.replace(/\D/g, "") || "",
+      about: data.about || "",
+    };
+  
     try {
-      setIsLoading(true)
-      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/users/me`, {
-        method: "PATCH",
-        body: JSON.stringify(requestData),
-      })
-
-      if (!response.ok) {
-        try {
-          const errorData = await response.json()
-          console.error("Server returned an error:", errorData)
-          toast.error(errorData.message || "Failed to update user information.")
-        } catch (jsonError) {
-          console.error("Failed to parse error response as JSON. Raw response:", await response.text())
-          toast.error("An unexpected error occurred.")
+      setIsLoading(true);
+  
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+        {
+          method: "PATCH",
+          body: JSON.stringify(requestData),
         }
-        return
+      );
+  
+      console.log("Response Status:", response.status);
+  
+      let responseBody;
+      try {
+        responseBody = await response.json(); // Read response **once**
+        console.log("Response Body:", responseBody);
+      } catch (error) {
+        console.error("Failed to parse response JSON.");
+        responseBody = null;
       }
-
-      const updatedData = await response.json()
-      toast.success("User information updated successfully!")
-      setIsLoading(false)
-      setIsModified(false)
-      onSubmit(data)
+  
+      if (!response.ok) {
+        console.error("Server returned an error:", responseBody);
+        toast.error(responseBody?.message || "Failed to update user information.");
+        return;
+      }
+  
+      toast.success("User information updated successfully!");
+      setIsLoading(false);
+      setIsModified(false);
+      onSubmit(data);
     } catch (error) {
-      console.error("Error updating user information:", error)
-      toast.error("An unexpected error occurred. Please try again.")
+      console.error("Error updating user information:", error);
+      toast.error("An unexpected error occurred. Please try again.");
     }
-  }
+  };
 
   const renderSkeletonOrContent = (content: React.ReactNode) => {
     return isLoading ? <Skeleton className="h-10 w-full" /> : content
@@ -182,19 +177,19 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                       <Label htmlFor="firstName">First Name</Label>
                       {renderSkeletonOrContent(
                         <Input
-                          id="firstName"
-                          value={data.firstName}
+                          id="first_name"
+                          value={data.first_name}
                           onChange={(e) => {
                             const value = e.target.value;
                             if (/^[A-Za-z]*$/.test(value)) {
-                              setData({ ...data, firstName: value });
+                              setData({ ...data, first_name: value });
                             }
                           }}
                           placeholder="Enter your first name"
                           className="mt-2"
                         />,
                       )}
-                      {errors.firstName && <p className="text-red-500 text-sm mt-1">{errors.firstName}</p>}
+                      {errors.first_name && <p className="text-red-500 text-sm mt-1">{errors.first_name}</p>}
                     </div>
 
                     <div>
@@ -202,18 +197,18 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                       {renderSkeletonOrContent(
                         <Input
                           id="lastName"
-                          value={data.lastName}
+                          value={data.last_name}
                           onChange={(e) => {
                             const value = e.target.value;
                             if (/^[A-Za-z]*$/.test(value)) {
-                              setData({ ...data, lastName: value });
+                              setData({ ...data, last_name: value });
                             }
                           }}
                           placeholder="Enter your last name"
                           className="mt-2"
                         />,
                       )}
-                      {errors.lastName && <p className="text-red-500 text-sm mt-1">{errors.lastName}</p>}
+                      {errors.last_name && <p className="text-red-500 text-sm mt-1">{errors.last_name}</p>}
                     </div>
 
                   </div>
@@ -236,18 +231,18 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                           <Input
                             id="phoneNumber"
                             type="tel"
-                            value={data.phoneNumber}
+                            value={data.phone_number}
                             onChange={(e) => {
                               const formattedValue = formatPhoneNumber(e.target.value)
-                              setData({ ...data, phoneNumber: formattedValue })
+                              setData({ ...data, phone_number: formattedValue })
                             }}
                             placeholder="(123) 456-7890"
                             className="rounded-l-none"
                           />
                         )}
                       </div>
-                      
-                      {errors.phoneNumber && <p className="text-red-500 text-sm mt-1">{errors.phoneNumber}</p>}
+
+                      {errors.phone_number && <p className="text-red-500 text-sm mt-1">{errors.phone_number}</p>}
                     </div>
                   </div>
 
@@ -279,18 +274,18 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                   <div className="md:col-span-2">
                     {renderSkeletonOrContent(
                       <DatePicker
-                        selectedDate={data.dateOfBirth.length === 0 ? null : new Date(data.dateOfBirth)}
+                        selectedDate={data.date_of_birth.length === 0 ? null : new Date(data.date_of_birth)}
                         setDateFn={(date) =>
                           setData({
                             ...data,
-                            dateOfBirth: format(date, "yyyy-MM-dd"),
+                            date_of_birth: format(date, "yyyy-MM-dd"),
                           })
                         }
                         startYear={getYear(new Date()) - 100}
                         endYear={getYear(new Date()) - 13}
                       />,
                     )}
-                    {errors.dateOfBirth && <p className="text-red-500 text-sm">{errors.dateOfBirth}</p>}
+                    {errors.date_of_birth && <p className="text-red-500 text-sm">{errors.date_of_birth}</p>}
                   </div>
                 </div>
 
