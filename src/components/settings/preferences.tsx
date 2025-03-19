@@ -162,34 +162,43 @@ export default function PreferencesContent() {
           )}
 
           <div className="space-y-2">
-            <h3 className="text-lg font-medium">Explore Interests</h3>
-            {filteredTags.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {filteredTags.map((tag) => (
-                  <Button
-                    key={tag.id}
-                    variant="outline"
-                    onClick={() => toggleTag(tag)}
-                    className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                    disabled={isUpdating}
-                  >
-                    {tag.name} <Plus className="ml-2 h-4 w-4" />
-                  </Button>
-                ))}
-              </div>
-            ) : (
-              <div className="text-gray-500 text-sm">
-                No interests found. Would you like to create "<strong>{searchTag}</strong>"?
-                <Button
-                  variant="outline"
-                  className="ml-2 px-3 py-1 text-sm"
-                  onClick={createInterest}
-                  disabled={creatingInterest}
-                >
-                  {creatingInterest ? "Creating..." : "Create Interest"}
-                </Button>
-              </div>
-            )}
+          {filteredTags.length > 0 || searchTag ? (
+                <>
+                <h3 className="text-lg font-medium">Explore Interests</h3>
+                {filteredTags.length > 0 ? (
+                  <div className="flex flex-wrap gap-2">
+                    {filteredTags.map((tag) => (
+                      <Button
+                        key={tag.id}
+                        variant="outline"
+                        onClick={() => toggleTag(tag)}
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                        disabled={isUpdating}
+                      >
+                        {tag.name} <Plus className="ml-2 h-4 w-4" />
+                      </Button>
+                    ))}
+                  </div>
+                ) : (
+                  searchTag.trim() === "" ? (
+                    <div className="text-gray-500 text-sm">No interests found.</div>
+                  ) : (
+                    <div className="text-gray-500 text-sm">
+                      No interests found. Would you like to create "<strong>{searchTag}</strong>"?
+                      <Button
+                        variant="outline"
+                        className="ml-2 px-3 py-1 text-sm"
+                        onClick={createInterest}
+                        disabled={creatingInterest}
+                      >
+                        {creatingInterest ? "Creating..." : "Create Interest"}
+                      </Button>
+                    </div>
+                  )
+                )}
+              </>
+              
+              ) : null}
           </div>
         </>
       )}
