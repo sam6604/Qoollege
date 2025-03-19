@@ -73,6 +73,8 @@ const calculateAge = (dateOfBirth: string): number => {
   return age;
 };
 
+const currentYear = new Date().getFullYear()
+
 export const educationSchema = z.object({
   educations: z.array(
     z
@@ -86,7 +88,19 @@ export const educationSchema = z.object({
           // website: z.string().optional(),
         }),
         currentlyStudying: z.boolean(),
-        graduationYear: z.string().min(1, "Please enter a graduation year."),
+        graduationYear: z.string().min(1, "Please enter a graduation year.").refine(
+          (value) => {
+            if (!/^\d{4}$/.test(value)) {
+              return false
+            }
+            const year = parseInt(value, 10)
+            return year >= currentYear-10 && year <= currentYear+10
+          },
+          {
+            message: `Graduation year must be between ${currentYear-10} and ${currentYear+10}.`,
+            path: ["graduationYear"],
+          }
+        ),
         gpa: z.number().min(0).max(4).nullable(),
       })
       .refine(
@@ -128,6 +142,7 @@ export const educationSchema = z.object({
   ),
   // .min(1, "At least one education record is required"),
 });
+
 export interface School {
   id: string;
   name: string;

@@ -77,11 +77,9 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
   }, [data, checkData])
 
   const validateForm = () => {
-    const result = PersonalInfoSchema.safeParse(data)
-    console.log("Validation Result:", data) // Add this line
+    const result = PersonalInfoSchema.safeParse(data) 
   
     if (!result.success) {
-      console.error("Validation Errors:", result.error.errors) // Add this line
   
       const newErrors: Partial<Record<keyof PersonalInfo, string>> = {}
       result.error.errors.forEach((err) => {

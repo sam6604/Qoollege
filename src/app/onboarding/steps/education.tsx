@@ -655,13 +655,14 @@ export default function Education({
                       : "Graduation Year"}
                   </Label>
                   <Input
-                    id="graduationYear"
-                    name="graduationYear"
-                    value={formData.graduationYear ?? ""}
-                    onChange={handleChange}
-                    placeholder="Enter graduation Year"
-                    className={errors.graduationYear ? "border-destructive" : ""}
-                  />
+                      id="graduationYear"
+                      name="graduationYear"
+                      type="number"
+                      value={formData.graduationYear ?? ""}
+                      onChange={handleChange}
+                      placeholder="Enter graduation year"
+                      className={errors.graduationYear ? "border-destructive" : ""}
+                    />
                   {errors.graduationYear && (
                     <p className="text-sm text-destructive mt-1">
                       {errors.graduationYear}

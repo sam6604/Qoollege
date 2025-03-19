@@ -426,23 +426,22 @@ export default function EducationContent() {
       ) : (
         <>
           <div className="space-y-6 mt-8">
-            {!isAdding && (
-              <>
-                {educations.map((education) => (
-                  <div
-                    key={education.id}
-                    className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
-                  >
-                    <div className="flex gap-4">
-                      <div className="p-4 bg-main/10 rounded-lg flex items-center">
-                        <GraduationCap className="size-7 text-primary" />
-                      </div>
-                      <div className="space-y-1">
-                        <h3 className="font-semibold text-lg">
-                          {education.school.name}
-                        </h3>
-                        <div className="grid grid-cols-3 gap-x-12">
-                          {/* <div>
+            <>
+              {educations.map((education) => (
+                <div
+                  key={education.id}
+                  className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+                >
+                  <div className="flex gap-4">
+                    <div className="p-4 bg-main/10 rounded-lg flex items-center">
+                      <GraduationCap className="size-7 text-primary" />
+                    </div>
+                    <div className="space-y-1">
+                      <h3 className="font-semibold text-lg">
+                        {education.school.name}
+                      </h3>
+                      <div className="grid grid-cols-3 gap-x-12">
+                        {/* <div>
                         <p className="font-medium text-sm">Start Date</p>
                         <p className="text-sm text-muted-foreground">
                           {education.startDate
@@ -450,62 +449,51 @@ export default function EducationContent() {
                             : "N/A"}
                         </p>
                       </div> */}
-                          <div>
-                            <p className="font-medium text-sm">
-                              Graduation Year
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {education.graduationYear
-                                ? format(
-                                  new Date(education.graduationYear),
-                                  "yyyy"
-                                )
-                                : "N/A"}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="font-medium text-sm">GPA</p>
-                            <p className="text-sm text-muted-foreground">
-                              {education.gpa !== null
-                                ? education.gpa.toFixed(2)
-                                : "N/A"}
-                            </p>
-                          </div>
+                        <div>
+                          <p className="font-medium text-sm">
+                            Graduation Year
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {education.graduationYear
+                              ? format(
+                                new Date(education.graduationYear),
+                                "yyyy"
+                              )
+                              : "N/A"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm">GPA</p>
+                          <p className="text-sm text-muted-foreground">
+                            {education.gpa !== null
+                              ? education.gpa.toFixed(2)
+                              : "N/A"}
+                          </p>
                         </div>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleEdit(education)}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    {educations.length !== 1 && (
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => handleEdit(education)}
+                        onClick={() => handleConfirmDelete(education.id)}
                       >
-                        <Edit className="h-4 w-4" />
+                        <X className="h-4 w-4" />
                       </Button>
-                      {educations.length !== 1 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleConfirmDelete(education.id)}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
+                    )}
                   </div>
-                ))}
-
-                <Button
-                  variant="outline"
-                  className="w-full"
-                  onClick={() => setIsAdding(true)}
-                >
-                  <Plus className="mr-2 h-4 w-4" />
-                  Add {educations.length > 0 ? "Another " : ""}Education
-                </Button>
-              </>
-            )}
-
+                </div>
+              ))}
+            </>
             {isAdding && (
               <div className="space-y-4 p-6 rounded-lg border">
                 <div>
@@ -636,12 +624,11 @@ export default function EducationContent() {
                     <Input
                       id="graduationYear"
                       name="graduationYear"
+                      type="number"
                       value={formData.graduationYear ?? ""}
                       onChange={handleChange}
-                      placeholder="Enter graduation Year"
-                      className={
-                        errors.graduationYear ? "border-destructive" : ""
-                      }
+                      placeholder="Enter graduation year"
+                      className={errors.graduationYear ? "border-destructive" : ""}
                     />
                     {errors.graduationYear && (
                       <p className="text-sm text-destructive mt-1">
@@ -712,6 +699,15 @@ export default function EducationContent() {
                 </div>
               </div>
             )}
+
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => setIsAdding(true)}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              Add {educations.length > 0 ? "Another " : ""}Education
+            </Button>
           </div>
         </>
       )}
