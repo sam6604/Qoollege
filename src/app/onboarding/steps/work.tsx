@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import React from "react";
-import { Plus, Pencil, Trash, Edit, X } from "lucide-react";
+import { Plus, Pencil, Trash, Edit, X, BriefcaseBusiness } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -321,11 +321,16 @@ export default function Work({ onComplete,
         {/* Display Work Experiences */}
         {works.length > 0 && !editingId &&(
           <div className="space-y-4">
-            {works.map((work) => (
-              <div
-                key={work.id}
-                className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
-              >
+          {works.map((work) => (
+            <div
+              key={work.id}
+              className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+            >
+              
+              <div className="flex items-start gap-4">
+                <div className="p-4 bg-main/10 rounded-lg flex items-center">
+                  <BriefcaseBusiness className="size-7 text-primary" />
+                </div>
                 <div>
                   <p className="font-semibold">
                     {work.job_title} at {work.employer}
@@ -335,26 +340,19 @@ export default function Work({ onComplete,
                   </p>
                   <p className="text-sm">{work.job_description}</p>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleEdit(work)}
-                  >
-                    <Edit className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleConfirmDelete(work.id)}
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
               </div>
-            ))}
-          </div>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="icon" onClick={() => handleEdit(work)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+    
+                <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(work.id)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
         )}
 
         {/* Add/Edit Work Form */}

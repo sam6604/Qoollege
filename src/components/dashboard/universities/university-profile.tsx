@@ -207,9 +207,8 @@ export default function UniversityProfile({ university }: { university: Universi
               <span className="font-medium text-lg">Contact Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                contactInfoOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${contactInfoOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -243,10 +242,16 @@ export default function UniversityProfile({ university }: { university: Universi
               {safeGet(() => university.contactInformation.address, "") && (
                 <div className="flex items-start space-x-3">
                   <p className="text-muted-foreground w-32">Address:</p>
-                  <MapPin className="w-5 h-5 text-red-500 mt-1" />
-                  <address className="not-italic">
-                    {university.contactInformation.address}
-                  </address>
+                  <MapPin className="w-5 h-5 text-red-500 mt-1 flex-shrink-0" />
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(university.contactInformation.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="not-italic hover:text-primary hover:underline transition-colors flex items-start"
+                    aria-label={`Open ${university.universityName} location in Google Maps`}
+                  >
+                    <address className="not-italic">{university.contactInformation.address}</address>
+                  </a>
                 </div>
               )}
 
@@ -275,9 +280,8 @@ export default function UniversityProfile({ university }: { university: Universi
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                admissionsOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${admissionsOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -378,9 +382,8 @@ export default function UniversityProfile({ university }: { university: Universi
               <span className="font-medium text-lg">Financial Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                financialOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${financialOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -494,9 +497,8 @@ export default function UniversityProfile({ university }: { university: Universi
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                academicOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${academicOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -543,21 +545,21 @@ export default function UniversityProfile({ university }: { university: Universi
                       ).length,
                     0
                   ) > 0 && (
-                    <div>
-                      <span className="text-muted-foreground block mb-2">
-                        Gender Distribution
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {Object.entries(
-                          university.diversityCulture.demographics.gender
-                        ).map(([gender, percentage]) => (
-                          <Badge key={gender} variant="outline" className="text-md">
-                            {gender}: {formatPercentage(percentage)}
-                          </Badge>
-                        ))}
+                      <div>
+                        <span className="text-muted-foreground block mb-2">
+                          Gender Distribution
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {Object.entries(
+                            university.diversityCulture.demographics.gender
+                          ).map(([gender, percentage]) => (
+                            <Badge key={gender} variant="outline" className="text-md">
+                              {gender}: {formatPercentage(percentage)}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
 
                 <div className="pt-4">
@@ -585,15 +587,15 @@ export default function UniversityProfile({ university }: { university: Universi
                       () => university.careerOutcomes.internshipOpportunities,
                       ""
                     ) && (
-                      <div>
-                        <span className="text-muted-foreground block">
-                          Internship Opportunities
-                        </span>
-                        <p className="mt-1">
-                          {university.careerOutcomes.internshipOpportunities}
-                        </p>
-                      </div>
-                    )}
+                        <div>
+                          <span className="text-muted-foreground block">
+                            Internship Opportunities
+                          </span>
+                          <p className="mt-1">
+                            {university.careerOutcomes.internshipOpportunities}
+                          </p>
+                        </div>
+                      )}
                   </div>
                 </div>
               </div>
@@ -615,21 +617,21 @@ export default function UniversityProfile({ university }: { university: Universi
 
                   {safeGet(() => university.location.localAmenities, [])
                     .length > 0 && (
-                    <div>
-                      <span className="text-muted-foreground block mb-2">
-                        Local Amenities
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {university.location.localAmenities.map(
-                          (amenity, index) => (
-                            <Badge key={index} variant="outline" className="text-md">
-                              {amenity}
-                            </Badge>
-                          )
-                        )}
+                      <div>
+                        <span className="text-muted-foreground block mb-2">
+                          Local Amenities
+                        </span>
+                        <div className="flex flex-wrap gap-2">
+                          {university.location.localAmenities.map(
+                            (amenity, index) => (
+                              <Badge key={index} variant="outline" className="text-md">
+                                {amenity}
+                              </Badge>
+                            )
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
                 </div>
 
                 {/* <div className="pt-4">

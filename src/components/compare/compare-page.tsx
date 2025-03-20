@@ -389,12 +389,18 @@ function UniversityCard({
         </div>
         <div className="flex items-start space-x-3">
           <MapPin className="w-5 h-5 text-red-500 mt-1 flex-shrink-0" />
-          <address className="not-italic">
-            {safeGet(
+          <a
+            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(university.contactInformation.address)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="not-italic hover:text-primary hover:underline transition-colors flex items-start"
+            aria-label={`Open ${university.universityName} location in Google Maps`}
+          >
+            <address className="not-italic">{safeGet(
               () => university.contactInformation.address,
               "No address available"
-            )}
-          </address>
+            )}</address>
+          </a>
         </div>
       </div>
 
