@@ -255,6 +255,15 @@ export default function Work({ onComplete,
   const handleNext = () => {
     onComplete({ works: works });
   };
+
+  const handleConfirmDelete = (id: string) => {
+    const isConfirmed = window.confirm(
+      "Are you sure you want to delete this work?"
+    );
+    if (isConfirmed) {
+      handleDelete(id);
+    }
+  };
   // Work skeleton
   const WorkSkeleton = () => (
     <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -315,7 +324,7 @@ export default function Work({ onComplete,
             {works.map((work) => (
               <div
                 key={work.id}
-                className="border p-4 rounded-lg flex justify-between items-start"
+                className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
               >
                 <div>
                   <p className="font-semibold">
@@ -338,7 +347,7 @@ export default function Work({ onComplete,
                   <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => handleDelete(work.id)}
+                    onClick={() => handleConfirmDelete(work.id)}
                   >
                     <Trash className="h-4 w-4 text-red-500" />
                   </Button>
@@ -471,7 +480,7 @@ export default function Work({ onComplete,
           </div>
         )}
 
-        {!isAdding && (
+        {!isAdding && works.length < 3 &&(
           <Button
             variant="outline"
             className="w-full"

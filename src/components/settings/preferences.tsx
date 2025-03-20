@@ -71,32 +71,49 @@ export default function PreferencesContent() {
   }
 
   const createInterest = async () => {
-    if (!searchTag.trim()) return
-    setCreatingInterest(true)
-  
+    if (!searchTag.trim()) return;
+    setCreatingInterest(true);
+
     try {
+      // First create the new interest
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
+        `${
+          process.env.NEXT_PUBLIC_API_URL
+        }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
         }
-      )
-  
-      if (!response.ok) throw new Error("Failed to create interest")
-      toast.success("New Interest added successfully!")
-      const newInterest: Tag = await response.json()
+      );
+
+      if (!response.ok) throw new Error("Failed to create interest");
+      const newInterest: Tag = await response.json();
+
+      // Then immediately select the newly created interest
+      const selectResponse = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/user-interest/select`,
+        {
+          method: "POST",
+          body: JSON.stringify([newInterest.id]),
+        }
+      );
+
+      if (!selectResponse.ok) throw new Error("Failed to select new interest");
+
+      // Update local state to show the interest as selected
       setTags((prevTags) => [
         ...prevTags,
-        { ...newInterest, selected: false }, 
-      ])
-      
-      setSearchTag("") 
+        { ...newInterest, selected: true }, // Set selected to true
+      ]);
+
+      toast.success("New Interest added and selected!");
+      setSearchTag("");
     } catch (error: any) {
-      console.error("Error creating interest:", error.message)
+      console.error("Error creating/selecting interest:", error.message);
+      toast.error("Failed to create or select interest");
     } finally {
-      setCreatingInterest(false)
+      setCreatingInterest(false);
     }
-  }
+  };
   
   const filteredTags = tags
     .filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTag.toLowerCase()))

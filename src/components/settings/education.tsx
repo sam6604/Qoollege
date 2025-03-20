@@ -700,14 +700,16 @@ export default function EducationContent() {
               </div>
             )}
 
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => setIsAdding(true)}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add {educations.length > 0 ? "Another " : ""}Education
-            </Button>
+            {!isAdding && educations.length < 3 && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setIsAdding(true)}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add {educations.length > 0 ? "Another " : ""}Education
+              </Button>
+            )}
           </div>
         </>
       )}

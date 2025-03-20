@@ -202,7 +202,9 @@ useEffect(() => {
                   ))}
                 </div>
               </div>
-            ) : (
+            ) : !searchTerm ? (
+              null
+            ):(
               <p className="text-gray-500 text-sm">
                 No majors found with this keyword.
               </p>
