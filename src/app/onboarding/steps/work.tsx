@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
+import { getYear } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import OnboardingCard from "@/components/onboarding/card";
 import toast from "react-hot-toast";
@@ -396,6 +397,8 @@ export default function Work({ onComplete,
                     formData.start_date ? new Date(formData.start_date) : null
                   }
                   setDateFn={handleDateChange("start_date")}
+                  startYear={getYear(new Date()) - 10}
+                  endYear={getYear(new Date()) + 3}
                 />
                 {errors.start_date && (
                   <p className="text-sm text-destructive mt-1">
@@ -410,6 +413,8 @@ export default function Work({ onComplete,
                     formData.end_date ? new Date(formData.end_date) : null
                   }
                   setDateFn={handleDateChange("end_date")}
+                  startYear={getYear(new Date()) - 10}
+                  endYear={getYear(new Date()) + 3}
                 />
                 {errors.end_date && (
                   <p className="text-sm text-destructive mt-1">
