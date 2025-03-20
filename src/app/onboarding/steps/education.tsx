@@ -96,7 +96,7 @@ export default function Education({
         console.error("Error fetching education details:", error);
         toast.error(
           error.message ||
-            "Something went wrong while fetching education details"
+          "Something went wrong while fetching education details"
         );
       }
     };
@@ -198,17 +198,17 @@ export default function Education({
   };
   const handleDateChange =
     (e: React.ChangeEvent<HTMLInputElement>) =>
-    (date: Date | undefined, field: "graduationYear") => {
-      const { name, value } = e.target;
-      setFormData((prev) => ({
-        ...prev,
-        [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
-      }));
+      (date: Date | undefined, field: "graduationYear") => {
+        const { name, value } = e.target;
+        setFormData((prev) => ({
+          ...prev,
+          [name]: name === "gpa" ? (value === "" ? null : Number(value)) : value,
+        }));
 
-      if (errors[name]) {
-        setErrors((prev) => ({ ...prev, [name]: "" }));
-      }
-    };
+        if (errors[name]) {
+          setErrors((prev) => ({ ...prev, [name]: "" }));
+        }
+      };
 
   const handleCreateSchool = async (schoolName: string) => {
     if (!schoolName) {
@@ -219,7 +219,7 @@ export default function Education({
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
-          schoolName,
+        schoolName,
         {
           method: "POST",
         }
@@ -344,7 +344,7 @@ export default function Education({
       if (!response.ok) {
         throw new Error(
           result.message ||
-            `Failed to ${editingId ? "update" : "save"} education details`
+          `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -357,9 +357,9 @@ export default function Education({
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                  ...validatedEducation,
-                  id: editingId,
-                }
+                ...validatedEducation,
+                id: editingId,
+              }
               : edu
           )
         );
@@ -494,9 +494,9 @@ export default function Education({
                           <p className="text-sm text-muted-foreground">
                             {education.graduationYear
                               ? format(
-                                  new Date(education.graduationYear),
-                                  "yyyy"
-                                )
+                                new Date(education.graduationYear),
+                                "yyyy"
+                              )
                               : "N/A"}
                           </p>
                         </div>
@@ -555,12 +555,12 @@ export default function Education({
                       // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
-                            id: newValue.value,
-                            name: newValue.label,
-                            city: newValue.city,
-                            state: newValue.state,
-                            website: newValue.website,
-                          }
+                          id: newValue.value,
+                          name: newValue.label,
+                          city: newValue.city,
+                          state: newValue.state,
+                          website: newValue.website,
+                        }
                         : null;
                       handleSchoolChange(selectedSchool);
                     }}
@@ -568,9 +568,9 @@ export default function Education({
                     value={
                       formData.school
                         ? {
-                            value: formData.school.id,
-                            label: formData.school.name,
-                          }
+                          value: formData.school.id,
+                          label: formData.school.name,
+                        }
                         : null
                     }
                     unstyled
@@ -593,11 +593,11 @@ export default function Education({
                           "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
-                            !isSelected &&
-                            "bg-accent text-accent-foreground",
+                          !isSelected &&
+                          "bg-accent text-accent-foreground",
                           !isFocused &&
-                            !isSelected &&
-                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                          !isSelected &&
+                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                         ),
                       singleValue: () => "text-foreground",
                       valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -726,21 +726,23 @@ export default function Education({
                         ? "Updating..."
                         : "Adding..."
                       : editingId
-                      ? "Update Education"
-                      : "Add Education"}
+                        ? "Update Education"
+                        : "Add Education"}
                   </Button>
                 </div>
               </div>
             )}
 
-            <Button
-              variant="outline"
-              className="w-full"
-              onClick={() => setIsAdding(true)}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              Add {educations.length > 0 ? "Another " : ""}Education
-            </Button>
+            {!isAdding && educations.length < 3 && (
+              <Button
+                variant="outline"
+                className="w-full"
+                onClick={() => setIsAdding(true)}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                Add {educations.length > 0 ? "Another " : ""}Education
+              </Button>
+            )}
           </div>
         </>
       )}

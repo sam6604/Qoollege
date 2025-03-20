@@ -1,12 +1,13 @@
 "use client";
 import { useState, useEffect } from "react";
 import React from "react";
-import { Plus, Pencil, Trash } from "lucide-react";
+import { Plus, Pencil, Trash, Edit, X, BriefcaseBusiness } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { DatePicker } from "@/components/ui/date-picker";
+import { getYear } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import OnboardingCard from "@/components/onboarding/card";
 import toast from "react-hot-toast";
@@ -255,6 +256,15 @@ export default function Work({ onComplete,
   const handleNext = () => {
     onComplete({ works: works });
   };
+
+  const handleConfirmDelete = (id: string) => {
+    const isConfirmed = window.confirm(
+      "Are you sure you want to delete this work?"
+    );
+    if (isConfirmed) {
+      handleDelete(id);
+    }
+  };
   // Work skeleton
   const WorkSkeleton = () => (
     <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -312,11 +322,16 @@ export default function Work({ onComplete,
         {/* Display Work Experiences */}
         {works.length > 0 && !editingId &&(
           <div className="space-y-4">
-            {works.map((work) => (
-              <div
-                key={work.id}
-                className="border p-4 rounded-lg flex justify-between items-start"
-              >
+          {works.map((work) => (
+            <div
+              key={work.id}
+              className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+            >
+              
+              <div className="flex items-start gap-4">
+                <div className="p-4 bg-main/10 rounded-lg flex items-center">
+                  <BriefcaseBusiness className="size-7 text-primary" />
+                </div>
                 <div>
                   <p className="font-semibold">
                     {work.job_title} at {work.employer}
@@ -326,26 +341,19 @@ export default function Work({ onComplete,
                   </p>
                   <p className="text-sm">{work.job_description}</p>
                 </div>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleEdit(work)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleDelete(work.id)}
-                  >
-                    <Trash className="h-4 w-4 text-red-500" />
-                  </Button>
-                </div>
               </div>
-            ))}
-          </div>
+              <div className="flex gap-2">
+                <Button variant="ghost" size="icon" onClick={() => handleEdit(work)}>
+                  <Edit className="h-4 w-4" />
+                </Button>
+    
+                <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(work.id)}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          ))}
+        </div>
         )}
 
         {/* Add/Edit Work Form */}
@@ -389,6 +397,8 @@ export default function Work({ onComplete,
                     formData.start_date ? new Date(formData.start_date) : null
                   }
                   setDateFn={handleDateChange("start_date")}
+                  startYear={getYear(new Date()) - 10}
+                  endYear={getYear(new Date()) + 3}
                 />
                 {errors.start_date && (
                   <p className="text-sm text-destructive mt-1">
@@ -403,6 +413,8 @@ export default function Work({ onComplete,
                     formData.end_date ? new Date(formData.end_date) : null
                   }
                   setDateFn={handleDateChange("end_date")}
+                  startYear={getYear(new Date()) - 10}
+                  endYear={getYear(new Date()) + 3}
                 />
                 {errors.end_date && (
                   <p className="text-sm text-destructive mt-1">
@@ -471,7 +483,7 @@ export default function Work({ onComplete,
           </div>
         )}
 
-        {!isAdding && (
+        {!isAdding && works.length < 3 &&(
           <Button
             variant="outline"
             className="w-full"

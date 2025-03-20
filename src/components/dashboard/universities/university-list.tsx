@@ -83,25 +83,26 @@ export default function UniversityList({
     <div className="flex flex-col md:flex-row gap-8 p-6">
       <div className="flex-1">
         {/* Sticky header section */}
-        <div className="sticky top-16 z-10 bg-background pt-2 pb-4 mb-4 border-b-2 border-gray-200/60">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-medium">
-              Universities that Match your Profile
-              <span className="ml-2 text-sm text-muted-foreground">
-                {universities.length} results
-              </span>
-            </h2>
+        <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-gray-200/60">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
+      <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
+        <span className="whitespace-nowrap">Universities that Match your Profile</span>
+        <span className="ml-1 sm:ml-2 text-xs sm:text-sm text-muted-foreground whitespace-nowrap">
+          {universities.length} results
+        </span>
+      </h2>
 
-            <Button
-              className="gap-2"
-              disabled={comparedUniversities.length !== 2}
-              onClick={handleCompareButtonClick}
-            >
-              Compare Selected ({comparedUniversities.length}/2)
-              <MoveUpRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      <Button
+        size="sm"
+        className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
+        disabled={comparedUniversities.length !== 2}
+        onClick={handleCompareButtonClick}
+      >
+        Compare Selected ({comparedUniversities.length}/2)
+        <MoveUpRight className="h-3 w-3 sm:h-4 sm:w-4" />
+      </Button>
+    </div>
+    </div>
 
         <div className="grid gap-4">
           {isLoading
