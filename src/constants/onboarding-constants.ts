@@ -57,11 +57,11 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
     sidebarName: "Work",
     tabName: "Work",
   },
-  
+
   {
     value: major,
-    sidebarName: "Major's",
-    tabName: "Preferred Major's",
+    sidebarName: "Majors",
+    tabName: "Preferred Majors",
   },
 ];
 

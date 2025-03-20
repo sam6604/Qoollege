@@ -130,7 +130,12 @@ export function LoginForm() {
             {error && <div className="text-red-500 text-sm mt-2">{error}</div>}
             <div className="text-right">
               <Link href="/forgot-password">
-                <Button variant="link" className="h-auto p-0">
+                <Button
+                  variant="link"
+                  type="button"
+                  onClick={(e) => e.preventDefault()}
+                  className="h-auto p-0"
+                >
                   Forgot Password?
                 </Button>
               </Link>

@@ -50,8 +50,8 @@ export default async function HomePage() {
 
   const user = await response.json();
 
-  if (user.state === "basic-info") {
-    redirect("/onboarding?step=basic-info");
+  if (user.state !== "completed") {
+    redirect("/onboarding?step=" + user.state);
   }
 
   let universities: UniversityRecommendation[] | null = null;

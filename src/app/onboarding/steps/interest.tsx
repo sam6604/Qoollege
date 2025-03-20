@@ -7,7 +7,6 @@ import { useState, useEffect } from "react";
 import OnboardingCard from "@/components/onboarding/card";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
-import Loader from "@/components/ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
 
 interface Tag {
@@ -17,94 +16,137 @@ interface Tag {
 }
 
 export default function Interest({ onComplete, onBack }: any) {
-  const [tagLoading, setTagLoading] = useState(true)
-  const [searchTag, setSearchTag] = useState("")
-  const [tags, setTags] = useState<Tag[]>([])
-  const [isUpdating, setIsUpdating] = useState(false)
-  const [creatingInterest, setCreatingInterest] = useState(false)
+  const [tagLoading, setTagLoading] = useState(true);
+  const [searchTag, setSearchTag] = useState("");
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [creatingInterest, setCreatingInterest] = useState(false);
 
   useEffect(() => {
     const fetchInterests = async () => {
       try {
-        const interestsResponse = await fetch(process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`)
-        if (!interestsResponse.ok) throw new Error("Failed to fetch interests")
-        const interestsData = await interestsResponse.json()
+        const interestsResponse = await fetch(
+          process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`
+        );
+        if (!interestsResponse.ok) throw new Error("Failed to fetch interests");
+        const interestsData = await interestsResponse.json();
 
-        const selectedResponse = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`)
-        if (!selectedResponse.ok) throw new Error("Failed to fetch user interests")
-        const selectedData = await selectedResponse.json()
+        const selectedResponse = await fetchWithAuth(
+          process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`
+        );
+        if (!selectedResponse.ok)
+          throw new Error("Failed to fetch user interests");
+        const selectedData = await selectedResponse.json();
 
-        const selectedIds = new Set(selectedData.map((item: { id: string }) => item.id))
-        const mergedTags = interestsData.map((item: { id: string; name: string }) => ({
-          ...item,
-          selected: selectedIds.has(item.id),
-        }))
+        const selectedIds = new Set(
+          selectedData.map((item: { id: string }) => item.id)
+        );
+        const mergedTags = interestsData.map(
+          (item: { id: string; name: string }) => ({
+            ...item,
+            selected: selectedIds.has(item.id),
+          })
+        );
 
-        setTags(mergedTags)
+        setTags(mergedTags);
       } catch (error: any) {
-        console.error("Error fetching Interests:", error.message)
+        console.error("Error fetching Interests:", error.message);
       } finally {
-        setTagLoading(false)
+        setTagLoading(false);
       }
-    }
+    };
 
-    fetchInterests()
-  }, [])
+    fetchInterests();
+  }, []);
 
   const toggleTag = async (tag: Tag) => {
-    setIsUpdating(true)
+    setIsUpdating(true);
     try {
-      const url = tag.selected ? `/api/v1/user-interest/unselect` : `/api/v1/user-interest/select`
-      const method = tag.selected ? "DELETE" : "POST"
+      const url = tag.selected
+        ? `/api/v1/user-interest/unselect`
+        : `/api/v1/user-interest/select`;
+      const method = tag.selected ? "DELETE" : "POST";
 
-      const response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + url, {
-        method,
-        body: JSON.stringify([tag.id]),
-      })
+      const response = await fetchWithAuth(
+        process.env.NEXT_PUBLIC_API_URL + url,
+        {
+          method,
+          body: JSON.stringify([tag.id]),
+        }
+      );
 
-      if (!response.ok) throw new Error(`Failed to ${tag.selected ? "unselect" : "select"} interest`)
+      if (!response.ok)
+        throw new Error(
+          `Failed to ${tag.selected ? "unselect" : "select"} interest`
+        );
 
-      setTags(tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t)))
+      setTags(
+        tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
+      );
     } catch (error: any) {
-      console.error(`Error ${tag.selected ? "unselecting" : "selecting"} interest:`, error.message)
+      console.error(
+        `Error ${tag.selected ? "unselecting" : "selecting"} interest:`,
+        error.message
+      );
     } finally {
-      setIsUpdating(false)
+      setIsUpdating(false);
     }
-  }
+  };
 
   const createInterest = async () => {
-    if (!searchTag.trim()) return
-    setCreatingInterest(true)
+    if (!searchTag.trim()) return;
+    setCreatingInterest(true);
 
     try {
+      // First create the new interest
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
+        `${
+          process.env.NEXT_PUBLIC_API_URL
+        }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
         }
-      )
+      );
 
-      if (!response.ok) throw new Error("Failed to create interest")
-      toast.success("New Interest added successfully!")
-      const newInterest: Tag = await response.json()
+      if (!response.ok) throw new Error("Failed to create interest");
+      const newInterest: Tag = await response.json();
+
+      // Then immediately select the newly created interest
+      const selectResponse = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/user-interest/select`,
+        {
+          method: "POST",
+          body: JSON.stringify([newInterest.id]),
+        }
+      );
+
+      if (!selectResponse.ok) throw new Error("Failed to select new interest");
+
+      // Update local state to show the interest as selected
       setTags((prevTags) => [
         ...prevTags,
-        { ...newInterest, selected: false },
-      ])
+        { ...newInterest, selected: true }, // Set selected to true
+      ]);
 
-      setSearchTag("")
+      toast.success("New Interest added and selected!");
+      setSearchTag("");
     } catch (error: any) {
-      console.error("Error creating interest:", error.message)
+      console.error("Error creating/selecting interest:", error.message);
+      toast.error("Failed to create or select interest");
     } finally {
-      setCreatingInterest(false)
+      setCreatingInterest(false);
     }
-  }
+  };
 
   const filteredTags = tags
-    .filter((tag) => !tag.selected && tag.name.toLowerCase().includes(searchTag.toLowerCase()))
-    .slice(0, 15)
+    .filter(
+      (tag) =>
+        !tag.selected &&
+        tag.name.toLowerCase().includes(searchTag.toLowerCase())
+    )
+    .slice(0, 15);
 
-  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />
+  const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
 
   // const handleNext = () => {
   //   if (selectedTags.length < 3) {
@@ -113,7 +155,6 @@ export default function Interest({ onComplete, onBack }: any) {
   //   }
   //   onComplete({});
   // };
-
 
   return (
     <OnboardingCard
@@ -197,26 +238,26 @@ export default function Interest({ onComplete, onBack }: any) {
                         </Button>
                       ))}
                     </div>
+                  ) : searchTag.trim() === "" ? (
+                    <div className="text-gray-500 text-sm">
+                      No interests found.
+                    </div>
                   ) : (
-                    searchTag.trim() === "" ? (
-                      <div className="text-gray-500 text-sm">No interests found.</div>
-                    ) : (
-                      <div className="text-gray-500 text-sm">
-                        No interests found. Would you like to create "<strong>{searchTag}</strong>"?
-                        <Button
-                          variant="outline"
-                          className="ml-2 px-3 py-1 text-sm"
-                          onClick={createInterest}
-                          disabled={creatingInterest}
-                        >
-                          {creatingInterest ? "Creating..." : "Create Interest"}
-                        </Button>
-                      </div>
-                    )
+                    <div className="text-gray-500 text-sm">
+                      No interests found. Would you like to create "
+                      <strong>{searchTag}</strong>"?
+                      <Button
+                        variant="outline"
+                        className="ml-2 px-3 py-1 text-sm"
+                        onClick={createInterest}
+                        disabled={creatingInterest}
+                      >
+                        {creatingInterest ? "Creating..." : "Create Interest"}
+                      </Button>
+                    </div>
                   )}
                 </>
               ) : null}
-
             </div>
           </>
         )}

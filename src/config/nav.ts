@@ -1,5 +1,15 @@
-import { BarChart2, Building2, GitCompare, MessageSquare, HelpCircle, Settings, Bell, Link2, CogIcon } from 'lucide-react'
-import { NavItem } from "@/types/settings"
+import {
+  BarChart2,
+  Building2,
+  GitCompare,
+  MessageSquare,
+  HelpCircle,
+  Settings,
+  Bell,
+  Link2,
+  CogIcon,
+} from "lucide-react";
+import { NavItem } from "@/types/settings";
 
 export const navigationItems: NavItem[] = [
   {
@@ -12,11 +22,11 @@ export const navigationItems: NavItem[] = [
     href: "/universities",
     icon: Building2,
   },
-  {
-    title: "Compare",
-    href: "/compare",
-    icon: GitCompare,
-  },
+  // {
+  //   title: "Compare",
+  //   href: "/compare",
+  //   icon: GitCompare,
+  // },
   {
     title: "Chatbot",
     href: "/chatbot",
@@ -27,7 +37,7 @@ export const navigationItems: NavItem[] = [
   //   href: "/help",
   //   icon: HelpCircle,
   // },
-]
+];
 
 export const accountItems: NavItem[] = [
   {
@@ -50,4 +60,4 @@ export const accountItems: NavItem[] = [
     href: "/settings",
     icon: CogIcon,
   },
-]
+];
