@@ -1,6 +1,5 @@
 import type { NextRequest } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
-import { getToken } from "next-auth/jwt";
 import { fetchWithAuth } from "@/lib/api";
 import type { UniversityRecommendation } from "@/types/recommendation";
 import type { University } from "@/types/university";
@@ -47,11 +46,6 @@ export async function POST(request: NextRequest) {
     }
 
     // Get the auth token from the request
-    // const token = await getToken({
-    //   req: request,
-    //   secret: process.env.AUTH_SECRET,
-    // });
-    // const backendToken = token?.backendToken as string;
     const backendToken = request.headers.get("Authorization")?.split(" ")[1];
 
     if (!backendToken) {
@@ -64,26 +58,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Store the user's message in the database
-    try {
-      const res = await fetchWithAuth(
-        DB_ENDPOINT,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            content: message,
-            sender: "user",
-          }),
-        },
-        backendToken
-      );
-      const dbResponse = await res.json();
-      // console.log("DB Response:", dbResponse);
-    } catch (dbError) {
-      console.error("Error storing user message in database:", dbError);
-      // Continue with the process even if database storage fails
-    }
-
     // Format history properly for Gemini API
     const formattedHistory = [];
 
@@ -92,15 +66,25 @@ export async function POST(request: NextRequest) {
       const startIdx = history[0].role === "model" ? 1 : 0;
 
       for (let i = startIdx; i < history.length; i += 2) {
-        // Add user message
-        if (i < history.length && history[i].role === "user") {
+        // Add user message if it's not empty
+        if (
+          i < history.length &&
+          history[i].role === "user" &&
+          history[i].parts &&
+          history[i].parts.trim() !== ""
+        ) {
           formattedHistory.push({
             role: "user",
             parts: [{ text: history[i].parts }],
           });
 
-          // Add model response if available
-          if (i + 1 < history.length && history[i + 1].role === "model") {
+          // Add model response if available and not empty
+          if (
+            i + 1 < history.length &&
+            history[i + 1].role === "model" &&
+            history[i + 1].parts &&
+            history[i + 1].parts.trim() !== ""
+          ) {
             formattedHistory.push({
               role: "model",
               parts: [{ text: history[i + 1].parts }],
@@ -112,7 +96,7 @@ export async function POST(request: NextRequest) {
 
     // Initialize the model with function declarations
     const model = genAI.getGenerativeModel({
-      model: "gemini-2.0-flash",
+      model: "gemini-2.0-flash-lite",
       systemInstruction,
       generationConfig,
       tools: [
@@ -592,8 +576,22 @@ export async function POST(request: NextRequest) {
             }
           }
 
-          // Store the bot's response in the database
+          // Only after we have the complete response, store both messages in the database
           try {
+            // First store the user's message
+            await fetchWithAuth(
+              DB_ENDPOINT,
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  content: message,
+                  sender: "user",
+                }),
+              },
+              backendToken
+            );
+
+            // Then store the bot's response
             await fetchWithAuth(
               DB_ENDPOINT,
               {
@@ -606,7 +604,7 @@ export async function POST(request: NextRequest) {
               backendToken
             );
           } catch (dbError) {
-            console.error("Error storing bot response in database:", dbError);
+            console.error("Error storing messages in database:", dbError);
           }
 
           controller.close();

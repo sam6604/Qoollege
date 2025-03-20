@@ -236,12 +236,16 @@ export default function ChatInterface({
   // Add the style tag with keyframes in the return statement, right after the opening div
   return (
     <div className="flex flex-col h-[calc(100vh-5rem)] rounded-lg border bg-white mt-6">
-     <style dangerouslySetInnerHTML={{ __html: `
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
     ::selection {
       background-color: #000000;
       color: #ffffff;
     }
-  `}} />
+  `,
+        }}
+      />
       {/* Fixed Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h2 className="text-lg font-medium">Chat Assistant</h2>
@@ -329,9 +333,9 @@ export default function ChatInterface({
       {/* Fixed Input Area */}
       <div className="border-t bg-white px-6 py-4">
         <div className="flex items-center gap-2">
-          <Button variant="ghost" size="icon" className="shrink-0">
+          {/* <Button variant="ghost" size="icon" className="shrink-0">
             <Paperclip className="h-5 w-5" />
-          </Button>
+          </Button> */}
           <Input
             placeholder="Type your message here..."
             value={newMessage}

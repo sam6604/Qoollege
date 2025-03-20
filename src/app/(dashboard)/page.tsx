@@ -59,15 +59,11 @@ export default async function HomePage() {
     universities = await getUniversities(session.backendToken);
   }
 
-  const showUniversities =
-    user.state !== "basic-info" &&
-    user.state !== "education" &&
-    universities &&
-    universities.length > 0;
+  const showUniversities = false;
 
   const topUniversities = universities?.slice(0, 6) || [];
   return (
-    <div className="mx-auto space-y-4 py-8">
+    <div className="mx-auto space-y-2 py-8">
       {user.state !== "completed" && (
         <OnboardingBanner
           link={"/onboarding?step=" + user.state}
@@ -86,6 +82,15 @@ export default async function HomePage() {
           </h1>
         </div>
       </div>
+      {!showUniversities && (
+        <div className="mx-auto">
+          <p className="text-left text-gray-600 pt-2">
+            We don't have any recommendations matching your profile as of now.
+            We'll keep you updated. Feel free to explore and check universities
+            meanwhile.
+          </p>
+        </div>
+      )}
       {!showUniversities && <HeroSlider />}
 
       {showUniversities && (

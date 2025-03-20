@@ -12,16 +12,16 @@ import "swiper/css/autoplay";
 import Link from "next/link";
 
 const slides = [
-  {
-    id: 1,
-    title: "Find Universities and Colleges that suit you",
-    image: "/dashboard/slider/vector.png",
-  },
-  {
-    id: 2,
-    title: "Discover Your Perfect Educational Path",
-    image: "/dashboard/slider/vector.png",
-  },
+  // {
+  //   id: 1,
+  //   title: "Find Universities and Colleges that suit you",
+  //   image: "/dashboard/slider/vector.png",
+  // },
+  // {
+  //   id: 2,
+  //   title: "Discover Your Perfect Educational Path",
+  //   image: "/dashboard/slider/vector.png",
+  // },
   {
     id: 3,
     title: "Explore Top Universities Worldwide",
@@ -56,13 +56,13 @@ export function HeroSlider() {
                   {slide.title}
                 </h1>
                 <Link href={`/universities`}>
-                <Button
-                  className="w-fit gap-2 bg-primary hover:bg-main/80"
-                  size="lg"
-                >
-                  <Compass className="h-5 w-5" />
-                  Explore Universities
-                </Button>
+                  <Button
+                    className="w-fit gap-2 bg-primary hover:bg-main/80"
+                    size="lg"
+                  >
+                    <Compass className="h-5 w-5" />
+                    Explore Universities
+                  </Button>
                 </Link>
               </div>
               <div className="sm:absolute right-0 top-1/2 sm:-translate-y-1/2 justify-self-start">
