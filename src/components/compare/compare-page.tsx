@@ -78,16 +78,7 @@ export default function ComparePage({
   };
 
   const handleDeselect = (uuid: string) => {
-    const newSelection = selectedUniversities.filter((u) => u.uuid !== uuid);
-    setSelectedUniversities(newSelection);
-
-    if (newSelection.length === 2) {
-      router.push(
-        `?uuid1=${newSelection[0].uuid}&uuid2=${newSelection[1].uuid}`
-      );
-    } else {
-      router.push("?");
-    }
+    router.back();
   };
 
   const scrollToIndex = (index: number) => {

@@ -100,15 +100,16 @@ export function RecomUniversityCard({
 
   return (
     <div className="block h-full">
-      <div className="rounded-lg border bg-card p-6 relative flex flex-col h-[330px]">
+      <div className="rounded-lg border bg-card p-6 relative flex flex-col min-h-[330px] h-full">
         {/* Top section with university name, match score, and actions */}
-        <div className="mb-4 flex items-start justify-between">
-          <div className="flex items-center gap-3 max-w-[19rem]">
-            <div className="h-12 w-12 rounded-lg flex items-center justify-center bg-muted/30 flex-shrink-0">
+        <div className="mb-4 flex flex-col sm:flex-row items-start justify-between gap-2">
+          <div className="flex items-center gap-3 max-w-full sm:max-w-[19rem]">
+            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg flex items-center justify-center bg-muted/30 flex-shrink-0">
               {university.university.universityMedia?.logo ? (
                 <img
                   src={
                     university.university.universityMedia.logo ||
+                    "/placeholder.svg" ||
                     "/placeholder.svg" ||
                     "/placeholder.svg"
                   }
@@ -120,17 +121,9 @@ export function RecomUniversityCard({
               )}
             </div>
             <div>
-              <h3 className="font-medium line-clamp-1">
-                {university.university.universityName}
-              </h3>
+              <h3 className="font-medium line-clamp-1">{university.university.universityName}</h3>
               <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <Badge
-                  variant="outline"
-                  className={cn(
-                    "text-xs",
-                    getClassificationColor(university.classification)
-                  )}
-                >
+                <Badge variant="outline" className={cn("text-xs", getClassificationColor(university.classification))}>
                   {university.classification}
                 </Badge>
                 <span className="text-xs text-muted-foreground line-clamp-1">
@@ -143,7 +136,7 @@ export function RecomUniversityCard({
             <span
               className={cn(
                 "rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
-                getMatchColor(university.zone)
+                getMatchColor(university.zone),
               )}
             >
               {Math.round(university.user_score)}% match
@@ -152,85 +145,64 @@ export function RecomUniversityCard({
         </div>
 
         {/* Key stats section */}
-        <div className="mb-4 grid grid-cols-2 gap-4 text-sm">
+        <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:text-sm">
           <div>
             <p className="text-muted-foreground">Acceptance Rate</p>
-            <p className="font-medium">
-              {formatPercentage(
-                university.university.admissions.acceptanceRate
-              )}
-            </p>
+            <p className="font-medium">{formatPercentage(university.university.admissions.acceptanceRate)}</p>
           </div>
           <div>
             <p className="text-muted-foreground">Graduation Rate</p>
-            <p className="font-medium">
-              {formatPercentage(
-                university.university.academicData.graduationRate
-              )}
-            </p>
+            <p className="font-medium">{formatPercentage(university.university.academicData.graduationRate)}</p>
           </div>
           <div>
             <p className="text-muted-foreground">SAT Range</p>
-            <p className="font-medium">
-              {university.university.admissions.satRange}
-            </p>
+            <p className="font-medium">{university.university.admissions.satRange}</p>
           </div>
           <div>
             <p className="text-muted-foreground">ACT Range</p>
-            <p className="font-medium">
-              {university.university.admissions.actRange}
-            </p>
+            <p className="font-medium">{university.university.admissions.actRange}</p>
           </div>
         </div>
 
         {/* Recommendation reasons */}
-        {university.extra_data.reason &&
-          university.extra_data.reason.length > 0 && (
-            <div className="mb-4">
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <div className="flex items-center gap-1 text-sm text-muted-foreground cursor-help">
-                      <Info className="h-4 w-4" />
-                      <span>Why we recommend this</span>
-                    </div>
-                  </TooltipTrigger>
-                  <TooltipContent className="max-w-xs">
-                    <ul className="list-disc pl-4 space-y-1">
-                      {university.extra_data.reason.map((reason, index) => (
-                        <li key={index} className="text-sm">
-                          {reason}
-                        </li>
-                      ))}
-                    </ul>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-          )}
+        {university.extra_data.reason && university.extra_data.reason.length > 0 && (
+          <div className="mb-4">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground cursor-help">
+                    <Info className="h-4 w-4" />
+                    <span>Why we recommend this</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent className="max-w-xs">
+                  <ul className="list-disc pl-4 space-y-1">
+                    {university.extra_data.reason.map((reason, index) => (
+                      <li key={index} className="text-sm">
+                        {reason}
+                      </li>
+                    ))}
+                  </ul>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        )}
 
         {/* Match indicators */}
         <div className="flex flex-wrap gap-2 mb-4">
           {university.extra_data.budgetMatch && (
-            <Badge
-              variant="outline"
-              className="bg-green-50 text-green-700 border-green-200"
-            >
+            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
               <DollarSign className="h-3 w-3 mr-1" /> Budget Match
             </Badge>
           )}
           {university.extra_data.locationMatch && (
-            <Badge
-              variant="outline"
-              className="bg-blue-50 text-blue-700 border-blue-200"
-            >
+            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
               <MapPin className="h-3 w-3 mr-1" /> Location Match
             </Badge>
           )}
           {university.university.academicData.typeOfSchool && (
-            <Badge variant="outline">
-              {university.university.academicData.typeOfSchool}
-            </Badge>
+            <Badge variant="outline">{university.university.academicData.typeOfSchool}</Badge>
           )}
         </div>
 
@@ -238,7 +210,7 @@ export function RecomUniversityCard({
         <div className="flex-grow"></div>
 
         {/* Bottom actions: Compare checkbox and View Details button */}
-        <div className="flex items-center justify-between mt-auto">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0 mt-auto">
           <div className="flex items-center gap-2">
             <Checkbox
               id={`compare-${university.uuid}`}
@@ -250,13 +222,11 @@ export function RecomUniversityCard({
             <label
               htmlFor={`compare-${university.uuid}`}
               className={`text-sm font-medium leading-none ${
-                !university.isCompared && compareCount >= 2
-                  ? "cursor-not-allowed opacity-70"
-                  : "cursor-pointer"
+                !university.isCompared && compareCount >= 2 ? "cursor-not-allowed opacity-70" : "cursor-pointer"
               }`}
               onClick={() => {
-                console.log("test");
-                handleCompareToggle();
+                console.log("test")
+                handleCompareToggle()
               }}
             >
               Add to Compare
@@ -266,7 +236,7 @@ export function RecomUniversityCard({
           <Button
             variant="outline"
             size="sm"
-            className="flex items-center gap-1"
+            className="flex items-center gap-1 w-full sm:w-auto"
             onClick={handleViewDetails}
           >
             View Details

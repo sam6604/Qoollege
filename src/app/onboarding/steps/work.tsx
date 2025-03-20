@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import React from "react";
-import { Plus, Pencil, Trash } from "lucide-react";
+import { Plus, Pencil, Trash, Edit, X } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -341,7 +341,7 @@ export default function Work({ onComplete,
                     size="icon"
                     onClick={() => handleEdit(work)}
                   >
-                    <Pencil className="h-4 w-4" />
+                    <Edit className="h-4 w-4" />
                   </Button>
 
                   <Button
@@ -349,7 +349,7 @@ export default function Work({ onComplete,
                     size="icon"
                     onClick={() => handleConfirmDelete(work.id)}
                   >
-                    <Trash className="h-4 w-4 text-red-500" />
+                    <X className="h-4 w-4" />
                   </Button>
                 </div>
               </div>

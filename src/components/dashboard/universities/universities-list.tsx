@@ -66,22 +66,48 @@ export function UniversityList({
 
   return (
     <>
-      <div className="mb-6 flex items-center justify-between mt-6">
-        <h2 className="text-xl font-medium">
-          Here are some universities matching your profile:
-        </h2>
-        {compareCount > 0 && (
-          <Button
-            className="gap-2 h-8 text-xs rounded-md px-2 sm:h-10 sm:px-4 sm:py-2 sm:text-sm"
-            size={"sm"}
-            onClick={handleCompareButtonClick}
-            disabled={compareCount !== 2}
-          >
-            Compare Selected ({compareCount}/2)
-            <MoveUpRight className="h-4 w-4" />
-          </Button>
-        )}
+     <div className="sticky top-16 md:top-16 bg-white z-40 border-b border-gray-200">
+      {/* Mobile view (single column) */}
+      <div className="flex flex-col p-3 sm:hidden">
+        <h2 className="text-base font-medium leading-tight pt-2 pb-2">Here are some universities matching your profile:</h2>
+        <div className="">
+          {compareCount > 0 ? (
+            <Button
+              className="gap-1 h-9 text-xs rounded-md px-2.5 py-1 whitespace-nowrap"
+              size="sm"
+              onClick={handleCompareButtonClick}
+              disabled={compareCount !== 2}
+            >
+              Compare Selected ({compareCount}/2)
+              <MoveUpRight className="h-3 w-3" />
+            </Button>
+          ) : (
+            null
+          )}
+        </div>
       </div>
+
+      {/* Tablet and desktop view (row) */}
+      <div className="hidden sm:flex items-center justify-between gap-4 px-4 py-3">
+        <h2 className="text-lg md:text-xl font-medium">Here are some universities matching your profile:</h2>
+        <div className="flex-shrink-0">
+          {compareCount > 0 ? (
+            <Button
+              className="gap-2 h-9 md:h-10 text-sm rounded-md px-3 md:px-4 py-1 md:py-2 whitespace-nowrap"
+              onClick={handleCompareButtonClick}
+              disabled={compareCount !== 2}
+            >
+              Compare Selected ({compareCount}/2)
+              <MoveUpRight className="h-4 w-4" />
+            </Button>
+          ) : (
+            <div className="h-9 md:h-10 w-[140px] invisible"></div>
+          )}
+        </div>
+      </div>
+    </div>
+
+
 
       <div className="grid gap-6 lg:grid-cols-2 mt-4">
         {universities.map((university) => (
