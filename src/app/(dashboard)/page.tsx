@@ -59,7 +59,7 @@ export default async function HomePage() {
     universities = await getUniversities(session.backendToken);
   }
 
-  const showUniversities = false;
+  const showUniversities = universities && universities.length > 0;
 
   const topUniversities = universities?.slice(0, 6) || [];
   return (

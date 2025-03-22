@@ -25,7 +25,7 @@ export default async function SettingsPage() {
   if (!userData) {
     return (
       <div className="flex justify-center items-center h-screen">
-        {/* <Loader className="w-12 h-12" /> */}loading
+        Something went wrong. Please try again later or contact support.
       </div>
     );
   }

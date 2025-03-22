@@ -14,6 +14,8 @@ const RECOMMENDATIONS_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/recommendations/";
 const UNIVERSITIES_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/universities";
+const USERDATA_ENDPOINT =
+  process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
 
 // Define the generative model configuration
 const generationConfig = {
@@ -57,6 +59,12 @@ export async function POST(request: NextRequest) {
         }
       );
     }
+
+    const userData = fetchWithAuth(
+      USERDATA_ENDPOINT,
+      { method: "GET" },
+      backendToken
+    );
 
     // Format history properly for Gemini API
     const formattedHistory = [];
