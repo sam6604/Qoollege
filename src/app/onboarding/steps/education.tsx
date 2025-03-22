@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import Loader from "@/components/ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 
 const SINGLE_EDUCATION_ENTRY = true; // Set to false to allow multiple entries
 
@@ -58,6 +59,8 @@ export default function Education({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
+  const [workToDelete, setWorkToDelete] = useState<string | null>(null)
 
   useEffect(() => {
     const fetchEducations = async () => {
@@ -255,6 +258,7 @@ export default function Education({
   };
 
   const handleDelete = async (id: string) => {
+    setLoading(true);
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`,
@@ -269,6 +273,7 @@ export default function Education({
 
       setEducations((prev) => prev.filter((edu) => edu.id !== id));
       toast.success("Education deleted successfully");
+      setLoading(false);
     } catch (error: any) {
       console.error("Error deleting education:", error);
       toast.error(error.message || "Failed to delete education");
@@ -441,13 +446,16 @@ export default function Education({
   );
 
   const handleConfirmDelete = (id: string) => {
-    const isConfirmed = window.confirm(
-      "Are you sure you want to delete this education?"
-    );
-    if (isConfirmed) {
-      handleDelete(id);
+    setWorkToDelete(id)
+    setConfirmDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (workToDelete) {
+      handleDelete(workToDelete)
+      setWorkToDelete(null)
     }
-  };
+  }
 
   useEffect(() => {
     console.log("Educations state updated:", educations);
@@ -744,6 +752,15 @@ export default function Education({
               </Button>
             )}
           </div>
+          <ConfirmationDialog
+        isOpen={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        onConfirm={confirmDelete}
+        title="Delete Education"
+        description="Are you sure you want to delete this education? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
         </>
       )}
     </OnboardingCard>
