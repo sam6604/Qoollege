@@ -1,6 +1,7 @@
 import SettingsContent from "@/components/settings/settings-content";
 import { fetchWithAuth } from "@/lib/api";
 import { auth } from "@/auth";
+import { Suspense } from "react";
 export default async function SettingsPage() {
   let userData = null;
   const session = await auth();
@@ -30,5 +31,9 @@ export default async function SettingsPage() {
     );
   }
 
-  return <SettingsContent userData={userData} />;
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <SettingsContent userData={userData} />
+    </Suspense>
+  );
 }
