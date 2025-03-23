@@ -6,6 +6,7 @@ export const work = "work";
 export const interests = "interests";
 export const extraActivities = "extra-activities";
 export const major = "major";
+export const finalize = "finalize";
 
 // export const ROLES = [
 //   {
@@ -62,6 +63,11 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
     value: major,
     sidebarName: "Majors",
     tabName: "Preferred Majors",
+  },
+  {
+    value: finalize,
+    sidebarName: "Finalize",
+    tabName: "Finalize",
   },
 ];
 

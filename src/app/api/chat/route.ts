@@ -36,6 +36,144 @@ const safeGet = <T, D>(accessor: () => T, defaultValue: D): T | D => {
   }
 };
 
+// Helper function to format user data for the AI model
+const formatUserDataForAI = (userData: any) => {
+  if (!userData) return null;
+
+  try {
+    // Extract basic user information
+    const basicInfo = {
+      name: `${safeGet(() => userData.first_name, "")} ${safeGet(
+        () => userData.last_name,
+        ""
+      )}`,
+      email: safeGet(() => userData.email, ""),
+      about: safeGet(() => userData.about, ""),
+      dateOfBirth: safeGet(() => userData.date_of_birth, ""),
+      gender: safeGet(() => userData.gender, ""),
+    };
+
+    // Extract education information
+    const education = safeGet(() => userData.educations, []).map(
+      (edu: any) => ({
+        highschool: safeGet(() => edu.highschool.name, "Unknown School"),
+        location: `${safeGet(() => edu.highschool.city, "")}, ${safeGet(
+          () => edu.highschool.state,
+          ""
+        )}`,
+        graduationYear: safeGet(() => edu.graduation_year, ""),
+        gpa: safeGet(() => edu.cgpa, ""),
+        sat: safeGet(() => edu.sat, null),
+        act: safeGet(() => edu.act, null),
+        currentlyStudying: safeGet(() => edu.currently_studying, false),
+      })
+    );
+
+    // Extract interests
+    const interests = safeGet(() => userData.user_interests, [])
+      .map((interest: any) => safeGet(() => interest.interest.name, ""))
+      .filter(Boolean);
+
+    // Extract work experience
+    const workExperience = safeGet(() => userData.works, []).map(
+      (work: any) => ({
+        jobTitle: safeGet(() => work.job_title, ""),
+        employer: safeGet(() => work.employer, ""),
+        startDate: safeGet(() => work.start_date, ""),
+        endDate: safeGet(() => work.end_date, ""),
+        currentlyWorking: safeGet(() => work.currently_working, false),
+        description: safeGet(() => work.job_description, ""),
+      })
+    );
+
+    // Parse and extract preferences
+    let preferences = {};
+    try {
+      const preferenceString = safeGet(() => userData.preference, "{}");
+      const parsedPreferences =
+        typeof preferenceString === "string"
+          ? JSON.parse(preferenceString)
+          : preferenceString;
+
+      preferences = {
+        geography: {
+          state: safeGet(() => parsedPreferences.geography?.state, ""),
+          urbanRural: safeGet(
+            () => parsedPreferences.geography?.urbanRural,
+            ""
+          ),
+          localAmenities: safeGet(
+            () => parsedPreferences.geography?.localAmenities,
+            []
+          ),
+          campusSize: safeGet(
+            () => parsedPreferences.geography?.campusSize,
+            ""
+          ),
+        },
+        academics: {
+          majors: safeGet(() => parsedPreferences.academics?.major, []),
+        },
+        financialData: {
+          budget: safeGet(() => parsedPreferences.financialData?.budget, 0),
+          scholarships: safeGet(
+            () => parsedPreferences.financialData?.scholarships,
+            false
+          ),
+        },
+        campusFacilities: {
+          dormFacilities: safeGet(
+            () => parsedPreferences.campusFacilities?.dormFacilities,
+            false
+          ),
+          cafeteria: safeGet(
+            () => parsedPreferences.campusFacilities?.cafeteria,
+            false
+          ),
+          library: safeGet(
+            () => parsedPreferences.campusFacilities?.library,
+            false
+          ),
+          commuteServices: safeGet(
+            () => parsedPreferences.campusFacilities?.commuteServices,
+            false
+          ),
+          labFacilities: safeGet(
+            () => parsedPreferences.campusFacilities?.labfacilities,
+            []
+          ),
+        },
+        athletics: {
+          professional: safeGet(
+            () => parsedPreferences.athletics?.professional,
+            []
+          ),
+          general: safeGet(() => parsedPreferences.athletics?.general, []),
+        },
+        demographic: {
+          genderParticipation: safeGet(
+            () => parsedPreferences.Demographic?.genderParticipation,
+            ""
+          ),
+        },
+      };
+    } catch (e) {
+      console.error("Error parsing preferences:", e);
+    }
+
+    return {
+      basicInfo,
+      education,
+      interests,
+      workExperience,
+      preferences,
+    };
+  } catch (e) {
+    console.error("Error formatting user data:", e);
+    return null;
+  }
+};
+
 export async function POST(request: NextRequest) {
   try {
     const { message, history } = await request.json();
@@ -60,11 +198,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const userData = fetchWithAuth(
+    // Fetch user data
+    const userDataResponse = await fetchWithAuth(
       USERDATA_ENDPOINT,
       { method: "GET" },
       backendToken
     );
+
+    let userData = null;
+    let formattedUserData = null;
+
+    if (userDataResponse.ok) {
+      userData = await userDataResponse.json();
+      formattedUserData = formatUserDataForAI(userData);
+    } else {
+      console.error(
+        "Failed to fetch user data:",
+        await userDataResponse.text()
+      );
+    }
 
     // Format history properly for Gemini API
     const formattedHistory = [];
@@ -102,10 +254,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Create enhanced system instruction with user data
+    let enhancedSystemInstruction = systemInstruction;
+
+    if (formattedUserData) {
+      // Add user context to the system instruction
+      enhancedSystemInstruction = `${systemInstruction}\n\nUser Information:\n${JSON.stringify(
+        formattedUserData,
+        null,
+        2
+      )}\n\nUse the above information about the user to provide personalized responses. Reference their interests, educational background, and preferences when relevant to the conversation. Don't explicitly mention that you have this data unless the user asks about it.`;
+    }
+
     // Initialize the model with function declarations
     const model = genAI.getGenerativeModel({
       model: "gemini-2.0-flash-lite",
-      systemInstruction,
+      systemInstruction: enhancedSystemInstruction,
       generationConfig,
       tools: [
         {
@@ -164,8 +328,22 @@ export async function POST(request: NextRequest) {
     const stream = new ReadableStream({
       async start(controller) {
         try {
+          // Prepare the message with user context for first-time users
+          let enhancedMessage = message;
+
+          // If this is the first message and we have user data, enhance the context
+          if (formattedHistory.length === 0 && formattedUserData) {
+            // We don't modify the actual message to avoid confusion, but we add context for the AI
+            const userContext = `I'm ${
+              formattedUserData.basicInfo.name
+            }, a student interested in ${formattedUserData.interests.join(
+              ", "
+            )}. My question is: ${message}`;
+            enhancedMessage = userContext;
+          }
+
           // Send the user message to the model and get a response
-          const result = await chatSession.sendMessage(message);
+          const result = await chatSession.sendMessage(enhancedMessage);
 
           // Check if the model wants to call any functions
           const functionCalls = result.response.functionCalls();
@@ -330,6 +508,7 @@ export async function POST(request: NextRequest) {
                   response: {
                     recommendations: processedRecommendations,
                     count: processedRecommendations.length,
+                    userProfile: formattedUserData, // Include user profile for better context
                   },
                 };
 
@@ -523,6 +702,7 @@ export async function POST(request: NextRequest) {
                     universities: processedUniversities,
                     count: processedUniversities.length,
                     searchTerm: universityName,
+                    userProfile: formattedUserData, // Include user profile for better context
                   },
                 };
 
@@ -573,7 +753,9 @@ export async function POST(request: NextRequest) {
             }
           } else {
             // For responses that don't require function calling, stream directly
-            const streamResponse = await chatSession.sendMessageStream(message);
+            const streamResponse = await chatSession.sendMessageStream(
+              enhancedMessage
+            );
 
             for await (const chunk of streamResponse.stream) {
               const text = chunk.text();
@@ -592,7 +774,7 @@ export async function POST(request: NextRequest) {
               {
                 method: "POST",
                 body: JSON.stringify({
-                  content: message,
+                  content: message, // Store the original message, not the enhanced one
                   sender: "user",
                 }),
               },
