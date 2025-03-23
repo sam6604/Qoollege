@@ -69,7 +69,8 @@ export default async function PreferencesPage() {
     preferences === null ||
     preferences === undefined
       ? fallbackData
-      : preferences;
+      : // @ts-ignore
+        JSON.parse(preferences);
   console.log(preferences);
   return (
     <main className="container mx-auto mt-4">
@@ -79,7 +80,7 @@ export default async function PreferencesPage() {
         </div>
       </div>
       <div className="">
-        <PreferencesForm initialPreferences={prefs || fallbackData} />
+        <PreferencesForm initialPreferences={prefs} />
       </div>
     </main>
   );
