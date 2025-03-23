@@ -38,7 +38,7 @@ export default function ChatInterface({
   initialMessages,
   session,
 }: ChatInterfaceProps) {
-  const monthlyMessageLimit = 100;
+  const monthlyMessageLimit = 6;
 
   // Count user messages from the current month in initialMessages
   const initialUserMessagesThisMonth = initialMessages.filter(

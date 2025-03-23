@@ -36,24 +36,6 @@ export default async function HomePage() {
     redirect("/sign-in");
   }
 
-  const response = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-    {
-      method: "GET",
-    },
-    session.backendToken
-  );
-
-  if (!response.ok) {
-    redirect("/sign-in");
-  }
-
-  const user = await response.json();
-
-  if (user.state !== "completed") {
-    redirect("/onboarding?step=" + user.state);
-  }
-
   let universities: UniversityRecommendation[] | null = null;
 
   universities = await getUniversities(session.backendToken);
@@ -63,7 +45,7 @@ export default async function HomePage() {
   const topUniversities = universities?.slice(0, 6) || [];
   return (
     <div className="mx-auto space-y-2 py-8">
-      {user.state !== "completed" && (
+      {/* {user.state !== "completed" && (
         <OnboardingBanner
           link={"/onboarding?step=" + user.state}
           title="Onboarding pending!"
@@ -73,7 +55,7 @@ export default async function HomePage() {
               : "Please complete your onboarding to help us curate better matches for you!"
           }
         />
-      )}
+      )} */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-medium">

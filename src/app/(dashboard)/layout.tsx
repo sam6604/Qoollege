@@ -9,15 +9,28 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const session = await auth();
 
-  const session = await auth()
-  
   if (!session?.user?.email) {
-    redirect('/sign-in')
+    redirect("/sign-in");
   }
 
-  
+  if (!session?.user?.isActive) {
+    const response = await fetchWithAuth(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=finalize`,
+      {
+        method: "POST",
+      },
+      session.backendToken
+    );
 
+    const res = await response.json();
+    console.log(res);
+    if (!res.ok) {
+      <>Something went wrong. Please contact support.</>;
+    }
+    redirect("/onboarding?step=finalize");
+  }
 
   return (
     <SidebarProvider>
@@ -31,7 +44,7 @@ export default async function RootLayout({
         name: "John Doe",
       token_type: "Bearer",
       }} />   */}
-          <Header user={session.user} />  
+      <Header user={session.user} />
       <AppSidebar />
       <SidebarInset>
         <main className="mt-10 p-2 md:px-4 md:py-2">{children}</main>
