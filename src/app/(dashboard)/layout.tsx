@@ -27,7 +27,7 @@ export default async function RootLayout({
     const res = await response.json();
     console.log(res);
     if (!res.ok) {
-      <>Something went wrong. Please contact support.</>;
+      return <>Something went wrong. Please contact support.</>;
     }
     redirect("/onboarding?step=finalize");
   }
