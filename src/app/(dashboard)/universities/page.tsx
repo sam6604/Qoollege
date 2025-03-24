@@ -8,6 +8,7 @@ import { auth } from "@/auth";
 import { fetchWithAuth } from "@/lib/api";
 import { redirect } from "next/navigation";
 import { University } from "@/types/university";
+import { ScrollButtons } from "@/components/ui/scroll-buttons"
 
 // async function getUniversities() {
 //   // Simulate API latency
@@ -60,6 +61,7 @@ export default async function UniversitiesPage() {
         }
       >
         <UniversityList initialUniversities={universities} />
+        <ScrollButtons />
       </Suspense>
     </div>
   );
