@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import toast from "react-hot-toast";
 import EducationContent from "./education";
 import PreferencesContent from "./preferences";
+import Work from "./work";
 
 interface UploadedFile {
   name: string;
@@ -13,12 +14,6 @@ interface UploadedFile {
   type: string;
   uploadedAt: Date;
   url: string;
-}
-
-interface Activity {
-  id: string;
-  name: string;
-  selected: boolean;
 }
 
 interface School {
@@ -30,19 +25,11 @@ interface School {
   type?: string | null;
 }
 
-interface Education {
-  id: string;
-  school: School;
-  startDate: string;
-  currentlyStudying: boolean;
-  endDate?: string;
-  gpa: number | null;
-}
-
 
 const TABS = [
   { id: "education", label: "Education" },
   { id: "interests", label: "Interests" },
+  { id: "work", label: "Work Experience" },
   // { id: "activities", label: "Extra Activities" },
 ];
 
@@ -489,6 +476,9 @@ export default function ResumeUpload() {
             </TabsContent>
             <TabsContent value="interests">
               <PreferencesContent />
+            </TabsContent>
+            <TabsContent value="work">
+              <Work />
             </TabsContent>
           </div>
         </Tabs>

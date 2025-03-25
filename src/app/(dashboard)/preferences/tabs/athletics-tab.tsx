@@ -68,8 +68,10 @@ export default function AthleticsTab({
       }
 
       const sports: string[] = await response.json();
+      const sortedSports = sports.sort((a, b) => a.localeCompare(b));
 
-      return sports.map((sport) => ({
+      // Map the sorted sports to the desired format
+      return sortedSports.map((sport) => ({
         value: sport.toLowerCase().replace(/\s+/g, "-").replace(/&/g, "and"),
         label: sport,
       }));

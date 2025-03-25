@@ -142,7 +142,7 @@ export default function GeographyTab({
               <Loader className="size-4" /> Saving...
             </span>
           ) : hasChanges ? (
-            "Save"
+            "Save & Next"
           ) : (
             "Saved"
           )}
@@ -168,8 +168,8 @@ export default function GeographyTab({
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-full p-0">
-              <Command>
+            <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
                 <CommandInput placeholder="Search state..." />
                 <CommandList>
                   <CommandEmpty>No state found.</CommandEmpty>
@@ -216,8 +216,8 @@ export default function GeographyTab({
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-full p-0">
-              <Command>
+            <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
                 <CommandInput placeholder="Search environment..." />
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
@@ -315,8 +315,8 @@ export default function GeographyTab({
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-full p-0">
-            <Command>
+          <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
               <CommandInput placeholder="Search campus size..." />
               <CommandList>
                 <CommandEmpty>No option found.</CommandEmpty>

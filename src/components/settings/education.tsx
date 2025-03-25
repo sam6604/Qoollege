@@ -711,7 +711,7 @@ export default function EducationContent() {
               </div>
             )}
 
-            {!isAdding && educations.length < 3 && (
+            {!isAdding && educations.length < 1 && (
               <Button
                 variant="outline"
                 className="w-full"

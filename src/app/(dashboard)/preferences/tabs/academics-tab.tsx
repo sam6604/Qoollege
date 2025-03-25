@@ -41,8 +41,10 @@ export default function AcademicsTab({
       }
 
       const majors: string[] = await response.json();
+      const sortedMajors = majors.sort((a, b) => a.localeCompare(b));
 
-      return majors.map((major) => ({
+      // Map the sorted majors to the desired format
+      return sortedMajors.map((major) => ({
         value: major.toLowerCase().replace(/\s+/g, "-"),
         label: major,
       }));
@@ -71,7 +73,7 @@ export default function AcademicsTab({
               <Loader className="size-4" /> Saving...
             </span>
           ) : hasChanges ? (
-            "Save"
+            "Save & Next"
           ) : (
             "Saved"
           )}

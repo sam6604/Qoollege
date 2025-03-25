@@ -181,7 +181,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                           value={data.first_name}
                           onChange={(e) => {
                             const value = e.target.value;
-                            if (/^[A-Za-z]*$/.test(value)) {
+                            if (/^[A-Za-z]*$/.test(value) && value.length <= 64) {
                               setData({ ...data, first_name: value });
                             }
                           }}
@@ -200,7 +200,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                           value={data.last_name}
                           onChange={(e) => {
                             const value = e.target.value;
-                            if (/^[A-Za-z]*$/.test(value)) {
+                            if (/^[A-Za-z]*$/.test(value) && value.length <= 64) {
                               setData({ ...data, last_name: value });
                             }
                           }}
@@ -328,7 +328,8 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                         onChange={(e) => setData({ ...data, about: e.target.value })}
                         placeholder="Write something about yourself"
                         className="min-h-[120px]"
-                      />,
+                        maxLength={200}
+                      />
                     )}
                   </div>
                 </div>

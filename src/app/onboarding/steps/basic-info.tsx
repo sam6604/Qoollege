@@ -57,6 +57,18 @@ export default function BasicInfo({
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
+  
+    // Allow only alphabets and limit the length to 64 characters
+    if (/^[A-Za-z]*$/.test(value) && value.length <= 64) {
+      setFormData((prev) => ({ ...prev, [name]: value }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+  };
+  
+  const handleTAChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
@@ -335,9 +347,10 @@ export default function BasicInfo({
             id="aboutMe"
             name="aboutMe"
             value={formData.aboutMe}
-            onChange={handleChange}
+            onChange={handleTAChange}
             rows={4}
             className={errors.aboutMe ? "border-red-500" : ""}
+            maxLength={200}
           />
           {errors.aboutMe && (
             <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>
