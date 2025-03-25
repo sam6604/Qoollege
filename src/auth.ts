@@ -46,7 +46,9 @@ export const {
 } = NextAuth({
   session: {
     strategy: "jwt",
+    maxAge: 30 * 24 * 60 * 60, // 30 days
   },
+  debug: true, // Enable debug mode
   secret: process.env.AUTH_SECRET,
   providers: [
     GoogleProvider({
@@ -54,7 +56,6 @@ export const {
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
       authorization: {
         params: {
-          prompt: "consent",
           access_type: "offline",
           response_type: "code",
         },
@@ -115,7 +116,30 @@ export const {
     }),
   ],
   callbacks: {
-    async jwt({ token, user, account }) {
+    async jwt({ token, user, account, trigger, session }) {
+      if (trigger === "update" && session) {
+        console.log(
+          "JWT Callback - Update triggered with session:",
+          JSON.stringify(session)
+        );
+
+        // Handle scidUpdate
+        if (session.scidUpdate) {
+          console.log(
+            `JWT Callback - Updating scid from "${token.scid}" to "${session.scidUpdate}"`
+          );
+          token.scid = session.scidUpdate;
+        }
+
+        // Handle isActiveUpdate
+        if (session.isActiveUpdate !== undefined) {
+          console.log(
+            `JWT Callback - Updating isActive from "${token.isActive}" to "${session.isActiveUpdate}"`
+          );
+          token.isActive = session.isActiveUpdate;
+        }
+      }
+
       if (user && account) {
         let backendToken: any;
         if (account.provider === "google") {
@@ -188,16 +212,20 @@ export const {
             exp: decodedToken.exp,
             sub: decodedToken.sub,
             email: decodedToken.email,
+            // Add these fields from the decoded token if they exist, or set defaults
+            scid: decodedToken.stripe_customer_id || "",
+            isActive: decodedToken.is_active || false,
           };
         } catch (error) {
           console.error("Token decode error:", error);
           throw new Error("Failed to decode backend token");
         }
       }
+
       return token;
     },
     async session({ session, token }: { session: Session; token: any }) {
-      return {
+      const updatedSession = {
         ...session,
         backendToken: token.backendToken,
         tokenType: token.tokenType,
@@ -207,13 +235,29 @@ export const {
           lastName: token.lastName,
           sub: token.sub,
           email: token.email,
+          // Add these fields from the token
+          scid: token.scid || "",
+          isActive: token.isActive || false,
         },
         expires: new Date(token.exp * 1000).toISOString(),
       };
+
+      return updatedSession;
     },
   },
   pages: {
     signIn: "/sign-in",
     error: "/auth/error", // Add a custom error page
+  },
+  events: {
+    async signIn(message) {
+      console.log("Sign in event:", message);
+    },
+    async signOut(message) {
+      console.log("Sign out event:", message);
+    },
+    async updateUser(message) {
+      console.log("Update user event:", message);
+    },
   },
 });

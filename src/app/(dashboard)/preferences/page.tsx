@@ -62,6 +62,16 @@ async function getPreferences(): Promise<PreferencesData> {
 
 export default async function PreferencesPage() {
   const preferences = await getPreferences();
+  const prefs =
+    // @ts-ignore
+
+    preferences === "string" ||
+    preferences === null ||
+    preferences === undefined
+      ? fallbackData
+      : // @ts-ignore
+        JSON.parse(preferences);
+  console.log(preferences);
   return (
     <main className="container mx-auto mt-4">
       <div className="z-10 pt-4 px-4 transition-all duration-200 ease-linear">
@@ -70,10 +80,7 @@ export default async function PreferencesPage() {
         </div>
       </div>
       <div className="">
-        <PreferencesForm
-          // @ts-ignore
-          initialPreferences={JSON.parse(preferences) || fallbackData}
-        />
+        <PreferencesForm initialPreferences={prefs} />
       </div>
     </main>
   );

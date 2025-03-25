@@ -170,7 +170,7 @@ export default function Interest({ onComplete, onBack }: any) {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
             <Input
               type="text"
-              placeholder="Search"
+              placeholder="Search or add"
               className="pl-9 w-full"
               value={searchTag}
               onChange={(e) => setSearchTag(e.target.value)}

@@ -55,11 +55,10 @@ export default async function HomePage() {
   }
 
   let universities: UniversityRecommendation[] | null = null;
-  if (user.state !== "education") {
-    universities = await getUniversities(session.backendToken);
-  }
 
-  const showUniversities = false;
+  universities = await getUniversities(session.backendToken);
+
+  const showUniversities = universities && universities.length > 0;
 
   const topUniversities = universities?.slice(0, 6) || [];
   return (

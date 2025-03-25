@@ -1,6 +1,7 @@
 import SettingsContent from "@/components/settings/settings-content";
 import { fetchWithAuth } from "@/lib/api";
 import { auth } from "@/auth";
+import { Suspense } from "react";
 export default async function SettingsPage() {
   let userData = null;
   const session = await auth();
@@ -25,10 +26,14 @@ export default async function SettingsPage() {
   if (!userData) {
     return (
       <div className="flex justify-center items-center h-screen">
-        {/* <Loader className="w-12 h-12" /> */}loading
+        Something went wrong. Please try again later or contact support.
       </div>
     );
   }
 
-  return <SettingsContent userData={userData} />;
+  return (
+    <Suspense fallback={<div>Loading...</div>}>
+      <SettingsContent userData={userData} />
+    </Suspense>
+  );
 }

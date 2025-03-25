@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useState, useEffect } from "react";
 import {
   Building2,
@@ -25,12 +27,18 @@ import { Badge } from "@/components/ui/badge";
 import type { University } from "@/types/university";
 import Link from "next/link";
 
-export default function UniversityProfile({ university }: { university: University }) {
-
+export default function UniversityProfile({
+  university,
+}: {
+  university: University;
+}) {
   const [contactInfoOpen, setContactInfoOpen] = useState(true);
   const [admissionsOpen, setAdmissionsOpen] = useState(true);
   const [financialOpen, setFinancialOpen] = useState(true);
   const [academicOpen, setAcademicOpen] = useState(true);
+
+  const [dashboardPhotoError, setDashboardPhotoError] = useState(false);
+  const [logoError, setLogoError] = useState(false);
 
   // Helper function to format currency
   const formatCurrency = (amount: number | undefined) => {
@@ -80,27 +88,41 @@ export default function UniversityProfile({ university }: { university: Universi
 
       {/* Hero Section */}
       <div className="relative rounded-2xl overflow-hidden mb-8">
-        <img
-          src={
-            university.universityMedia.dashboardPhoto ||
-            "/placeholder.svg?height=400&width=800" ||
-            "/placeholder.svg"
-          }
-          alt={`${university.universityName} campus`}
-          className="w-full h-[200px] md:h-[300px] lg:h-[400px] object-cover"
-        />
+        {/* Dashboard Photo */}
+        {!dashboardPhotoError && university.universityMedia.dashboardPhoto ? (
+          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
+            <Image
+              src={
+                university.universityMedia.dashboardPhoto || "/placeholder.svg"
+              }
+              alt={`${university.universityName} campus`}
+              fill
+              className="object-cover"
+              onError={() => setDashboardPhotoError(true)}
+              priority
+            />
+          </div>
+        ) : (
+          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-main/30 rounded-2xl"></div>
+        )}
 
         {/* University Logo */}
-        <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90">
-          <img
-            src={
-              university.universityMedia.logo ||
-              "/placeholder.svg?height=100&width=100" ||
-              "/placeholder.svg"
-            }
-            alt={`${university.universityName} logo`}
-            className="w-full h-full object-contain"
-          />
+        <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center">
+          {!logoError && university.universityMedia.logo ? (
+            <div className="relative w-full h-full">
+              <Image
+                src={university.universityMedia.logo || "/placeholder.svg"}
+                alt={`${university.universityName} logo`}
+                fill
+                className="object-contain"
+                onError={() => setLogoError(true)}
+              />
+            </div>
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-main/10 rounded-lg">
+              <GraduationCap className="w-12 h-12 md:w-16 md:h-16 text-main" />
+            </div>
+          )}
         </div>
 
         {/* Status Badges */}
@@ -207,8 +229,9 @@ export default function UniversityProfile({ university }: { university: Universi
               <span className="font-medium text-lg">Contact Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${contactInfoOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                contactInfoOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -244,13 +267,17 @@ export default function UniversityProfile({ university }: { university: Universi
                   <p className="text-muted-foreground w-32">Address:</p>
                   <MapPin className="w-5 h-5 text-red-500 mt-1 flex-shrink-0" />
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(university.contactInformation.address)}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      university.contactInformation.address
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="not-italic hover:text-primary hover:underline transition-colors flex items-start"
                     aria-label={`Open ${university.universityName} location in Google Maps`}
                   >
-                    <address className="not-italic">{university.contactInformation.address}</address>
+                    <address className="not-italic">
+                      {university.contactInformation.address}
+                    </address>
                   </a>
                 </div>
               )}
@@ -280,8 +307,9 @@ export default function UniversityProfile({ university }: { university: Universi
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${admissionsOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                admissionsOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -382,8 +410,9 @@ export default function UniversityProfile({ university }: { university: Universi
               <span className="font-medium text-lg">Financial Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${financialOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                financialOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -497,8 +526,9 @@ export default function UniversityProfile({ university }: { university: Universi
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${academicOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                academicOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -545,21 +575,25 @@ export default function UniversityProfile({ university }: { university: Universi
                       ).length,
                     0
                   ) > 0 && (
-                      <div>
-                        <span className="text-muted-foreground block mb-2">
-                          Gender Distribution
-                        </span>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(
-                            university.diversityCulture.demographics.gender
-                          ).map(([gender, percentage]) => (
-                            <Badge key={gender} variant="outline" className="text-md">
-                              {gender}: {formatPercentage(percentage)}
-                            </Badge>
-                          ))}
-                        </div>
+                    <div>
+                      <span className="text-muted-foreground block mb-2">
+                        Gender Distribution
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {Object.entries(
+                          university.diversityCulture.demographics.gender
+                        ).map(([gender, percentage]) => (
+                          <Badge
+                            key={gender}
+                            variant="outline"
+                            className="text-md"
+                          >
+                            {gender}: {formatPercentage(percentage)}
+                          </Badge>
+                        ))}
                       </div>
-                    )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="pt-4">
@@ -587,15 +621,15 @@ export default function UniversityProfile({ university }: { university: Universi
                       () => university.careerOutcomes.internshipOpportunities,
                       ""
                     ) && (
-                        <div>
-                          <span className="text-muted-foreground block">
-                            Internship Opportunities
-                          </span>
-                          <p className="mt-1">
-                            {university.careerOutcomes.internshipOpportunities}
-                          </p>
-                        </div>
-                      )}
+                      <div>
+                        <span className="text-muted-foreground block">
+                          Internship Opportunities
+                        </span>
+                        <p className="mt-1">
+                          {university.careerOutcomes.internshipOpportunities}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -617,21 +651,25 @@ export default function UniversityProfile({ university }: { university: Universi
 
                   {safeGet(() => university.location.localAmenities, [])
                     .length > 0 && (
-                      <div>
-                        <span className="text-muted-foreground block mb-2">
-                          Local Amenities
-                        </span>
-                        <div className="flex flex-wrap gap-2">
-                          {university.location.localAmenities.map(
-                            (amenity, index) => (
-                              <Badge key={index} variant="outline" className="text-md">
-                                {amenity}
-                              </Badge>
-                            )
-                          )}
-                        </div>
+                    <div>
+                      <span className="text-muted-foreground block mb-2">
+                        Local Amenities
+                      </span>
+                      <div className="flex flex-wrap gap-2">
+                        {university.location.localAmenities.map(
+                          (amenity, index) => (
+                            <Badge
+                              key={index}
+                              variant="outline"
+                              className="text-md"
+                            >
+                              {amenity}
+                            </Badge>
+                          )
+                        )}
                       </div>
-                    )}
+                    </div>
+                  )}
                 </div>
 
                 {/* <div className="pt-4">

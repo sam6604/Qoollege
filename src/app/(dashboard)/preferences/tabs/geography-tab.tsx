@@ -125,11 +125,14 @@ export default function GeographyTab({
 
         const amenities: string[] = await response.json();
 
-        return amenities.map((amenity) => ({
-          value: amenity.toLowerCase().replace(/\s+/g, "-"),
-          label: amenity,
-        }));
+        return amenities
+          .map((amenity) => ({
+            value: amenity.toLowerCase().replace(/\s+/g, "-"),
+            label: amenity,
+          }))
+          .sort((a, b) => a.label.localeCompare(b.label));
       },
+      // enabled: false,
     });
 
   return (

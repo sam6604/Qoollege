@@ -22,8 +22,6 @@ export default function AccountSettingsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const { data: session } = useSession();
-
   const handleUpdatePassword = async () => {
     setSuccess("");
 
@@ -31,12 +29,12 @@ export default function AccountSettingsPage() {
       toast.error("All fields are required.");
       return;
     }
-    
+
     if (newPassword.trim() === oldPassword.trim()) {
       toast.error("New password cannot be same as old password.");
       return;
     }
-    
+
     if (newPassword !== confirmPassword) {
       toast.error("New passwords do not match.");
       return;
