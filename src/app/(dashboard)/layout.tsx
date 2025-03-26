@@ -3,6 +3,7 @@ import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
+import { logout } from "../(auth)/actions/auth-actions";
 
 export default async function RootLayout({
   children,
@@ -15,7 +16,32 @@ export default async function RootLayout({
     redirect("/sign-in");
   }
 
-  if (!session?.user?.isActive) {
+  const fetchUser = await fetchWithAuth(
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+    {
+      method: "GET",
+    },
+    session.backendToken
+  );
+
+  if (!fetchUser.ok) {
+    return (
+      <>
+        Something went wrong. Please contact support or{" "}
+        <form action={logout} className="inline-block">
+          <button
+            type="submit"
+            className="w-full text-left inline-block underline text-blue-600"
+          >
+            Log out
+          </button>
+        </form>{" "}
+        and sign-in again.
+      </>
+    );
+  }
+  const user = await fetchUser.json();
+  if (user.stripe_subscription_status !== "active") {
     const response = await fetchWithAuth(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=finalize`,
       {
@@ -24,11 +50,23 @@ export default async function RootLayout({
       session.backendToken
     );
 
-    const res = await response.json();
-    console.log(res);
-    if (!res.ok) {
-      return <>Something went wrong. Please contact support.</>;
+    if (!response.ok) {
+      return (
+        <>
+          Something went wrong. Please contact support or{" "}
+          <form action={logout} className="inline-block">
+            <button
+              type="submit"
+              className="w-full text-left inline-block underline text-blue-600"
+            >
+              Log out
+            </button>
+          </form>{" "}
+          and sign-in again.
+        </>
+      );
     }
+
     redirect("/onboarding?step=finalize");
   }
 
