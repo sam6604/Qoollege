@@ -1,20 +1,22 @@
 "use client";
 import { useRouter } from "next/navigation";
-import type { University } from "@/types/university";
+import type { UniversityFilterResult } from "@/types/university";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
 
 interface UniversityCardProps {
-  university: University;
+  university: UniversityFilterResult;
   onToggleCompare?: (id: string) => void;
   compareCount?: number;
+  showCompare?: boolean;
 }
 
 export function UniversityCard({
   university,
   onToggleCompare,
   compareCount = 0,
+  showCompare = false,
 }: UniversityCardProps) {
   const router = useRouter();
 
@@ -34,7 +36,7 @@ export function UniversityCard({
   };
 
   const handleCardClick = () => {
-    router.push(`/universities/${university.uuid}`);
+    router.push(`/universities/${university.id}`);
   };
 
   // Handle compare toggle with limit check
@@ -43,16 +45,13 @@ export function UniversityCard({
 
     // If not already compared and already at limit, show toast
     if (!university.isCompared && compareCount >= 2) {
-      toast({
-        title: "Comparison limit reached",
-        description:
-          "You can only compare two universities at a time. Please remove one to add another.",
-        variant: "destructive",
-      });
+      toast.error(
+        "You can only compare two universities at a time. Please remove one to add another."
+      );
       return;
     }
 
-    onToggleCompare(university.uuid);
+    onToggleCompare(university.id);
   };
 
   return (
@@ -65,23 +64,21 @@ export function UniversityCard({
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg flex-shrink-0">
             <img
-              src={university.universityMedia.logo || "/placeholder.svg"}
-              alt={university.universityName}
+              src={university.logo_url || "/placeholder.svg"}
+              alt={university.name}
               className="h-full w-full object-contain"
             />
           </div>
           <div>
-            <h3 className="font-medium line-clamp-1">
-              {university.universityName}
-            </h3>
+            <h3 className="font-medium line-clamp-1">{university.name}</h3>
             <p className="text-sm text-muted-foreground line-clamp-1">
-              {university.location.address}
+              {university.location.city}, {university.location.state}
             </p>
           </div>
         </div>
         <div className="flex-shrink-0">
           <Badge variant="outline" className="text-xs">
-            {university.academicData.typeOfSchool}
+            {university.type}
           </Badge>
         </div>
       </div>
@@ -90,44 +87,42 @@ export function UniversityCard({
         <div>
           <p className="text-muted-foreground">Acceptance Rate</p>
           <p className="font-medium">
-            {formatPercentage(university.admissions.acceptanceRate)}
+            {formatPercentage(university.admission_rate)}
           </p>
         </div>
         <div>
           <p className="text-muted-foreground">Graduation Rate</p>
           <p className="font-medium">
-            {formatPercentage(university.academicData.graduationRate)}
+            {formatPercentage(university.graduation_rate)}
           </p>
         </div>
         <div>
           <p className="text-muted-foreground">SAT Range</p>
-          <p className="font-medium">{university.admissions.satRange}</p>
+          <p className="font-medium">
+            {university.sat_scores.min}-{university.sat_scores.max}
+          </p>
         </div>
         <div>
           <p className="text-muted-foreground">ACT Range</p>
-          <p className="font-medium">{university.admissions.actRange}</p>
+          <p className="font-medium">
+            {university.act_scores.min}-{university.act_scores.max}
+          </p>
         </div>
         <div>
           <p className="text-muted-foreground">In-State Tuition</p>
           <p className="font-medium">
-            {formatCurrency(university.financialData.inStateTuition)}
+            {formatCurrency(university.in_state_tuition)}
           </p>
         </div>
         <div>
-          <p className="text-muted-foreground">Student Population</p>
+          <p className="text-muted-foreground">Location</p>
           <p className="font-medium">
-            {university.location.studentPopulation.toLocaleString()}
+            {university.location.city}, {university.location.state}
           </p>
         </div>
       </div>
-      {/* 
-      <p className="mb-4 text-sm text-muted-foreground line-clamp-2 flex-grow">
-        {Array.isArray(university.description)
-          ? university.description.join(" ")
-          : university.description}
-      </p> */}
 
-      {/* Compare checkbox - Completely simplified implementation */}
+      {/* Compare checkbox - Only show if comparison mode is active or this university is already compared */}
       {onToggleCompare && (
         <div
           className="flex items-center gap-2 mt-auto"
@@ -137,7 +132,7 @@ export function UniversityCard({
           }}
         >
           <Checkbox
-            id={`compare-${university.uuid}`}
+            id={`compare-${university.id}`}
             checked={university.isCompared}
             disabled={!university.isCompared && compareCount >= 2}
             onCheckedChange={() => handleCompareToggle()}
@@ -145,11 +140,12 @@ export function UniversityCard({
           />
 
           <label
-            htmlFor={`compare-${university.uuid}`}
-            className={`text-sm font-medium leading-none ${!university.isCompared && compareCount >= 2
+            htmlFor={`compare-${university.id}`}
+            className={`text-sm font-medium leading-none ${
+              !university.isCompared && compareCount >= 2
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
-              }`}
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             Add to Compare

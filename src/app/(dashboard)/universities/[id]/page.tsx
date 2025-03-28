@@ -1,19 +1,27 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { University } from "@/types/university";
+import Loader from "@/components/ui/loader";
 import UniversityProfile from "@/components/dashboard/universities/university-profile";
+import type { University } from "@/types/university";
 
+// Function to fetch university data by ID
 async function getUniversity(id: string): Promise<University | null> {
   try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities/${id}`,
-      {
-        cache: "no-store",
-      }
-    );
+    const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities_v1/university/${id}`;
 
-    if (!res.ok) return null;
+    const response = await fetch(apiUrl, {
+      cache: "no-store",
+      next: { tags: [`university-${id}`] },
+    });
 
-    return res.json();
+    if (!response.ok) {
+      console.error(
+        `Failed to fetch university with ID: ${id}. Status: ${response.status}`
+      );
+      return null;
+    }
+
+    return await response.json();
   } catch (error) {
     console.error("Error fetching university:", error);
     return null;
@@ -23,14 +31,23 @@ async function getUniversity(id: string): Promise<University | null> {
 export default async function UniversityPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: { id: string };
 }) {
-  // Await the params object to get the id
-  const { id } = await params;
+  const university = await getUniversity(params.id);
 
-  const university = await getUniversity(id);
+  if (!university) {
+    return notFound();
+  }
 
-  if (!university) notFound();
-
-  return <UniversityProfile university={university} />;
+  return (
+    <Suspense
+      fallback={
+        <div className="flex justify-center items-center min-h-[400px]">
+          <Loader />
+        </div>
+      }
+    >
+      <UniversityProfile university={university} />
+    </Suspense>
+  );
 }
