@@ -42,13 +42,13 @@ export default async function UniversitiesPage() {
   if (!session) {
     redirect("/sign-in");
   }
-  const response = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-    {
-      method: "GET",
-    },
-    session.backendToken
-  );
+  // const response = await fetchWithAuth(
+  //   `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+  //   {
+  //     method: "GET",
+  //   },
+  //   session.backendToken
+  // );
   // console.log(universities);
   return (
     <div className="mt-4">
