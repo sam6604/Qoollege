@@ -102,6 +102,8 @@ export const educationSchema = z.object({
           }
         ),
         gpa: z.number().min(0).max(4).nullable(),
+        act: z.number().min(1).nullable(),
+        sat: z.number().min(1).nullable()
       })
       .refine(
         (data) => {
@@ -159,7 +161,7 @@ export const workSchema = z.object({
       employer: z.string().min(1, "Employer name is required"),
       job_description: z.string().min(1, "Job description is required"),
       start_date: z.string().min(1, "Start date is required"),
-      end_date: z.string().optional(),
+      end_date: z.string().optional().nullable(),
       currently_working: z.boolean(),
     })
     .refine(
