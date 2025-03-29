@@ -2,14 +2,15 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { format } from "date-fns";
-import { Paperclip, Send } from "lucide-react";
+import { Send, AlertCircle } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Markdown } from "@/components/chat/markdown";
-import { Message } from "./page";
-import { useUserStore } from "@/store/userStore";
-import { Session } from "next-auth";
+import type { Message } from "./page";
+import type { Session } from "next-auth";
 import { fetchWithAuth } from "@/lib/api";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Progress } from "@/components/ui/progress";
 
 // Add these styles for the fade-in animation
 const fadeInKeyframes = `
@@ -24,21 +25,56 @@ interface ChatInterfaceProps {
   session: Session | null;
 }
 
+// Helper function to check if a date is in the current month
+const isCurrentMonth = (date: Date): boolean => {
+  const now = new Date();
+  return (
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear()
+  );
+};
+
 export default function ChatInterface({
   initialMessages,
   session,
 }: ChatInterfaceProps) {
-  // Initialize messages with initialMessages from props or a default message if empty
-  useUserStore.setState({
-    user: {
-      first_name: session?.user?.firstName || "",
-      last_name: session?.user?.lastName || "",
-      email: session?.user?.email || "",
-      id: session?.user?.id || "",
-    },
+  const monthlyMessageLimit = 100;
+
+  // Count user messages from the current month in initialMessages
+  const initialUserMessagesThisMonth = initialMessages.filter(
+    (msg) => msg.sender === "user" && isCurrentMonth(new Date(msg.timestamp))
+  ).length;
+
+  // State to track messages sent in the current session
+  const [newMessagesSent, setNewMessagesSent] = useState(0);
+  const [isLimitExceeded, setIsLimitExceeded] = useState(
+    initialUserMessagesThisMonth >= monthlyMessageLimit
+  );
+
+  // Calculate total messages for the current month
+  const totalMonthlyMessages = initialUserMessagesThisMonth + newMessagesSent;
+
+  const [messages, setMessages] = useState<Message[]>(() => {
+    if (initialMessages && initialMessages.length > 0) {
+      return initialMessages;
+    }
+
+    // Default message if no initial messages are provided
+    return [
+      {
+        id: "1",
+        content: `Hello ${session?.user.firstName}! It's your friendly educational mentor! 😄 How can I help you today?`,
+        sender: "bot",
+        timestamp: new Date(),
+      },
+    ];
   });
 
-  const user = useUserStore.getState();
+  const [newMessage, setNewMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     async function getData() {
@@ -55,28 +91,6 @@ export default function ChatInterface({
       const res = await response.json();
     }
   }, []);
-
-  const [messages, setMessages] = useState<Message[]>(() => {
-    if (initialMessages && initialMessages.length > 0) {
-      return initialMessages;
-    }
-
-    // Default message if no initial messages are provided
-    return [
-      {
-        id: "1",
-        content: `Hello ${user.user?.first_name}! It's your friendly educational mentor! 😄 How can I help you today?`,
-        sender: "bot",
-        timestamp: new Date(),
-      },
-    ];
-  });
-
-  const [newMessage, setNewMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const chatContainerRef = useRef<HTMLDivElement>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
 
   const scrollToBottom = useCallback(() => {
     if (chatContainerRef.current) {
@@ -102,11 +116,25 @@ export default function ChatInterface({
   }, []);
 
   const handleSend = async () => {
-    if (!newMessage.trim() || isLoading) return;
+    if (!newMessage.trim() || isLoading || isLimitExceeded) return;
+
+    // Check if sending this message would exceed the limit
+    if (totalMonthlyMessages >= monthlyMessageLimit) {
+      setIsLimitExceeded(true);
+      return;
+    }
 
     // Cancel any ongoing request
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
+    }
+
+    // Increment the count of new messages sent this session
+    setNewMessagesSent((prev) => prev + 1);
+
+    // Check if this message puts us at the limit
+    if (totalMonthlyMessages + 1 >= monthlyMessageLimit) {
+      setIsLimitExceeded(true);
     }
 
     const userMessage: Message = {
@@ -233,6 +261,12 @@ export default function ChatInterface({
     }
   };
 
+  // Calculate percentage of limit used
+  const limitPercentage = Math.min(
+    (totalMonthlyMessages / monthlyMessageLimit) * 100,
+    100
+  );
+
   // Add the style tag with keyframes in the return statement, right after the opening div
   return (
     <div className="flex flex-col h-[calc(100vh-5rem)] rounded-lg border bg-white mt-6">
@@ -249,6 +283,43 @@ export default function ChatInterface({
       {/* Fixed Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
         <h2 className="text-lg font-medium">Chat Assistant</h2>
+        <div className="flex items-center gap-2">
+          <span className="text-sm text-gray-500">
+            {totalMonthlyMessages} / {monthlyMessageLimit} messages
+          </span>
+        </div>
+      </div>
+
+      {/* Rate Limit Alert */}
+      {isLimitExceeded && (
+        <Alert variant="destructive" className="mx-6 my-4">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Message Limit Reached</AlertTitle>
+          <AlertDescription>
+            You've used all {monthlyMessageLimit} messages for this month. Your
+            limit will reset on the 1st of next month.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Message Usage Progress Bar */}
+      <div className="px-6 py-2">
+        <Progress
+          value={limitPercentage}
+          className="h-2"
+
+          // indicatorClassName={
+          //   limitPercentage > 90
+          //     ? "bg-red-500"
+          //     : limitPercentage > 70
+          //     ? "bg-amber-500"
+          //     : "bg-green-500"
+          // }
+        />
+        <p className="text-xs text-gray-500 mt-1 text-right">
+          {monthlyMessageLimit - totalMonthlyMessages} messages remaining this
+          month
+        </p>
       </div>
 
       {/* Scrollable Messages Container */}
@@ -333,26 +404,27 @@ export default function ChatInterface({
       {/* Fixed Input Area */}
       <div className="border-t bg-white px-6 py-4">
         <div className="flex items-center gap-2">
-          {/* <Button variant="ghost" size="icon" className="shrink-0">
-            <Paperclip className="h-5 w-5" />
-          </Button> */}
           <Input
-            placeholder="Type your message here..."
+            placeholder={
+              isLimitExceeded
+                ? "Message limit reached for this month"
+                : "Type your message here..."
+            }
             value={newMessage}
             onChange={(e) => setNewMessage(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === "Enter" && !isLimitExceeded) {
                 handleSend();
               }
             }}
             className="flex-1"
-            disabled={isLoading}
+            disabled={isLoading || isLimitExceeded}
           />
           <Button
             onClick={handleSend}
             size="icon"
             className="shrink-0 bg-primary text-primary-foreground"
-            disabled={isLoading || !newMessage.trim()}
+            disabled={isLoading || !newMessage.trim() || isLimitExceeded}
           >
             <Send className="h-5 w-5" />
           </Button>

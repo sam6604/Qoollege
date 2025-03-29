@@ -11,6 +11,7 @@ import ONBOARDING_STEPS, {
   interests,
   extraActivities,
   major,
+  finalize,
 } from "@/constants/onboarding-constants";
 import { OnboardingSidebar } from "@/components/layout/onboarding-sidebar";
 import { Header } from "@/components/ui/sidebar";
@@ -33,6 +34,7 @@ import ExtraActivities from "./steps/extraActivities";
 import type { User } from "@/types/user";
 import Congratulations from "./steps/congratulations";
 import { useUserStore } from "@/store/userStore";
+import Finalize from "./steps/finalize";
 
 interface OnboardingClientProps {
   user: Session["user"];
@@ -281,7 +283,8 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
       case major:
         // @ts-ignore
         return <Major {...props} />;
-
+      case finalize:
+        return <Finalize {...props} />;
       default:
         return <p>Something went wrong.</p>;
     }

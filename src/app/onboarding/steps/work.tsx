@@ -16,6 +16,7 @@ import { type WorkData, workSchema } from "@/types/onboarding";
 import Loader from "@/components/ui/loader";
 import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 
 interface WorkProps {
   onComplete: (data: WorkData) => void;
@@ -44,6 +45,8 @@ export default function Work({ onComplete,
     job_description: "",
     currently_working: false,
   });
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
+  const [workToDelete, setWorkToDelete] = useState<string | null>(null)
 
   // Fetch all work experiences
   useEffect(() => {
@@ -258,13 +261,16 @@ export default function Work({ onComplete,
   };
 
   const handleConfirmDelete = (id: string) => {
-    const isConfirmed = window.confirm(
-      "Are you sure you want to delete this work?"
-    );
-    if (isConfirmed) {
-      handleDelete(id);
+    setWorkToDelete(id)
+    setConfirmDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (workToDelete) {
+      handleDelete(workToDelete)
+      setWorkToDelete(null)
     }
-  };
+  }
   // Work skeleton
   const WorkSkeleton = () => (
     <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -337,7 +343,17 @@ export default function Work({ onComplete,
                     {work.job_title} at {work.employer}
                   </p>
                   <p className="text-sm text-gray-500">
-                    {work.start_date} to {work.end_date || "Present"}
+                    {work.start_date
+                      ? format(
+                        new Date(work.start_date),
+                        "MMM dd, yyyy"
+                      )
+                      : "N/A"} to {work.end_date
+                        ? format(
+                          new Date(work.end_date),
+                          "MMM dd, yyyy"
+                        )
+                        : "Present"}
                   </p>
                   <p className="text-sm">{work.job_description}</p>
                 </div>
@@ -493,8 +509,18 @@ export default function Work({ onComplete,
           </Button>
         )}
       </div>
+      <ConfirmationDialog
+        isOpen={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        onConfirm={confirmDelete}
+        title="Delete Work Experience"
+        description="Are you sure you want to delete this work experience? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
       </>
     )}
+    
     </OnboardingCard>
   );
 }

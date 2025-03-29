@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import Loader from "../ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 
 interface School {
   id: string;
@@ -38,11 +39,16 @@ export default function EducationContent() {
     graduationYear: "",
     gpa: null as number | null,
     currentlyStudying: false,
+    act: null as number | null,
+    sat: null as number | null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
-  const [isFormModified, setIsFormModified] = useState(false)
+  const [isFormModified, setIsFormModified] = useState(false);
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
+  const [workToDelete, setWorkToDelete] = useState<string | null>(null)
+
   useEffect(() => {
     if (editingId) {
       // Find the original education being edited
@@ -54,7 +60,9 @@ export default function EducationContent() {
           originalEducation.school?.id !== formData.school?.id ||
           originalEducation.graduationYear !== formData.graduationYear ||
           originalEducation.gpa !== formData.gpa ||
-          originalEducation.currentlyStudying !== formData.currentlyStudying
+          originalEducation.currentlyStudying !== formData.currentlyStudying ||
+          originalEducation.act !== formData.act ||
+          originalEducation.sat !== formData.sat
 
         setIsFormModified(isModified)
       }
@@ -90,6 +98,8 @@ export default function EducationContent() {
             graduationYear: String(education.graduation_year),
             gpa: education.cgpa !== null ? Number(education.cgpa) : null,
             currentlyStudying: education.currently_studying,
+            act: education.act !== null ? Number(education.act) : null,
+            sat: education.sat !== null ? Number(education.sat) : null
           }))
         );
 
@@ -149,6 +159,8 @@ export default function EducationContent() {
           website: "",
         },
         gpa: formData.gpa,
+        act: formData.act,
+        sat: formData.sat
       });
       setErrors({});
       return singleEducation;
@@ -168,32 +180,57 @@ export default function EducationContent() {
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-
-    if (name === "gpa") {
+  
+    // Handle numeric fields with parsing
+    const numericFields = ["gpa", "act", "sat"];
+  
+    if (numericFields.includes(name)) {
       if (value === "") {
+        // Set to null if empty
         setFormData((prev) => ({
           ...prev,
           [name]: null,
         }));
       } else {
-        // Process GPA value: limit to 2 decimal places and cap at 4
-        let parsedValue = parseFloat(parseFloat(value).toFixed(2));
-        parsedValue = Math.min(parsedValue, 4); // Cap at 4
-
-        setFormData((prev) => ({
-          ...prev,
-          [name]: parsedValue,
-        }));
+        // Parse and ensure it's a valid number
+        const parsedValue = parseFloat(value);
+  
+        // Handle NaN case (invalid number input)
+        if (isNaN(parsedValue)) {
+          setFormData((prev) => ({
+            ...prev,
+            [name]: null,
+          }));
+        } else {
+          // Handle GPA separately with fixed decimals
+          if (name === "gpa") {
+            let clampedValue = parsedValue > 4 ? 4 : parsedValue;
+            clampedValue = parseFloat(clampedValue.toFixed(2)); // Keep 2 decimal places
+  
+            setFormData((prev) => ({
+              ...prev,
+              [name]: clampedValue,
+            }));
+          } 
+          // Handle other fields (act, sat) normally
+          else {
+            setFormData((prev) => ({
+              ...prev,
+              [name]: parsedValue,
+            }));
+          }
+        }
       }
-    } else {
-      // Original handling for other fields
+    } 
+    // Handle other fields normally
+    else {
       setFormData((prev) => ({
         ...prev,
         [name]: value,
       }));
     }
-
-    // Clear errors when field is changed
+  
+    // Clear errors if the field is modified
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
@@ -244,6 +281,7 @@ export default function EducationContent() {
   };
 
   const handleDelete = async (id: string) => {
+    setLoading(true);
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`,
@@ -257,6 +295,7 @@ export default function EducationContent() {
       }
 
       setEducations((prev) => prev.filter((edu) => edu.id !== id));
+      setLoading(false);
       toast.success("Education deleted successfully");
     } catch (error: any) {
       console.error("Error deleting education:", error);
@@ -282,6 +321,8 @@ export default function EducationContent() {
       graduationYear: education.graduationYear,
       gpa: education.gpa !== null ? Number(education.gpa) : null,
       currentlyStudying: education.currentlyStudying || false,
+      act: education.act !== null ? Number(education.act) : null,
+      sat: education.sat !== null ? Number(education.sat) : null
     });
 
     // Set editing ID and show the form
@@ -308,6 +349,8 @@ export default function EducationContent() {
         graduation_year: formData.graduationYear,
         cgpa: formData.gpa,
         currently_studying: formData.currentlyStudying,
+        act: formData.act,
+        sat: formData.sat
       };
 
       let response;
@@ -371,8 +414,9 @@ export default function EducationContent() {
         graduationYear: "",
         gpa: null,
         currentlyStudying: false,
+        act:null,
+        sat:null
       });
-
       // Log the updated educations state
       console.log("Updated educations:", educations);
     } catch (error: any) {
@@ -410,11 +454,16 @@ export default function EducationContent() {
 
 
   const handleConfirmDelete = (id: string) => {
-    const isConfirmed = window.confirm("Are you sure you want to delete this education?");
-    if (isConfirmed) {
-      handleDelete(id);
+    setWorkToDelete(id)
+    setConfirmDialogOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (workToDelete) {
+      handleDelete(workToDelete)
+      setWorkToDelete(null)
     }
-  };
+  }
 
   useEffect(() => {
     console.log("Educations state updated:", educations);
@@ -427,71 +476,74 @@ export default function EducationContent() {
         <>
           <div className="space-y-6 mt-8">
             <>
-              {educations.map((education) => (
-                <div
-                  key={education.id}
-                  className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
-                >
-                  <div className="flex gap-4">
-                    <div className="p-4 bg-main/10 rounded-lg flex items-center">
-                      <GraduationCap className="size-7 text-primary" />
+            {educations.map((education) => (
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0">
+                <div className="flex flex-col sm:flex-row gap-4 w-full">
+                  
+          
+                  <div className="space-y-2 sm:space-y-3 w-full">
+                    <div className="flex items-start justify-between">
+                    <div className="flex items-center gap-3">
+                          <div className="p-3 sm:p-4 bg-main/10 rounded-lg flex items-center justify-center">
+                            <GraduationCap className="size-6 sm:size-7 text-primary" />
+                          </div>
+                          <h3 className="font-semibold text-sm sm:text-base md:text-lg">{education.school.name}</h3>
+                        </div>
+          
+                      {/* Mobile action buttons */}
+                      <div className="flex gap-1 sm:hidden">
+                        <Button variant="ghost" size="sm" onClick={() => handleEdit(education)}>
+                          <Edit className="h-3.5 w-3.5" />
+                        </Button>
+                        {educations.length !== 1 && (
+                          <Button variant="ghost" size="sm" onClick={() => handleConfirmDelete(education.id)}>
+                            <X className="h-3.5 w-3.5" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                    <div className="space-y-1">
-                      <h3 className="font-semibold text-lg">
-                        {education.school.name}
-                      </h3>
-                      <div className="grid grid-cols-3 gap-x-12">
-                        {/* <div>
-                        <p className="font-medium text-sm">Start Date</p>
-                        <p className="text-sm text-muted-foreground">
-                          {education.startDate
-                            ? format(new Date(education.startDate), "MMM yyyy")
-                            : "N/A"}
+          
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-x-8 lg:gap-x-12">
+                      <div>
+                        <p className="font-medium text-xs sm:text-sm">Graduation Year</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
+                          {education.graduationYear ? format(new Date(education.graduationYear), "yyyy") : "N/A"}
                         </p>
-                      </div> */}
-                        <div>
-                          <p className="font-medium text-sm">
-                            Graduation Year
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {education.graduationYear
-                              ? format(
-                                new Date(education.graduationYear),
-                                "yyyy"
-                              )
-                              : "N/A"}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="font-medium text-sm">GPA</p>
-                          <p className="text-sm text-muted-foreground">
-                            {education.gpa !== null
-                              ? education.gpa.toFixed(2)
-                              : "N/A"}
-                          </p>
-                        </div>
+                      </div>
+                      <div>
+                        <p className="font-medium text-xs sm:text-sm">GPA</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
+                          {education.gpa !== null ? education.gpa.toFixed(2) : "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-xs sm:text-sm">ACT</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
+                          {education.act !== null ? education.act : "N/A"}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="font-medium text-xs sm:text-sm">SAT</p>
+                        <p className="text-xs sm:text-sm text-muted-foreground">
+                          {education.sat !== null ? education.sat : "N/A"}
+                        </p>
                       </div>
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleEdit(education)}
-                    >
-                      <Edit className="h-4 w-4" />
-                    </Button>
-                    {educations.length !== 1 && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleConfirmDelete(education.id)}
-                      >
-                        <X className="h-4 w-4" />
-                      </Button>
-                    )}
-                  </div>
                 </div>
+          
+                {/* Desktop action buttons */}
+                <div className="hidden sm:flex gap-2 ml-2">
+                  <Button variant="ghost" size="icon" onClick={() => handleEdit(education)}>
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                  {educations.length !== 1 && (
+                    <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(education.id)}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
               ))}
             </>
             {isAdding && (
@@ -661,6 +713,52 @@ export default function EducationContent() {
                     )}
                   </div>
                 </div>
+                <div className="grid md:grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="act">
+                        {formData.currentlyStudying
+                          ? "Current ACT (if known)"
+                          : "ACT"}
+                      </Label>
+                      <Input
+                        id="act"
+                        name="act"
+                        value={formData.act ?? ""}
+                        onChange={handleChange}
+                        placeholder="Enter ACT"
+                        type="number"
+
+                        className={errors.act ? "border-destructive" : ""}
+                      />
+                      {errors.act && (
+                        <p className="text-sm text-destructive mt-1">
+                          {errors.act}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <Label htmlFor="sat">
+                        {formData.currentlyStudying
+                          ? "Current SAT (if known)"
+                          : "SAT"}
+                      </Label>
+                      <Input
+                        id="sat"
+                        name="sat"
+                        value={formData.sat ?? ""}
+                        onChange={handleChange}
+                        placeholder="Enter SAT"
+                        type="number"
+
+                        className={errors.sat ? "border-destructive" : ""}
+                      />
+                      {errors.sat && (
+                        <p className="text-sm text-destructive mt-1">
+                          {errors.sat}
+                        </p>
+                      )}
+                    </div>
+                </div>
 
                 <div className="flex justify-end gap-2">
                   <Button
@@ -674,6 +772,8 @@ export default function EducationContent() {
                         graduationYear: "",
                         gpa: null,
                         currentlyStudying: false,
+                        act:null,
+                        sat:null
                       });
                     }}
                   >
@@ -700,7 +800,7 @@ export default function EducationContent() {
               </div>
             )}
 
-            {!isAdding && educations.length < 3 && (
+            {!isAdding && educations.length < 1 && (
               <Button
                 variant="outline"
                 className="w-full"
@@ -711,6 +811,15 @@ export default function EducationContent() {
               </Button>
             )}
           </div>
+          <ConfirmationDialog
+        isOpen={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        onConfirm={confirmDelete}
+        title="Delete Education"
+        description="Are you sure you want to delete this education? This action cannot be undone."
+        confirmText="Delete"
+        cancelText="Cancel"
+      />
         </>
       )}
     </>

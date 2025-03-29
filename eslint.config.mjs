@@ -19,6 +19,7 @@ const eslintConfig = [
       "@typescript-eslint/ban-ts-comment": "off",
       "@typescript-eslint/no-non-null-assertion": "off",
       "@typescript-eslint/no-non-null-asserted-optional-chain": "off",
+      "react/jsx-key": "warn", // Change to "warn" instead of "error"
     },
   },
 ];

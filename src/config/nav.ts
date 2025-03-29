@@ -8,6 +8,8 @@ import {
   Bell,
   Link2,
   CogIcon,
+  CreditCard,
+  CreditCardIcon,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 

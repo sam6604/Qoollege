@@ -11,6 +11,7 @@ interface IOnboardingCardProps {
   onNext?: () => void;
   isLoading?: boolean;
   nextContent?: string;
+  hideNextButton?: boolean;
 }
 
 export default function OnboardingCard({
@@ -22,6 +23,7 @@ export default function OnboardingCard({
   onNext,
   isLoading = false,
   nextContent = "Next",
+  hideNextButton = false,
 }: IOnboardingCardProps) {
   return (
     <div className="bg-[#A1A1A1]/5 w-full border rounded-lg">
@@ -41,10 +43,12 @@ export default function OnboardingCard({
             Back
           </Button>
         )}
-        <Button onClick={onNext} disabled={isLoading}>
-          {isLoading ? <Loader className="mr-2" /> : null}
-          {nextContent}
-        </Button>
+        {!hideNextButton && (
+          <Button onClick={onNext} disabled={isLoading}>
+            {isLoading ? <Loader className="mr-2" /> : null}
+            {nextContent}
+          </Button>
+        )}
       </div>
     </div>
   );
