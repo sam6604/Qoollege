@@ -21,7 +21,7 @@ export default function SettingsContent({ userData }: SettingsContentProps) {
   const [activeTab, setActiveTab] = useState("personal-info");
   // Filter tabs based on googleId from userData
   const tabs = useMemo(() => {
-    return userData.google_id !== "string"
+    return userData.google_id !== "string" && userData.google_id !== null
       ? baseTabs.filter((tab) => tab.value !== "account-details")
       : baseTabs;
   }, [userData]);

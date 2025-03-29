@@ -390,7 +390,7 @@ function UniversityCard({
         <div className="flex items-start space-x-3">
           <MapPin className="w-5 h-5 text-red-500 mt-1 flex-shrink-0" />
           <a
-            href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(university.contactInformation.address)}`}
+            href={`https://www.google.com/maps?q=${university.location.latitude},${university.location.longitude}`}
             target="_blank"
             rel="noopener noreferrer"
             className="not-italic hover:text-primary hover:underline transition-colors flex items-start"

@@ -76,6 +76,11 @@ export default function Work() {
       const singleWork = workSchema.shape.works.element.parse({
         id: editingId || crypto.randomUUID(),
         ...formData,
+        // Set end_date to null if currently working is true and end_date is empty
+        end_date:
+          formData.currently_working && !formData.end_date
+            ? null
+            : formData.end_date,
       });
       setErrors({});
       return singleWork;
@@ -126,32 +131,18 @@ export default function Work() {
   // Handle date changes
   const handleDateChange = (field: "start_date" | "end_date") => (date: Date | undefined) => {
     if (!date) {
-      setFormData({ ...formData, [field]: "" });
+      setFormData((prev) => ({
+        ...prev,
+        [field]: field === "end_date" ? null : "", // Set end_date to null
+      }));
       return;
     }
-
-    // const today = new Date();
-    // today.setHours(0, 0, 0, 0); // Remove time to compare only dates
-
-    // if (date > today) {
-    //   toast.error(
-    //     `${
-    //       field === "start_date" ? "Start" : "End"
-    //     } date cannot be in the future!`
-    //   );
-    //   return;
-    // }
-
-    // if (field === "end_date" && formData.start_date) {
-    //   const startDate = new Date(formData.start_date);
-    //   if (date < startDate) {
-    //     toast.error("End date cannot be before the start date!");
-    //     return;
-    //   }
-    // }
-
-    setFormData({ ...formData, [field]: format(date, "yyyy-MM-dd") });
-
+  
+    setFormData((prev) => ({
+      ...prev,
+      [field]: format(date, "yyyy-MM-dd"),
+    }));
+  
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
@@ -159,31 +150,7 @@ export default function Work() {
 
   // Handle add/update work
   const handleSave = async () => {
-    // const today = new Date();
-    // today.setHours(0, 0, 0, 0);
 
-    // const startDate = formData.start_date
-    //   ? new Date(formData.start_date)
-    //   : null;
-    // const endDate = formData.end_date ? new Date(formData.end_date) : null;
-
-    // // Validation: Start date cannot be in the future
-    // if (startDate && startDate > today) {
-    //   toast.error("Start date cannot be in the future!");
-    //   return;
-    // }
-
-    // // Validation: End date cannot be in the future
-    // if (endDate && endDate > today) {
-    //   toast.error("End date cannot be in the future!");
-    //   return;
-    // }
-
-    // Validation: End date cannot be before start date
-    // if (startDate && endDate && endDate < startDate) {
-    //   toast.error("End date cannot be before the start date!");
-    //   return;
-    // }
     const validatedWork = validateForm();
     if (!validatedWork) {
       toast.error("Please fill in all required fields correctly");
@@ -197,9 +164,18 @@ export default function Work() {
 
       const method = editingId ? "PUT" : "POST";
 
+      // Handle sending end_date as null if currently working
+      const payload = {
+        ...formData,
+        end_date:
+          formData.currently_working && !formData.end_date
+            ? null
+            : formData.end_date,
+      };
+
       const response = await fetchWithAuth(url, {
         method,
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json();

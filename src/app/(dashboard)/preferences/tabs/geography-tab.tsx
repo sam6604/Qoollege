@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
@@ -13,6 +14,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import * as React from "react"
 import {
   Popover,
   PopoverContent,
@@ -21,6 +23,13 @@ import {
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
+
+interface StateSelectProps {
+  preferences: {
+    state: string
+  }
+  updatePreferences: (section: string, field: string, value: string) => void
+}
 
 // Constants for dropdown options
 const STATES = [
@@ -158,28 +167,21 @@ export default function GeographyTab({
             Preferred State
           </Label>
           <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                className="w-full justify-between text-sm h-10"
-              >
-                {preferences.state
-                  ? STATES.find((state) => state.value === preferences.state)
-                      ?.label
-                  : "Select state..."}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="p-0" align="start">
-              <Command className="w-full">
-                <CommandInput placeholder="Search state..." />
-                <CommandList>
-                  <CommandEmpty>No state found.</CommandEmpty>
-                  <CommandGroup className="max-h-60 overflow-y-auto">
-                    {STATES.map((state) => (
+      <PopoverTrigger asChild>
+        <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
+          {preferences.state ? STATES.find((state) => state.value === preferences.state)?.label : "Select state..."}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="p-0" align="start">
+        <Command className="w-full">
+          <CommandInput placeholder="Search state..." />
+          <CommandList>
+            <CommandEmpty>No state found.</CommandEmpty>
+            <CommandGroup className="max-h-60 overflow-y-auto">
+              {STATES.map((state) => (
                       <CommandItem
-                        key={state.value}
+                  key={state.value}
                         value={state.value}
                         className="text-sm"
                         onSelect={() => {
@@ -193,18 +195,18 @@ export default function GeographyTab({
                               ? "opacity-100"
                               : "opacity-0"
                           )}
-                        />
+                />
                         {state.label}
                       </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
         </div>
 
-        <div className="space-y-2">
+        {/* <div className="space-y-2">
           <Label htmlFor="urbanRural" className="text-sm font-medium">
             Environment
           </Label>
@@ -254,10 +256,10 @@ export default function GeographyTab({
               </Command>
             </PopoverContent>
           </Popover>
-        </div>
+        </div> */}
       </div>
 
-      <div className="space-y-2">
+      {/* <div className="space-y-2">
         <Label className="text-sm font-medium">Local Amenities</Label>
         {isFetchingAmenities ? (
           <div className="flex items-center justify-center py-4">
@@ -353,7 +355,7 @@ export default function GeographyTab({
             </Command>
           </PopoverContent>
         </Popover>
-      </div>
+      </div> */}
     </div>
   );
 }

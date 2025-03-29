@@ -86,12 +86,25 @@ export default function BasicInfo({
   };
 
   const handleDateChange = (date: Date | undefined) => {
+    if (!date) {
+      setFormData((prev) => ({ ...prev, dateOfBirth: "" }))
+      setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
+      return
+    }
+
+    // Create a date string in YYYY-MM-DDT00:00:00.000Z format
+    // This ensures the date is treated as UTC midnight and won't shift days
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, "0")
+    const day = String(date.getDate()).padStart(2, "0")
+    const dateString = `${year}-${month}-${day}T00:00:00.000Z`
+
     setFormData((prev) => ({
       ...prev,
-      dateOfBirth: date ? date.toISOString() : "",
-    }));
-    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
-  };
+      dateOfBirth: dateString,
+    }))
+    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
+  }
 
   const handleNext = async () => {
     try {

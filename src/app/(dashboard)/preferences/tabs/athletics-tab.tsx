@@ -125,7 +125,7 @@ export default function AthleticsTab({
       </div>
 
       <div className="space-y-4">
-        <Label className="text-sm font-medium">Professional Sports</Label>
+        <Label className="text-sm font-medium">Collegiate Sports</Label>
 
         {preferences.professional.length > 0 && (
           <div className="space-y-2">
@@ -153,134 +153,124 @@ export default function AthleticsTab({
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="division" className="text-sm font-medium">
-              Division
-            </Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className="w-full justify-between text-sm h-10"
-                >
-                  {newProfessionalSport.div
-                    ? DIVISION_OPTIONS.find(
-                        (div) => div.value === newProfessionalSport.div
-                      )?.label
-                    : "Select division..."}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-full p-0">
-                <Command>
-                  <CommandInput placeholder="Search division..." />
-                  <CommandList>
-                    <CommandEmpty>No division found.</CommandEmpty>
-                    <CommandGroup>
-                      {DIVISION_OPTIONS.map((div) => (
-                        <CommandItem
-                          key={div.value}
-                          value={div.value}
-                          className="text-sm"
-                          onSelect={() => {
-                            setNewProfessionalSport((prev) => ({
-                              ...prev,
-                              div: div.value,
-                            }));
-                          }}
-                        >
-                          <Check
-                            className={cn(
-                              "mr-2 h-4 w-4",
-                              newProfessionalSport.div === div.value
-                                ? "opacity-100"
-                                : "opacity-0"
-                            )}
-                          />
-                          {div.label}
-                        </CommandItem>
-                      ))}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="sport" className="text-sm font-medium">
-              Sport
-            </Label>
-            <Popover>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  className="w-full justify-between text-sm h-10"
-                >
-                  {newProfessionalSport.sport
-                    ? sportsOptions.find(
-                        (sport) => sport.value === newProfessionalSport.sport
-                      )?.label
-                    : "Select sport..."}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-full p-0">
-                <Command>
-                  <CommandInput placeholder="Search sport..." />
-                  <CommandList>
-                    <CommandEmpty>No sport found.</CommandEmpty>
-                    <CommandGroup>
-                      {isFetchingSports ? (
-                        <CommandItem disabled>Loading sports...</CommandItem>
-                      ) : (
-                        sportsOptions.map((sport) => (
+<div className="flex flex-col md:flex-row gap-4">
+            <div className="space-y-2 md:space-y-0 w-full md:w-[40%]">
+              <Label htmlFor="division" className="text-sm font-medium block md:mb-2">
+                Division
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
+                    {newProfessionalSport.div
+                      ? DIVISION_OPTIONS.find((div) => div.value === newProfessionalSport.div)?.label
+                      : "Select division..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0" align="start">
+                  <Command className="w-full">
+                    <CommandInput placeholder="Search division..." />
+                    <CommandList>
+                      <CommandEmpty>No division found.</CommandEmpty>
+                      <CommandGroup>
+                        {DIVISION_OPTIONS.map((div) => (
                           <CommandItem
-                            key={sport.value}
-                            value={sport.value}
+                            key={div.value}
+                            value={div.value}
                             className="text-sm"
                             onSelect={() => {
                               setNewProfessionalSport((prev) => ({
                                 ...prev,
-                                sport: sport.value,
-                              }));
+                                div: div.value,
+                              }))
+                              // Close the popover after selection
+                              document.body.click()
                             }}
                           >
                             <Check
                               className={cn(
                                 "mr-2 h-4 w-4",
-                                newProfessionalSport.sport === sport.value
-                                  ? "opacity-100"
-                                  : "opacity-0"
+                                newProfessionalSport.div === div.value ? "opacity-100" : "opacity-0",
                               )}
                             />
-                            {sport.label}
+                            {div.label}
                           </CommandItem>
-                        ))
-                      )}
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-          </div>
-        </div>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
 
-        <Button
-          variant="outline"
-          className="w-full text-sm h-10"
-          onClick={addProfessionalSport}
-          disabled={!newProfessionalSport.div || !newProfessionalSport.sport}
-        >
-          <Plus className="mr-2 h-5 w-5" />
-          Add Professional Sport
-        </Button>
+            <div className="space-y-2 md:space-y-0 w-full md:w-[40%]">
+              <Label htmlFor="sport" className="text-sm font-medium block md:mb-2">
+                Sport
+              </Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
+                    {newProfessionalSport.sport
+                      ? sportsOptions.find((sport) => sport.value === newProfessionalSport.sport)?.label
+                      : "Select sport..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0" align="start">
+                  <Command className="w-full">
+                    <CommandInput placeholder="Search sport..." />
+                    <CommandList>
+                      <CommandEmpty>No sport found.</CommandEmpty>
+                      <CommandGroup>
+                        {isFetchingSports ? (
+                          <CommandItem disabled>Loading sports...</CommandItem>
+                        ) : (
+                          sportsOptions.map((sport) => (
+                            <CommandItem
+                              key={sport.value}
+                              value={sport.value}
+                              className="text-sm"
+                              onSelect={() => {
+                                setNewProfessionalSport((prev) => ({
+                                  ...prev,
+                                  sport: sport.value,
+                                }))
+                                // Close the popover after selection
+                                document.body.click()
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  newProfessionalSport.sport === sport.value ? "opacity-100" : "opacity-0",
+                                )}
+                              />
+                              {sport.label}
+                            </CommandItem>
+                          ))
+                        )}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+
+            <div className="w-full md:w-[20%] md:self-end">
+            <Button
+                variant={!newProfessionalSport.div || !newProfessionalSport.sport ? "outline" : "default"}
+                className="w-full text-sm h-10"
+                onClick={addProfessionalSport}
+                disabled={!newProfessionalSport.div || !newProfessionalSport.sport}
+              >
+                <Plus className="mr-2 h-5 w-5" />
+                Add Sport
+              </Button>
+            </div>
+          </div>
       </div>
 
-      <div className="space-y-2">
+      {/* <div className="space-y-2">
         <Label className="text-sm font-medium">General Sports Interest</Label>
         {isFetchingSports ? (
           <div className="flex items-center justify-center py-4">
@@ -311,7 +301,7 @@ export default function AthleticsTab({
             ))}
           </div>
         )}
-      </div>
+      </div> */}
     </div>
   );
 }

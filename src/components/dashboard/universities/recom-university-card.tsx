@@ -7,6 +7,7 @@ import {
   Info,
   ExternalLink,
 } from "lucide-react";
+import Image from "next/image";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -106,16 +107,17 @@ export function RecomUniversityCard({
           <div className="flex items-center gap-3 max-w-full sm:max-w-[19rem]">
             <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg flex items-center justify-center bg-muted/30 flex-shrink-0">
               {university.university.universityMedia?.logo ? (
-                <img
-                  src={
-                    university.university.universityMedia.logo ||
-                    "/placeholder.svg" ||
-                    "/placeholder.svg" ||
-                    "/placeholder.svg"
-                  }
-                  alt={university.university.universityName}
-                  className="h-full w-full object-contain p-1"
-                />
+                <Image
+                src={
+                  university.university.universityMedia?.logo 
+                }
+                alt={university.university.universityName || "University Logo"}
+                width={48} // Adjust width based on sm:w-12
+                height={48} // Adjust height based on sm:h-12
+                className="h-full w-full object-contain p-1"
+                unoptimized // Optional: Remove this if you want to use image optimization
+              />
+              
               ) : (
                 <GraduationCap className="h-6 w-6 text-primary" />
               )}

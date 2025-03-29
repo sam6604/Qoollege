@@ -159,13 +159,30 @@ export default function PreferencesForm({ initialPreferences }: PreferencesFormP
     }
   }
 
+  const saveMajorTab = async () => {
+    try {
+      toast.success("Preferences saved successfully!")
+
+      // Find the current tab index and move to the next tab
+      const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab)
+      if (currentTabIndex < tabs.length - 1) {
+        // Move to the next tab if not on the last tab
+        setActiveTab(tabs[currentTabIndex + 1].value)
+      }
+    } catch (error) {
+      console.error("Error saving preferences:", error)
+      toast.error(error instanceof Error ? error.message : "Failed to save preferences")
+    } finally {
+      setIsSaving(false)
+    }
+  }
   // Update the TabsContent sections to pass hasChanges to each tab
   const tabs = [
     { value: "geography", title: "Location" },
     { value: "academics", title: "Academics" },
     { value: "financial", title: "Financial" },
-    { value: "facilities", title: "Facilities" },
-    { value: "demographics", title: "Demographics" },
+    // { value: "facilities", title: "Facilities" },
+    // { value: "demographics", title: "Demographics" },
     { value: "athletics", title: "Athletics" },
   ]
 
@@ -198,7 +215,7 @@ export default function PreferencesForm({ initialPreferences }: PreferencesFormP
                 <AcademicsTab
                   preferences={preferences.academics}
                   updatePreferences={updatePreferences}
-                  onSave={saveCurrentTab}
+                  onSave={saveMajorTab}
                   hasChanges={hasChanges("academics")}
                   isSaving={isSaving}
                 />
