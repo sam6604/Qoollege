@@ -56,13 +56,13 @@ export default function Congratulations() {
             <span className="font-bold text-primary">{countdown}</span>{" "}
             seconds...
           </p>
-          <Button
+          {/* <Button
             onClick={() => router.push("/")}
             className="bg-primary text-white font-bold py-2 px-4 rounded-full transition-colors duration-300 flex items-center justify-center"
           >
             Go to Dashboard
             <ArrowRight className="ml-2 h-5 w-5" />
-          </Button>
+          </Button> */}
         </motion.div>
       </motion.div>
     </div>
