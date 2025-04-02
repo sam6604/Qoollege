@@ -305,6 +305,7 @@ export default function ChatInterface({
       {/* Message Usage Progress Bar */}
       <div className="px-6 py-2">
         <Progress
+          indicatorColor="bg-blue-500"
           value={limitPercentage}
           className="h-2"
 
