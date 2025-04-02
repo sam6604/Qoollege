@@ -1,8 +1,11 @@
 "use client";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
+import { useState } from "react";
 import type { UniversityFilterResult } from "@/types/university";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
+import { GraduationCap } from "lucide-react";
 import toast from "react-hot-toast";
 
 interface UniversityCardProps {
@@ -19,6 +22,7 @@ export function UniversityCard({
   showCompare = false,
 }: UniversityCardProps) {
   const router = useRouter();
+  const [logoError, setLogoError] = useState(false);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -62,12 +66,20 @@ export function UniversityCard({
       {/* Card content */}
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
-          <div className="h-10 w-10 rounded-lg flex-shrink-0">
-            <img
-              src={university.logo_url || "/placeholder.svg"}
-              alt={university.name}
-              className="h-full w-full object-contain"
-            />
+          <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
+            {!logoError && university.logo_url ? (
+              <Image
+                src={university.logo_url || "/placeholder.svg"}
+                alt={university.name}
+                fill
+                className="object-contain"
+                onError={() => setLogoError(true)}
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <GraduationCap className="h-5 w-5 text-muted-foreground" />
+              </div>
+            )}
           </div>
           <div>
             <h3 className="font-medium line-clamp-1">{university.name}</h3>

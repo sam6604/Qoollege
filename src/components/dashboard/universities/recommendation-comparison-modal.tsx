@@ -1,0 +1,734 @@
+"use client";
+
+import type React from "react";
+import { useState, useEffect, useRef } from "react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  MapPin,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  BarChart3,
+  DollarSign,
+  School,
+  BookOpen,
+  Trophy,
+  ExternalLink,
+  Award,
+  Lightbulb,
+  CheckCircle,
+} from "lucide-react";
+import type { UniversityRecommendation } from "@/types/recommendation";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+
+interface RecommendationComparisonModalProps {
+  recommendations: UniversityRecommendation[];
+  isOpen: boolean;
+  onClose: () => void;
+}
+
+export function RecommendationComparisonModal({
+  recommendations,
+  isOpen,
+  onClose,
+}: RecommendationComparisonModalProps) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Handle horizontal scrolling on mobile
+  const scrollToIndex = (index: number) => {
+    if (containerRef.current) {
+      const containerWidth = containerRef.current.offsetWidth;
+      containerRef.current.scrollTo({
+        left: index * containerWidth,
+        behavior: "smooth",
+      });
+      setCurrentIndex(index);
+    }
+  };
+
+  const handleScroll = () => {
+    if (containerRef.current) {
+      const containerWidth = containerRef.current.offsetWidth;
+      const scrollPosition = containerRef.current.scrollLeft;
+      const newIndex = Math.round(scrollPosition / containerWidth);
+      setCurrentIndex(newIndex);
+    }
+  };
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (container) {
+      container.addEventListener("scroll", handleScroll);
+      return () => container.removeEventListener("scroll", handleScroll);
+    }
+  }, []);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-[95vw] w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col">
+        <div className="flex flex-col h-full">
+          {/* Header */}
+          <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
+            <h2 className="text-xl font-bold">University Comparison</h2>
+            <Button variant="ghost" size="icon" onClick={onClose}>
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </Button>
+          </div>
+
+          {/* Content */}
+          <ScrollArea className="flex-1 overflow-auto">
+            <div className="p-4">
+              {/* Desktop View - Grid Layout */}
+              <div
+                className="hidden md:grid gap-4"
+                style={{
+                  gridTemplateColumns: `repeat(${recommendations.length}, 1fr)`,
+                }}
+              >
+                {recommendations.map((recommendation) => (
+                  <RecommendationComparisonCard
+                    key={recommendation.id}
+                    recommendation={recommendation}
+                    isMobile={false}
+                  />
+                ))}
+              </div>
+
+              {/* Mobile View - Full Width Side Scroll */}
+              <div className="md:hidden">
+                {/* Navigation Controls */}
+                <div className="flex justify-between mb-4">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => scrollToIndex(Math.max(0, currentIndex - 1))}
+                    className="flex items-center gap-1"
+                    disabled={currentIndex === 0}
+                  >
+                    <ChevronLeft className="h-4 w-4" /> Previous
+                  </Button>
+                  <div className="text-sm text-muted-foreground">
+                    {currentIndex + 1} of {recommendations.length}
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      scrollToIndex(
+                        Math.min(recommendations.length - 1, currentIndex + 1)
+                      )
+                    }
+                    className="flex items-center gap-1"
+                    disabled={currentIndex === recommendations.length - 1}
+                  >
+                    Next <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+
+                {/* Scrollable Container */}
+                <div
+                  ref={containerRef}
+                  className="flex overflow-x-auto snap-x snap-mandatory scrollbar-hide"
+                >
+                  {recommendations.map((recommendation, index) => (
+                    <RecommendationComparisonCard
+                      key={recommendation.id}
+                      recommendation={recommendation}
+                      isMobile={true}
+                      index={index}
+                      total={recommendations.length}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+          </ScrollArea>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+interface RecommendationComparisonCardProps {
+  recommendation: UniversityRecommendation;
+  isMobile: boolean;
+  index?: number;
+  total?: number;
+}
+
+function RecommendationComparisonCard({
+  recommendation,
+  isMobile,
+  index,
+  total,
+}: RecommendationComparisonCardProps) {
+  const [logoError, setLogoError] = useState(false);
+
+  // Helper function to format currency
+  const formatCurrency = (amount: number | undefined | null) => {
+    if (amount === undefined || amount === null) return "Not available";
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  // Helper function to format percentage
+  const formatPercentage = (value: number | undefined | null) => {
+    if (value === undefined || value === null) return "Not available";
+    return new Intl.NumberFormat("en-US", {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }).format(value);
+  };
+
+  // Calculate match percentage
+  const matchPercentage =
+    (recommendation.user_score / recommendation.max_score) * 100;
+  const matchColor =
+    matchPercentage >= 90
+      ? "bg-green-500"
+      : matchPercentage >= 75
+      ? "bg-blue-500"
+      : "bg-amber-500";
+
+  const university = recommendation.university;
+
+  return (
+    <div
+      className={cn(
+        "border rounded-lg p-4 shadow-sm transition border-t-4",
+        isMobile ? "min-w-full w-full flex-shrink-0 snap-center" : "",
+        "flex flex-col h-full"
+      )}
+      style={{
+        borderTopColor:
+          matchPercentage >= 90
+            ? "#10b981" // green-500
+            : matchPercentage >= 75
+            ? "#3b82f6" // blue-500
+            : "#f59e0b", // amber-500
+      }}
+    >
+      {/* University Header */}
+      <div className="flex items-center gap-3 mb-4">
+        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted flex-shrink-0 border shadow-sm">
+          {!logoError ? (
+            <Image
+              src={`/api/university-logo/${university.un_id}`}
+              alt={`${university.name} logo`}
+              fill
+              className="object-contain p-1"
+              onError={() => setLogoError(true)}
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full w-full">
+              <School className="h-6 w-6 text-muted-foreground" />
+            </div>
+          )}
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h3 className="font-bold text-lg line-clamp-1">
+              {university.name}
+            </h3>
+            <Badge
+              variant={
+                matchPercentage >= 90
+                  ? "success"
+                  : matchPercentage >= 75
+                  ? "default"
+                  : "secondary"
+              }
+              className="ml-1"
+            >
+              {Math.round(matchPercentage)}% Match
+            </Badge>
+          </div>
+          <div className="flex items-center text-sm text-muted-foreground">
+            <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+            <span className="line-clamp-1">USA</span>
+            <Badge variant="outline" className="ml-2 text-xs">
+              {university.academic.ownership}
+            </Badge>
+          </div>
+        </div>
+      </div>
+
+      {/* Match score */}
+      <div className="mb-4">
+        <div className="flex justify-between text-sm mb-1">
+          <span className="text-muted-foreground">Match Score</span>
+          <span className="font-medium">
+            {recommendation.user_score} / {Math.round(recommendation.max_score)}
+          </span>
+        </div>
+        <Progress
+          value={matchPercentage}
+          className="h-2"
+          indicatorColor={matchColor}
+        />
+      </div>
+
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-4 mb-4">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="academics">Academics</TabsTrigger>
+          <TabsTrigger value="admissions">Admissions</TabsTrigger>
+          <TabsTrigger value="match">Match</TabsTrigger>
+        </TabsList>
+
+        {/* Overview Tab */}
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="bg-muted/30 p-3 rounded-lg">
+              <p className="text-xs text-muted-foreground">Type</p>
+              <p className="font-medium">{university.academic.ownership}</p>
+            </div>
+            <div className="bg-muted/30 p-3 rounded-lg">
+              <p className="text-xs text-muted-foreground">Website</p>
+              {university.academic.application_methods?.common_url ? (
+                <a
+                  href={university.academic.application_methods.common_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline flex items-center gap-1 font-medium text-sm"
+                >
+                  Visit <ExternalLink className="h-3 w-3" />
+                </a>
+              ) : (
+                <p className="font-medium">Not available</p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<GraduationCap className="h-4 w-4" />}
+              title="Key Statistics"
+            />
+
+            <div className="space-y-4">
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span className="text-sm text-muted-foreground">
+                    Acceptance Rate
+                  </span>
+                  <span className="text-sm font-medium">
+                    {formatPercentage(university.academic.admission_rate)}
+                  </span>
+                </div>
+                <Progress
+                  indicatorColor="bg-blue-500"
+                  value={university.academic.admission_rate * 100}
+                  max={100}
+                  className="h-2"
+                />
+              </div>
+
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span className="text-sm text-muted-foreground">
+                    Graduation Rate
+                  </span>
+                  <span className="text-sm font-medium">
+                    {formatPercentage(university.academic.graduation_rate)}
+                  </span>
+                </div>
+                <Progress
+                  indicatorColor="bg-blue-500"
+                  value={university.academic.graduation_rate * 100}
+                  max={100}
+                  className="h-2"
+                />
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  In-State Tuition
+                </span>
+                <span className="text-sm font-medium">
+                  {formatCurrency(university.academic.tuition.in_state)}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Out-of-State Tuition
+                </span>
+                <span className="text-sm font-medium">
+                  {formatCurrency(university.academic.tuition.out_of_state)}
+                </span>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Academics Tab */}
+        <TabsContent value="academics" className="space-y-4">
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<BookOpen className="h-4 w-4" />}
+              title="Test Scores"
+            />
+
+            <div className="space-y-4">
+              {university.admissions.SAT && (
+                <div>
+                  <p className="text-sm font-medium mb-2">SAT Scores</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
+                      <p className="text-xs text-muted-foreground">
+                        25th Percentile
+                      </p>
+                      <p className="text-sm font-medium">
+                        {university.admissions.SAT["25th"]}
+                      </p>
+                    </div>
+                    <div className="bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg">
+                      <p className="text-xs text-muted-foreground">Median</p>
+                      <p className="text-sm font-medium">
+                        {university.admissions.SAT["50th"]}
+                      </p>
+                    </div>
+                    <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
+                      <p className="text-xs text-muted-foreground">
+                        75th Percentile
+                      </p>
+                      <p className="text-sm font-medium">
+                        {university.admissions.SAT["75th"]}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex justify-between mt-1">
+                    <span className="text-xs text-muted-foreground">
+                      Range: {university.admissions.SAT.min}-
+                      {university.admissions.SAT.max}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      Avg: {university.admissions.SAT.average}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {university.admissions.ACT && (
+                <div>
+                  <p className="text-sm font-medium mb-2">ACT Scores</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
+                      <p className="text-xs text-muted-foreground">
+                        25th Percentile
+                      </p>
+                      <p className="text-sm font-medium">
+                        {university.admissions.ACT["25th"]}
+                      </p>
+                    </div>
+                    <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
+                      <p className="text-xs text-muted-foreground">Median</p>
+                      <p className="text-sm font-medium">
+                        {university.admissions.ACT["50th"]}
+                      </p>
+                    </div>
+                    <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
+                      <p className="text-xs text-muted-foreground">
+                        75th Percentile
+                      </p>
+                      <p className="text-sm font-medium">
+                        {university.admissions.ACT["75th"]}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<Trophy className="h-4 w-4" />}
+              title="Application"
+            />
+
+            <div className="space-y-2">
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Test Optional
+                </span>
+                <span className="text-sm font-medium">
+                  {university.admissions.optional !== undefined
+                    ? university.admissions.optional
+                      ? "Yes"
+                      : "No"
+                    : "Not available"}
+                </span>
+              </div>
+
+              {university.academic.deadlines && (
+                <div className="space-y-2 mt-3">
+                  <p className="text-sm font-medium">Deadlines</p>
+
+                  {university.academic.deadlines.early_action && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Early Action
+                      </span>
+                      <span className="text-sm font-medium">
+                        {university.academic.deadlines.early_action}
+                      </span>
+                    </div>
+                  )}
+
+                  {university.academic.deadlines.regular && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Regular Decision
+                      </span>
+                      <span className="text-sm font-medium">
+                        {university.academic.deadlines.regular}
+                      </span>
+                    </div>
+                  )}
+
+                  {university.academic.deadlines.transfer && (
+                    <div className="flex justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        Transfer
+                      </span>
+                      <span className="text-sm font-medium">
+                        {university.academic.deadlines.transfer}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Admissions Tab */}
+        <TabsContent value="admissions" className="space-y-4">
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<BarChart3 className="h-4 w-4" />}
+              title="Admission Details"
+            />
+
+            <div className="space-y-4">
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Acceptance Rate
+                </span>
+                <span className="text-sm font-medium">
+                  {formatPercentage(university.academic.admission_rate)}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Your Match Score
+                </span>
+                <span className="text-sm font-medium">
+                  {recommendation.user_score} /{" "}
+                  {Math.round(recommendation.max_score)}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Minimum Score
+                </span>
+                <span className="text-sm font-medium">
+                  {recommendation.min_score.toFixed(2)}
+                </span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className="text-sm text-muted-foreground">
+                  Maximum Score
+                </span>
+                <span className="text-sm font-medium">
+                  {recommendation.max_score.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<DollarSign className="h-4 w-4" />}
+              title="Tuition & Fees"
+            />
+
+            <div className="space-y-4">
+              <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-3 rounded-lg">
+                <p className="text-xs text-muted-foreground">
+                  In-State Tuition
+                </p>
+                <p className="text-base font-medium">
+                  {formatCurrency(university.academic.tuition.in_state)}
+                </p>
+              </div>
+
+              <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-3 rounded-lg">
+                <p className="text-xs text-muted-foreground">
+                  Out-of-State Tuition
+                </p>
+                <p className="text-base font-medium">
+                  {formatCurrency(university.academic.tuition.out_of_state)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Match Tab */}
+        <TabsContent value="match" className="space-y-4">
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<Award className="h-4 w-4" />}
+              title="Why This University Matches Your Profile"
+            />
+
+            <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
+              {recommendation.extra_data.reason.length > 0 ? (
+                <ul className="list-disc pl-5 space-y-2">
+                  {recommendation.extra_data.reason.map((reason, index) => (
+                    <li key={index} className="text-sm">
+                      {reason}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No specific reasons provided
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<Lightbulb className="h-4 w-4" />}
+              title="Recommendations for You"
+            />
+
+            <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
+              {recommendation.extra_data.suggest.length > 0 ? (
+                <ul className="list-disc pl-5 space-y-2">
+                  {recommendation.extra_data.suggest.map(
+                    (suggestion, index) => (
+                      <li key={index} className="text-sm">
+                        {suggestion}
+                      </li>
+                    )
+                  )}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No specific suggestions provided
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            <SectionHeader
+              icon={<CheckCircle className="h-4 w-4" />}
+              title="Match Indicators"
+            />
+
+            <div className="grid grid-cols-2 gap-3">
+              <div
+                className={`p-3 rounded-lg border ${
+                  recommendation.extra_data.budget_match
+                    ? "bg-green-50 dark:bg-green-900/20"
+                    : "bg-red-50 dark:bg-red-900/20"
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <DollarSign
+                    className={`h-4 w-4 ${
+                      recommendation.extra_data.budget_match
+                        ? "text-green-600"
+                        : "text-red-600"
+                    }`}
+                  />
+                  <p className="text-sm font-medium">Budget Match</p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {recommendation.extra_data.budget_match
+                    ? "This university's costs align with your budget preferences."
+                    : "This university may exceed your budget preferences."}
+                </p>
+              </div>
+
+              <div
+                className={`p-3 rounded-lg border ${
+                  recommendation.extra_data.location_match
+                    ? "bg-green-50 dark:bg-green-900/20"
+                    : "bg-red-50 dark:bg-red-900/20"
+                }`}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <MapPin
+                    className={`h-4 w-4 ${
+                      recommendation.extra_data.location_match
+                        ? "text-green-600"
+                        : "text-red-600"
+                    }`}
+                  />
+                  <p className="text-sm font-medium">Location Match</p>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {recommendation.extra_data.location_match
+                    ? "This university's location matches your preferences."
+                    : "This university's location may not match your preferences."}
+                </p>
+              </div>
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
+
+      <div className="mt-auto pt-4">
+        <a
+          href={university.academic.application_methods?.common_url || "#"}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="block w-full"
+        >
+          <Button className="w-full" variant="outline">
+            Visit Website <ExternalLink className="ml-2 h-4 w-4" />
+          </Button>
+        </a>
+      </div>
+    </div>
+  );
+}
+
+// Helper component for section headers
+function SectionHeader({
+  icon,
+  title,
+}: {
+  icon: React.ReactNode;
+  title: string;
+}) {
+  return (
+    <div className="flex items-center gap-2 font-medium mb-2">
+      {icon}
+      <h4 className="text-sm">{title}</h4>
+    </div>
+  );
+}

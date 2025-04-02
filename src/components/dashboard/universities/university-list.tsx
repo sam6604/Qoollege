@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { MoveUpRight } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
@@ -13,6 +12,7 @@ import type {
   UniversityFilterResult,
   UniversityFilterParams,
 } from "@/types/university";
+import { useUniversityComparison } from "@/hooks/use-university-comparison";
 import {
   Pagination,
   PaginationContent,
@@ -23,6 +23,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { ComparisonButton } from "./comparison-button";
 
 interface PaginationInfo {
   currentPage: number;
@@ -32,19 +33,21 @@ interface PaginationInfo {
   limit: number;
 }
 
-interface UniversityListProps {
+interface UniversityListWithComparisonProps {
   universities: UniversityFilterResult[];
   pagination: PaginationInfo;
   currentFilters: UniversityFilterParams;
 }
 
-export default function UniversityList({
+export default function UniversityListWithComparison({
   universities,
   pagination,
   currentFilters,
-}: UniversityListProps) {
+}: UniversityListWithComparisonProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { isComparisonOpen, openComparison, closeComparison } =
+    useUniversityComparison();
 
   // Track compared universities
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
@@ -73,21 +76,6 @@ export default function UniversityList({
       // Otherwise, don't change the list (limit reached)
       return prev;
     });
-  };
-
-  // Navigate to compare page when 2 universities are selected
-  useEffect(() => {
-    if (comparedUniversities.length === 2) {
-      const [id1, id2] = comparedUniversities;
-      router.prefetch(`/compare?id1=${id1}&id2=${id2}`);
-    }
-  }, [comparedUniversities, router]);
-
-  const handleCompareButtonClick = () => {
-    if (comparedUniversities.length === 2) {
-      const [id1, id2] = comparedUniversities;
-      router.push(`/compare?id1=${id1}&id2=${id2}`);
-    }
   };
 
   // Function to navigate with updated filters
@@ -265,15 +253,12 @@ export default function UniversityList({
             </h2>
 
             {comparedUniversities.length > 0 && (
-              <Button
+              <ComparisonButton
+                universityIds={comparedUniversities}
                 size="sm"
                 className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
                 disabled={comparedUniversities.length !== 2}
-                onClick={handleCompareButtonClick}
-              >
-                Compare Selected ({comparedUniversities.length}/2)
-                <MoveUpRight className="h-3 w-3 sm:h-4 sm:w-4" />
-              </Button>
+              />
             )}
           </div>
         </div>
@@ -285,7 +270,7 @@ export default function UniversityList({
               university={university}
               onToggleCompare={handleToggleCompare}
               compareCount={comparedUniversities.length}
-              showCompare={isComparisonActive}
+              showCompare={true}
             />
           ))}
 
