@@ -55,7 +55,7 @@ export default function DemographicsTab({
               <Loader className="size-4" /> Saving...
             </span>
           ) : hasChanges ? (
-            "Save"
+            "Save & Next"
           ) : (
             "Saved"
           )}
@@ -65,20 +65,16 @@ export default function DemographicsTab({
       <div className="space-y-2">
         <Label htmlFor="genderParticipation" className="text-sm font-medium">
           Gender Participation
-        </Label>
+        </Label><br/>
         <Popover>
           <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              className="w-full justify-between text-sm h-10"
-            >
+            <Button variant="outline" role="combobox" className="w-full max-w-[300px] justify-between text-sm h-10">
               {preferences.genderParticipation || "Select option..."}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-full p-0">
-            <Command>
+          <PopoverContent className="p-0" align="start">
+            <Command className="w-full">
               <CommandInput placeholder="Search options..." />
               <CommandList>
                 <CommandEmpty>No option found.</CommandEmpty>
@@ -89,19 +85,13 @@ export default function DemographicsTab({
                       value={option.value}
                       className="text-sm"
                       onSelect={() => {
-                        updatePreferences(
-                          "demographic",
-                          "genderParticipation",
-                          option.value
-                        );
+                        updatePreferences("demographic", "genderParticipation", option.value)
                       }}
                     >
                       <Check
                         className={cn(
                           "mr-2 h-4 w-4",
-                          preferences.genderParticipation === option.value
-                            ? "opacity-100"
-                            : "opacity-0"
+                          preferences.genderParticipation === option.value ? "opacity-100" : "opacity-0",
                         )}
                       />
                       {option.label}

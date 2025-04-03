@@ -61,7 +61,7 @@ export default function FacilitiesTab({
               <Loader className="size-4" /> Saving...
             </span>
           ) : hasChanges ? (
-            "Save"
+            "Save & Next"
           ) : (
             "Saved"
           )}

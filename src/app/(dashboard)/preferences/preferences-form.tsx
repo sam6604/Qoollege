@@ -1,50 +1,61 @@
-"use client";
+"use client"
 
-import { useState } from "react";
-import toast from "react-hot-toast";
-import { Tabs, TabsContent } from "@/components/ui/tabs";
-import { Card, CardContent } from "@/components/ui/card";
-import { fetchWithAuth } from "@/lib/api";
-import type { PreferencesData, PreferencesState } from "@/types/preferences";
-import GeographyTab from "./tabs/geography-tab";
-import AcademicsTab from "./tabs/academics-tab";
-import FinancialTab from "./tabs/financial-tab";
-import FacilitiesTab from "./tabs/facilities-tab";
-import DemographicsTab from "./tabs/demographics-tab";
-import AthleticsTab from "./tabs/athletics-tab";
-import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
+import { useState } from "react"
+import toast from "react-hot-toast"
+import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { Card, CardContent } from "@/components/ui/card"
+import { fetchWithAuth } from "@/lib/api"
+import type { PreferencesData, PreferencesState } from "@/types/preferences"
+import GeographyTab from "./tabs/geography-tab"
+import AcademicsTab from "./tabs/academics-tab"
+import FinancialTab from "./tabs/financial-tab"
+import FacilitiesTab from "./tabs/facilities-tab"
+import DemographicsTab from "./tabs/demographics-tab"
+import AthleticsTab from "./tabs/athletics-tab"
+import { PreferencesTabs } from "@/components/preferences/preferences-tabs"
 
 // Add a function to check for deep equality between objects
 const isEqual = (obj1: any, obj2: any): boolean => {
-  if (obj1 === obj2) return true;
+  if (obj1 === obj2) return true
 
-  if (
-    typeof obj1 !== "object" ||
-    typeof obj2 !== "object" ||
-    obj1 === null ||
-    obj2 === null
-  ) {
-    return obj1 === obj2;
+  if (typeof obj1 !== "object" || typeof obj2 !== "object" || obj1 === null || obj2 === null) {
+    return obj1 === obj2
   }
 
-  const keys1 = Object.keys(obj1);
-  const keys2 = Object.keys(obj2);
+  const keys1 = Object.keys(obj1)
+  const keys2 = Object.keys(obj2)
 
-  if (keys1.length !== keys2.length) return false;
+  if (keys1.length !== keys2.length) return false
 
-  return keys1.every((key) => isEqual(obj1[key], obj2[key]));
-};
+  return keys1.every((key) => isEqual(obj1[key], obj2[key]))
+}
+
+// Progress Bar Component
+// const ProgressBar = ({ percentage }: { percentage: number }) => {
+//   return (
+//     <div className="w-full mb-6">
+//       <div className="flex justify-between mb-1 text-sm text-gray-500">
+//         <span>Progress</span>
+//         <span>{Math.round(percentage)}%</span>
+//       </div>
+//       <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+//         <div
+//           className="h-full bg-primary transition-all duration-300 ease-in-out rounded-full"
+//           style={{ width: `${percentage}%` }}
+//         />
+//       </div>
+//     </div>
+//   )
+// }
 
 // Add originalPreferences state and hasChanges function
 interface PreferencesFormProps {
-  initialPreferences: PreferencesData;
+  initialPreferences: PreferencesData
 }
 
-export default function PreferencesForm({
-  initialPreferences,
-}: PreferencesFormProps) {
-  const [activeTab, setActiveTab] = useState("geography");
-  const [isSaving, setIsSaving] = useState(false);
+export default function PreferencesForm({ initialPreferences }: PreferencesFormProps) {
+  const [activeTab, setActiveTab] = useState("geography")
+  const [isSaving, setIsSaving] = useState(false)
   const [preferences, setPreferences] = useState<PreferencesState>({
     geography: initialPreferences.geography || {
       state: "",
@@ -74,25 +85,24 @@ export default function PreferencesForm({
       professional: [],
       general: [],
     },
-  });
+  })
 
   // Track the original state to detect changes
-  const [originalPreferences, setOriginalPreferences] =
-    useState<PreferencesState>(preferences);
+  const [originalPreferences, setOriginalPreferences] = useState<PreferencesState>(preferences)
 
   // Function to check if current preferences differ from original
   const hasChanges = (section?: keyof PreferencesState): boolean => {
     if (section) {
-      return !isEqual(preferences[section], originalPreferences[section]);
+      return !isEqual(preferences[section], originalPreferences[section])
     }
-    return !isEqual(preferences, originalPreferences);
-  };
+    return !isEqual(preferences, originalPreferences)
+  }
 
   // Function to update preferences
   const updatePreferences = <K extends keyof PreferencesState>(
     section: K,
     field: keyof PreferencesState[K],
-    value: PreferencesState[K][keyof PreferencesState[K]]
+    value: PreferencesState[K][keyof PreferencesState[K]],
   ) => {
     setPreferences((prev) => ({
       ...prev,
@@ -100,72 +110,94 @@ export default function PreferencesForm({
         ...prev[section],
         [field]: value,
       },
-    }));
-  };
+    }))
+  }
 
   // Update the saveCurrentTab function to update originalPreferences after successful save
   const saveCurrentTab = async () => {
     try {
-      setIsSaving(true);
+      setIsSaving(true)
 
       // Format the data for submission
       const formattedData: PreferencesData = {
         ...preferences,
         // Ensure demographic is capitalized to match the expected format
         Demographic: preferences.demographic,
-      };
+      }
 
       // Remove the lowercase demographic key
       if (formattedData.demographic) {
-        delete formattedData.demographic;
+        delete formattedData.demographic
       }
 
       // Send the data to the server
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
-        {
-          method: "POST",
-          body: JSON.stringify(JSON.stringify(formattedData)),
-        }
-      );
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`, {
+        method: "POST",
+        body: JSON.stringify(JSON.stringify(formattedData)),
+      })
 
       if (!response.ok) {
-        throw new Error("Failed to save preferences");
+        throw new Error("Failed to save preferences")
       }
 
       // Update the original preferences to match current state after successful save
-      setOriginalPreferences({ ...preferences });
+      setOriginalPreferences({ ...preferences })
 
-      toast.success("Preferences saved successfully!");
+      toast.success("Preferences saved successfully!")
+
+      // Find the current tab index and move to the next tab
+      const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab)
+      if (currentTabIndex < tabs.length - 1) {
+        // Move to the next tab if not on the last tab
+        setActiveTab(tabs[currentTabIndex + 1].value)
+      }
     } catch (error) {
-      console.error("Error saving preferences:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to save preferences"
-      );
+      console.error("Error saving preferences:", error)
+      toast.error(error instanceof Error ? error.message : "Failed to save preferences")
     } finally {
-      setIsSaving(false);
+      setIsSaving(false)
     }
-  };
+  }
 
+  const saveMajorTab = async () => {
+    try {
+      toast.success("Preferences saved successfully!")
+
+      // Find the current tab index and move to the next tab
+      const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab)
+      if (currentTabIndex < tabs.length - 1) {
+        // Move to the next tab if not on the last tab
+        setActiveTab(tabs[currentTabIndex + 1].value)
+      }
+    } catch (error) {
+      console.error("Error saving preferences:", error)
+      toast.error(error instanceof Error ? error.message : "Failed to save preferences")
+    } finally {
+      setIsSaving(false)
+    }
+  }
   // Update the TabsContent sections to pass hasChanges to each tab
   const tabs = [
     { value: "geography", title: "Location" },
     { value: "academics", title: "Academics" },
     { value: "financial", title: "Financial" },
-    { value: "facilities", title: "Facilities" },
-    { value: "demographics", title: "Demographics" },
+    // { value: "facilities", title: "Facilities" },
+    // { value: "demographics", title: "Demographics" },
     { value: "athletics", title: "Athletics" },
-  ];
+  ]
+
+  // Calculate progress percentage based on current tab
+  const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab)
+  const progressPercentage = ((currentTabIndex + 1) / tabs.length) * 100
 
   return (
     <div className="max-w-4xl">
       <Card className="border-0 shadow-sm">
-        <CardContent className="">
-          <PreferencesTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
+        <CardContent className="pt-6">
+          {/* Progress Bar */}
+          {/* <ProgressBar percentage={progressPercentage} /> */}
+
+          <PreferencesTabs tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
 
           <div className="mt-6">
             <Tabs value={activeTab}>
@@ -183,7 +215,7 @@ export default function PreferencesForm({
                 <AcademicsTab
                   preferences={preferences.academics}
                   updatePreferences={updatePreferences}
-                  onSave={saveCurrentTab}
+                  onSave={saveMajorTab}
                   hasChanges={hasChanges("academics")}
                   isSaving={isSaving}
                 />
@@ -233,5 +265,6 @@ export default function PreferencesForm({
         </CardContent>
       </Card>
     </div>
-  );
+  )
 }
+

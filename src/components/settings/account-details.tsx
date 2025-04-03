@@ -228,13 +228,13 @@ export default function AccountSettingsPage() {
         {success && <p className="text-green-500">{success}</p>}
 
         <div className="mt-6 flex justify-end gap-4">
-          <Button variant="outline" onClick={handleCancel}>
+          <Button className="rounded-full" variant="outline" onClick={handleCancel}>
             Cancel
           </Button>
           <Button
             disabled={!isFormValid}
             className={
-              !isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed" : ""
+              !isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full" : ""
             }
             onClick={handleUpdatePassword}
           >

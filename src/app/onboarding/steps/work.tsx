@@ -23,12 +23,14 @@ interface WorkProps {
   onBack: () => void;
   data: WorkData;
   isLoading: boolean;
+  dateOfbirth: string;
 }
 
 export default function Work({ onComplete,
   onBack,
   data,
   isLoading,
+  dateOfbirth
 }: WorkProps) {
   const [works, setWorks] = useState<WorkData["works"]>(
     data?.works || []
@@ -86,7 +88,13 @@ export default function Work({ onComplete,
       const singleWork = workSchema.shape.works.element.parse({
         id: editingId || crypto.randomUUID(),
         ...formData,
+        // Set end_date to null if currently working is true and end_date is empty
+        end_date:
+          formData.currently_working && !formData.end_date
+            ? null
+            : formData.end_date,
       });
+  
       setErrors({});
       return singleWork;
     } catch (error: any) {
@@ -102,6 +110,8 @@ export default function Work({ onComplete,
       return null;
     }
   };
+
+  
   const handleDelete = async (id: string) => {
     setLoading(true);
     try {
@@ -136,64 +146,25 @@ export default function Work({ onComplete,
   // Handle date changes
   const handleDateChange = (field: "start_date" | "end_date") => (date: Date | undefined) => {
     if (!date) {
-      setFormData({ ...formData, [field]: "" });
+      setFormData((prev) => ({
+        ...prev,
+        [field]: field === "end_date" ? null : "", // Set end_date to null
+      }));
       return;
     }
-
-    // const today = new Date();
-    // today.setHours(0, 0, 0, 0); // Remove time to compare only dates
-
-    // if (date > today) {
-    //   toast.error(
-    //     `${
-    //       field === "start_date" ? "Start" : "End"
-    //     } date cannot be in the future!`
-    //   );
-    //   return;
-    // }
-
-    // if (field === "end_date" && formData.start_date) {
-    //   const startDate = new Date(formData.start_date);
-    //   if (date < startDate) {
-    //     toast.error("End date cannot be before the start date!");
-    //     return;
-    //   }
-    // }
-
-    setFormData({ ...formData, [field]: format(date, "yyyy-MM-dd") });
-
+  
+    setFormData((prev) => ({
+      ...prev,
+      [field]: format(date, "yyyy-MM-dd"),
+    }));
+  
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
   };
+  
 
-  // Handle add/update work
   const handleSave = async () => {
-    // const today = new Date();
-    // today.setHours(0, 0, 0, 0);
-
-    // const startDate = formData.start_date
-    //   ? new Date(formData.start_date)
-    //   : null;
-    // const endDate = formData.end_date ? new Date(formData.end_date) : null;
-
-    // // Validation: Start date cannot be in the future
-    // if (startDate && startDate > today) {
-    //   toast.error("Start date cannot be in the future!");
-    //   return;
-    // }
-
-    // // Validation: End date cannot be in the future
-    // if (endDate && endDate > today) {
-    //   toast.error("End date cannot be in the future!");
-    //   return;
-    // }
-
-    // Validation: End date cannot be before start date
-    // if (startDate && endDate && endDate < startDate) {
-    //   toast.error("End date cannot be before the start date!");
-    //   return;
-    // }
     const validatedWork = validateForm();
     if (!validatedWork) {
       toast.error("Please fill in all required fields correctly");
@@ -204,22 +175,31 @@ export default function Work({ onComplete,
       const url = editingId
         ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${editingId}`
         : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/`;
-
+  
       const method = editingId ? "PUT" : "POST";
-
+  
+      // Handle sending end_date as null if currently working
+      const payload = {
+        ...formData,
+        end_date:
+          formData.currently_working && !formData.end_date
+            ? null
+            : formData.end_date,
+      };
+  
       const response = await fetchWithAuth(url, {
         method,
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
-
+  
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.message || "Failed to save work details");
-
+  
       toast.success(
         editingId ? "Work updated successfully" : "Work added successfully"
       );
-
+  
       setWorks((prevWorks) => {
         if (editingId) {
           return prevWorks.map((work) =>
@@ -229,7 +209,7 @@ export default function Work({ onComplete,
           return [...prevWorks, result];
         }
       });
-
+  
       setIsAdding(false);
       setEditingId(null);
       setFormData({
@@ -245,7 +225,7 @@ export default function Work({ onComplete,
     } finally {
       setLoading(false);
     }
-  };
+  }; 
 
   const handleCheckboxChange = (checked: boolean) => {
     setFormData({
@@ -376,7 +356,7 @@ export default function Work({ onComplete,
         {isAdding && (
           <div className="space-y-4 p-6 rounded-lg border">
             <div>
-              <Label htmlFor="job_title">Job Title</Label>
+              <Label htmlFor="job_title">Job Title <span className="text-red-500">*</span></Label>
               <Input
                 id="job_title"
                 name="job_title"
@@ -391,7 +371,7 @@ export default function Work({ onComplete,
               )}
             </div>
             <div>
-              <Label htmlFor="employer">Employer</Label>
+              <Label htmlFor="employer">Employer <span className="text-red-500">*</span></Label>
               <Input
                 id="employer"
                 name="employer"
@@ -407,13 +387,13 @@ export default function Work({ onComplete,
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="start_date">Start Date</Label>
+                <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
                 <DatePicker
                   selectedDate={
                     formData.start_date ? new Date(formData.start_date) : null
                   }
                   setDateFn={handleDateChange("start_date")}
-                  startYear={getYear(new Date()) - 10}
+                  startYear={getYear(new Date(dateOfbirth)) + 14} // Start date +14 years
                   endYear={getYear(new Date()) + 3}
                 />
                 {errors.start_date && (
@@ -423,13 +403,18 @@ export default function Work({ onComplete,
                 )}
               </div>
               <div>
-                <Label htmlFor="end_date">End Date</Label>
+                <Label htmlFor="end_date">End Date 
+                {formData.currently_working
+                        ? ""
+                        : (<span className="text-red-500"> *</span>)
+                        }
+                </Label>
                 <DatePicker
                   selectedDate={
                     formData.end_date ? new Date(formData.end_date) : null
                   }
                   setDateFn={handleDateChange("end_date")}
-                  startYear={getYear(new Date()) - 10}
+                  startYear={getYear(new Date(dateOfbirth)) + 14} // Start date +14 years
                   endYear={getYear(new Date()) + 3}
                 />
                 {errors.end_date && (
@@ -454,7 +439,7 @@ export default function Work({ onComplete,
               </Label>
             </div>
             <div>
-              <Label htmlFor="job_description">Job Description</Label>
+              <Label htmlFor="job_description">Job Description <span className="text-red-500">*</span></Label>
               <Textarea
                 id="job_description"
                 name="job_description"
@@ -470,6 +455,7 @@ export default function Work({ onComplete,
             </div>
             <div className="flex justify-end gap-2">
               <Button
+                className="rounded-full"
                 variant="outline"
                 onClick={() => {
                   setIsAdding(false);
@@ -486,14 +472,14 @@ export default function Work({ onComplete,
               >
                 Cancel
               </Button>
-              <Button onClick={handleSave}>
+              <Button className="rounded-full" onClick={handleSave}>
               {loading
                   ? editingId
                     ? "Updating..."
                     : "Adding..."
                   : editingId
                   ? "Update Work"
-                  : "Add Work"}
+                  : "Submit Work"}
               </Button>
             </div>
           </div>
@@ -502,7 +488,7 @@ export default function Work({ onComplete,
         {!isAdding && works.length < 3 &&(
           <Button
             variant="outline"
-            className="w-full"
+            className="rounded-full w-full"
             onClick={() => setIsAdding(true)}
           >
             <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work

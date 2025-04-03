@@ -39,12 +39,12 @@ export default function OnboardingCard({
         }`}
       >
         {!firstStep && (
-          <Button variant="outline" onClick={onBack} disabled={isLoading}>
+          <Button className="rounded-full px-8" variant="outline" onClick={onBack} disabled={isLoading}>
             Back
           </Button>
         )}
         {!hideNextButton && (
-          <Button onClick={onNext} disabled={isLoading}>
+          <Button className="rounded-full px-8" onClick={onNext} disabled={isLoading}>
             {isLoading ? <Loader className="mr-2" /> : null}
             {nextContent}
           </Button>

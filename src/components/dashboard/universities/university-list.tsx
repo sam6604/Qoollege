@@ -263,16 +263,30 @@ export default function UniversityListWithComparison({
           </div>
         </div>
 
-        <div className="grid gap-4">
-          {universitiesWithCompareState.map((university) => (
-            <UniversityCard
-              key={university.id}
-              university={university}
-              onToggleCompare={handleToggleCompare}
-              compareCount={comparedUniversities.length}
-              showCompare={true}
-            />
-          ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {isLoading
+            ? // Loading skeletons
+            Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="rounded-lg border bg-card p-6">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-10 w-10 rounded-lg" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-40" />
+                      <Skeleton className="h-3 w-24" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))
+            : universitiesWithCompareState.map((university) => (
+              <UniversityCard
+                key={university.uuid}
+                university={university}
+                onToggleCompare={handleToggleCompare}
+                compareCount={comparedUniversities.length}
+              />
+            ))}
 
           {universities.length === 0 && (
             <div className="rounded-lg border bg-card p-6 text-center">
