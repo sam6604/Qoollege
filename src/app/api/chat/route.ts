@@ -1,7 +1,10 @@
 import type { NextRequest } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { fetchWithAuth } from "@/lib/api";
-import type { UniversityRecommendation } from "@/types/recommendation";
+import type {
+  UniversityRecommendation,
+  RecommendationResponse,
+} from "@/types/recommendation";
 import type { University } from "@/types/university";
 import { systemInstruction } from "./sys-ins";
 
@@ -11,9 +14,13 @@ const genAI = new GoogleGenerativeAI(apiKey!);
 
 const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/ChatMessages/";
 const RECOMMENDATIONS_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/recommendations/";
+  process.env.NEXT_PUBLIC_API_URL +
+  "/api/v1/recommendations/get-latest-recommendation";
 const UNIVERSITIES_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/universities";
+  process.env.NEXT_PUBLIC_API_URL +
+  "/api/v1/universities_v1/universities/filter";
+const UNIVERSITY_DETAIL_ENDPOINT =
+  process.env.NEXT_PUBLIC_API_URL + "/api/v1/universities_v1/";
 const USERDATA_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
 
@@ -348,13 +355,11 @@ export async function POST(request: NextRequest) {
           // Check if the model wants to call any functions
           const functionCalls = result.response.functionCalls();
 
-          // console.log(functionCalls);
           if (functionCalls && functionCalls.length > 0) {
             const functionCall = functionCalls[0];
 
             if (functionCall.name === "get_recommendations") {
-              // Fetch recommendations using the new schema
-              let recommendedUniversities: UniversityRecommendation[] = [];
+              // Fetch recommendations using the updated schema
               try {
                 const response = await fetchWithAuth(
                   RECOMMENDATIONS_ENDPOINT,
@@ -365,158 +370,211 @@ export async function POST(request: NextRequest) {
                 if (!response.ok) {
                   const error = await response.json();
                   console.log(error);
-                  throw new Error("Failed to fetch universities");
+                  throw new Error("Failed to fetch recommendations");
                 }
 
-                recommendedUniversities = await response.json();
+                const recommendationsData: RecommendationResponse =
+                  await response.json();
+
+                // Check if recommendations are available
+                if (
+                  recommendationsData.status !== "completed" ||
+                  recommendationsData.recommendations.length === 0
+                ) {
+                  // Handle case where recommendations are not ready or empty
+                  const functionResponse = {
+                    name: "get_recommendations",
+                    response: {
+                      status: recommendationsData.status,
+                      recommendations: [],
+                      count: 0,
+                      message:
+                        recommendationsData.status === "none"
+                          ? "No recommendations available. Please complete your profile."
+                          : recommendationsData.status === "processing"
+                          ? "Your recommendations are being processed. Please check back later."
+                          : "No matching universities found for your profile.",
+                      userProfile: formattedUserData,
+                    },
+                  };
+
+                  // Get a new response from the model with the status data
+                  const newResult = await chatSession.sendMessageStream([
+                    { functionResponse },
+                  ]);
+
+                  // Process the response
+                  for await (const chunk of newResult.stream) {
+                    const text = chunk.text();
+                    if (text) {
+                      completeResponse += text;
+                      controller.enqueue(encoder.encode(text));
+                    }
+                  }
+
+                  return;
+                }
 
                 // Process the recommendations to create a simplified version for the model
-                // Updated to match the new recommendation schema with safe property access
-                const processedRecommendations = recommendedUniversities.map(
-                  (rec) => ({
+                const processedRecommendations =
+                  recommendationsData.recommendations.map((rec) => ({
                     universityName: safeGet(
-                      () => rec.university.universityName,
+                      () => rec.university.name,
                       "Unknown University"
                     ),
-                    classification: safeGet(
-                      () => rec.classification,
-                      "Unknown"
-                    ), // Safety, Target, Reach, Dream
-                    zone: safeGet(() => rec.zone, "unknown"), // green, yellow, orange, red
-                    userScore: safeGet(() => rec.user_score, 0), // percentage match
-                    minScore: safeGet(() => rec.min_score, 0),
+                    id: safeGet(() => rec.university_id, ""),
+                    classification: safeGet(() => rec.classification, null),
+                    zone: safeGet(() => rec.zone, null),
+                    userScore: safeGet(() => rec.user_score, 0),
                     maxScore: safeGet(() => rec.max_score, 0),
+                    minScore: safeGet(() => rec.min_score, 0),
+                    acceptanceRate: safeGet(() => rec.acceptance_rate, 0),
                     extraData: {
                       budgetMatch: safeGet(
-                        () => rec.extra_data?.budgetMatch,
+                        () => rec.extra_data.budget_match,
                         false
                       ),
                       locationMatch: safeGet(
-                        () => rec.extra_data?.locationMatch,
+                        () => rec.extra_data.location_match,
                         false
                       ),
-                      reasons: safeGet(() => rec.extra_data?.reason, []),
-                      suggestions: safeGet(() => rec.extra_data?.suggest, []),
-                    },
-                    location: {
-                      address: safeGet(
-                        () => rec.university.location?.address,
-                        "Address not available"
-                      ),
-                      urbanRural: safeGet(
-                        () => rec.university.location?.urbanRural,
-                        "Not specified"
-                      ),
-                      studentPopulation: safeGet(
-                        () => rec.university.location?.studentPopulation,
+                      reasons: safeGet(() => rec.extra_data.reason, []),
+                      suggestions: safeGet(() => rec.extra_data.suggest, []),
+                      userAthleticScore: safeGet(
+                        () => rec.extra_data.user_athletic_score,
                         0
                       ),
                     },
-                    academics: {
-                      majorOfferings: safeGet(
-                        () => rec.university.admissions?.majorOfferings,
-                        []
+                    university: {
+                      name: safeGet(
+                        () => rec.university.name,
+                        "Unknown University"
                       ),
-                      departmentRankings: safeGet(
-                        () => rec.university.admissions?.departmentRankings,
-                        {}
+                      ownership: safeGet(
+                        () => rec.university.academic.ownership,
+                        ""
                       ),
-                      typeOfSchool: safeGet(
-                        () => rec.university.academicData?.typeOfSchool,
-                        "Not specified"
-                      ),
-                      graduationRate: safeGet(
-                        () => rec.university.academicData?.graduationRate,
-                        0
-                      ),
-                      acceptanceRate: safeGet(
-                        () => rec.university.admissions?.acceptanceRate,
-                        0
-                      ),
-                      testScores: {
-                        satRange: safeGet(
-                          () => rec.university.admissions?.satRange,
-                          "Not available"
+                      tuition: {
+                        inState: safeGet(
+                          () => rec.university.academic.tuition.in_state,
+                          0
                         ),
-                        actRange: safeGet(
-                          () => rec.university.admissions?.actRange,
-                          "Not available"
-                        ),
-                        avgGPA: safeGet(
-                          () => rec.university.admissions?.avgGPA,
+                        outOfState: safeGet(
+                          () => rec.university.academic.tuition.out_of_state,
                           0
                         ),
                       },
-                    },
-                    financials: {
-                      inStateTuition: safeGet(
-                        () => rec.university.financialData?.inStateTuition,
+                      admissionRate: safeGet(
+                        () => rec.university.academic.admission_rate,
                         0
                       ),
-                      outOfStateTuition: safeGet(
-                        () => rec.university.financialData?.outOfStateTuition,
+                      graduationRate: safeGet(
+                        () => rec.university.academic.graduation_rate,
                         0
                       ),
-                      avgFinancialAid: safeGet(
-                        () => rec.university.financialData?.avgFinancialAid,
-                        0
+                      testScores: {
+                        sat: {
+                          min: safeGet(
+                            () => rec.university.admissions.SAT.min,
+                            0
+                          ),
+                          max: safeGet(
+                            () => rec.university.admissions.SAT.max,
+                            0
+                          ),
+                          average: safeGet(
+                            () => rec.university.admissions.SAT.average,
+                            0
+                          ),
+                          percentile25: safeGet(
+                            () => rec.university.admissions.SAT["25th"],
+                            0
+                          ),
+                          percentile50: safeGet(
+                            () => rec.university.admissions.SAT["50th"],
+                            0
+                          ),
+                          percentile75: safeGet(
+                            () => rec.university.admissions.SAT["75th"],
+                            0
+                          ),
+                        },
+                        act: {
+                          min: safeGet(
+                            () => rec.university.admissions.ACT.min,
+                            0
+                          ),
+                          max: safeGet(
+                            () => rec.university.admissions.ACT.max,
+                            0
+                          ),
+                          average: safeGet(
+                            () => rec.university.admissions.ACT.average,
+                            0
+                          ),
+                          percentile25: safeGet(
+                            () => rec.university.admissions.ACT["25th"],
+                            0
+                          ),
+                          percentile50: safeGet(
+                            () => rec.university.admissions.ACT["50th"],
+                            0
+                          ),
+                          percentile75: safeGet(
+                            () => rec.university.admissions.ACT["75th"],
+                            0
+                          ),
+                        },
+                        gpa: {
+                          min: safeGet(
+                            () => rec.university.admissions.CGPA.min,
+                            0
+                          ),
+                          max: safeGet(
+                            () => rec.university.admissions.CGPA.max,
+                            0
+                          ),
+                          average: safeGet(
+                            () => rec.university.admissions.CGPA.average,
+                            0
+                          ),
+                        },
+                      },
+                      testOptional: safeGet(
+                        () => rec.university.admissions.optional,
+                        false
                       ),
-                      notableScholarships: safeGet(
-                        () => rec.university.financialData?.notableScholarships,
-                        []
-                      ),
+                      applicationDeadlines: {
+                        earlyAction: safeGet(
+                          () => rec.university.academic.deadlines.early_action,
+                          ""
+                        ),
+                        regular: safeGet(
+                          () => rec.university.academic.deadlines.regular,
+                          ""
+                        ),
+                        transfer: safeGet(
+                          () => rec.university.academic.deadlines.transfer,
+                          ""
+                        ),
+                      },
                     },
-                    careerOutcomes: {
-                      jobPlacementRate: safeGet(
-                        () => rec.university.careerOutcomes?.jobPlacementRate,
-                        0
-                      ),
-                      internshipOpportunities: safeGet(
-                        () =>
-                          rec.university.careerOutcomes
-                            ?.internshipOpportunities,
-                        "Not available"
-                      ),
-                    },
-                    athletics: {
-                      ncaaDivision: safeGet(
-                        () =>
-                          rec.university.extracurricularAthletics?.ncaaDivision,
-                        "Not available"
-                      ),
-                      sportsPrograms: safeGet(
-                        () =>
-                          rec.university.extracurricularAthletics
-                            ?.sportsClubPrograms,
-                        []
-                      ),
-                    },
-                    description: safeGet(() => {
-                      const desc = rec.university.description;
-                      return Array.isArray(desc) ? desc.join(" ") : desc;
-                    }, "No description available"),
-                    officialWebsite: safeGet(
-                      () => rec.university.officialWebsite,
-                      "#"
-                    ),
-                  })
-                );
+                  }));
 
                 // Send the function response back to the model
                 const functionResponse = {
                   name: "get_recommendations",
                   response: {
+                    status: recommendationsData.status,
                     recommendations: processedRecommendations,
                     count: processedRecommendations.length,
-                    userProfile: formattedUserData, // Include user profile for better context
+                    userProfile: formattedUserData,
                   },
                 };
 
                 // Get a new response from the model with the recommendations data (streaming)
                 const newResult = await chatSession.sendMessageStream([
-                  {
-                    functionResponse,
-                  },
+                  { functionResponse },
                 ]);
 
                 // Process the new response chunks
@@ -545,9 +603,7 @@ export async function POST(request: NextRequest) {
 
                 // Get a new response from the model with the error data
                 const newResult = await chatSession.sendMessageStream([
-                  {
-                    functionResponse,
-                  },
+                  { functionResponse },
                 ]);
 
                 // Process the error response
@@ -569,9 +625,13 @@ export async function POST(request: NextRequest) {
 
                 console.log(`Searching for university: ${universityName}`);
 
-                // Fetch all universities
+                // Fetch universities matching the name
+                const searchParams = new URLSearchParams();
+                searchParams.append("name_search", universityName);
+                searchParams.append("limit", "5"); // Limit to 5 results
+
                 const response = await fetchWithAuth(
-                  UNIVERSITIES_ENDPOINT,
+                  `${UNIVERSITIES_ENDPOINT}?${searchParams.toString()}`,
                   { method: "GET" },
                   backendToken
                 );
@@ -582,135 +642,218 @@ export async function POST(request: NextRequest) {
                   throw new Error("Failed to fetch universities");
                 }
 
-                const universities: University[] = await response.json();
-
-                // Filter universities by name (case-insensitive partial match)
-                const matchedUniversities = universities.filter((uni) =>
-                  uni.universityName
-                    .toLowerCase()
-                    .includes(universityName.toLowerCase())
-                );
+                const universitiesData = await response.json();
+                const matchedUniversities = universitiesData.results || [];
 
                 console.log(
                   `Found ${matchedUniversities.length} matching universities`
                 );
 
-                // Process the universities to create a simplified version for the model
+                // If we have matches, fetch detailed information for the first match
+                let detailedUniversity = null;
+                if (matchedUniversities.length > 0) {
+                  const detailResponse = await fetchWithAuth(
+                    `${UNIVERSITY_DETAIL_ENDPOINT}${matchedUniversities[0].id}`,
+                    { method: "GET" },
+                    backendToken
+                  );
+
+                  if (detailResponse.ok) {
+                    detailedUniversity = await detailResponse.json();
+                  }
+                }
+
+                // Process the university data for the model
                 const processedUniversities = matchedUniversities.map(
-                  (uni) => ({
-                    universityName: safeGet(
-                      () => uni.universityName,
-                      "Unknown University"
-                    ),
+                  (uni: any) => ({
+                    id: safeGet(() => uni.id, ""),
+                    name: safeGet(() => uni.name, "Unknown University"),
+                    type: safeGet(() => uni.type, ""),
                     location: {
-                      address: safeGet(
-                        () => uni.location?.address,
-                        "Address not available"
-                      ),
-                      urbanRural: safeGet(
-                        () => uni.location?.urbanRural,
-                        "Not specified"
-                      ),
-                      studentPopulation: safeGet(
-                        () => uni.location?.studentPopulation,
-                        0
-                      ),
+                      city: safeGet(() => uni.location.city, ""),
+                      state: safeGet(() => uni.location.state, ""),
                     },
-                    academics: {
-                      majorOfferings: safeGet(
-                        () => uni.admissions?.majorOfferings,
-                        []
-                      ),
-                      departmentRankings: safeGet(
-                        () => uni.admissions?.departmentRankings,
-                        {}
-                      ),
-                      typeOfSchool: safeGet(
-                        () => uni.academicData?.typeOfSchool,
-                        "Not specified"
-                      ),
-                      graduationRate: safeGet(
-                        () => uni.academicData?.graduationRate,
-                        0
-                      ),
-                      acceptanceRate: safeGet(
-                        () => uni.admissions?.acceptanceRate,
-                        0
-                      ),
-                      testScores: {
-                        satRange: safeGet(
-                          () => uni.admissions?.satRange,
-                          "Not available"
-                        ),
-                        actRange: safeGet(
-                          () => uni.admissions?.actRange,
-                          "Not available"
-                        ),
-                        avgGPA: safeGet(() => uni.admissions?.avgGPA, 0),
+                    admissionRate: safeGet(() => uni.admission_rate, 0),
+                    graduationRate: safeGet(() => uni.graduation_rate, 0),
+                    testScores: {
+                      sat: {
+                        min: safeGet(() => uni.sat_scores.min, 0),
+                        max: safeGet(() => uni.sat_scores.max, 0),
+                        average: safeGet(() => uni.sat_scores.average, 0),
+                      },
+                      act: {
+                        min: safeGet(() => uni.act_scores.min, 0),
+                        max: safeGet(() => uni.act_scores.max, 0),
+                        average: safeGet(() => uni.act_scores.average, 0),
                       },
                     },
-                    financials: {
-                      inStateTuition: safeGet(
-                        () => uni.financialData?.inStateTuition,
-                        0
-                      ),
-                      outOfStateTuition: safeGet(
-                        () => uni.financialData?.outOfStateTuition,
-                        0
-                      ),
-                      avgFinancialAid: safeGet(
-                        () => uni.financialData?.avgFinancialAid,
-                        0
-                      ),
-                      notableScholarships: safeGet(
-                        () => uni.financialData?.notableScholarships,
-                        []
-                      ),
-                    },
-                    careerOutcomes: {
-                      jobPlacementRate: safeGet(
-                        () => uni.careerOutcomes?.jobPlacementRate,
-                        0
-                      ),
-                      internshipOpportunities: safeGet(
-                        () => uni.careerOutcomes?.internshipOpportunities,
-                        "Not available"
-                      ),
-                    },
-                    athletics: {
-                      ncaaDivision: safeGet(
-                        () => uni.extracurricularAthletics?.ncaaDivision,
-                        "Not available"
-                      ),
-                      sportsPrograms: safeGet(
-                        () => uni.extracurricularAthletics?.sportsClubPrograms,
-                        []
-                      ),
-                    },
-                    description: safeGet(() => {
-                      const desc = uni.description;
-                      return Array.isArray(desc) ? desc.join(" ") : desc;
-                    }, "No description available"),
-                    officialWebsite: safeGet(() => uni.officialWebsite, "#"),
+                    inStateTuition: safeGet(() => uni.in_state_tuition, 0),
+                    website: safeGet(() => uni.website, ""),
                   })
                 );
+
+                // Add detailed information if available
+                let detailedInfo = null;
+                if (detailedUniversity) {
+                  detailedInfo = {
+                    description: safeGet(
+                      () => detailedUniversity.description,
+                      ""
+                    ),
+                    contact: {
+                      phone: safeGet(
+                        () => detailedUniversity.contact.phone,
+                        ""
+                      ),
+                      email: safeGet(
+                        () => detailedUniversity.contact.email,
+                        ""
+                      ),
+                    },
+                    location: {
+                      address: safeGet(
+                        () => detailedUniversity.location.address,
+                        ""
+                      ),
+                      city: safeGet(() => detailedUniversity.location.city, ""),
+                      state: safeGet(
+                        () => detailedUniversity.location.state,
+                        ""
+                      ),
+                      region: safeGet(
+                        () => detailedUniversity.location.region,
+                        ""
+                      ),
+                      division: safeGet(
+                        () => detailedUniversity.location.division,
+                        ""
+                      ),
+                    },
+                    academic: {
+                      ownership: safeGet(
+                        () => detailedUniversity.academic.ownership,
+                        ""
+                      ),
+                      tuition: {
+                        inState: safeGet(
+                          () => detailedUniversity.academic.tuition.in_state,
+                          0
+                        ),
+                        outOfState: safeGet(
+                          () =>
+                            detailedUniversity.academic.tuition.out_of_state,
+                          0
+                        ),
+                      },
+                      applicationMethods: {
+                        commonApp: safeGet(
+                          () =>
+                            detailedUniversity.academic.application_methods
+                              .common_url,
+                          ""
+                        ),
+                        institutional: safeGet(
+                          () =>
+                            detailedUniversity.academic.application_methods
+                              .ins_url,
+                          ""
+                        ),
+                      },
+                      deadlines: {
+                        earlyAction: safeGet(
+                          () =>
+                            detailedUniversity.academic.deadlines.early_action,
+                          ""
+                        ),
+                        regular: safeGet(
+                          () => detailedUniversity.academic.deadlines.regular,
+                          ""
+                        ),
+                        transfer: safeGet(
+                          () => detailedUniversity.academic.deadlines.transfer,
+                          ""
+                        ),
+                      },
+                      admissionRate: safeGet(
+                        () => detailedUniversity.academic.admission_rate,
+                        0
+                      ),
+                      graduationRate: safeGet(
+                        () => detailedUniversity.academic.graduation_rate,
+                        0
+                      ),
+                    },
+                    admissions: {
+                      testOptional: safeGet(
+                        () => detailedUniversity.admissions.optional,
+                        false
+                      ),
+                      satScores: safeGet(
+                        () => detailedUniversity.admissions.SAT,
+                        {}
+                      ),
+                      actScores: safeGet(
+                        () => detailedUniversity.admissions.ACT,
+                        {}
+                      ),
+                      gpaScores: safeGet(
+                        () => detailedUniversity.admissions.CGPA,
+                        {}
+                      ),
+                    },
+                    programs: safeGet(
+                      () => detailedUniversity.programs,
+                      []
+                    ).map((program: any) => ({
+                      title: safeGet(() => program.title, ""),
+                      designation: safeGet(() => program.designation, ""),
+                      duration: safeGet(() => program.duration, 0),
+                      credits: safeGet(() => program.credits, 0),
+                      costPerCredit: {
+                        inState: safeGet(
+                          () => program.cost_per_credit.in_state,
+                          0
+                        ),
+                        outOfState: safeGet(
+                          () => program.cost_per_credit.out_of_state,
+                          0
+                        ),
+                      },
+                    })),
+                    athletics: safeGet(
+                      () => detailedUniversity.athletics,
+                      []
+                    ).map((sport: any) => ({
+                      title: safeGet(() => sport.title, ""),
+                      gender: safeGet(() => sport.gender, ""),
+                      division: safeGet(() => sport.division, ""),
+                      divisionNumber: safeGet(() => sport.div_num, 0),
+                    })),
+                    extracurriculars: safeGet(
+                      () => detailedUniversity.extracurriculars,
+                      []
+                    ).map((activity: any) => ({
+                      title: safeGet(() => activity.title, ""),
+                      type: safeGet(() => activity.type, ""),
+                    })),
+                  };
+                }
 
                 // Send the function response back to the model
                 const functionResponse = {
                   name: "get_university_info",
                   response: {
                     universities: processedUniversities,
+                    detailedInfo: detailedInfo,
                     count: processedUniversities.length,
                     searchTerm: universityName,
-                    userProfile: formattedUserData, // Include user profile for better context
+                    userProfile: formattedUserData,
                   },
                 };
 
                 // Get a new response from the model with the university data
                 const newResult = await chatSession.sendMessageStream([
-                  {
-                    functionResponse,
-                  },
+                  { functionResponse },
                 ]);
 
                 // Process the new response chunks
@@ -736,9 +879,7 @@ export async function POST(request: NextRequest) {
 
                 // Get a new response from the model with the error data
                 const newResult = await chatSession.sendMessageStream([
-                  {
-                    functionResponse,
-                  },
+                  { functionResponse },
                 ]);
 
                 // Process the error response

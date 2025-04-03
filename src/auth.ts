@@ -248,6 +248,7 @@ export const {
   pages: {
     signIn: "/sign-in",
     error: "/auth/error", // Add a custom error page
+    signOut: "/signout",
   },
   events: {
     async signIn(message) {

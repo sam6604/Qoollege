@@ -1,8 +1,7 @@
 "use client";
 
 import Image from "next/image";
-
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Building2,
   MapPin,
@@ -11,11 +10,15 @@ import {
   Mail,
   GraduationCap,
   DollarSign,
-  Award,
   Users,
-  Briefcase,
   ExternalLink,
   ChevronLeft,
+  BookOpen,
+  Trophy,
+  BarChart3,
+  Calendar,
+  School,
+  Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +27,8 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { University } from "@/types/university";
 import Link from "next/link";
 
@@ -36,12 +41,14 @@ export default function UniversityProfile({
   const [admissionsOpen, setAdmissionsOpen] = useState(true);
   const [financialOpen, setFinancialOpen] = useState(true);
   const [academicOpen, setAcademicOpen] = useState(true);
+  const [programsOpen, setProgramsOpen] = useState(false);
+  const [athleticsOpen, setAthleticsOpen] = useState(false);
 
-  const [dashboardPhotoError, setDashboardPhotoError] = useState(false);
+  const [bannerPhotoError, setBannerPhotoError] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
   // Helper function to format currency
-  const formatCurrency = (amount: number | undefined) => {
+  const formatCurrency = (amount: number | undefined | null) => {
     if (amount === undefined || amount === null) return "Not available";
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -51,7 +58,7 @@ export default function UniversityProfile({
   };
 
   // Helper function to format percentage
-  const formatPercentage = (value: number | undefined) => {
+  const formatPercentage = (value: number | undefined | null) => {
     if (value === undefined || value === null) return "Not available";
     return new Intl.NumberFormat("en-US", {
       style: "percent",
@@ -59,7 +66,7 @@ export default function UniversityProfile({
     }).format(value);
   };
 
-  // Safe access helper function
+  // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
     try {
       const value = accessor();
@@ -69,9 +76,65 @@ export default function UniversityProfile({
     }
   };
 
-  const descriptionString = Array.isArray(university.description)
-    ? university.description.join(" ")
-    : university.description;
+  // Get university name
+  const universityName = university.name || "University";
+
+  // Get university description
+  const description = university.description || "";
+
+  // Get logo URL
+  const logoUrl = safeGet(() => university.media?.logo_url, "");
+
+  // Get banner photo URL
+  const bannerUrl = safeGet(() => university.media?.banner_image_url, "");
+
+  // Get contact information
+  const contactPhone = safeGet(() => university.contact?.phone, "");
+  const contactEmail = safeGet(() => university.contact?.email, "");
+
+  // Get location information
+  const address = safeGet(() => university.location?.address, "");
+  const city = safeGet(() => university.location?.city, "");
+  const state = safeGet(() => university.location?.state, "");
+  const region = safeGet(() => university.location?.region, "");
+  const division = safeGet(() => university.location?.division, "");
+
+  // Get website URL
+  const websiteUrl = university.website || "";
+
+  // Get school type/ownership
+  const schoolType = safeGet(() => university.academic?.ownership, "");
+
+  // Get admission rate
+  const admissionRate = safeGet(
+    () => university.academic?.admission_rate,
+    null
+  );
+
+  // Get graduation rate
+  const graduationRate = safeGet(
+    () => university.academic?.graduation_rate,
+    null
+  );
+
+  // Get tuition information
+  const inStateTuition = safeGet(
+    () => university.academic?.tuition?.in_state,
+    null
+  );
+  const outStateTuition = safeGet(
+    () => university.academic?.tuition?.out_of_state,
+    null
+  );
+
+  // Get SAT/ACT information
+  const satScores = university.admissions?.SAT;
+  const actScores = university.admissions?.ACT;
+  const cgpaScores = university.admissions?.CGPA;
+  const weightedCgpaScores = university.admissions?.weighted_CGPA;
+
+  // Get test optional information
+  const testOptional = safeGet(() => university.admissions?.optional, null);
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
@@ -88,31 +151,29 @@ export default function UniversityProfile({
 
       {/* Hero Section */}
       <div className="relative rounded-2xl overflow-hidden mb-8">
-        {/* Dashboard Photo */}
-        {!dashboardPhotoError && university.universityMedia.dashboardPhoto ? (
+        {/* Banner Photo */}
+        {!bannerPhotoError && bannerUrl ? (
           <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
             <Image
-              src={
-                university.universityMedia.dashboardPhoto || "/placeholder.svg"
-              }
-              alt={`${university.universityName} campus`}
+              src={bannerUrl || "/placeholder.svg"}
+              alt={`${universityName} campus`}
               fill
               className="object-cover"
-              onError={() => setDashboardPhotoError(true)}
+              onError={() => setBannerPhotoError(true)}
               priority
             />
           </div>
         ) : (
-          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-main/30 rounded-2xl"></div>
+          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-2xl"></div>
         )}
 
         {/* University Logo */}
-        <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center">
-          {!logoError && university.universityMedia.logo ? (
+        <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
+          {!logoError && logoUrl ? (
             <div className="relative w-full h-full">
               <Image
-                src={university.universityMedia.logo || "/placeholder.svg"}
-                alt={`${university.universityName} logo`}
+                src={logoUrl || "/placeholder.svg"}
+                alt={`${universityName} logo`}
                 fill
                 className="object-contain"
                 onError={() => setLogoError(true)}
@@ -127,18 +188,18 @@ export default function UniversityProfile({
 
         {/* Status Badges */}
         <div className="absolute bottom-4 right-4 flex flex-wrap gap-2">
-          {university.academicData.typeOfSchool && (
-            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2">
+          {schoolType && (
+            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
               <Building2 className="w-4 h-4" />
-              {university.academicData.typeOfSchool}
+              {schoolType}
             </div>
           )}
-          {university.diversityCulture.specialDesignations &&
-            university.diversityCulture.specialDesignations.length > 0 && (
-              <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2">
-                {university.diversityCulture.specialDesignations[0]}
-              </div>
-            )}
+          {region && division && (
+            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+              <Globe className="w-4 h-4" />
+              {region}, {division}
+            </div>
+          )}
         </div>
       </div>
 
@@ -147,23 +208,20 @@ export default function UniversityProfile({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">
-              {university.universityName}
+              {universityName}
             </h1>
             <div className="flex items-center text-muted-foreground">
               <MapPin className="w-4 h-4 mr-2" />
-              {safeGet(
-                () => university.location.address,
-                "Location not available"
-              )}
+              {city && state
+                ? `${city}, ${state}`
+                : address
+                ? address
+                : "Location not available"}
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
-            {university.officialWebsite && (
-              <Link
-                href={university.officialWebsite}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+            {websiteUrl && (
+              <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
                 <Button className="flex items-center gap-2">
                   Visit Website <ExternalLink className="w-4 h-4" />
                 </Button>
@@ -173,47 +231,63 @@ export default function UniversityProfile({
         </div>
 
         {/* Description */}
-        {descriptionString && (
-          <p className="text-muted-foreground">{descriptionString}</p>
-        )}
+        {description && <p className="text-muted-foreground">{description}</p>}
 
         {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 my-6">
-          <div className="bg-muted/30 p-4 rounded-lg">
+          <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-sm">
             <p className="text-sm text-muted-foreground">Acceptance Rate</p>
             <p className="text-xl font-semibold">
-              {formatPercentage(
-                safeGet(() => university.admissions.acceptanceRate, undefined)
-              )}
+              {formatPercentage(admissionRate)}
             </p>
+            {admissionRate !== null && (
+              <Progress
+                indicatorColor="bg-blue-500"
+                value={admissionRate * 100}
+                max={100}
+                className="h-1.5 mt-2"
+              />
+            )}
           </div>
-          <div className="bg-muted/30 p-4 rounded-lg">
+          <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-sm">
             <p className="text-sm text-muted-foreground">Graduation Rate</p>
             <p className="text-xl font-semibold">
-              {formatPercentage(
-                safeGet(() => university.academicData.graduationRate, undefined)
-              )}
+              {formatPercentage(graduationRate)}
             </p>
+            {graduationRate !== null && (
+              <Progress
+                indicatorColor="bg-green-500"
+                value={graduationRate * 100}
+                max={100}
+                className="h-1.5 mt-2 bg-green-200 dark:bg-green-800"
+              />
+            )}
           </div>
-          <div className="bg-muted/30 p-4 rounded-lg">
-            <p className="text-sm text-muted-foreground">Student Population</p>
+          <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-4 rounded-lg shadow-sm">
+            <p className="text-sm text-muted-foreground">SAT Range</p>
             <p className="text-xl font-semibold">
-              {safeGet(
-                () => university.location.studentPopulation,
-                0
-              ).toLocaleString()}
+              {satScores
+                ? `${satScores.min}-${satScores.max}`
+                : "Not available"}
             </p>
+            {satScores && (
+              <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+                <span>Min: {satScores.min}</span>
+                <span>Avg: {satScores.average}</span>
+                <span>Max: {satScores.max}</span>
+              </div>
+            )}
           </div>
-          <div className="bg-muted/30 p-4 rounded-lg">
+          <div className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 p-4 rounded-lg shadow-sm">
             <p className="text-sm text-muted-foreground">In-State Tuition</p>
             <p className="text-xl font-semibold">
-              {formatCurrency(
-                safeGet(
-                  () => university.financialData.inStateTuition,
-                  undefined
-                )
-              )}
+              {formatCurrency(inStateTuition)}
             </p>
+            {inStateTuition !== null && outStateTuition !== null && (
+              <p className="text-xs text-muted-foreground mt-2">
+                Out-of-State: {formatCurrency(outStateTuition)}
+              </p>
+            )}
           </div>
         </div>
 
@@ -236,57 +310,59 @@ export default function UniversityProfile({
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
             <div className="space-y-4">
-              {safeGet(() => university.contactInformation.phone, "") && (
+              {contactPhone && (
                 <div className="flex items-center space-x-3">
                   <p className="text-muted-foreground w-32">Phone Number:</p>
                   <Phone className="w-5 h-5 text-blue-500" />
                   <a
-                    href={`tel:${university.contactInformation.phone}`}
+                    href={`tel:${contactPhone}`}
                     className="text-blue-600 hover:underline"
                   >
-                    {university.contactInformation.phone}
+                    {contactPhone}
                   </a>
                 </div>
               )}
 
-              {safeGet(() => university.contactInformation.email, "") && (
+              {contactEmail && (
                 <div className="flex items-center space-x-3">
                   <p className="text-muted-foreground w-32">Email:</p>
                   <Mail className="w-5 h-5 text-green-500" />
                   <a
-                    href={`mailto:${university.contactInformation.email}`}
+                    href={`mailto:${contactEmail}`}
                     className="text-blue-600 hover:underline"
                   >
-                    {university.contactInformation.email}
+                    {contactEmail}
                   </a>
                 </div>
               )}
 
-              {safeGet(() => university.contactInformation.address, "") && (
+              {address && (
                 <div className="flex items-start space-x-3">
                   <p className="text-muted-foreground w-32">Address:</p>
                   <MapPin className="w-5 h-5 text-red-500 mt-1 flex-shrink-0" />
                   <a
-                    href={`https://www.google.com/maps?q=${university.location.latitude},${university.location.longitude}`}
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      city && state ? `${address}, ${city}, ${state}` : address
+                    )}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="not-italic hover:text-primary hover:underline transition-colors flex items-start"
-                    aria-label={`Open ${university.universityName} location in Google Maps`}
+                    aria-label={`Open ${universityName} location in Google Maps`}
                   >
                     <address className="not-italic">
-                      {university.contactInformation.address}
+                      {city && state
+                        ? `${address}, ${city}, ${state}`
+                        : address}
                     </address>
                   </a>
                 </div>
               )}
 
-              {!university.contactInformation.phone &&
-                !university.contactInformation.email &&
-                !university.contactInformation.address && (
-                  <p className="text-muted-foreground">
-                    No contact information available
-                  </p>
-                )}
+              {!contactPhone && !contactEmail && !address && (
+                <p className="text-muted-foreground">
+                  No contact information available
+                </p>
+              )}
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -311,88 +387,346 @@ export default function UniversityProfile({
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="font-medium">Admission Statistics</h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Acceptance Rate
-                    </span>
-                    <span className="font-medium">
-                      {formatPercentage(
-                        safeGet(
-                          () => university.admissions.acceptanceRate,
-                          undefined
-                        )
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">SAT Range</span>
-                    <span className="font-medium">
-                      {safeGet(
-                        () => university.admissions.satRange,
-                        "Not available"
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">ACT Range</span>
-                    <span className="font-medium">
-                      {safeGet(
-                        () => university.admissions.actRange,
-                        "Not available"
-                      )}
-                    </span>
-                  </div>
-                  {/* <div className="flex justify-between">
-                    <span className="text-muted-foreground">Average GPA</span>
-                    <span className="font-medium">
-                      {safeGet(
-                        () => university.admissions.avgGPA,
-                        undefined
-                      ) !== undefined
-                        ? university.admissions.avgGPA.toFixed(1)
-                        : "Not available"}
-                    </span>
-                  </div> */}
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Test Optional</span>
-                    <span className="font-medium">
-                      {safeGet(
-                        () => university.admissions.testOptional,
-                        undefined
-                      ) !== undefined
-                        ? university.admissions.testOptional
-                          ? "Yes"
-                          : "No"
-                        : "Not available"}
-                    </span>
+            <Tabs defaultValue="stats" className="w-full">
+              <TabsList className="grid w-full grid-cols-3 mb-4">
+                <TabsTrigger value="stats">Statistics</TabsTrigger>
+                <TabsTrigger value="scores">Test Scores</TabsTrigger>
+                <TabsTrigger value="deadlines">Deadlines</TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="stats" className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <h3 className="font-medium">Admission Statistics</h3>
+                    <div className="space-y-2">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          Acceptance Rate
+                        </span>
+                        <span className="font-medium">
+                          {formatPercentage(admissionRate)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          Graduation Rate
+                        </span>
+                        <span className="font-medium">
+                          {formatPercentage(graduationRate)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">
+                          Test Optional
+                        </span>
+                        <span className="font-medium">
+                          {testOptional !== null
+                            ? testOptional
+                              ? "Yes"
+                              : "No"
+                            : "Not available"}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              </TabsContent>
 
-              <div>
-                <h3 className="font-medium mb-4">Major Offerings</h3>
-                {safeGet(() => university.admissions.majorOfferings, [])
-                  .length > 0 ? (
-                  <div className="border rounded-lg divide-y max-h-60 overflow-y-auto">
-                    {university.admissions.majorOfferings.map(
-                      (major, index) => (
-                        <div key={index} className="p-3">
-                          <h4 className="font-medium">{major}</h4>
+              <TabsContent value="scores" className="space-y-6">
+                {satScores && (
+                  <div className="space-y-4">
+                    <h3 className="font-medium flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4 text-purple-500" />
+                      SAT Score Distribution
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          25th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {satScores["25th"]}
+                        </p>
+                      </div>
+                      <div className="bg-purple-100 dark:bg-purple-900/30 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          Median (50th)
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {satScores["50th"]}
+                        </p>
+                      </div>
+                      <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          75th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {satScores["75th"]}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="text-sm text-muted-foreground">
+                        Min: {satScores.min}
+                      </span>
+                      <span className="text-sm font-medium">
+                        Average: {satScores.average}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        Max: {satScores.max}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {actScores && (
+                  <div className="space-y-4">
+                    <h3 className="font-medium flex items-center gap-2">
+                      <BarChart3 className="h-4 w-4 text-blue-500" />
+                      ACT Score Distribution
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          25th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {actScores["25th"]}
+                        </p>
+                      </div>
+                      <div className="bg-blue-100 dark:bg-blue-900/30 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          Median (50th)
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {actScores["50th"]}
+                        </p>
+                      </div>
+                      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          75th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {actScores["75th"]}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="text-sm text-muted-foreground">
+                        Min: {actScores.min}
+                      </span>
+                      <span className="text-sm font-medium">
+                        Average: {actScores.average}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        Max: {actScores.max}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {cgpaScores && (
+                  <div className="space-y-4">
+                    <h3 className="font-medium flex items-center gap-2">
+                      <School className="h-4 w-4 text-green-500" />
+                      GPA Distribution (Unweighted)
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          25th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {cgpaScores["25th"].toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-green-100 dark:bg-green-900/30 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          Median (50th)
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {cgpaScores["50th"].toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          75th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {cgpaScores["75th"].toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="text-sm text-muted-foreground">
+                        Min: {cgpaScores.min.toFixed(2)}
+                      </span>
+                      <span className="text-sm font-medium">
+                        Average: {cgpaScores.average.toFixed(2)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        Max: {cgpaScores.max.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {weightedCgpaScores && (
+                  <div className="space-y-4">
+                    <h3 className="font-medium flex items-center gap-2">
+                      <School className="h-4 w-4 text-amber-500" />
+                      GPA Distribution (Weighted)
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          25th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {weightedCgpaScores["25th"].toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-amber-100 dark:bg-amber-900/30 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          Median (50th)
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {weightedCgpaScores["50th"].toFixed(2)}
+                        </p>
+                      </div>
+                      <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
+                        <p className="text-sm text-muted-foreground">
+                          75th Percentile
+                        </p>
+                        <p className="text-xl font-semibold">
+                          {weightedCgpaScores["75th"].toFixed(2)}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex justify-between items-center mt-2">
+                      <span className="text-sm text-muted-foreground">
+                        Min: {weightedCgpaScores.min.toFixed(2)}
+                      </span>
+                      <span className="text-sm font-medium">
+                        Average: {weightedCgpaScores.average.toFixed(2)}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        Max: {weightedCgpaScores.max.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {!satScores &&
+                  !actScores &&
+                  !cgpaScores &&
+                  !weightedCgpaScores && (
+                    <p className="text-muted-foreground">
+                      No test score information available
+                    </p>
+                  )}
+              </TabsContent>
+
+              <TabsContent value="deadlines" className="space-y-4">
+                {safeGet(() => university.academic?.deadlines, null) !==
+                null ? (
+                  <div className="space-y-4">
+                    <h3 className="font-medium flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-red-500" />
+                      Application Deadlines
+                    </h3>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      {university.academic.deadlines.early_action && (
+                        <div className="border p-4 rounded-lg">
+                          <p className="text-sm text-muted-foreground">
+                            Early Action
+                          </p>
+                          <p className="text-lg font-semibold">
+                            {university.academic.deadlines.early_action}
+                          </p>
                         </div>
-                      )
-                    )}
+                      )}
+                      {university.academic.deadlines.regular && (
+                        <div className="border p-4 rounded-lg">
+                          <p className="text-sm text-muted-foreground">
+                            Regular Decision
+                          </p>
+                          <p className="text-lg font-semibold">
+                            {university.academic.deadlines.regular}
+                          </p>
+                        </div>
+                      )}
+                      {university.academic.deadlines.transfer && (
+                        <div className="border p-4 rounded-lg">
+                          <p className="text-sm text-muted-foreground">
+                            Transfer
+                          </p>
+                          <p className="text-lg font-semibold">
+                            {university.academic.deadlines.transfer}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <h3 className="font-medium mt-6 flex items-center gap-2">
+                      <ExternalLink className="h-4 w-4 text-blue-500" />
+                      Application Methods
+                    </h3>
+                    <div className="space-y-2">
+                      {safeGet(
+                        () =>
+                          university.academic?.application_methods?.common_url,
+                        null
+                      ) && (
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Common Application
+                          </span>
+                          <Link
+                            href={
+                              university.academic.application_methods.common_url
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
+                      {safeGet(
+                        () => university.academic?.application_methods?.ins_url,
+                        null
+                      ) && (
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Institutional Application
+                          </span>
+                          <Link
+                            href={
+                              university.academic.application_methods.ins_url
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <p className="text-muted-foreground">
-                    No major offerings data available
+                    No deadline information available
                   </p>
                 )}
-              </div>
-            </div>
+              </TabsContent>
+            </Tabs>
           </CollapsibleContent>
         </Collapsible>
 
@@ -417,92 +751,127 @@ export default function UniversityProfile({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <h3 className="font-medium">Tuition & Costs</h3>
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
+                <div className="space-y-4">
+                  <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-sm">
+                    <p className="text-sm text-muted-foreground">
                       In-State Tuition
-                    </span>
-                    <span className="font-medium">
-                      {formatCurrency(
-                        safeGet(
-                          () => university.financialData.inStateTuition,
-                          undefined
-                        )
-                      )}
-                    </span>
+                    </p>
+                    <p className="text-xl font-semibold">
+                      {formatCurrency(inStateTuition)}
+                    </p>
+                    <div className="mt-2 h-1 bg-green-200 dark:bg-green-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-green-500 dark:bg-green-400 w-full"></div>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
+
+                  <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-sm">
+                    <p className="text-sm text-muted-foreground">
                       Out-of-State Tuition
-                    </span>
-                    <span className="font-medium">
-                      {formatCurrency(
-                        safeGet(
-                          () => university.financialData.outOfStateTuition,
-                          undefined
-                        )
-                      )}
-                    </span>
+                    </p>
+                    <p className="text-xl font-semibold">
+                      {formatCurrency(outStateTuition)}
+                    </p>
+                    <div className="mt-2 h-1 bg-blue-200 dark:bg-blue-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-blue-500 dark:bg-blue-400 w-full"></div>
+                    </div>
                   </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Average Financial Aid
-                    </span>
-                    <span className="font-medium">
-                      {formatCurrency(
-                        safeGet(
-                          () => university.financialData.avgFinancialAid,
-                          undefined
-                        )
+                </div>
+
+                <div className="mt-6">
+                  <h3 className="font-medium mb-3">Cost Comparison</h3>
+                  <div className="relative pt-1">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <span className="text-xs font-semibold inline-block text-blue-600">
+                          In-State
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-xs font-semibold inline-block text-green-600">
+                          Out-of-State
+                        </span>
+                      </div>
+                    </div>
+                    <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-gray-200 mt-1">
+                      {inStateTuition && outStateTuition && (
+                        <>
+                          <div
+                            style={{
+                              width: `${
+                                (inStateTuition /
+                                  (inStateTuition + outStateTuition)) *
+                                100
+                              }%`,
+                            }}
+                            className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
+                          ></div>
+                          <div
+                            style={{
+                              width: `${
+                                (outStateTuition /
+                                  (inStateTuition + outStateTuition)) *
+                                100
+                              }%`,
+                            }}
+                            className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
+                          ></div>
+                        </>
                       )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      On-Campus Living
-                    </span>
-                    <span className="font-medium">
-                      {formatCurrency(
-                        safeGet(
-                          () => university.financialData.costOfLiving?.onCampus,
-                          undefined
-                        )
-                      )}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Off-Campus Living
-                    </span>
-                    <span className="font-medium">
-                      {formatCurrency(
-                        safeGet(
-                          () =>
-                            university.financialData.costOfLiving?.offCampus,
-                          undefined
-                        )
-                      )}
-                    </span>
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div>
-                <h3 className="font-medium mb-4">Notable Scholarships</h3>
-                {safeGet(() => university.financialData.notableScholarships, [])
-                  .length > 0 ? (
-                  <div className="space-y-2">
-                    {university.financialData.notableScholarships.map(
-                      (scholarship, index) => (
-                        <div key={index} className="p-2 border rounded-md">
-                          <p>{scholarship}</p>
-                        </div>
-                      )
+                <h3 className="font-medium mb-4">Program Costs</h3>
+                {university.programs && university.programs.length > 0 ? (
+                  <div className="space-y-3">
+                    {university.programs.slice(0, 3).map((program, index) => (
+                      <div
+                        key={index}
+                        className="border rounded-lg p-3 hover:bg-muted/10 transition-colors"
+                      >
+                        <h4 className="font-medium text-sm">{program.title}</h4>
+                        {program.cost_per_credit && (
+                          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+                            <div>
+                              <p className="text-muted-foreground">
+                                In-State Cost per Credit
+                              </p>
+                              <p className="font-medium">
+                                {formatCurrency(
+                                  program.cost_per_credit.in_state
+                                )}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground">
+                                Out-of-State Cost per Credit
+                              </p>
+                              <p className="font-medium">
+                                {formatCurrency(
+                                  program.cost_per_credit.out_of_state
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                    {university.programs.length > 3 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="w-full mt-2"
+                        onClick={() => setProgramsOpen(true)}
+                      >
+                        View All Programs ({university.programs.length})
+                      </Button>
                     )}
                   </div>
                 ) : (
                   <p className="text-muted-foreground">
-                    No scholarship information available
+                    No program cost information available
                   </p>
                 )}
               </div>
@@ -510,208 +879,141 @@ export default function UniversityProfile({
           </CollapsibleContent>
         </Collapsible>
 
-        {/* Academic & Campus Life */}
-        <Collapsible
-          open={academicOpen}
-          onOpenChange={setAcademicOpen}
-          className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
-        >
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-            <div className="flex items-center gap-2">
-              <Award className="w-5 h-5 text-amber-500" />
-              <span className="font-medium text-lg">
-                Academic & Campus Life
-              </span>
-            </div>
-            <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                academicOpen ? "transform rotate-180" : ""
-              }`}
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-white">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Programs */}
+        {university.programs && university.programs.length > 0 && (
+          <Collapsible
+            open={programsOpen}
+            onOpenChange={setProgramsOpen}
+            className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+          >
+            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
+              <div className="flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-indigo-500" />
+                <span className="font-medium text-lg">Academic Programs</span>
+              </div>
+              <ChevronDown
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  programsOpen ? "transform rotate-180" : ""
+                }`}
+              />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="p-4 border-t bg-white">
               <div className="space-y-4">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-blue-500" />
-                  <h3 className="font-medium">Student Demographics</h3>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      Student Population
-                    </span>
-                    <span className="font-medium">
-                      {safeGet(
-                        () => university.location.studentPopulation,
-                        0
-                      ).toLocaleString()}
-                    </span>
-                  </div>
-
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">
-                      International Students
-                    </span>
-                    <span className="font-medium">
-                      {formatPercentage(
-                        safeGet(
-                          () =>
-                            university.diversityCulture.demographics
-                              .internationalPercentage,
-                          undefined
-                        )
-                      )}
-                    </span>
-                  </div>
-
-                  {safeGet(
-                    () =>
-                      Object.entries(
-                        university.diversityCulture.demographics.gender
-                      ).length,
-                    0
-                  ) > 0 && (
-                    <div>
-                      <span className="text-muted-foreground block mb-2">
-                        Gender Distribution
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {Object.entries(
-                          university.diversityCulture.demographics.gender
-                        ).map(([gender, percentage]) => (
-                          <Badge
-                            key={gender}
-                            variant="outline"
-                            className="text-md"
-                          >
-                            {gender}: {formatPercentage(percentage)}
-                          </Badge>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-4">
-                  <div className="flex items-center gap-2">
-                    <Briefcase className="w-5 h-5 text-purple-500" />
-                    <h3 className="font-medium">Career Outcomes</h3>
-                  </div>
-
-                  <div className="space-y-2 mt-2">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Job Placement Rate
-                      </span>
-                      <span className="font-medium">
-                        {formatPercentage(
-                          safeGet(
-                            () => university.careerOutcomes.jobPlacementRate,
-                            undefined
-                          )
-                        )}
-                      </span>
-                    </div>
-
-                    {safeGet(
-                      () => university.careerOutcomes.internshipOpportunities,
-                      ""
-                    ) && (
+                {university.programs.map((program, index) => (
+                  <div
+                    key={index}
+                    className="border rounded-lg p-4 hover:bg-muted/10 transition-colors"
+                  >
+                    <div className="flex justify-between items-start">
                       <div>
-                        <span className="text-muted-foreground block">
-                          Internship Opportunities
-                        </span>
-                        <p className="mt-1">
-                          {university.careerOutcomes.internshipOpportunities}
+                        <h3 className="font-medium">{program.title}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {program.designation} • {program.duration} years
                         </p>
                       </div>
-                    )}
+                      <Badge variant="outline">{program.credits} Credits</Badge>
+                    </div>
+                    {program.cost_per_credit &&
+                      (program.cost_per_credit.in_state > 0 ||
+                        program.cost_per_credit.out_of_state > 0) && (
+                        <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              In-State Cost per Credit
+                            </p>
+                            <p className="font-medium">
+                              {formatCurrency(program.cost_per_credit.in_state)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              Out-of-State Cost per Credit
+                            </p>
+                            <p className="font-medium">
+                              {formatCurrency(
+                                program.cost_per_credit.out_of_state
+                              )}
+                            </p>
+                          </div>
+                        </div>
+                      )}
                   </div>
-                </div>
+                ))}
               </div>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
 
-              <div className="space-y-4">
-                <h3 className="font-medium">Campus Information</h3>
-
-                <div className="space-y-2">
-                  {safeGet(() => university.location.urbanRural, "") && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        Location Type
-                      </span>
-                      <span className="font-medium capitalize">
-                        {university.location.urbanRural}
-                      </span>
-                    </div>
-                  )}
-
-                  {safeGet(() => university.location.localAmenities, [])
-                    .length > 0 && (
+        {/* Athletics */}
+        {university.athletics && university.athletics.length > 0 && (
+          <Collapsible
+            open={athleticsOpen}
+            onOpenChange={setAthleticsOpen}
+            className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+          >
+            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-5 h-5 text-amber-500" />
+                <span className="font-medium text-lg">Athletics</span>
+              </div>
+              <ChevronDown
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  athleticsOpen ? "transform rotate-180" : ""
+                }`}
+              />
+            </CollapsibleTrigger>
+            <CollapsibleContent className="p-4 border-t bg-white">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {university.athletics.map((sport, index) => (
+                  <div
+                    key={index}
+                    className="border rounded-lg p-3 flex justify-between items-center"
+                  >
                     <div>
-                      <span className="text-muted-foreground block mb-2">
-                        Local Amenities
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {university.location.localAmenities.map(
-                          (amenity, index) => (
-                            <Badge
-                              key={index}
-                              variant="outline"
-                              className="text-md"
-                            >
-                              {amenity}
-                            </Badge>
-                          )
-                        )}
-                      </div>
+                      <h3 className="font-medium">{sport.title}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {sport.division}
+                      </p>
                     </div>
-                  )}
-                </div>
-
-                {/* <div className="pt-4">
-                  <h3 className="font-medium mb-2">Athletics</h3>
-
-                  {safeGet(
-                    () => university.extracurricularAthletics.ncaaDivision,
-                    ""
-                  ) && (
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">
-                        NCAA Division
-                      </span>
-                      <span className="font-medium">
-                        {university.extracurricularAthletics.ncaaDivision}
-                      </span>
-                    </div>
-                  )}
-
-                  {safeGet(
-                    () =>
-                      university.extracurricularAthletics.sportsClubPrograms,
-                    []
-                  ).length > 0 && (
-                    <div className="mt-2">
-                      <span className="text-muted-foreground block mb-2">
-                        Sports Programs
-                      </span>
-                      <div className="flex flex-wrap gap-2">
-                        {university.extracurricularAthletics.sportsClubPrograms.map(
-                          (sport, index) => (
-                            <Badge key={index} variant="outline">
-                              {sport}
-                            </Badge>
-                          )
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div> */}
+                    <Badge
+                      variant={sport.div_num === 1 ? "default" : "secondary"}
+                    >
+                      Division {sport.div_num}
+                    </Badge>
+                  </div>
+                ))}
               </div>
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
+            </CollapsibleContent>
+          </Collapsible>
+        )}
+
+        {/* Extracurriculars */}
+        {university.extracurriculars &&
+          university.extracurriculars.length > 0 && (
+            <Collapsible className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200">
+              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
+                <div className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-blue-500" />
+                  <span className="font-medium text-lg">
+                    Extracurricular Activities
+                  </span>
+                </div>
+                <ChevronDown className="w-5 h-5 transition-transform duration-200" />
+              </CollapsibleTrigger>
+              <CollapsibleContent className="p-4 border-t bg-white">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {university.extracurriculars.map((activity, index) => (
+                    <div key={index} className="border rounded-lg p-3">
+                      <h3 className="font-medium">{activity.title}</h3>
+                      <p className="text-sm text-muted-foreground">
+                        {activity.type}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+          )}
       </div>
     </div>
   );
