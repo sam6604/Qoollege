@@ -75,7 +75,7 @@ export function UniversityList({
           <div className="">
             {compareCount > 0 ? (
               <Button
-                className="gap-1 h-9 text-xs rounded-md px-2.5 py-1 whitespace-nowrap"
+                className="gap-1 h-9 text-xs rounded-md px-2.5 py-1 whitespace-nowrap rounded-full"
                 size="sm"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount !== 2}
@@ -95,7 +95,7 @@ export function UniversityList({
           <div className="flex-shrink-0">
             {compareCount > 0 ? (
               <Button
-                className="gap-2 h-9 md:h-10 text-sm rounded-md px-3 md:px-4 py-1 md:py-2 whitespace-nowrap"
+                className="gap-2 h-9 md:h-10 text-sm rounded-md px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount !== 2}
               >

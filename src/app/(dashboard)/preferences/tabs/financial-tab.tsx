@@ -30,7 +30,7 @@ export default function FinancialTab({
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Financial Considerations</h2>
-        <Button onClick={onSave} disabled={!hasChanges || isSaving}>
+        <Button className="rounded-full" onClick={onSave} disabled={!hasChanges || isSaving}>
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...

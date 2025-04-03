@@ -7,6 +7,14 @@ import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
 import Head from "next/head";
+import { Figtree } from 'next/font/google';
+
+const figtree = Figtree({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700', '800', '900'],
+  variable: '--font-figtree',
+  display: 'swap',
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -31,7 +39,7 @@ export default function RootLayout({
       </Head>
       <CSPostHogProvider>
         <body
-          className={`${geistSans.variable} antialiased font-[family-name:var(--font-geist-sans)]`}
+          className={figtree.className}
         >
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
           <SessionProvider refetchOnWindowFocus={false}>

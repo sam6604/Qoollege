@@ -94,7 +94,7 @@ export default function UniversityList({
 
       <Button
         size="sm"
-        className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
+        className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2 rounded-full"
         disabled={comparedUniversities.length !== 2}
         onClick={handleCompareButtonClick}
       >

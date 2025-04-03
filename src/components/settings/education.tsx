@@ -676,6 +676,7 @@ export default function EducationContent() {
                 <div className="flex justify-end gap-2">
                   <Button
                     variant="outline"
+                    className="rounded-full"
                     onClick={() => {
                       setIsAdding(false);
                       setEditingId(null);
@@ -694,8 +695,8 @@ export default function EducationContent() {
                     onClick={handleAdd}
                     className={
                       isFormModified && !loading
-                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white"
-                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
                     }
                     disabled={!isFormModified || loading}
                   >

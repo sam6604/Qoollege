@@ -162,7 +162,7 @@ useEffect(() => {
       }
     },
     onSuccess: (_, updatedMajors) => {
-      toast.success("Major preferences updated!");
+      
       setSelectedMajors(updatedMajors);
     },
     onError: () => {
@@ -228,7 +228,7 @@ useEffect(() => {
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Academic Interests</h2>
-        <Button onClick={onSave} disabled={!hasSelChanges || isSaving}>
+        <Button className="rounded-full" onClick={onSave} disabled={!hasSelChanges || isSaving}>
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...

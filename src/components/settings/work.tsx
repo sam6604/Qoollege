@@ -425,6 +425,7 @@ export default function Work() {
             </div>
             <div className="flex justify-end gap-2">
               <Button
+              className="rounded-full"
                 variant="outline"
                 onClick={() => {
                   setIsAdding(false);
@@ -441,7 +442,7 @@ export default function Work() {
               >
                 Cancel
               </Button>
-              <Button onClick={handleSave}>
+              <Button className="rounded-full" onClick={handleSave}>
               {loading
                   ? editingId
                     ? "Updating..."
@@ -457,7 +458,7 @@ export default function Work() {
         {!isAdding && works.length < 3 &&(
           <Button
             variant="outline"
-            className="w-full"
+            className="w-full rounded-full"
             onClick={() => setIsAdding(true)}
           >
             <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work

@@ -222,7 +222,7 @@ export default function BasicInfo({
       <div className="space-y-4 mt-8">
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="firstName">First Name</Label>
+            <Label htmlFor="firstName">First Name <span className="text-red-500">*</span></Label>
             <Input
               id="firstName"
               name="firstName"
@@ -235,7 +235,7 @@ export default function BasicInfo({
             )}
           </div>
           <div>
-            <Label htmlFor="lastName">Last Name</Label>
+            <Label htmlFor="lastName">Last Name <span className="text-red-500">*</span></Label>
             <Input
               id="lastName"
               name="lastName"
@@ -250,7 +250,7 @@ export default function BasicInfo({
         </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="gender">Gender</Label>
+            <Label htmlFor="gender">Gender <span className="text-red-500">*</span></Label>
             <Select
               onValueChange={handleSelectChange("gender")}
               value={formData.gender}
@@ -304,7 +304,7 @@ export default function BasicInfo({
         </div>
         <div className="grid md:grid-cols-2 gap-4">
           <div>
-            <Label htmlFor="phoneNumber">Phone Number</Label>
+            <Label htmlFor="phoneNumber">Phone Number <span className="text-red-500">*</span></Label>
             <div className="flex">
               <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
                 +1
@@ -325,7 +325,7 @@ export default function BasicInfo({
             )}
           </div>
           <div>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
             <Input
               id="email"
               name="email"

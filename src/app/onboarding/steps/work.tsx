@@ -23,12 +23,14 @@ interface WorkProps {
   onBack: () => void;
   data: WorkData;
   isLoading: boolean;
+  dateOfbirth: string;
 }
 
 export default function Work({ onComplete,
   onBack,
   data,
   isLoading,
+  dateOfbirth
 }: WorkProps) {
   const [works, setWorks] = useState<WorkData["works"]>(
     data?.works || []
@@ -354,7 +356,7 @@ export default function Work({ onComplete,
         {isAdding && (
           <div className="space-y-4 p-6 rounded-lg border">
             <div>
-              <Label htmlFor="job_title">Job Title</Label>
+              <Label htmlFor="job_title">Job Title <span className="text-red-500">*</span></Label>
               <Input
                 id="job_title"
                 name="job_title"
@@ -369,7 +371,7 @@ export default function Work({ onComplete,
               )}
             </div>
             <div>
-              <Label htmlFor="employer">Employer</Label>
+              <Label htmlFor="employer">Employer <span className="text-red-500">*</span></Label>
               <Input
                 id="employer"
                 name="employer"
@@ -385,13 +387,13 @@ export default function Work({ onComplete,
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="start_date">Start Date</Label>
+                <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
                 <DatePicker
                   selectedDate={
                     formData.start_date ? new Date(formData.start_date) : null
                   }
                   setDateFn={handleDateChange("start_date")}
-                  startYear={getYear(new Date()) - 10}
+                  startYear={getYear(new Date(dateOfbirth)) + 14} // Start date +14 years
                   endYear={getYear(new Date()) + 3}
                 />
                 {errors.start_date && (
@@ -401,13 +403,18 @@ export default function Work({ onComplete,
                 )}
               </div>
               <div>
-                <Label htmlFor="end_date">End Date</Label>
+                <Label htmlFor="end_date">End Date 
+                {formData.currently_working
+                        ? ""
+                        : (<span className="text-red-500"> *</span>)
+                        }
+                </Label>
                 <DatePicker
                   selectedDate={
                     formData.end_date ? new Date(formData.end_date) : null
                   }
                   setDateFn={handleDateChange("end_date")}
-                  startYear={getYear(new Date()) - 10}
+                  startYear={getYear(new Date(dateOfbirth)) + 14} // Start date +14 years
                   endYear={getYear(new Date()) + 3}
                 />
                 {errors.end_date && (
@@ -432,7 +439,7 @@ export default function Work({ onComplete,
               </Label>
             </div>
             <div>
-              <Label htmlFor="job_description">Job Description</Label>
+              <Label htmlFor="job_description">Job Description <span className="text-red-500">*</span></Label>
               <Textarea
                 id="job_description"
                 name="job_description"
@@ -448,6 +455,7 @@ export default function Work({ onComplete,
             </div>
             <div className="flex justify-end gap-2">
               <Button
+                className="rounded-full"
                 variant="outline"
                 onClick={() => {
                   setIsAdding(false);
@@ -464,14 +472,14 @@ export default function Work({ onComplete,
               >
                 Cancel
               </Button>
-              <Button onClick={handleSave}>
+              <Button className="rounded-full" onClick={handleSave}>
               {loading
                   ? editingId
                     ? "Updating..."
                     : "Adding..."
                   : editingId
                   ? "Update Work"
-                  : "Add Work"}
+                  : "Submit Work"}
               </Button>
             </div>
           </div>
@@ -480,7 +488,7 @@ export default function Work({ onComplete,
         {!isAdding && works.length < 3 &&(
           <Button
             variant="outline"
-            className="w-full"
+            className="rounded-full w-full"
             onClick={() => setIsAdding(true)}
           >
             <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work

@@ -19,6 +19,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  usePopoverClose
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
@@ -144,11 +145,42 @@ export default function GeographyTab({
       // enabled: false,
     });
 
+    const [open, setOpen] = React.useState(false)
+
+    function StateCommandItem({
+      state,
+      selectedState,
+      
+    }: {
+      state: { value: string; label: string }
+      selectedState: string
+      
+    }) {
+      // Get the close function from our hook
+      const closePopover = usePopoverClose()
+    
+      return (
+        <CommandItem
+          value={state.value}
+          className="text-sm"
+          onSelect={() => {
+            updatePreferences("geography", "state", state.value)
+            // Close the popover after selection
+            closePopover()
+          }}
+        >
+          <Check className={cn("mr-2 h-4 w-4", selectedState === state.value ? "opacity-100" : "opacity-0")} />
+          {state.label}
+        </CommandItem>
+      )
+    }
+    
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Location Preferences</h2>
-        <Button onClick={onSave} disabled={!hasChanges || isSaving}>
+        <Button className="rounded-full" onClick={onSave} disabled={!hasChanges || isSaving}>
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...
@@ -166,7 +198,7 @@ export default function GeographyTab({
           <Label htmlFor="state" className="text-sm font-medium">
             Preferred State
           </Label>
-          <Popover>
+          <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
           {preferences.state ? STATES.find((state) => state.value === preferences.state)?.label : "Select state..."}
@@ -180,24 +212,11 @@ export default function GeographyTab({
             <CommandEmpty>No state found.</CommandEmpty>
             <CommandGroup className="max-h-60 overflow-y-auto">
               {STATES.map((state) => (
-                      <CommandItem
+                <StateCommandItem
                   key={state.value}
-                        value={state.value}
-                        className="text-sm"
-                        onSelect={() => {
-                          updatePreferences("geography", "state", state.value);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            preferences.state === state.value
-                              ? "opacity-100"
-                              : "opacity-0"
-                          )}
+                  state={state}
+                  selectedState={preferences.state}
                 />
-                        {state.label}
-                      </CommandItem>
               ))}
             </CommandGroup>
           </CommandList>

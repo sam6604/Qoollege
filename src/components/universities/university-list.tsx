@@ -97,7 +97,7 @@ export function UniversityList({
           </h2>
 
           <Button
-            className="gap-2"
+            className="gap-2 rounded-full"
             disabled={comparedUniversities.length !== 2}
             onClick={handleCompareButtonClick}
           >
