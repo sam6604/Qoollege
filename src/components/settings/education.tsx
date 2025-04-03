@@ -26,8 +26,11 @@ interface School {
   website?: string | null;
   type?: string | null;
 }
+interface educationProps {
+  userData: any; // Update this type based on your actual userData structure
+}
 
-export default function EducationContent() {
+export default function EducationContent({ userData }: educationProps) {
   const [educations, setEducations] = useState<EducationData["educations"]>([]);
   const [orginalEducations, setOriginalEducations] = useState<EducationData["educations"]>([]);
   const [isAdding, setIsAdding] = useState(false);
@@ -332,10 +335,43 @@ export default function EducationContent() {
     setIsFormModified(false) // Reset modification state
   };
 
+
+  const handleGraduationYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Always allow the input to be set without restriction
+    handleChange(e);
+  };
+  
+  const validateGraduationYear = () => {
+    const graduationYear = parseInt(formData.graduationYear, 10);
+    const birthYear = new Date(userData.date_of_birth).getFullYear()+10;
+    const currentYear = new Date().getFullYear()+3;
+    // Validate if graduation year is after birth year
+    if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
+      toast.error(`Graduation year must be between ${birthYear} & ${currentYear}`);
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,
+      }));
+      return false;
+    } else {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        graduationYear: "",
+      }));
+      return true;
+    }
+  };
+
   const handleAdd = async () => {
-    console.log("Form data:", formData);
+    
     const validatedEducation = validateForm();
-    console.log(validatedEducation);
+ 
+    const validateGrad = validateGraduationYear();
+
+    if (!validateGrad){
+      return;
+    }
+
     if (!validatedEducation) {
       toast.error("Please fill in all required fields correctly");
       return;
@@ -669,19 +705,25 @@ export default function EducationContent() {
               </div> */}
                   <div>
                     <Label htmlFor="Graduation Year">
-                      {formData.currentlyStudying
+                    {formData.currentlyStudying
                         ? "Graduation Year (Tentative)"
-                        : "Graduation Year"}
+                        : (
+                          <>
+                            Graduation Year <span className="text-red-500">*</span>
+                          </>
+                        ) } 
                     </Label>
                     <Input
-                      id="graduationYear"
-                      name="graduationYear"
-                      type="number"
-                      value={formData.graduationYear ?? ""}
-                      onChange={handleChange}
-                      placeholder="Enter graduation year"
-                      className={errors.graduationYear ? "border-destructive" : ""}
-                    />
+                        id="graduationYear"
+                        name="graduationYear"
+                        type="number"
+                        value={formData.graduationYear ?? ""}
+                        onChange={handleGraduationYearChange}
+                        onBlur={validateGraduationYear} // Validate when user leaves the input
+                        placeholder="Enter graduation year"
+                        className={errors.graduationYear ? "border-destructive" : ""}
+                      />
+
                     {errors.graduationYear && (
                       <p className="text-sm text-destructive mt-1">
                         {errors.graduationYear}

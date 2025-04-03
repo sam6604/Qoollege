@@ -25,6 +25,9 @@ interface School {
   type?: string | null;
 }
 
+interface ResumeUploadProps {
+  userData: any; // Update this type based on your actual userData structure
+}
 
 const TABS = [
   { id: "education", label: "Education" },
@@ -120,7 +123,7 @@ const TABS = [
   "Sculpting"
 ];*/}
 
-export default function ResumeUpload() {
+export default function ResumeUpload({ userData }: ResumeUploadProps) {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -472,13 +475,13 @@ export default function ResumeUpload() {
 
           <div className="mt-6">
             <TabsContent value="education">
-              <EducationContent />
+              <EducationContent userData={userData}/>
             </TabsContent>
             <TabsContent value="interests">
               <PreferencesContent />
             </TabsContent>
             <TabsContent value="work">
-              <Work />
+              <Work userData={userData}/>
             </TabsContent>
           </div>
         </Tabs>

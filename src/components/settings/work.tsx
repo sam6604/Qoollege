@@ -16,12 +16,12 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 
-interface WorkProps {
-  data: WorkData;
-  isLoading: boolean;
+interface workProps {
+  userData: any; // Update this type based on your actual userData structure
 }
 
-export default function Work() {
+export default function Work({ userData }: workProps) {
+  console.log(userData)
   const [works, setWorks] = useState<WorkData["works"]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isAdding, setIsAdding] = useState(false);

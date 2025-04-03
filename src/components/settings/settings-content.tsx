@@ -47,7 +47,7 @@ export default function SettingsContent({ userData }: SettingsContentProps) {
         {activeTab === "personal-info" && (
           <PersonalInfoForm initialData={userData} onSubmit={handleSubmit} />
         )}
-        {activeTab === "education-details" && <ResumeUpload />}
+        {activeTab === "education-details" && <ResumeUpload userData={userData}/>}
         {activeTab === "account-details" && <AccountSettingsPage />}
       </div>
     </main>
