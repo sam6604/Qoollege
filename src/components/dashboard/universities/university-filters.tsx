@@ -125,7 +125,7 @@ export function UniversityFilters({
 
         {/* Apply and Reset Filters buttons at the top */}
         <div className="flex gap-2">
-          <Button className="flex-1" onClick={applyFilters}>
+          <Button className="flex-1 rounded-full" onClick={applyFilters}>
             Apply Filters
           </Button>
 
@@ -134,7 +134,7 @@ export function UniversityFilters({
               variant="outline"
               size="default"
               onClick={resetFilters}
-              className="flex-1"
+              className="flex-1 rounded-full"
             >
               Reset
             </Button>

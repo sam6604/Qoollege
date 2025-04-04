@@ -47,7 +47,7 @@ export function OnboardingSidebar({
           </Link>
         )} */}
 
-        <div className="p-1 h-20">
+        <div className="p-4 h-20">
           <Logo />
         </div>
       </SidebarHeader>

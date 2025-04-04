@@ -57,6 +57,9 @@ export default function UniversityListWithComparison({
   // Track if comparison mode is active
   const isComparisonActive = comparedUniversities.length > 0;
 
+  // Track sheet open state for mobile filters
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+
   // Apply the comparison state to the university objects
   const universitiesWithCompareState = universities.map((university) => ({
     ...university,
@@ -110,6 +113,14 @@ export default function UniversityListWithComparison({
       ...filters,
       skip: 0,
     });
+  };
+
+  // Handle filter changes and close sheet on mobile
+  const handleFilterChangeAndCloseSheet = (filters: UniversityFilterParams) => {
+    // Apply filters
+    handleFilterChange(filters);
+    // Close the sheet
+    setIsFilterSheetOpen(false);
   };
 
   const PaginationControls = () => {
@@ -311,12 +322,13 @@ export default function UniversityListWithComparison({
 
       {/* Mobile Filters */}
       <div className="md:hidden">
-        <Sheet>
+        <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
           <SheetTrigger asChild>
             <Button
               variant="outline"
               size="icon"
               className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-50"
+              onClick={() => setIsFilterSheetOpen(true)}
             >
               <SlidersHorizontal className="h-5 w-5" />
               <span className="sr-only">Filters</span>
@@ -326,7 +338,7 @@ export default function UniversityListWithComparison({
             <ScrollArea className="h-full">
               <UniversityFilters
                 currentFilters={currentFilters}
-                onApplyFilters={handleFilterChange}
+                onApplyFilters={handleFilterChangeAndCloseSheet}
               />
             </ScrollArea>
           </SheetContent>
