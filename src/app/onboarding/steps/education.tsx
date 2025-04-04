@@ -346,11 +346,11 @@ export default function Education({
   
   const validateGraduationYear = () => {
     const graduationYear = parseInt(formData.graduationYear, 10);
-    const birthYear = new Date(dateOfbirth).getFullYear();
+    const birthYear = new Date(dateOfbirth).getFullYear()+10;
     const currentYear = new Date().getFullYear()+3;
     // Validate if graduation year is after birth year
     if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
-      toast.error(`Graduation year must be between ${birthYear} & ${currentYear}`);
+      
       setErrors((prevErrors) => ({
         ...prevErrors,
         graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,

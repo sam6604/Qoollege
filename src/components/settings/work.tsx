@@ -331,7 +331,7 @@ export default function Work({ userData }: workProps) {
         {isAdding && (
           <div className="space-y-4 p-6 rounded-lg border">
             <div>
-              <Label htmlFor="job_title">Job Title</Label>
+              <Label htmlFor="job_title">Job Title <span className="text-red-500">*</span></Label>
               <Input
                 id="job_title"
                 name="job_title"
@@ -346,7 +346,7 @@ export default function Work({ userData }: workProps) {
               )}
             </div>
             <div>
-              <Label htmlFor="employer">Employer</Label>
+              <Label htmlFor="employer">Employer <span className="text-red-500">*</span></Label>
               <Input
                 id="employer"
                 name="employer"
@@ -362,7 +362,7 @@ export default function Work({ userData }: workProps) {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <Label htmlFor="start_date">Start Date</Label>
+                <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
                 <DatePicker
                   selectedDate={
                     formData.start_date ? new Date(formData.start_date) : null
@@ -378,7 +378,7 @@ export default function Work({ userData }: workProps) {
                 )}
               </div>
               <div>
-                <Label htmlFor="end_date">End Date</Label>
+                <Label htmlFor="end_date">End Date <span className="text-red-500">*</span></Label>
                 <DatePicker
                   selectedDate={
                     formData.end_date ? new Date(formData.end_date) : null
@@ -409,7 +409,7 @@ export default function Work({ userData }: workProps) {
               </Label>
             </div>
             <div>
-              <Label htmlFor="job_description">Job Description</Label>
+              <Label htmlFor="job_description">Job Description <span className="text-red-500">*</span></Label>
               <Textarea
                 id="job_description"
                 name="job_description"

@@ -43,6 +43,7 @@ export default function AthleticsTab({
     div: "",
     sport: "",
   })
+  const[other, setOther] = useState(false);
 
   // Fetch sports options using React Query
   const { data: sportsOptions = [], isLoading: isFetchingSports } = useQuery({
@@ -57,11 +58,15 @@ export default function AthleticsTab({
 
       const userData = await userResponse.json()
       const gender = userData.gender || "male" // Default to male if gender is null
+      if(gender==="other"){
+        setOther(true);
+      }
+      
+      const url = other ? 
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities_v1/AllAthletics` : 
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities_v1/AllAthletics?gender=${gender}`;
 
-      // Second API call: Get sports based on gender
-      const sportsResponse = await fetch(
-        `https://qooll-backend-152891327668.us-central1.run.app/api/v1/universities_v1/AllAthletics?gender=${gender}`,
-      )
+      const sportsResponse = await fetch(url);
 
       if (!sportsResponse.ok) {
         throw new Error("Failed to fetch sports options")

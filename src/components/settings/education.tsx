@@ -347,7 +347,7 @@ export default function EducationContent({ userData }: educationProps) {
     const currentYear = new Date().getFullYear()+3;
     // Validate if graduation year is after birth year
     if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
-      toast.error(`Graduation year must be between ${birthYear} & ${currentYear}`);
+      
       setErrors((prevErrors) => ({
         ...prevErrors,
         graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,
@@ -585,7 +585,7 @@ export default function EducationContent({ userData }: educationProps) {
             {isAdding && (
               <div className="space-y-4 p-6 rounded-lg border">
                 <div>
-                  <Label htmlFor="school">High School</Label>
+                  <Label htmlFor="school">High School <span className="text-red-500">*</span></Label>
                   <CreatableSelect
                     id="school"
                     isClearable
@@ -734,7 +734,11 @@ export default function EducationContent({ userData }: educationProps) {
                     <Label htmlFor="gpa">
                       {formData.currentlyStudying
                         ? "Current GPA (if known)"
-                        : "GPA"}
+                        : (
+                          <>
+                            GPA <span className="text-red-500">*</span>
+                          </>
+                        )}
                     </Label>
                     <Input
                       id="gpa"

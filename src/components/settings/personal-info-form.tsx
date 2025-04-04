@@ -174,7 +174,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
 
                   <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 md:col-span-2">
                     <div>
-                      <Label htmlFor="firstName">First Name<span className="text-red-500">*</span></Label>
+                      <Label htmlFor="firstName">First Name <span className="text-red-500">*</span></Label>
                       {renderSkeletonOrContent(
                         <Input
                           id="first_name"
@@ -193,7 +193,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                     </div>
 
                     <div>
-                      <Label htmlFor="lastName">Last Name<span className="text-red-500">*</span></Label>
+                      <Label htmlFor="lastName">Last Name <span className="text-red-500">*</span></Label>
                       {renderSkeletonOrContent(
                         <Input
                           id="lastName"
@@ -217,7 +217,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                 {/* Phone Number Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
                   <div>
-                    <h3 className="text-sm font-medium text-[#18181B]">Phone Number<span className="text-red-500">*</span></h3>
+                    <h3 className="text-sm font-medium text-[#18181B]">Phone Number <span className="text-red-500">*</span></h3>
                     <p className="mt-1 text-sm text-[#71717A]">Edit or enter phone no</p>
                   </div>
 
@@ -252,7 +252,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-medium text-[#18181B]">Date of Birth<span className="text-red-500">*</span></h3>
+                      <h3 className="text-sm font-medium text-[#18181B]">Date of Birth <span className="text-red-500">*</span></h3>
                       <HoverCard>
                         <HoverCardTrigger>
                           <Info className="h-4 w-4 text-[#71717A]" />
@@ -292,7 +292,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                 {/* Gender Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
                   <div>
-                    <h3 className="text-sm font-medium text-[#18181B]">Gender<span className="text-red-500">*</span></h3>
+                    <h3 className="text-sm font-medium text-[#18181B]">Gender <span className="text-red-500">*</span></h3>
                     <p className="mt-1 text-sm text-[#71717A]">Edit your gender here</p>
                   </div>
 
