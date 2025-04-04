@@ -60,7 +60,7 @@ export function UniversityCard({
 
   return (
     <div
-      className="rounded-lg border bg-card p-6 block hover:bg-muted/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
+      className="rounded-lg border bg-card p-6 hover:bg-main/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
       onClick={handleCardClick}
     >
       {/* Card content */}
