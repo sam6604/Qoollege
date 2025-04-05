@@ -26,14 +26,14 @@ export interface DemographicPreferences {
   genderParticipation: string;
 }
 
-export interface ProfessionalSport {
-  div: string;
+export interface CollegiateSport {
+  gender: string;
+  div: number | null;
   sport: string;
 }
 
-export interface AthleticPreferences {
-  professional: ProfessionalSport[];
-  general: string[];
+export interface AthleticsPreferences {
+  collegiate: CollegiateSport[];
 }
 
 export interface PreferencesState {
@@ -83,14 +83,9 @@ export interface DemographicPreferences {
   genderParticipation: string;
 }
 
-export interface ProfessionalSport {
-  div: string;
-  sport: string;
-}
 
 export interface AthleticPreferences {
-  professional: ProfessionalSport[];
-  general: string[];
+  collegiate: CollegiateSport[];
 }
 
 export interface PreferencesState {

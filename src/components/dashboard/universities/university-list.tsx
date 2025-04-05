@@ -263,7 +263,7 @@ export default function UniversityListWithComparison({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {isLoading
             ? // Loading skeletons
             Array.from({ length: 3 }).map((_, i) => (
@@ -305,7 +305,7 @@ export default function UniversityListWithComparison({
               </Button>
             </div>
           )}
-        </div>
+        </div> */}
 
         {/* Bottom pagination only */}
         <PaginationControls />
