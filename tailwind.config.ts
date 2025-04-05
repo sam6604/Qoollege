@@ -9,6 +9,9 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['var(--font-figtree)', 'sans-serif'],
+      },
       colors: {
         main: "#1939B7",
         heading: "hsl(var(--heading))",

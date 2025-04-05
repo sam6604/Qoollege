@@ -1,22 +1,23 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { MoveUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RecomUniversityCard } from "./recom-university-card";
 import type { UniversityRecommendation } from "@/types/recommendation";
+import { RecommendationComparisonModal } from "./recommendation-comparison-modal";
 
 export function UniversityList({
   initialUniversities,
 }: {
   initialUniversities: UniversityRecommendation[];
 }) {
-  const router = useRouter();
-  const [universities, setUniversities] =
-    useState<UniversityRecommendation[]>(initialUniversities);
+  const [universities, setUniversities] = useState<UniversityRecommendation[]>(
+    initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
+  );
+  const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
 
-  // Track compared universities by UUID
+  // Track compared universities by ID
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
@@ -25,21 +26,13 @@ export function UniversityList({
   useEffect(() => {
     const compared = universities
       .filter((uni) => uni.isCompared)
-      .map((uni) => uni.uuid);
+      .map((uni) => uni.id);
     setComparedUniversities(compared);
   }, [universities]);
 
-  // Navigate to compare page when 2 universities are selected
-  useEffect(() => {
-    if (comparedUniversities.length === 2) {
-      const [uuid1, uuid2] = comparedUniversities;
-      router.prefetch(`/compare?uuid1=${uuid1}&uuid2=${uuid2}`);
-    }
-  }, [comparedUniversities, router]);
-
   if (universities.length === 0) {
     return (
-      <p>
+      <p className="text-center text-gray-600 py-8">
         Sorry, but we couldn't find any universities matching your profile at
         this moment. Please try again later, or contact one of our executives at
         help@qoollege.com for personalized recommendations.
@@ -50,7 +43,7 @@ export function UniversityList({
   const toggleCompare = (id: string) => {
     setUniversities(
       universities.map((uni) =>
-        uni.uuid === id ? { ...uni, isCompared: !uni.isCompared } : uni
+        uni.id === id ? { ...uni, isCompared: !uni.isCompared } : uni
       )
     );
   };
@@ -59,10 +52,14 @@ export function UniversityList({
 
   const handleCompareButtonClick = () => {
     if (comparedUniversities.length === 2) {
-      const [uuid1, uuid2] = comparedUniversities;
-      router.push(`/compare?uuid1=${uuid1}&uuid2=${uuid2}`);
+      setIsComparisonModalOpen(true);
     }
   };
+
+  // Get the recommendations for comparison
+  const recommendationsForComparison = universities.filter(
+    (uni) => uni.isCompared
+  );
 
   return (
     <>
@@ -75,7 +72,7 @@ export function UniversityList({
           <div className="">
             {compareCount > 0 ? (
               <Button
-                className="gap-1 h-9 text-xs rounded-md px-2.5 py-1 whitespace-nowrap"
+                className="gap-1 h-9 text-xs rounded-md px-2.5 py-1 whitespace-nowrap rounded-full"
                 size="sm"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount !== 2}
@@ -95,7 +92,7 @@ export function UniversityList({
           <div className="flex-shrink-0">
             {compareCount > 0 ? (
               <Button
-                className="gap-2 h-9 md:h-10 text-sm rounded-md px-3 md:px-4 py-1 md:py-2 whitespace-nowrap"
+                className="gap-2 h-9 md:h-10 text-sm rounded-md px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount !== 2}
               >
@@ -112,13 +109,20 @@ export function UniversityList({
       <div className="grid gap-6 lg:grid-cols-2 mt-4">
         {universities.map((university) => (
           <RecomUniversityCard
-            key={university.uuid}
+            key={university.id}
             university={university}
             onToggleCompare={toggleCompare}
             compareCount={compareCount}
           />
         ))}
       </div>
+
+      {/* Comparison Modal */}
+      <RecommendationComparisonModal
+        recommendations={recommendationsForComparison}
+        isOpen={isComparisonModalOpen}
+        onClose={() => setIsComparisonModalOpen(false)}
+      />
     </>
   );
 }

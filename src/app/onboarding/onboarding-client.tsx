@@ -271,10 +271,11 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
           <Education
             {...props}
             data={{ educations: stepData?.educations || [] }}
+            dateOfbirth={basicDetails?.date_of_birth!}
           />
         );
       case work:
-        return <Work {...props} data={{ works: stepData?.works || [] }} />;
+        return <Work {...props} data={{ works: stepData?.works || [] }} dateOfbirth={basicDetails?.date_of_birth!}/>;
 
       case interests:
         return <Interest {...props} />;

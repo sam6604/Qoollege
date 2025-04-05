@@ -1,232 +1,157 @@
 "use client";
+import { useRouter } from "next/navigation";
+import type { UniversityFilterResult } from "@/types/university";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import toast from "react-hot-toast";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useState } from "react";
-import { University } from "@/types/university";
-import EnrollmentStats from "./Undergrad-enroll";
-type CostType = "inState" | "outState" | "normal";
-
-interface StudentCostsProps {
-  university: University;
+interface UniversityCardProps {
+  university: UniversityFilterResult;
+  onToggleCompare?: (id: string) => void;
+  compareCount?: number;
+  showCompare?: boolean;
 }
-export function StudentCosts({ university }: StudentCostsProps) {
-  const [selectedType, setSelectedType] = useState<CostType>("inState");
+
+export function UniversityCard({
+  university,
+  onToggleCompare,
+  compareCount = 0,
+  showCompare = false,
+}: UniversityCardProps) {
+  const router = useRouter();
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    }).format(amount);
+  };
+
+  const formatPercentage = (value: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "percent",
+      maximumFractionDigits: 1,
+    }).format(value);
+  };
+
+  const handleCardClick = () => {
+    router.push(`/universities/${university.id}`);
+  };
+
+  // Handle compare toggle with limit check
+  const handleCompareToggle = () => {
+    if (!onToggleCompare) return;
+
+    // If not already compared and already at limit, show toast
+    if (!university.isCompared && compareCount >= 4) {
+      toast.error(
+        "You can only compare up to 4 universities at a time. Please remove one to add another."
+      );
+      return;
+    }
+
+    onToggleCompare(university.id);
+  };
 
   return (
-    <>
-      <Card className="mt-8 h-full">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Students Cost</CardTitle>
-          {/* <div className="flex items-center gap-2">
-            <span className="text-emerald-500 font-medium">Avg $5000</span>
-          </div> */}
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {/* Cost Type Selector */}
-          {/* <div className="flex flex-wrap gap-2">
-            <Button
-              className="rounded-full"
-              variant={selectedType === "inState" ? "default" : "outline"}
-              onClick={() => setSelectedType("inState")}
-            >
-              In State
-            </Button>
-            <Button
-              className="rounded-full"
-              variant={selectedType === "outState" ? "default" : "outline"}
-              onClick={() => setSelectedType("outState")}
-            >
-              Out State
-            </Button>
-            <Button className="rounded-full" variant={selectedType === "normal" ? "default" : "outline"} onClick={() => setSelectedType("normal")}>
-              Normal
-            </Button>
-          </div> */}
-
-          {/* Costs Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
-            <CostItem
-              label="Instate Tuition"
-              value={`$${university.financialData.inStateTuition.toLocaleString()}`}
-            />
-            <CostItem
-              label="Outstate Tution"
-              value={`$${university.financialData.outOfStateTuition.toLocaleString()}`}
-            />
-            <CostItem
-              label="Avg Financial Aid"
-              value={`$${university.financialData.avgFinancialAid.toLocaleString()}`}
+    <div
+      className="rounded-lg border bg-card p-6 block hover:bg-muted/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
+      onClick={handleCardClick}
+    >
+      {/* Card content */}
+      <div className="mb-4 flex items-start justify-between">
+        <div className="flex items-center gap-3 max-w-[19rem]">
+          <div className="h-10 w-10 rounded-lg flex-shrink-0">
+            <img
+              src={university.logo_url || "/placeholder.svg"}
+              alt={university.name}
+              className="h-full w-full object-contain"
             />
           </div>
-
-          {/* <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <CostItem label="Other Costs" value="$300" />
-            <CostItem label="Application Fee" value="null" />
-            <CostItem label="Tuition" value="$3000" />
-          </div> */}
-
-          {/* Household Income Section */}
           <div>
-            <h3 className="font-medium mb-4">Average Cost of Living</h3>
-            <div className="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-2 gap-4">
-              <CostItem
-                label="On Campus"
-                value={`$${university.financialData.costOfLiving.onCampus.toLocaleString()}`}
-              />
-              <CostItem
-                label="Off Campus"
-                value={`$${university.financialData.costOfLiving.offCampus.toLocaleString()}`}
-              />
-            </div>
+            <h3 className="font-medium line-clamp-1">{university.name}</h3>
+            <p className="text-sm text-muted-foreground line-clamp-1">
+              {university.location.city}, {university.location.state}
+            </p>
           </div>
-        </CardContent>
-      </Card>
-
-      <Card className="mt-8 h-full">
-        <CardContent className="pt-4">
-          <div>
-            <h3 className="font-medium mb-4">Social Economic Diversity</h3>
-            {/* <h6 className="font-light mb-4">Race</h6> */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-              <CostItem
-                label="White"
-                value={`${Math.round(
-                  university.diversityCulture.demographics.race.White * 100
-                )}%`}
-              />
-              <CostItem
-                label="Asian"
-                value={`${Math.round(
-                  university.diversityCulture.demographics.race.Asian * 100
-                )}%`}
-              />
-              <CostItem
-                label="Hispanic"
-                value={`${Math.round(
-                  university.diversityCulture.demographics.race.Hispanic * 100
-                )}%`}
-              />
-              <CostItem
-                label="Black"
-                value={`${Math.round(
-                  university.diversityCulture.demographics.race.Black * 100
-                )}%`}
-              />
-              <CostItem
-                label="Other"
-                value={`${Math.round(
-                  university.diversityCulture.demographics.race.Other * 100
-                )}%`}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* <ApplicationFee /> */}
-      <Card className="mt-8 h-full">
-        <CardContent className="pt-4">
-          <div>
-            <h3 className="font-medium mb-4">Career Outcomes</h3>
-            {/* <h6 className="font-light mb-4">Race</h6> */}
-            <div className="grid grid-cols-1 gap-4">
-              <CostItem
-                label="Internship Oppurtunities"
-                value={`${university.careerOutcomes.internshipOpportunities}`}
-              />
-              <CostItem
-                label="Job placement rate"
-                value={`${Math.round(
-                  university.careerOutcomes.jobPlacementRate * 100
-                )}%`}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* <div className="mt-8">
-           <EnrollmentStats
-            title="Undergraduate Enrollments"
-            totalStudents={22}
-            localStudents={15}
-            internationalStudents={7}
-            Label1="Local Student"
-            Label2="International Student"
-          /> 
-        </div> */}
-      <div className="mt-8">
-        <EnrollmentStats
-          title="Gender"
-          totalStudents={1}
-          localStudents={university.diversityCulture.demographics.gender.female}
-          internationalStudents={
-            university.diversityCulture.demographics.gender.male
-          }
-          Label1="Male"
-          Label2="Female"
-        />
+        </div>
+        <div className="flex-shrink-0">
+          <Badge variant="outline" className="text-xs">
+            {university.type}
+          </Badge>
+        </div>
       </div>
-      <Card className="mt-8 h-full">
-        <CardContent className="pt-4">
-          <div>
-            <h3 className="font-medium mb-4">Scores</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-              <CostItem
-                label="SAT Range"
-                value={`${university.admissions.satRange}`}
-              />
-              <CostItem
-                label="ACT Range"
-                value={`${university.admissions.actRange}`}
-              />
-              <CostItem
-                label="Average GPA"
-                value={`${university.admissions.avgGPA}`}
-              />
-              <CostItem
-                label="Acceptance Rate"
-                value={`${Math.round(
-                  university.admissions.acceptanceRate * 100
-                )}%`}
-              />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
 
-      <Card className="mt-8 h-full">
-        <CardContent className="pt-4">
-          <div>
-            <h3 className="font-medium mb-4">Extra Curricular</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4">
-              {university.extracurricularAthletics.sportsClubPrograms.map(
-                (result, index) => (
-                  <CostItem
-                    key={index}
-                    label={result}
-                    value={university.extracurricularAthletics.ncaaDivision}
-                  />
-                )
-              )}
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    </>
-  );
-}
+      <div className="mb-4 grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <p className="text-muted-foreground">Acceptance Rate</p>
+          <p className="font-medium">
+            {formatPercentage(university.admission_rate)}
+          </p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">Graduation Rate</p>
+          <p className="font-medium">
+            {formatPercentage(university.graduation_rate)}
+          </p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">SAT Range</p>
+          <p className="font-medium">
+            {university.sat_scores.min}-{university.sat_scores.max}
+          </p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">ACT Range</p>
+          <p className="font-medium">
+            {university.act_scores.min}-{university.act_scores.max}
+          </p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">In-State Tuition</p>
+          <p className="font-medium">
+            {formatCurrency(university.in_state_tuition)}
+          </p>
+        </div>
+        <div>
+          <p className="text-muted-foreground">Location</p>
+          <p className="font-medium">
+            {university.location.city}, {university.location.state}
+          </p>
+        </div>
+      </div>
 
-interface CostItemProps {
-  label: string;
-  value?: string;
-}
+      {/* Compare checkbox - Only show if comparison mode is active or this university is already compared */}
+      {onToggleCompare && (
+        <div
+          className="flex items-center gap-2 mt-auto"
+          onClick={(e) => {
+            e.stopPropagation(); // Prevent card click
+            handleCompareToggle();
+          }}
+        >
+          <Checkbox
+            id={`compare-${university.id}`}
+            checked={university.isCompared}
+            disabled={!university.isCompared && compareCount >= 4}
+            onCheckedChange={() => handleCompareToggle()}
+            onClick={(e) => e.stopPropagation()} // Prevent triggering card click
+          />
 
-function CostItem({ label, value }: CostItemProps) {
-  return (
-    <div className="p-4 border rounded-lg">
-      <div className="text-sm text-muted-foreground mb-2">{label}</div>
-      <div className="text-blue-600 text-xl font-semibold">{value}</div>
+          <label
+            htmlFor={`compare-${university.id}`}
+            className={`text-sm font-medium leading-none ${
+              !university.isCompared && compareCount >= 4
+                ? "cursor-not-allowed opacity-70"
+                : "cursor-pointer"
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            Add to Compare
+          </label>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
@@ -13,14 +14,23 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import * as React from "react"
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
+  usePopoverClose
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
+
+interface StateSelectProps {
+  preferences: {
+    state: string
+  }
+  updatePreferences: (section: string, field: string, value: string) => void
+}
 
 // Constants for dropdown options
 const STATES = [
@@ -135,17 +145,48 @@ export default function GeographyTab({
       // enabled: false,
     });
 
+    const [open, setOpen] = React.useState(false)
+
+    function StateCommandItem({
+      state,
+      selectedState,
+      
+    }: {
+      state: { value: string; label: string }
+      selectedState: string
+      
+    }) {
+      // Get the close function from our hook
+      const closePopover = usePopoverClose()
+    
+      return (
+        <CommandItem
+          value={state.value}
+          className="text-sm"
+          onSelect={() => {
+            updatePreferences("geography", "state", state.value)
+            // Close the popover after selection
+            closePopover()
+          }}
+        >
+          <Check className={cn("mr-2 h-4 w-4", selectedState === state.value ? "opacity-100" : "opacity-0")} />
+          {state.label}
+        </CommandItem>
+      )
+    }
+    
+
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Location Preferences</h2>
-        <Button onClick={onSave} disabled={!hasChanges || isSaving}>
+        <Button className="rounded-full" onClick={onSave} disabled={!hasChanges || isSaving}>
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...
             </span>
           ) : hasChanges ? (
-            "Save"
+            "Save & Next"
           ) : (
             "Saved"
           )}
@@ -157,54 +198,34 @@ export default function GeographyTab({
           <Label htmlFor="state" className="text-sm font-medium">
             Preferred State
           </Label>
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                className="w-full justify-between text-sm h-10"
-              >
-                {preferences.state
-                  ? STATES.find((state) => state.value === preferences.state)
-                      ?.label
-                  : "Select state..."}
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-full p-0">
-              <Command>
-                <CommandInput placeholder="Search state..." />
-                <CommandList>
-                  <CommandEmpty>No state found.</CommandEmpty>
-                  <CommandGroup className="max-h-60 overflow-y-auto">
-                    {STATES.map((state) => (
-                      <CommandItem
-                        key={state.value}
-                        value={state.value}
-                        className="text-sm"
-                        onSelect={() => {
-                          updatePreferences("geography", "state", state.value);
-                        }}
-                      >
-                        <Check
-                          className={cn(
-                            "mr-2 h-4 w-4",
-                            preferences.state === state.value
-                              ? "opacity-100"
-                              : "opacity-0"
-                          )}
-                        />
-                        {state.label}
-                      </CommandItem>
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+          <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
+          {preferences.state ? STATES.find((state) => state.value === preferences.state)?.label : "Select state..."}
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="p-0" align="start">
+        <Command className="w-full">
+          <CommandInput placeholder="Search state..." />
+          <CommandList>
+            <CommandEmpty>No state found.</CommandEmpty>
+            <CommandGroup className="max-h-60 overflow-y-auto">
+              {STATES.map((state) => (
+                <StateCommandItem
+                  key={state.value}
+                  state={state}
+                  selectedState={preferences.state}
+                />
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
         </div>
 
-        <div className="space-y-2">
+        {/* <div className="space-y-2">
           <Label htmlFor="urbanRural" className="text-sm font-medium">
             Environment
           </Label>
@@ -219,8 +240,8 @@ export default function GeographyTab({
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="w-full p-0">
-              <Command>
+            <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
                 <CommandInput placeholder="Search environment..." />
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
@@ -254,10 +275,10 @@ export default function GeographyTab({
               </Command>
             </PopoverContent>
           </Popover>
-        </div>
+        </div> */}
       </div>
 
-      <div className="space-y-2">
+      {/* <div className="space-y-2">
         <Label className="text-sm font-medium">Local Amenities</Label>
         {isFetchingAmenities ? (
           <div className="flex items-center justify-center py-4">
@@ -318,8 +339,8 @@ export default function GeographyTab({
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-full p-0">
-            <Command>
+          <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
               <CommandInput placeholder="Search campus size..." />
               <CommandList>
                 <CommandEmpty>No option found.</CommandEmpty>
@@ -353,7 +374,7 @@ export default function GeographyTab({
             </Command>
           </PopoverContent>
         </Popover>
-      </div>
+      </div> */}
     </div>
   );
 }

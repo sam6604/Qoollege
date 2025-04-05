@@ -1,39 +1,53 @@
 "use client";
+
+import type React from "react";
+import { useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
 import {
   GraduationCap,
   MapPin,
   DollarSign,
-  Info,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
+  CheckCircle,
+  XCircle,
+  BookOpen,
+  BarChart3,
+  Award,
+  Lightbulb,
 } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
-import toast from "react-hot-toast";
 import type { UniversityRecommendation } from "@/types/recommendation";
+import toast from "react-hot-toast";
+import { cn } from "@/lib/utils";
 
 interface RecomUniversityCardProps {
   university: UniversityRecommendation;
   onToggleCompare: (id: string) => void;
-  compareCount?: number;
+  compareCount: number;
 }
 
 export function RecomUniversityCard({
   university,
   onToggleCompare,
-  compareCount = 0,
+  compareCount,
 }: RecomUniversityCardProps) {
   const router = useRouter();
+  const [logoError, setLogoError] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
 
-  // Helper functions for formatting
+  // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
@@ -42,6 +56,7 @@ export function RecomUniversityCard({
     }).format(amount);
   };
 
+  // Format percentage
   const formatPercentage = (value: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "percent",
@@ -49,44 +64,24 @@ export function RecomUniversityCard({
     }).format(value);
   };
 
-  // Get color based on classification/zone
-  const getMatchColor = (zone: string) => {
-    switch (zone) {
-      case "green":
-        return "bg-emerald-500 text-white";
-      case "yellow":
-        return "bg-amber-500 text-white";
-      case "orange":
-        return "bg-orange-500 text-white";
-      case "red":
-        return "bg-red-500 text-white";
-      default:
-        return "bg-primary text-white";
-    }
-  };
+  // Calculate match percentage
+  const matchPercentage = (university.user_score / university.max_score) * 100;
+  const matchColor =
+    matchPercentage >= 90
+      ? "bg-green-500"
+      : matchPercentage >= 75
+      ? "bg-blue-500"
+      : "bg-amber-500";
 
-  // Get color for classification badge
-  const getClassificationColor = (classification: string) => {
-    switch (classification) {
-      case "Safety":
-        return "bg-emerald-100 text-emerald-800 border-emerald-200";
-      case "Target":
-        return "bg-blue-100 text-blue-800 border-blue-200";
-      case "Reach":
-        return "bg-amber-100 text-amber-800 border-amber-200";
-      case "Dream":
-        return "bg-purple-100 text-purple-800 border-purple-200";
-      default:
-        return "bg-gray-100 text-gray-800 border-gray-200";
-    }
-  };
-
-  const handleViewDetails = () => {
-    router.push(`/universities/${university.university.uuid}`);
+  // Handle card click
+  const handleCardClick = () => {
+    router.push(`/universities/${university.university_id}`);
   };
 
   // Handle compare toggle with limit check
-  const handleCompareToggle = () => {
+  const handleCompareToggle = (e: React.MouseEvent) => {
+    e.stopPropagation();
+
     // If not already compared and already at limit, show toast
     if (!university.isCompared && compareCount >= 2) {
       toast.error(
@@ -95,155 +90,261 @@ export function RecomUniversityCard({
       return;
     }
 
-    onToggleCompare(university.uuid);
+    onToggleCompare(university.id);
   };
 
   return (
-    <div className="block h-full">
-      <div className="rounded-lg border bg-card p-6 relative flex flex-col min-h-[330px] h-full">
-        {/* Top section with university name, match score, and actions */}
-        <div className="mb-4 flex flex-col sm:flex-row items-start justify-between gap-2">
-          <div className="flex items-center gap-3 max-w-full sm:max-w-[19rem]">
-            <div className="h-10 w-10 sm:h-12 sm:w-12 rounded-lg flex items-center justify-center bg-muted/30 flex-shrink-0">
-              {university.university.universityMedia?.logo ? (
-                <img
-                  src={
-                    university.university.universityMedia.logo ||
-                    "/placeholder.svg" ||
-                    "/placeholder.svg" ||
-                    "/placeholder.svg"
-                  }
-                  alt={university.university.universityName}
-                  className="h-full w-full object-contain p-1"
+    <Card
+      className="overflow-hidden hover:shadow-md transition-shadow duration-200 border-t-4 relative"
+      style={{
+        borderTopColor:
+          matchPercentage >= 90
+            ? "#10b981" // green-500
+            : matchPercentage >= 75
+            ? "#3b82f6" // blue-500
+            : "#f59e0b", // amber-500
+      }}
+    >
+      {/* Match percentage badge - positioned absolutely in the top right */}
+      <div className="absolute top-3 right-4 z-10">
+        <Badge
+          variant={
+            matchPercentage >= 90
+              ? "success"
+              : matchPercentage >= 75
+              ? "default"
+              : "secondary"
+          }
+          className="text-sm px-2.5 py-1 font-bold"
+        >
+          {Math.round(matchPercentage)}% Match
+        </Badge>
+      </div>
+
+      <CardContent className="p-0">
+        <div className="p-5 pt-6">
+          {/* University header */}
+          <div className="flex items-start gap-4 mb-5">
+            <div className="h-14 w-14 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30 border shadow-sm">
+              {!logoError ? (
+                <Image
+                  src={`/api/university-logo/${university.university_id}`}
+                  alt={university.university.name}
+                  fill
+                  className="object-contain p-1"
+                  onError={() => setLogoError(true)}
                 />
               ) : (
-                <GraduationCap className="h-6 w-6 text-primary" />
+                <div className="w-full h-full flex items-center justify-center">
+                  <GraduationCap className="h-8 w-8 text-muted-foreground" />
+                </div>
               )}
             </div>
-            <div>
-              <h3 className="font-medium line-clamp-1">{university.university.universityName}</h3>
-              <div className="flex items-center gap-2 mt-1 flex-wrap">
-                <Badge variant="outline" className={cn("text-xs", getClassificationColor(university.classification))}>
-                  {university.classification}
+            <div className="flex-1 pt-1">
+              <h3 className="font-semibold text-xl line-clamp-1 pr-24">
+                {university.university.name}
+              </h3>
+              <div className="flex items-center text-sm text-muted-foreground mt-1">
+                <MapPin className="h-3.5 w-3.5 mr-1" />
+                <span>USA</span>
+                <Badge variant="outline" className="ml-2 text-xs">
+                  {university.university.academic.ownership}
                 </Badge>
-                <span className="text-xs text-muted-foreground line-clamp-1">
-                  {university.university.location.address}
-                </span>
               </div>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2 flex-shrink-0">
-            <span
-              className={cn(
-                "rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
-                getMatchColor(university.zone),
-              )}
+
+          {/* Match score */}
+          {/* <div className="mb-5">
+            <div className="flex justify-between text-sm mb-1.5">
+              <span className="text-muted-foreground font-medium">
+                Match Score
+              </span>
+              <span className="font-semibold">
+                {university.user_score} / {Math.round(university.max_score)}
+              </span>
+            </div>
+            <Progress
+              indicatorColor={matchColor}
+              value={matchPercentage}
+              className="h-2.5 rounded-full"
+            />
+          </div> */}
+
+          {/* Match indicators */}
+          <div className="flex flex-wrap gap-2 mb-5">
+            <Badge
+              variant={
+                university.extra_data.budget_match ? "outline" : "secondary"
+              }
+              className="flex items-center gap-1 py-1 px-3"
             >
-              {Math.round(university.user_score)}% match
-            </span>
+              <DollarSign className="h-3.5 w-3.5" />
+              <span className="mr-1">Budget:</span>
+              {university.extra_data.budget_match ? (
+                <CheckCircle className="h-3.5 w-3.5 text-green-500" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5 text-red-500" />
+              )}
+            </Badge>
+            <Badge
+              variant={
+                university.extra_data.location_match ? "outline" : "secondary"
+              }
+              className="flex items-center gap-1 py-1 px-3"
+            >
+              <MapPin className="h-3.5 w-3.5" />
+              <span className="mr-1">Location:</span>
+              {university.extra_data.location_match ? (
+                <CheckCircle className="h-3.5 w-3.5 text-green-500" />
+              ) : (
+                <XCircle className="h-3.5 w-3.5 text-red-500" />
+              )}
+            </Badge>
+          </div>
+
+          {/* Key stats */}
+          <div className="grid grid-cols-2 gap-x-6 gap-y-4 mb-5">
+            <div className="flex items-center gap-2">
+              <div className="bg-blue-50 dark:bg-blue-900/20 p-1.5 rounded-md">
+                <BarChart3 className="h-4 w-4 text-blue-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Acceptance</p>
+                <p className="font-medium">
+                  {formatPercentage(
+                    university.university.academic.admission_rate
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="bg-green-50 dark:bg-green-900/20 p-1.5 rounded-md">
+                <Award className="h-4 w-4 text-green-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">Graduation</p>
+                <p className="font-medium">
+                  {formatPercentage(
+                    university.university.academic.graduation_rate
+                  )}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="bg-purple-50 dark:bg-purple-900/20 p-1.5 rounded-md">
+                <BookOpen className="h-4 w-4 text-purple-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">SAT Range</p>
+                <p className="font-medium">
+                  {university.university.admissions.SAT.min}-
+                  {university.university.admissions.SAT.max}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="bg-amber-50 dark:bg-amber-900/20 p-1.5 rounded-md">
+                <DollarSign className="h-4 w-4 text-amber-600" />
+              </div>
+              <div>
+                <p className="text-xs text-muted-foreground">In-State</p>
+                <p className="font-medium">
+                  {formatCurrency(
+                    university.university.academic.tuition.in_state
+                  )}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Key stats section */}
-        <div className="mb-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:text-sm">
-          <div>
-            <p className="text-muted-foreground">Acceptance Rate</p>
-            <p className="font-medium">{formatPercentage(university.university.admissions.acceptanceRate)}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">Graduation Rate</p>
-            <p className="font-medium">{formatPercentage(university.university.academicData.graduationRate)}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">SAT Range</p>
-            <p className="font-medium">{university.university.admissions.satRange}</p>
-          </div>
-          <div>
-            <p className="text-muted-foreground">ACT Range</p>
-            <p className="font-medium">{university.university.admissions.actRange}</p>
-          </div>
-        </div>
-
-        {/* Recommendation reasons */}
-        {university.extra_data.reason && university.extra_data.reason.length > 0 && (
-          <div className="mb-4">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground cursor-help">
-                    <Info className="h-4 w-4" />
-                    <span>Why we recommend this</span>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                  <ul className="list-disc pl-4 space-y-1">
+        {/* Collapsible section */}
+        <Collapsible open={isExpanded} onOpenChange={setIsExpanded}>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full flex items-center justify-center py-2 h-9 rounded-none border-t hover:bg-muted/30"
+            >
+              {isExpanded ? "Show Less" : "Show More"}
+              {isExpanded ? (
+                <ChevronUp className="ml-2 h-4 w-4" />
+              ) : (
+                <ChevronDown className="ml-2 h-4 w-4" />
+              )}
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="p-5 pt-3 border-t bg-muted/5">
+              {/* Why this university */}
+              {university.extra_data.reason.length > 0 && (
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-green-600" />
+                    Why This University Matches Your Profile
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
                     {university.extra_data.reason.map((reason, index) => (
-                      <li key={index} className="text-sm">
+                      <li key={index} className="text-sm text-muted-foreground">
                         {reason}
                       </li>
                     ))}
                   </ul>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-        )}
+                </div>
+              )}
 
-        {/* Match indicators */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {university.extra_data.budgetMatch && (
-            <Badge variant="outline" className="bg-green-50 text-green-700 border-green-200">
-              <DollarSign className="h-3 w-3 mr-1" /> Budget Match
-            </Badge>
-          )}
-          {university.extra_data.locationMatch && (
-            <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-              <MapPin className="h-3 w-3 mr-1" /> Location Match
-            </Badge>
-          )}
-          {university.university.academicData.typeOfSchool && (
-            <Badge variant="outline">{university.university.academicData.typeOfSchool}</Badge>
-          )}
-        </div>
+              {/* Suggestions */}
+              {university.extra_data.suggest.length > 0 && (
+                <div>
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Lightbulb className="h-4 w-4 text-amber-600" />
+                    Recommendations for You
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {university.extra_data.suggest.map((suggestion, index) => (
+                      <li key={index} className="text-sm text-muted-foreground">
+                        {suggestion}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      </CardContent>
 
-        {/* Flexible spacer */}
-        <div className="flex-grow"></div>
-
-        {/* Bottom actions: Compare checkbox and View Details button */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-0 mt-auto">
-          <div className="flex items-center gap-2">
-            <Checkbox
-              id={`compare-${university.uuid}`}
-              checked={university.isCompared}
-              className="cursor-pointer"
-              disabled={!university.isCompared && compareCount >= 2}
-              onCheckedChange={handleCompareToggle}
-            />
-            <label
-              htmlFor={`compare-${university.uuid}`}
-              className={`text-sm font-medium leading-none ${
-                !university.isCompared && compareCount >= 2 ? "cursor-not-allowed opacity-70" : "cursor-pointer"
-              }`}
-              onClick={() => {
-                console.log("test")
-                handleCompareToggle()
-              }}
-            >
-              Add to Compare
-            </label>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="flex items-center gap-1 w-full sm:w-auto"
-            onClick={handleViewDetails}
+      <CardFooter className="flex justify-between p-4 pt-3 border-t bg-muted/5">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id={`compare-${university.id}`}
+            checked={university.isCompared}
+            disabled={!university.isCompared && compareCount >= 2}
+            onCheckedChange={() => onToggleCompare(university.id)}
+            onClick={(e) => e.stopPropagation()}
+          />
+          <label
+            htmlFor={`compare-${university.id}`}
+            className={`text-sm font-medium leading-none ${
+              !university.isCompared && compareCount >= 2
+                ? "cursor-not-allowed opacity-70"
+                : "cursor-pointer"
+            }`}
+            onClick={(e) => e.stopPropagation()}
           >
-            View Details
-            <ExternalLink className="h-3.5 w-3.5" />
-          </Button>
+            Add to Compare
+          </label>
         </div>
-      </div>
-    </div>
+        <Button
+          variant="outline"
+          size="sm"
+          className="gap-1.5"
+          onClick={handleCardClick}
+        >
+          View Details
+          <ExternalLink className="h-3.5 w-3.5" />
+        </Button>
+      </CardFooter>
+    </Card>
   );
 }

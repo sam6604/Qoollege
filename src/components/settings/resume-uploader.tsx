@@ -6,6 +6,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import toast from "react-hot-toast";
 import EducationContent from "./education";
 import PreferencesContent from "./preferences";
+import Work from "./work";
 
 interface UploadedFile {
   name: string;
@@ -13,12 +14,6 @@ interface UploadedFile {
   type: string;
   uploadedAt: Date;
   url: string;
-}
-
-interface Activity {
-  id: string;
-  name: string;
-  selected: boolean;
 }
 
 interface School {
@@ -30,19 +25,14 @@ interface School {
   type?: string | null;
 }
 
-interface Education {
-  id: string;
-  school: School;
-  startDate: string;
-  currentlyStudying: boolean;
-  endDate?: string;
-  gpa: number | null;
+interface ResumeUploadProps {
+  userData: any; // Update this type based on your actual userData structure
 }
-
 
 const TABS = [
   { id: "education", label: "Education" },
   { id: "interests", label: "Interests" },
+  { id: "work", label: "Work Experience" },
   // { id: "activities", label: "Extra Activities" },
 ];
 
@@ -133,7 +123,7 @@ const TABS = [
   "Sculpting"
 ];*/}
 
-export default function ResumeUpload() {
+export default function ResumeUpload({ userData }: ResumeUploadProps) {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -485,10 +475,13 @@ export default function ResumeUpload() {
 
           <div className="mt-6">
             <TabsContent value="education">
-              <EducationContent />
+              <EducationContent userData={userData}/>
             </TabsContent>
             <TabsContent value="interests">
               <PreferencesContent />
+            </TabsContent>
+            <TabsContent value="work">
+              <Work userData={userData}/>
             </TabsContent>
           </div>
         </Tabs>

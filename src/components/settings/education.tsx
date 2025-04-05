@@ -26,8 +26,11 @@ interface School {
   website?: string | null;
   type?: string | null;
 }
+interface educationProps {
+  userData: any; // Update this type based on your actual userData structure
+}
 
-export default function EducationContent() {
+export default function EducationContent({ userData }: educationProps) {
   const [educations, setEducations] = useState<EducationData["educations"]>([]);
   const [orginalEducations, setOriginalEducations] = useState<EducationData["educations"]>([]);
   const [isAdding, setIsAdding] = useState(false);
@@ -332,10 +335,43 @@ export default function EducationContent() {
     setIsFormModified(false) // Reset modification state
   };
 
+
+  const handleGraduationYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Always allow the input to be set without restriction
+    handleChange(e);
+  };
+  
+  const validateGraduationYear = () => {
+    const graduationYear = parseInt(formData.graduationYear, 10);
+    const birthYear = new Date(userData.date_of_birth).getFullYear()+10;
+    const currentYear = new Date().getFullYear()+3;
+    // Validate if graduation year is after birth year
+    if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
+      
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,
+      }));
+      return false;
+    } else {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        graduationYear: "",
+      }));
+      return true;
+    }
+  };
+
   const handleAdd = async () => {
-    console.log("Form data:", formData);
+    
     const validatedEducation = validateForm();
-    console.log(validatedEducation);
+ 
+    const validateGrad = validateGraduationYear();
+
+    if (!validateGrad){
+      return;
+    }
+
     if (!validatedEducation) {
       toast.error("Please fill in all required fields correctly");
       return;
@@ -549,7 +585,7 @@ export default function EducationContent() {
             {isAdding && (
               <div className="space-y-4 p-6 rounded-lg border">
                 <div>
-                  <Label htmlFor="school">High School</Label>
+                  <Label htmlFor="school">High School <span className="text-red-500">*</span></Label>
                   <CreatableSelect
                     id="school"
                     isClearable
@@ -669,19 +705,25 @@ export default function EducationContent() {
               </div> */}
                   <div>
                     <Label htmlFor="Graduation Year">
-                      {formData.currentlyStudying
+                    {formData.currentlyStudying
                         ? "Graduation Year (Tentative)"
-                        : "Graduation Year"}
+                        : (
+                          <>
+                            Graduation Year <span className="text-red-500">*</span>
+                          </>
+                        ) } 
                     </Label>
                     <Input
-                      id="graduationYear"
-                      name="graduationYear"
-                      type="number"
-                      value={formData.graduationYear ?? ""}
-                      onChange={handleChange}
-                      placeholder="Enter graduation year"
-                      className={errors.graduationYear ? "border-destructive" : ""}
-                    />
+                        id="graduationYear"
+                        name="graduationYear"
+                        type="number"
+                        value={formData.graduationYear ?? ""}
+                        onChange={handleGraduationYearChange}
+                        onBlur={validateGraduationYear} // Validate when user leaves the input
+                        placeholder="Enter graduation year"
+                        className={errors.graduationYear ? "border-destructive" : ""}
+                      />
+
                     {errors.graduationYear && (
                       <p className="text-sm text-destructive mt-1">
                         {errors.graduationYear}
@@ -692,7 +734,11 @@ export default function EducationContent() {
                     <Label htmlFor="gpa">
                       {formData.currentlyStudying
                         ? "Current GPA (if known)"
-                        : "GPA"}
+                        : (
+                          <>
+                            GPA <span className="text-red-500">*</span>
+                          </>
+                        )}
                     </Label>
                     <Input
                       id="gpa"
@@ -763,6 +809,7 @@ export default function EducationContent() {
                 <div className="flex justify-end gap-2">
                   <Button
                     variant="outline"
+                    className="rounded-full"
                     onClick={() => {
                       setIsAdding(false);
                       setEditingId(null);
@@ -783,8 +830,8 @@ export default function EducationContent() {
                     onClick={handleAdd}
                     className={
                       isFormModified && !loading
-                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white"
-                        : "bg-gray-300 text-gray-500 cursor-not-allowed"
+                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
                     }
                     disabled={!isFormModified || loading}
                   >

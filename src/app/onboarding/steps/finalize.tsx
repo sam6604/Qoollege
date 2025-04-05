@@ -366,7 +366,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                 >
                   <Button
                     onClick={handlePayment}
-                    className="w-full py-6 text-lg bg-main hover:bg-main/90"
+                    className="w-full py-6 text-lg bg-main hover:bg-main/90 rounded-full"
                     disabled={isProcessing || paymentStatus === "success"}
                   >
                     {isProcessing ? "Processing..." : "Unlock Premium Access"}

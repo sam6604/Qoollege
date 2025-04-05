@@ -1,31 +1,34 @@
 import { Suspense } from "react";
 import { auth } from "@/auth";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
-import { OnboardingBanner } from "@/components/dashboard/onboarding-banner";
-import type { UniversityRecommendation } from "@/types/recommendation";
+import type { RecommendationResponse } from "@/types/recommendation";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { HeroSlider } from "@/components/dashboard/hero-slider";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { AlertCircle, Clock } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
-async function getUniversities(
+async function getRecommendations(
   token: string
-): Promise<UniversityRecommendation[] | null> {
+): Promise<RecommendationResponse | null> {
   try {
     const response = await fetchWithAuth(
-      process.env.NEXT_PUBLIC_API_URL + `/api/v1/recommendations/`,
-      { method: "GET" },
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/get-latest-recommendation`,
+      { method: "POST" },
       token
     );
 
     if (!response.ok) {
-      console.error(`Failed to fetch universities: ${response.status}`);
+      console.error(`Failed to fetch recommendations: ${response.status}`);
       return null;
     }
 
     const data = await response.json();
     return data;
   } catch (error) {
-    console.error("Error fetching universities:", error);
+    console.error("Error fetching recommendations:", error);
     return null;
   }
 }
@@ -36,45 +39,87 @@ export default async function HomePage() {
     redirect("/sign-in");
   }
 
-  let universities: UniversityRecommendation[] | null = null;
+  const recommendationsData = await getRecommendations(session.backendToken);
 
-  universities = await getUniversities(session.backendToken);
+  // Handle different recommendation states
+  if (!recommendationsData) {
+    return (
+      <div className="mx-auto space-y-6 py-8">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-medium">
+              Welcome back, {session?.user?.firstName || "User"}!
+            </h1>
+          </div>
+        </div>
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Error</AlertTitle>
+          <AlertDescription>
+            We couldn't fetch your recommendations. Please try again later.
+          </AlertDescription>
+        </Alert>
+        <HeroSlider />
+      </div>
+    );
+  }
 
-  const showUniversities = universities && universities.length > 0;
+  const { status, recommendations } = recommendationsData;
 
-  const topUniversities = universities?.slice(0, 6) || [];
   return (
-    <div className="mx-auto space-y-2 py-8">
-      {/* {user.state !== "completed" && (
-        <OnboardingBanner
-          link={"/onboarding?step=" + user.state}
-          title="Onboarding pending!"
-          subtitle={
-            user.state === "education"
-              ? "Please add your education details before we can start recommending universities."
-              : "Please complete your onboarding to help us curate better matches for you!"
-          }
-        />
-      )} */}
+    <div className="mx-auto space-y-4 pt-8 pb-4">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-medium">
-            Welcome back, {session?.user?.firstName || "John"}!
+            Welcome back, {session?.user?.firstName || "User"}!
           </h1>
         </div>
       </div>
-      {!showUniversities && (
-        <div className="mx-auto">
-          <p className="text-left text-gray-600 pt-2">
-            We don't have any recommendations matching your profile as of now.
-            We'll keep you updated. Feel free to explore and check universities
-            meanwhile.
-          </p>
-        </div>
-      )}
-      {!showUniversities && <HeroSlider />}
 
-      {showUniversities && (
+      {status === "none" && (
+        <>
+          <Alert className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <div className="flex items-center gap-1">
+                {/* <AlertCircle className="h-4 w-4 pb-0.5" /> */}
+                <AlertTitle>Complete Your Profile!</AlertTitle>
+              </div>
+              <AlertDescription>
+                We would love to know your preferences to provide personalized
+                university recommendations. Please add your preferences to get
+                started.
+              </AlertDescription>
+            </div>
+            <div className="flex justify-center mt-4">
+              <Button asChild>
+                <Link href="/preferences">Add Preferences</Link>
+              </Button>
+            </div>
+          </Alert>
+
+          <HeroSlider />
+        </>
+      )}
+
+      {status === "processing" && (
+        <>
+          <Alert>
+            <Clock className="h-4 w-4" />
+            <AlertTitle>Processing Your Recommendations</AlertTitle>
+            <AlertDescription>
+              We're currently matching you with universities based on your
+              profile. This process may take a few minutes. Please check back
+              soon!
+            </AlertDescription>
+          </Alert>
+          <div className="flex justify-center items-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          </div>
+          <HeroSlider />
+        </>
+      )}
+
+      {status === "completed" && recommendations.length > 0 && (
         <div className="mx-auto">
           <Suspense
             fallback={
@@ -83,9 +128,22 @@ export default async function HomePage() {
               </p>
             }
           >
-            <UniversityList initialUniversities={topUniversities || []} />
+            <UniversityList initialUniversities={recommendations} />
           </Suspense>
         </div>
+      )}
+
+      {status === "completed" && recommendations.length === 0 && (
+        <>
+          <div className="mx-auto">
+            <p className="text-left text-gray-600 pt-2">
+              We don't have any recommendations matching your profile as of now.
+              We'll keep you updated. Feel free to explore and check
+              universities meanwhile.
+            </p>
+          </div>
+          <HeroSlider />
+        </>
       )}
     </div>
   );
