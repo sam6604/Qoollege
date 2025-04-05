@@ -138,7 +138,7 @@ export default function AccountSettingsPage() {
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="old-password">Current Password</Label>
+              <Label htmlFor="old-password">Current Password <span className="text-red-500">*</span></Label>
               <div className="relative">
                 <Input
                   id="old-password"
@@ -165,7 +165,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="new-password">New Password</Label>
+              <Label htmlFor="new-password">New Password <span className="text-red-500">*</span></Label>
               <div className="relative">
                 <Input
                   id="new-password"
@@ -196,7 +196,7 @@ export default function AccountSettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="confirm-password">Confirm Password</Label>
+              <Label htmlFor="confirm-password">Confirm Password <span className="text-red-500">*</span></Label>
               <div className="relative">
                 <Input
                   id="confirm-password"
@@ -234,7 +234,7 @@ export default function AccountSettingsPage() {
           <Button
             disabled={!isFormValid}
             className={
-              !isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full" : ""
+              !isFormValid ? "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full" : "rounded-full"
             }
             onClick={handleUpdatePassword}
           >
