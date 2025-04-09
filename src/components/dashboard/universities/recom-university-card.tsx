@@ -155,7 +155,7 @@ export function RecomUniversityCard({
           </div>
 
           {/* Match score */}
-          <div className="mb-5">
+          {/* <div className="mb-5">
             <div className="flex justify-between text-sm mb-1.5">
               <span className="text-muted-foreground font-medium">
                 Match Score
@@ -169,7 +169,7 @@ export function RecomUniversityCard({
               value={matchPercentage}
               className="h-2.5 rounded-full"
             />
-          </div>
+          </div> */}
 
           {/* Match indicators */}
           <div className="flex flex-wrap gap-2 mb-5">

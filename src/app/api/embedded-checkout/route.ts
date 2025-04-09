@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     // Create a checkout session with client-side redirect handling
     const session = await stripe.checkout.sessions.create({
       ui_mode: "embedded",
-      payment_method_types: ["card", "paypal", "amazon_pay", "cashapp"],
+      payment_method_types: ["card", "cashapp"],
       customer_email: email,
 
       line_items: [

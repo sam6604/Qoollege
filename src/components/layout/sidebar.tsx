@@ -14,83 +14,50 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
+  useSidebar,
 } from "@/components/ui/sidebar";
 import { navigationItems, accountItems } from "@/config/nav";
 import { useSession } from "next-auth/react";
-
-export function AppSidebar() {
-  const pathname = usePathname();
-
-  return (
-    <Sidebar>
-      <SidebarHeader className="border-b p-1 h-16">
-        <Link className="font-bold leading-relaxed tracking-wide" href="/">
-          <img src="/logo.svg" alt="Logo" className="h-auto w-28" />
-        </Link>
-      </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navigationItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href}>
-                    <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {accountItems.map((item) => (
-                <SidebarMenuItem key={item.href}>
-                  <SidebarMenuButton asChild isActive={pathname === item.href}>
-                    <Link href={item.href}>
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-              <BillingMenuItem />
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-      {/* <SidebarFooter>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/logout">
-                <LogOut className="h-4 w-4" />
-                <span>Logout</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarFooter> */}
-    </Sidebar>
-  );
-}
-
 import { useState } from "react";
-
 import { createCustomerPortalSession } from "@/app/actions/stripe-actions";
-
 import toast from "react-hot-toast";
 import Loader from "../ui/loader";
+
+import { type LucideIcon } from "lucide-react";
+
+// Define the type for NavItem props
+interface NavItemProps {
+  href: string;
+  icon: LucideIcon;
+  title: string;
+  isActive: boolean;
+}
+
+function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={isActive}>
+        <Link href={href} onClick={handleClick}>
+          <Icon className="h-4 w-4" />
+          <span>{title}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
 
 function BillingMenuItem() {
   const [isLoading, setIsLoading] = useState(false);
   const { data: session } = useSession();
+  const { isMobile, setOpenMobile } = useSidebar();
 
   const handleManageBilling = async () => {
     if (!session?.user?.scid) {
@@ -100,6 +67,10 @@ function BillingMenuItem() {
 
     try {
       setIsLoading(true);
+      // Close the sidebar on mobile before redirecting
+      if (isMobile) {
+        setOpenMobile(false);
+      }
       // Call the server action to create a portal session and redirect
       await createCustomerPortalSession();
     } catch (error) {
@@ -124,5 +95,69 @@ function BillingMenuItem() {
         <span>Billing</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
+  );
+}
+
+export function AppSidebar() {
+  const pathname = usePathname();
+
+  return (
+    <Sidebar>
+      <SidebarHeader className="border-b p-1 h-16">
+        <Link className="font-bold leading-relaxed tracking-wide" href="/">
+          <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" />
+        </Link>
+      </SidebarHeader>
+      <SidebarContent>
+        <SidebarGroup>
+          <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {navigationItems.map((item) => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  icon={item.icon}
+                  title={item.title}
+                  isActive={pathname === item.href}
+                />
+              ))}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {accountItems.map((item) => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  icon={item.icon}
+                  title={item.title}
+                  isActive={pathname === item.href}
+                />
+              ))}
+              <BillingMenuItem />
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+      {/* <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton asChild>
+              <Link href="/logout" onClick={() => {
+                const { isMobile, setOpenMobile } = useSidebar();
+                if (isMobile) setOpenMobile(false);
+              }}>
+                <LogOut className="h-4 w-4" />
+                <span>Logout</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter> */}
+    </Sidebar>
   );
 }

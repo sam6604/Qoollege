@@ -57,6 +57,9 @@ export default function UniversityListWithComparison({
   // Track if comparison mode is active
   const isComparisonActive = comparedUniversities.length > 0;
 
+  // Track sheet open state for mobile filters
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+
   // Apply the comparison state to the university objects
   const universitiesWithCompareState = universities.map((university) => ({
     ...university,
@@ -110,6 +113,14 @@ export default function UniversityListWithComparison({
       ...filters,
       skip: 0,
     });
+  };
+
+  // Handle filter changes and close sheet on mobile
+  const handleFilterChangeAndCloseSheet = (filters: UniversityFilterParams) => {
+    // Apply filters
+    handleFilterChange(filters);
+    // Close the sheet
+    setIsFilterSheetOpen(false);
   };
 
   const PaginationControls = () => {
@@ -263,30 +274,16 @@ export default function UniversityListWithComparison({
           </div>
         </div>
 
-        {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {isLoading
-            ? // Loading skeletons
-            Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="rounded-lg border bg-card p-6">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-10 w-10 rounded-lg" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-40" />
-                      <Skeleton className="h-3 w-24" />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))
-            : universitiesWithCompareState.map((university) => (
-              <UniversityCard
-                key={university.uuid}
-                university={university}
-                onToggleCompare={handleToggleCompare}
-                compareCount={comparedUniversities.length}
-              />
-            ))}
+        <div className="grid gap-4 xl:grid-cols-2">
+          {universitiesWithCompareState.map((university) => (
+            <UniversityCard
+              key={university.id}
+              university={university}
+              onToggleCompare={handleToggleCompare}
+              compareCount={comparedUniversities.length}
+              showCompare={true}
+            />
+          ))}
 
           {universities.length === 0 && (
             <div className="rounded-lg border bg-card p-6 text-center">
@@ -325,12 +322,13 @@ export default function UniversityListWithComparison({
 
       {/* Mobile Filters */}
       <div className="md:hidden">
-        <Sheet>
+        <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
           <SheetTrigger asChild>
             <Button
               variant="outline"
               size="icon"
               className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-50"
+              onClick={() => setIsFilterSheetOpen(true)}
             >
               <SlidersHorizontal className="h-5 w-5" />
               <span className="sr-only">Filters</span>
@@ -340,7 +338,7 @@ export default function UniversityListWithComparison({
             <ScrollArea className="h-full">
               <UniversityFilters
                 currentFilters={currentFilters}
-                onApplyFilters={handleFilterChange}
+                onApplyFilters={handleFilterChangeAndCloseSheet}
               />
             </ScrollArea>
           </SheetContent>

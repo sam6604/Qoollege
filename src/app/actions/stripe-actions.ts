@@ -19,9 +19,7 @@ export async function createCustomerPortalSession() {
     // Create a portal session
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: session.user.scid,
-      return_url: `${
-        process.env.NEXT_PUBLIC_MARKETING_URL || process.env.NEXT_PUBLIC_API_URL
-      }/dashboard`,
+      return_url: process.env.NEXT_PUBLIC_PORTAL_URL,
     });
 
     // Redirect to the portal URL

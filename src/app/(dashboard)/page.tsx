@@ -78,19 +78,25 @@ export default async function HomePage() {
 
       {status === "none" && (
         <>
-          <Alert>
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Complete Your Profile</AlertTitle>
-            <AlertDescription>
-              We need more information to provide personalized university
-              recommendations. Please complete your profile to get started.
-            </AlertDescription>
+          <Alert className="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <div className="flex items-center gap-1">
+                {/* <AlertCircle className="h-4 w-4 pb-0.5" /> */}
+                <AlertTitle>Complete Your Profile!</AlertTitle>
+              </div>
+              <AlertDescription>
+                We would love to know your preferences to provide personalized
+                university recommendations. Please add your preferences to get
+                started.
+              </AlertDescription>
+            </div>
+            <div className="flex justify-center mt-4">
+              <Button asChild>
+                <Link href="/preferences">Add Preferences</Link>
+              </Button>
+            </div>
           </Alert>
-          <div className="flex justify-center mt-4">
-            <Button asChild>
-              <Link href="/profile">Complete Profile</Link>
-            </Button>
-          </div>
+
           <HeroSlider />
         </>
       )}
@@ -106,9 +112,7 @@ export default async function HomePage() {
               soon!
             </AlertDescription>
           </Alert>
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-          </div>
+
           <HeroSlider />
         </>
       )}

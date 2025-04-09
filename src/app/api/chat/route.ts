@@ -194,7 +194,6 @@ export async function POST(request: NextRequest) {
 
     // Get the auth token from the request
     const backendToken = request.headers.get("Authorization")?.split(" ")[1];
-
     if (!backendToken) {
       return new Response(
         JSON.stringify({ error: "Authentication required" }),
@@ -270,7 +269,7 @@ export async function POST(request: NextRequest) {
         formattedUserData,
         null,
         2
-      )}\n\nUse the above information about the user to provide personalized responses. Reference their interests, educational background, and preferences when relevant to the conversation. Don't explicitly mention that you have this data unless the user asks about it.`;
+      )}\n\nUse the above information about the user to provide personalized responses. Reference their interests, educational background, and preferences when relevant to the conversation. Don't explicitly mention that you have this data unless the user asks about it. If the preferences are not available, ask the user to provide them.`;
     }
 
     // Initialize the model with function declarations
@@ -355,6 +354,7 @@ export async function POST(request: NextRequest) {
           // Check if the model wants to call any functions
           const functionCalls = result.response.functionCalls();
 
+          console.log(functionCalls);
           if (functionCalls && functionCalls.length > 0) {
             const functionCall = functionCalls[0];
 
@@ -363,7 +363,7 @@ export async function POST(request: NextRequest) {
               try {
                 const response = await fetchWithAuth(
                   RECOMMENDATIONS_ENDPOINT,
-                  { method: "GET" },
+                  { method: "POST" },
                   backendToken
                 );
 
