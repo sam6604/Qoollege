@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils"
 import Loader from "@/components/ui/loader"
 import { fetchWithAuth } from "@/lib/api"
 import { toast } from "react-hot-toast"
+import { Checkbox } from "@/components/ui/checkbox"
 
 // Updated to use numbers instead of strings
 const DIVISION_OPTIONS = [
@@ -21,10 +22,10 @@ const DIVISION_OPTIONS = [
   { value: 4, label: "NAIA" },
 ]
 
-// Updated collegiate sport interface
+// Updated collegiate sport interface with div as number array
 interface CollegiateSport {
   gender: string
-  div: number | null
+  div: number[] // Changed from number | null to number[]
   sport: string
 }
 
@@ -66,9 +67,12 @@ export default function AthleticsTab({
 
   const [newCollegiateSport, setNewCollegiateSport] = useState<CollegiateSport>({
     gender: "Male", // Default to Male
-    div: null,
+    div: [], // Initialize as empty array
     sport: "",
   })
+
+  // State to control the division popover
+  const [divisionPopoverOpen, setDivisionPopoverOpen] = useState(false)
 
   // Fetch sports options using React Query
   const { data: sportsOptions = [], isLoading: isFetchingSports } = useQuery({
@@ -110,9 +114,31 @@ export default function AthleticsTab({
     },
   })
 
-  // Replace the addCollegiateSport function with this updated version that checks for duplicates and limits
+  // Toggle a division in the selected divisions array
+  const toggleDivision = (divValue: number) => {
+    setNewCollegiateSport((prev) => {
+      // Check if the division is already selected
+      const isSelected = prev.div.includes(divValue)
+
+      if (isSelected) {
+        // Remove the division if it's already selected
+        return {
+          ...prev,
+          div: prev.div.filter((d) => d !== divValue),
+        }
+      } else {
+        // Add the division if it's not already selected
+        return {
+          ...prev,
+          div: [...prev.div, divValue],
+        }
+      }
+    })
+  }
+
+  // Replace the addCollegiateSport function with this updated version that handles division arrays
   const addCollegiateSport = () => {
-    if (newCollegiateSport.div !== null && newCollegiateSport.sport) {
+    if (newCollegiateSport.div.length > 0 && newCollegiateSport.sport) {
       // Get the sport label (capitalized version)
       const sportLabel =
         sportsOptions.find((s) => s.value === newCollegiateSport.sport)?.label ||
@@ -130,22 +156,27 @@ export default function AthleticsTab({
         return
       }
 
-      // Check for duplicates
+      // Check for duplicates - a sport is a duplicate if it has the same name
       const isDuplicate = (preferences.collegiate || []).some(
-        (sport) => sport.div === newCollegiateSport.div && sport.sport.toLowerCase() === sportLabel.toLowerCase(),
+        (sport) => sport.sport.toLowerCase() === sportLabel.toLowerCase(),
       )
 
       if (isDuplicate) {
-        toast.error("This sport and division combination already exists.")
+        toast.error("This sport already exists. You can select multiple divisions for a sport.")
         return
       }
 
       updatePreferences("athletics", "collegiate", [...(preferences.collegiate || []), newSport])
       setNewCollegiateSport({
         gender: newCollegiateSport.gender, // Keep the same gender
-        div: null,
+        div: [], // Reset to empty array
         sport: "",
       })
+
+      // Close the division popover
+      setDivisionPopoverOpen(false)
+    } else if (newCollegiateSport.div.length === 0) {
+      toast.error("Please select at least one division.")
     }
   }
 
@@ -157,11 +188,26 @@ export default function AthleticsTab({
     )
   }
 
-  // Helper function to get division label
-  const getDivisionLabel = (divValue: number | null) => {
-    if (divValue === null) return ""
-    const division = DIVISION_OPTIONS.find((div) => div.value === divValue)
-    return division ? division.label : `Division ${divValue}`
+  // Helper function to get division labels for an array of division values
+  const getDivisionLabels = (divValues: number[]) => {
+    if (divValues.length === 0) return ""
+
+    return divValues
+      .map((divValue) => {
+        const division = DIVISION_OPTIONS.find((div) => div.value === divValue)
+        return division ? division.label : `Division ${divValue}`
+      })
+      .join(", ")
+  }
+
+  // Helper function to get a short display of divisions (for badges)
+  const getDivisionShortDisplay = (divValues: number[]) => {
+    if (divValues.length === 0) return ""
+    if (divValues.length === 1) {
+      const division = DIVISION_OPTIONS.find((div) => div.value === divValues[0])
+      return division ? division.label : `Division ${divValues[0]}`
+    }
+    return `${divValues.length} Divisions`
   }
 
   return (
@@ -192,15 +238,23 @@ export default function AthleticsTab({
             {preferences.collegiate.map((sport, index) => (
               <div key={index} className="flex items-center justify-between p-2 border rounded-md">
                 <div className="flex items-center gap-2">
-                  <Badge className="text-sm py-1 px-2.5">{getDivisionLabel(sport.div)}</Badge>
+                  <Badge className="text-sm py-1 px-2.5">{getDivisionShortDisplay(sport.div)}</Badge>
                   <span>{sport.sport}</span>
                   <Badge variant="outline" className="text-xs py-0.5 px-1.5">
                     {sport.gender}
                   </Badge>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => removeCollegiateSport(index)}>
-                  <X className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center">
+                  {/* Show division details on hover */}
+                  {sport.div.length > 1 && (
+                    <span className="text-xs text-muted-foreground mr-2 hidden sm:block">
+                      {getDivisionLabels(sport.div)}
+                    </span>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={() => removeCollegiateSport(index)}>
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             ))}
           </div>
@@ -211,20 +265,20 @@ export default function AthleticsTab({
           <div className="flex flex-col md:flex-row gap-4">
             <div className="space-y-2 md:space-y-0 w-full md:w-[40%]">
               <Label htmlFor="division" className="text-sm font-medium block md:mb-2">
-                Division
+                Divisions (Select multiple)
               </Label>
-              <Popover>
+              <Popover open={divisionPopoverOpen} onOpenChange={setDivisionPopoverOpen}>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
-                    {newCollegiateSport.div !== null
-                      ? DIVISION_OPTIONS.find((div) => div.value === newCollegiateSport.div)?.label
-                      : "Select division..."}
+                  <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10 rounded-md">
+                    {newCollegiateSport.div.length > 0
+                      ? `${newCollegiateSport.div.length} division${newCollegiateSport.div.length > 1 ? "s" : ""} selected`
+                      : "Select divisions..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="p-0" align="start">
                   <Command className="w-full">
-                    <CommandInput placeholder="Search division..." />
+                    <CommandInput placeholder="Search divisions..." />
                     <CommandList>
                       <CommandEmpty>No division found.</CommandEmpty>
                       <CommandGroup>
@@ -232,23 +286,19 @@ export default function AthleticsTab({
                           <CommandItem
                             key={div.value}
                             value={div.label}
-                            className="text-sm"
-                            onSelect={() => {
-                              setNewCollegiateSport((prev) => ({
-                                ...prev,
-                                div: div.value,
-                              }))
-                              // Close the popover after selection
-                              document.body.click()
-                            }}
+                            className="text-sm flex items-center"
+                            onSelect={() => toggleDivision(div.value)}
                           >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                newCollegiateSport.div === div.value ? "opacity-100" : "opacity-0",
-                              )}
-                            />
-                            {div.label}
+                            <div className="flex items-center space-x-2 mr-2">
+                              <Checkbox
+                                checked={newCollegiateSport.div.includes(div.value)}
+                                onCheckedChange={() => toggleDivision(div.value)}
+                                id={`div-${div.value}`}
+                              />
+                            </div>
+                            <label htmlFor={`div-${div.value}`} className="flex-1 cursor-pointer">
+                              {div.label}
+                            </label>
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -264,7 +314,7 @@ export default function AthleticsTab({
               </Label>
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
+                  <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10 rounded-md">
                     {newCollegiateSport.sport
                       ? sportsOptions.find((sport) => sport.value === newCollegiateSport.sport)?.label
                       : "Select sport..."}
@@ -313,10 +363,10 @@ export default function AthleticsTab({
 
             <div className="w-full md:w-[20%] md:self-end">
               <Button
-                variant={!newCollegiateSport.div || !newCollegiateSport.sport ? "outline" : "default"}
+                variant={newCollegiateSport.div.length === 0 || !newCollegiateSport.sport ? "outline" : "default"}
                 className="w-full text-sm h-10 rounded-full"
                 onClick={addCollegiateSport}
-                disabled={newCollegiateSport.div === null || !newCollegiateSport.sport}
+                disabled={newCollegiateSport.div.length === 0 || !newCollegiateSport.sport}
               >
                 <Plus className="mr-2 h-5 w-5" />
                 Add Sport

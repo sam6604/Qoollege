@@ -28,7 +28,7 @@ export interface DemographicPreferences {
 
 export interface CollegiateSport {
   gender: string;
-  div: number | null;
+  div: number[];
   sport: string;
 }
 

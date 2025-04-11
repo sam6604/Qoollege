@@ -274,6 +274,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                   <div className="md:col-span-2">
                     {renderSkeletonOrContent(
                       <DatePicker
+                      className="rounded-md"
                         selectedDate={data.date_of_birth.length === 0 ? null : new Date(data.date_of_birth)}
                         setDateFn={(date) =>
                           setData({

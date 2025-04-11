@@ -258,9 +258,11 @@ function RecommendationComparisonCard({
           <div className="flex items-center text-sm text-muted-foreground">
             <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
             <span className="line-clamp-1">USA</span>
-            <Badge variant="outline" className="ml-2 text-xs">
-              {university.academic.ownership}
-            </Badge>
+            {university?.academic?.ownership && (
+                  <Badge variant="outline" className="ml-2 text-xs">
+                    {university.academic.ownership}
+                  </Badge>
+                )}
           </div>
         </div>
       </div>
@@ -293,22 +295,22 @@ function RecommendationComparisonCard({
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Type</p>
-              <p className="font-medium">{university.academic.ownership}</p>
+              <p className="font-medium">{university?.academic?.ownership ?? "Not available"}</p>
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Website</p>
-              {university.academic.application_methods?.common_url ? (
-                <a
-                  href={university.academic.application_methods.common_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-blue-600 hover:underline flex items-center gap-1 font-medium text-sm"
-                >
-                  Visit <ExternalLink className="h-3 w-3" />
-                </a>
-              ) : (
-                <p className="font-medium">Not available</p>
-              )}
+              {university?.academic?.application_methods?.common_url ? (
+  <a
+    href={university.academic.application_methods.common_url}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="text-blue-600 hover:underline flex items-center gap-1 font-medium text-sm"
+  >
+    Visit <ExternalLink className="h-3 w-3" />
+  </a>
+) : (
+  <p className="font-medium">Not available</p>
+)}
             </div>
           </div>
 
@@ -325,15 +327,17 @@ function RecommendationComparisonCard({
                     Acceptance Rate
                   </span>
                   <span className="text-sm font-medium">
-                    {formatPercentage(university.academic.admission_rate)}
+                  {university?.academic?.admission_rate != null
+                    ? formatPercentage(university.academic.admission_rate)
+                    : "Not available"}
                   </span>
                 </div>
-                <Progress
+                {university?.academic?.admission_rate && <Progress
                   indicatorColor="bg-blue-500"
                   value={university.academic.admission_rate * 100}
                   max={100}
                   className="h-2"
-                />
+                />}
               </div>
 
               <div>
@@ -342,15 +346,17 @@ function RecommendationComparisonCard({
                     Graduation Rate
                   </span>
                   <span className="text-sm font-medium">
-                    {formatPercentage(university.academic.graduation_rate)}
+                  {university?.academic?.graduation_rate != null
+                    ? formatPercentage(university.academic.graduation_rate)
+                    : "Not available"}
                   </span>
                 </div>
-                <Progress
+                {university?.academic?.graduation_rate && <Progress
                   indicatorColor="bg-blue-500"
                   value={university.academic.graduation_rate * 100}
                   max={100}
                   className="h-2"
-                />
+                />}
               </div>
 
               <div className="flex justify-between">
@@ -358,7 +364,9 @@ function RecommendationComparisonCard({
                   In-State Tuition
                 </span>
                 <span className="text-sm font-medium">
-                  {formatCurrency(university.academic.tuition.in_state)}
+                {university?.academic?.tuition?.in_state != null
+                    ? formatCurrency(university.academic.tuition.in_state)
+                    : "Not available"}
                 </span>
               </div>
 
@@ -367,7 +375,9 @@ function RecommendationComparisonCard({
                   Out-of-State Tuition
                 </span>
                 <span className="text-sm font-medium">
-                  {formatCurrency(university.academic.tuition.out_of_state)}
+                {university?.academic?.tuition?.out_of_state != null
+                    ? formatCurrency(university.academic.tuition.out_of_state)
+                    : "Not available"}
                 </span>
               </div>
             </div>
@@ -392,13 +402,13 @@ function RecommendationComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.SAT["25th"]}
+                      {university?.admissions?.SAT?.["25th"] || "Not available"}
                       </p>
                     </div>
                     <div className="bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {university.admissions.SAT["50th"]}
+                      {university?.admissions?.SAT?.["50th"] || "Not available"}
                       </p>
                     </div>
                     <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
@@ -406,17 +416,23 @@ function RecommendationComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.SAT["75th"]}
+                      {university?.admissions?.SAT?.["75th"] || "Not available"}
                       </p>
                     </div>
                   </div>
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
-                      Range: {university.admissions.SAT.min}-
-                      {university.admissions.SAT.max}
+                      {university?.admissions?.SAT?.min != null &&
+                        university?.admissions?.SAT?.max != null ? (
+                        <span className="text-xs text-muted-foreground">
+                          Range: {university.admissions.SAT.min}-{university.admissions.SAT.max}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Range: Not available</span>
+                      )}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Avg: {university.admissions.SAT.average}
+                      Avg: {university?.admissions?.SAT?.average || "Not available"}
                     </span>
                   </div>
                 </div>
@@ -431,13 +447,13 @@ function RecommendationComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.ACT["25th"]}
+                      {university?.admissions?.ACT?.["25th"] || "Not available"}
                       </p>
                     </div>
                     <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {university.admissions.ACT["50th"]}
+                      {university?.admissions?.ACT?.["50th"] || "Not available"}
                       </p>
                     </div>
                     <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
@@ -445,7 +461,7 @@ function RecommendationComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.ACT["75th"]}
+                      {university?.admissions?.ACT?.["75th"] || "Not available"}
                       </p>
                     </div>
                   </div>
@@ -474,7 +490,7 @@ function RecommendationComparisonCard({
                 </span>
               </div>
 
-              {university.academic.deadlines && (
+              {/* {university.academic.deadlines && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
@@ -511,7 +527,7 @@ function RecommendationComparisonCard({
                     </div>
                   )}
                 </div>
-              )}
+              )} */}
             </div>
           </div>
         </TabsContent>
@@ -530,7 +546,9 @@ function RecommendationComparisonCard({
                   Acceptance Rate
                 </span>
                 <span className="text-sm font-medium">
-                  {formatPercentage(university.academic.admission_rate)}
+                {university?.academic?.admission_rate != null
+                    ? formatPercentage(university.academic.admission_rate)
+                    : "Not available"}
                 </span>
               </div>
 
@@ -576,7 +594,9 @@ function RecommendationComparisonCard({
                   In-State Tuition
                 </p>
                 <p className="text-base font-medium">
-                  {formatCurrency(university.academic.tuition.in_state)}
+                {university?.academic?.tuition?.in_state != null
+                    ? formatCurrency(university.academic.tuition.in_state)
+                    : "Not available"}
                 </p>
               </div>
 
@@ -585,7 +605,9 @@ function RecommendationComparisonCard({
                   Out-of-State Tuition
                 </p>
                 <p className="text-base font-medium">
-                  {formatCurrency(university.academic.tuition.out_of_state)}
+                {university?.academic?.tuition?.out_of_state != null
+                    ? formatCurrency(university.academic.tuition.out_of_state)
+                    : "Not available"}
                 </p>
               </div>
             </div>
@@ -703,7 +725,7 @@ function RecommendationComparisonCard({
 
       <div className="mt-auto pt-4">
         <a
-          href={university.academic.application_methods?.common_url || "#"}
+          href={university?.academic?.application_methods?.common_url || "#"}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full"

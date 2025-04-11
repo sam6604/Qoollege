@@ -282,7 +282,7 @@ useEffect(() => {
               {recommendations.length === 0 && (
                 <Button
                   onClick={getAIRecommendations}
-                  className="bg-primary hover:bg-main/90 whitespace-nowrap"
+                  className="bg-primary hover:bg-main/90 whitespace-nowrap rounded-md"
                   disabled={isLoadingRecommendations}
                 >
                   <Sparkles className="mr-2 h-4 w-4" />

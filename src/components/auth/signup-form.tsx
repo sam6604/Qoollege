@@ -258,7 +258,7 @@ export function SignUpForm() {
                 Date of Birth
               </label>
               <DatePicker
-                className="text-sm"
+                className="text-sm rounded-md"
                 selectedDate={watch("dateOfBirth")}
                 setDateFn={(date) => setValue("dateOfBirth", date)}
                 startYear={new Date().getFullYear() - 100}

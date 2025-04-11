@@ -133,7 +133,7 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={`w-full justify-start text-left font-normal ${
+          className={`w-full justify-start text-left font-normal rounded-md ${
             !date && "text-muted-foreground"
           } ${className}`}
           onClick={() => setOpen(true)}

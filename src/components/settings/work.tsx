@@ -364,6 +364,7 @@ export default function Work({ userData }: workProps) {
               <div>
                 <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
                 <DatePicker
+                className="rounded-md"
                   selectedDate={
                     formData.start_date ? new Date(formData.start_date) : null
                   }
@@ -380,6 +381,7 @@ export default function Work({ userData }: workProps) {
               <div>
                 <Label htmlFor="end_date">End Date <span className="text-red-500">*</span></Label>
                 <DatePicker
+                className="rounded-md"
                   selectedDate={
                     formData.end_date ? new Date(formData.end_date) : null
                   }
