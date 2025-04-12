@@ -79,7 +79,9 @@ export default function AthleticsTab({
     queryKey: ["sports", "gender"],
     queryFn: async () => {
       // First API call: Get user profile to extract gender
-      const userResponse = await fetchWithAuth("https://qooll-backend-152891327668.us-central1.run.app/api/v1/users/me")
+      const userResponse = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`
+      );
 
       if (!userResponse.ok) {
         throw new Error("Failed to fetch user profile")

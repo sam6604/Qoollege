@@ -10,7 +10,7 @@ const genAI = new GoogleGenerativeAI(apiKey!);
 const USER_DATA_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
 const MAJORS_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/universities/major-offerings";
+  process.env.NEXT_PUBLIC_UNIVERSITY_API_URL + "/api/v1/universities/major-offerings";
 
 // System prompt for the AI
 const systemInstruction = `
