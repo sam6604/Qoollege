@@ -38,6 +38,22 @@ export default function Work({ userData }: workProps) {
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [workToDelete, setWorkToDelete] = useState<string | null>(null)
 
+  // Add state to track form validity
+  const [isFormValid, setIsFormValid] = useState(false);
+  // Add state to track original form data when editing
+  const [originalFormData, setOriginalFormData] = useState({
+    job_title: "",
+    employer: "",
+    start_date: "",
+    end_date: "",
+    job_description: "",
+    currently_working: false,
+  });
+  // Add state to track if form data has been modified when editing
+  const [isFormModified, setIsFormModified] = useState(false);
+
+
+
   // Fetch all work experiences
   useEffect(() => {
     const fetchWorkExperience = async () => {
@@ -70,6 +86,41 @@ export default function Work({ userData }: workProps) {
 
     fetchWorkExperience();
   }, []);
+
+
+  // Add useEffect to check form validity whenever form data changes
+  useEffect(() => {
+    // Check if required fields are filled
+    const requiredFields = ["job_title", "employer", "start_date", "job_description"]
+
+    // Add end_date to required fields if not currently working
+    if (!formData.currently_working) {
+      requiredFields.push("end_date")
+    }
+
+    const allRequiredFieldsFilled = requiredFields.every(
+      (field) =>
+        formData[field as keyof typeof formData] && formData[field as keyof typeof formData].toString().trim() !== "",
+    )
+
+    // Update form validity state
+    setIsFormValid(allRequiredFieldsFilled)
+
+    // Check if form data has been modified from original values when editing
+    if (editingId) {
+      // Compare current form data with original form data
+      const isModified =
+        formData.job_title !== originalFormData.job_title ||
+        formData.employer !== originalFormData.employer ||
+        formData.start_date !== originalFormData.start_date ||
+        formData.end_date !== originalFormData.end_date ||
+        formData.job_description !== originalFormData.job_description ||
+        formData.currently_working !== originalFormData.currently_working
+
+      setIsFormModified(isModified)
+    }
+  }, [formData, editingId, originalFormData])
+
 
   const validateForm = () => {
     try {
@@ -137,12 +188,12 @@ export default function Work({ userData }: workProps) {
       }));
       return;
     }
-  
+
     setFormData((prev) => ({
       ...prev,
       [field]: format(date, "yyyy-MM-dd"),
     }));
-  
+
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: "" }));
     }
@@ -262,221 +313,246 @@ export default function Work({ userData }: workProps) {
   const handleEdit = (work: any) => {
     setEditingId(work.id);
     setIsAdding(true);
-    setFormData({
+
+    // Create the form data object with the work details
+    const newFormData = {
       job_title: work.job_title,
       employer: work.employer,
       start_date: work.start_date,
       end_date: work.end_date || "",
       job_description: work.job_description,
       currently_working: work.currently_working,
-    });
+    }
+
+    // Set form data with the work details
+    setFormData(newFormData);
+
+    // Store the original form data for comparison
+    setOriginalFormData(newFormData);
+
+    // Reset the form modified state
+    setIsFormModified(false);
+
     setErrors({});
   };
 
   return (
     <>
       {loading ? (
-      <WorkSkeleton />
-    ) : (
-      <>
-      <div className="space-y-6 mt-8">
-        {/* Display Work Experiences */}
-        {works.length > 0 && !editingId &&(
-          <div className="space-y-4">
-          {works.map((work) => (
-            <div
-              key={work.id}
-              className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
-            >
-              
-              <div className="flex items-start gap-4">
-                <div className="p-4 bg-main/10 rounded-lg flex items-center">
-                  <BriefcaseBusiness className="size-7 text-primary" />
+        <WorkSkeleton />
+      ) : (
+        <>
+          <div className="space-y-6 mt-8">
+            {/* Display Work Experiences */}
+            {works.length > 0 && !editingId && (
+              <div className="space-y-4">
+                {works.map((work) => (
+                  <div
+                    key={work.id}
+                    className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+                  >
+
+                    <div className="flex items-start gap-4">
+                      <div className="p-4 bg-main/10 rounded-lg flex items-center">
+                        <BriefcaseBusiness className="size-7 text-primary" />
+                      </div>
+                      <div>
+                        <p className="font-semibold">
+                          {work.job_title} at {work.employer}
+                        </p>
+                        <p className="text-sm text-gray-500">
+                          {work.start_date
+                            ? format(
+                              new Date(work.start_date),
+                              "MMM dd, yyyy"
+                            )
+                            : "N/A"} to {work.end_date
+                              ? format(
+                                new Date(work.end_date),
+                                "MMM dd, yyyy"
+                              )
+                              : "Present"}
+                        </p>
+                        <p className="text-sm">{work.job_description}</p>
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="ghost" size="icon" onClick={() => handleEdit(work)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+
+                      <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(work.id)}>
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Add/Edit Work Form */}
+            {isAdding && (
+              <div className="space-y-4 p-6 rounded-lg border">
+                <div>
+                  <Label htmlFor="job_title">Job Title <span className="text-red-500">*</span></Label>
+                  <Input
+                    id="job_title"
+                    name="job_title"
+                    value={formData.job_title}
+                    onChange={handleChange}
+                    placeholder="Enter Job Title"
+                  />
+                  {errors.job_title && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.job_title}
+                    </p>
+                  )}
                 </div>
                 <div>
-                  <p className="font-semibold">
-                    {work.job_title} at {work.employer}
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {work.start_date
-                      ? format(
-                        new Date(work.start_date),
-                        "MMM dd, yyyy"
-                      )
-                      : "N/A"} to {work.end_date
-                        ? format(
-                          new Date(work.end_date),
-                          "MMM dd, yyyy"
-                        )
-                        : "Present"}
-                  </p>
-                  <p className="text-sm">{work.job_description}</p>
+                  <Label htmlFor="employer">Employer <span className="text-red-500">*</span></Label>
+                  <Input
+                    id="employer"
+                    name="employer"
+                    value={formData.employer}
+                    onChange={handleChange}
+                    placeholder="Enter Employer"
+                  />
+                  {errors.employer && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.employer}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
+                    <DatePicker
+                      className="rounded-md"
+                      selectedDate={
+                        formData.start_date ? new Date(formData.start_date) : null
+                      }
+                      setDateFn={handleDateChange("start_date")}
+                      startYear={getYear(new Date()) - 10}
+                      endYear={getYear(new Date()) + 3}
+                    />
+                    {errors.start_date && (
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.start_date}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="end_date">End Date <span className="text-red-500">*</span></Label>
+                    <DatePicker
+                      className="rounded-md"
+                      selectedDate={
+                        formData.end_date ? new Date(formData.end_date) : null
+                      }
+                      setDateFn={handleDateChange("end_date")}
+                      startYear={getYear(new Date()) - 10}
+                      endYear={getYear(new Date()) + 3}
+                    />
+                    {errors.end_date && (
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.end_date}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {/* Currently Working Checkbox */}
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="currently_working"
+                    checked={formData.currently_working}
+                    onCheckedChange={handleCheckboxChange}
+                  />
+                  <Label
+                    htmlFor="currently_working"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                  >
+                    Currently Working
+                  </Label>
+                </div>
+                <div>
+                  <Label htmlFor="job_description">Job Description <span className="text-red-500">*</span></Label>
+                  <Textarea
+                    id="job_description"
+                    name="job_description"
+                    value={formData.job_description}
+                    onChange={handleChange}
+                    rows={4}
+                  />
+                  {errors.job_description && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.job_description}
+                    </p>
+                  )}
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    className="rounded-full"
+                    variant="outline"
+                    onClick={() => {
+                      setIsAdding(false);
+                      setEditingId(null);
+                      setFormData({
+                        job_title: "",
+                        employer: "",
+                        start_date: "",
+                        end_date: "",
+                        job_description: "",
+                        currently_working: false,
+                      });
+                    }}
+                  >
+                    Cancel
+                  </Button>
+
+
+
+                  <Button
+                    className={
+                      (!loading && isFormValid && (!editingId || isFormModified))
+                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
+                    }
+                    onClick={handleSave}
+                    disabled={loading || !isFormValid || (Boolean(editingId) && !isFormModified)}
+                  >
+                    {loading
+                      ? editingId
+                        ? "Updating..."
+                        : "Adding..."
+                      : editingId
+                        ? "Update Work"
+                        : "Submit Work"}
+                  </Button>
                 </div>
               </div>
-              <div className="flex gap-2">
-                <Button variant="ghost" size="icon" onClick={() => handleEdit(work)}>
-                  <Edit className="h-4 w-4" />
-                </Button>
-    
-                <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(work.id)}>
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-        )}
+            )}
 
-        {/* Add/Edit Work Form */}
-        {isAdding && (
-          <div className="space-y-4 p-6 rounded-lg border">
-            <div>
-              <Label htmlFor="job_title">Job Title <span className="text-red-500">*</span></Label>
-              <Input
-                id="job_title"
-                name="job_title"
-                value={formData.job_title}
-                onChange={handleChange}
-                placeholder="Enter Job Title"
-              />
-              {errors.job_title && (
-                <p className="text-sm text-destructive mt-1">
-                  {errors.job_title}
-                </p>
-              )}
-            </div>
-            <div>
-              <Label htmlFor="employer">Employer <span className="text-red-500">*</span></Label>
-              <Input
-                id="employer"
-                name="employer"
-                value={formData.employer}
-                onChange={handleChange}
-                placeholder="Enter Employer"
-              />
-              {errors.employer && (
-                <p className="text-sm text-destructive mt-1">
-                  {errors.employer}
-                </p>
-              )}
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
-                <DatePicker
-                  selectedDate={
-                    formData.start_date ? new Date(formData.start_date) : null
-                  }
-                  setDateFn={handleDateChange("start_date")}
-                  startYear={getYear(new Date()) - 10}
-                  endYear={getYear(new Date()) + 3}
-                />
-                {errors.start_date && (
-                  <p className="text-sm text-destructive mt-1">
-                    {errors.start_date}
-                  </p>
-                )}
-              </div>
-              <div>
-                <Label htmlFor="end_date">End Date <span className="text-red-500">*</span></Label>
-                <DatePicker
-                  selectedDate={
-                    formData.end_date ? new Date(formData.end_date) : null
-                  }
-                  setDateFn={handleDateChange("end_date")}
-                  startYear={getYear(new Date()) - 10}
-                  endYear={getYear(new Date()) + 3}
-                />
-                {errors.end_date && (
-                  <p className="text-sm text-destructive mt-1">
-                    {errors.end_date}
-                  </p>
-                )}
-              </div>
-            </div>
-            {/* Currently Working Checkbox */}
-            <div className="flex items-center space-x-2">
-              <Checkbox
-                id="currently_working"
-                checked={formData.currently_working}
-                onCheckedChange={handleCheckboxChange}
-              />
-              <Label
-                htmlFor="currently_working"
-                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
-              >
-                Currently Working
-              </Label>
-            </div>
-            <div>
-              <Label htmlFor="job_description">Job Description <span className="text-red-500">*</span></Label>
-              <Textarea
-                id="job_description"
-                name="job_description"
-                value={formData.job_description}
-                onChange={handleChange}
-                rows={4}
-              />
-              {errors.job_description && (
-                <p className="text-sm text-destructive mt-1">
-                  {errors.job_description}
-                </p>
-              )}
-            </div>
-            <div className="flex justify-end gap-2">
+            {!isAdding && works.length < 3 && (
               <Button
-              className="rounded-full"
                 variant="outline"
-                onClick={() => {
-                  setIsAdding(false);
-                  setEditingId(null);
-                  setFormData({
-                    job_title: "",
-                    employer: "",
-                    start_date: "",
-                    end_date: "",
-                    job_description: "",
-                    currently_working: false,
-                  });
-                }}
+                className="w-full rounded-full"
+                onClick={() => setIsAdding(true)}
               >
-                Cancel
+                <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work
               </Button>
-              <Button className="rounded-full" onClick={handleSave}>
-              {loading
-                  ? editingId
-                    ? "Updating..."
-                    : "Adding..."
-                  : editingId
-                  ? "Update Work"
-                  : "Add Work"}
-              </Button>
-            </div>
+            )}
           </div>
-        )}
+          <ConfirmationDialog
+            isOpen={confirmDialogOpen}
+            onClose={() => setConfirmDialogOpen(false)}
+            onConfirm={confirmDelete}
+            title="Delete Work Experience"
+            description="Are you sure you want to delete this work experience? This action cannot be undone."
+            confirmText="Delete"
+            cancelText="Cancel"
+          />
+        </>
+      )}
 
-        {!isAdding && works.length < 3 &&(
-          <Button
-            variant="outline"
-            className="w-full rounded-full"
-            onClick={() => setIsAdding(true)}
-          >
-            <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work
-          </Button>
-        )}
-      </div>
-      <ConfirmationDialog
-        isOpen={confirmDialogOpen}
-        onClose={() => setConfirmDialogOpen(false)}
-        onConfirm={confirmDelete}
-        title="Delete Work Experience"
-        description="Are you sure you want to delete this work experience? This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
-      />
-      </>
-    )}
-    
     </>
   );
 }

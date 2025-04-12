@@ -70,8 +70,8 @@ export function RecomUniversityCard({
     matchPercentage >= 90
       ? "bg-green-500"
       : matchPercentage >= 75
-      ? "bg-blue-500"
-      : "bg-amber-500";
+        ? "bg-blue-500"
+        : "bg-amber-500";
 
   // Handle card click
   const handleCardClick = () => {
@@ -101,8 +101,8 @@ export function RecomUniversityCard({
           matchPercentage >= 90
             ? "#10b981" // green-500
             : matchPercentage >= 75
-            ? "#3b82f6" // blue-500
-            : "#f59e0b", // amber-500
+              ? "#3b82f6" // blue-500
+              : "#f59e0b", // amber-500
       }}
     >
       {/* Match percentage badge - positioned absolutely in the top right */}
@@ -112,8 +112,8 @@ export function RecomUniversityCard({
             matchPercentage >= 90
               ? "success"
               : matchPercentage >= 75
-              ? "default"
-              : "secondary"
+                ? "default"
+                : "secondary"
           }
           className="text-sm px-2.5 py-1 font-bold"
         >
@@ -147,9 +147,11 @@ export function RecomUniversityCard({
               <div className="flex items-center text-sm text-muted-foreground mt-1">
                 <MapPin className="h-3.5 w-3.5 mr-1" />
                 <span>USA</span>
-                <Badge variant="outline" className="ml-2 text-xs">
-                  {university.university.academic.ownership}
-                </Badge>
+                {university?.university?.academic?.ownership && (
+                  <Badge variant="outline" className="ml-2 text-xs">
+                    {university.university.academic.ownership}
+                  </Badge>
+                )}
               </div>
             </div>
           </div>
@@ -212,9 +214,9 @@ export function RecomUniversityCard({
               <div>
                 <p className="text-xs text-muted-foreground">Acceptance</p>
                 <p className="font-medium">
-                  {formatPercentage(
-                    university.university.academic.admission_rate
-                  )}
+                  {university?.university?.academic?.admission_rate != null
+                    ? formatPercentage(university.university.academic.admission_rate)
+                    : "Not available"}
                 </p>
               </div>
             </div>
@@ -225,10 +227,11 @@ export function RecomUniversityCard({
               <div>
                 <p className="text-xs text-muted-foreground">Graduation</p>
                 <p className="font-medium">
-                  {formatPercentage(
-                    university.university.academic.graduation_rate
-                  )}
+                  {university?.university?.academic?.graduation_rate != null
+                    ? formatPercentage(university.university.academic.graduation_rate)
+                    : "Not available"}
                 </p>
+
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -238,9 +241,12 @@ export function RecomUniversityCard({
               <div>
                 <p className="text-xs text-muted-foreground">SAT Range</p>
                 <p className="font-medium">
-                  {university.university.admissions.SAT.min}-
-                  {university.university.admissions.SAT.max}
+                  {university?.university?.admissions?.SAT?.min != null &&
+                    university?.university?.admissions?.SAT?.max != null
+                    ? `${university.university.admissions.SAT.min}-${university.university.admissions.SAT.max}`
+                    : "Not available"}
                 </p>
+
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -250,9 +256,9 @@ export function RecomUniversityCard({
               <div>
                 <p className="text-xs text-muted-foreground">In-State</p>
                 <p className="font-medium">
-                  {formatCurrency(
-                    university.university.academic.tuition.in_state
-                  )}
+                  {university?.university?.academic?.tuition?.in_state != null
+                    ? formatCurrency(university.university.academic.tuition.in_state)
+                    : "Not available"}
                 </p>
               </div>
             </div>
@@ -325,11 +331,10 @@ export function RecomUniversityCard({
           />
           <label
             htmlFor={`compare-${university.id}`}
-            className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 2
+            className={`text-sm font-medium leading-none ${!university.isCompared && compareCount >= 2
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
-            }`}
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             Add to Compare

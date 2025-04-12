@@ -52,6 +52,16 @@ export default function BasicInfo({
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof BasicInfoData, string>>
   >({});
+  const [isFormValid, setIsFormValid] = React.useState(false);
+  useEffect(() => {
+    // Check if all required fields are filled
+    const requiredFields: (keyof BasicInfoData)[] = ["firstName", "lastName", "gender", "phoneNumber"]
+
+    const allRequiredFieldsFilled = requiredFields.every((field) => formData[field] && formData[field]?.trim() !== "")
+
+    // Update form validity state
+    setIsFormValid(allRequiredFieldsFilled)
+  }, [formData])
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -218,6 +228,7 @@ export default function BasicInfo({
       // onBack={onBack}
       firstStep
       isLoading={isLoading}
+      disabled={!isFormValid}
     >
       <div className="space-y-4 mt-8">
         <div className="grid md:grid-cols-2 gap-4">

@@ -82,8 +82,7 @@ export default function PreferencesForm({ initialPreferences }: PreferencesFormP
         genderParticipation: "",
       },
     athletics: initialPreferences.athletics || {
-      professional: [],
-      general: [],
+      collegiate: [],
     },
   })
 
@@ -267,4 +266,3 @@ export default function PreferencesForm({ initialPreferences }: PreferencesFormP
     </div>
   )
 }
-
