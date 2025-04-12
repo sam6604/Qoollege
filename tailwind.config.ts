@@ -10,10 +10,10 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-figtree)', 'sans-serif'],
+        sans: ["var(--font-figtree)", "sans-serif"],
       },
       colors: {
-        main: "#1939B7",
+        main: "#057DCD",
         heading: "hsl(var(--heading))",
         subheading: "hsl(var(--subheading))",
         background: "hsl(var(--background))",

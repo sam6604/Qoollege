@@ -82,10 +82,7 @@ export function RecomUniversityCard({
   };
 
   // Calculate match percentage
-  const matchPercentage = safeGet(
-    () => (university.user_score / university.max_score) * 100,
-    0
-  );
+  const matchPercentage = safeGet(() => university.user_score, 0);
   const matchColor =
     matchPercentage >= 90
       ? "bg-green-500"
@@ -178,7 +175,7 @@ export function RecomUniversityCard({
           </div>
 
           {/* Match score */}
-          <div className="mb-5">
+          {/* <div className="mb-5">
             <div className="flex justify-between text-sm mb-1.5">
               <span className="text-muted-foreground font-medium">
                 Match Score
@@ -193,7 +190,7 @@ export function RecomUniversityCard({
               className="h-2.5 rounded-full"
               indicatorClassName={cn("rounded-full", matchColor)}
             />
-          </div>
+          </div> */}
 
           {/* Match indicators */}
           <div className="flex flex-wrap gap-2 mb-5">

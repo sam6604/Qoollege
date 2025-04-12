@@ -14,7 +14,9 @@ body {
     --card-foreground: 240 10% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
-    --primary: 228, 76%, 41%;
+    --primary: 204, 95%, 41%;
+    /* --primary: 228, 76%, 41%; */
+    /* --primary: 208, 49%, 23%; */
     --primary-foreground: 0 0% 98%;
     --secondary: 240 4.8% 95.9%;
     --secondary-foreground: 240 5.9% 10%;
@@ -35,9 +37,9 @@ body {
     --radius: 0.5rem;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: white;
-    --sidebar-primary: 240 5.9% 10%;
+    --sidebar-primary: 204, 95%, 41%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 228 60% 54%;
+    --sidebar-accent: 204, 95%, 41%;
     --sidebar-accent-foreground: white;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;

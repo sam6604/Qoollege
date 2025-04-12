@@ -215,8 +215,8 @@ export default function UniversityProfile({
               {city && state
                 ? `${city}, ${state}`
                 : address
-                  ? address
-                  : "Location not available"}
+                ? address
+                : "Location not available"}
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -303,8 +303,9 @@ export default function UniversityProfile({
               <span className="font-medium text-lg">Contact Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${contactInfoOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                contactInfoOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -380,8 +381,9 @@ export default function UniversityProfile({
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${admissionsOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                admissionsOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -443,7 +445,9 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {satScores["25th"] != null ? satScores["25th"] : "Not available"}
+                          {satScores["25th"] != null
+                            ? satScores["25th"]
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-purple-100 dark:bg-purple-900/30 p-4 rounded-lg">
@@ -451,7 +455,9 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {satScores["50th"] != null ? satScores["50th"] : "Not available"}
+                          {satScores["50th"] != null
+                            ? satScores["50th"]
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
@@ -459,19 +465,30 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {satScores["75th"] != null ? satScores["75th"] : "Not available"}
+                          {satScores["75th"] != null
+                            ? satScores["75th"]
+                            : "Not available"}
                         </p>
                       </div>
                     </div>
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-sm text-muted-foreground">
-                        Min: {satScores.min != null ? satScores.min : "Not available"}
+                        Min:{" "}
+                        {satScores.min != null
+                          ? satScores.min
+                          : "Not available"}
                       </span>
                       <span className="text-sm font-medium">
-                        Average: {satScores.average != null ? satScores.average : "Not available"}
+                        Average:{" "}
+                        {satScores.average != null
+                          ? satScores.average
+                          : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        Max: {satScores.max != null ? satScores.max : "Not available"}
+                        Max:{" "}
+                        {satScores.max != null
+                          ? satScores.max
+                          : "Not available"}
                       </span>
                     </div>
                   </div>
@@ -489,7 +506,9 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {actScores["25th"] != null ? actScores["25th"] : "Not available"}
+                          {actScores["25th"] != null
+                            ? actScores["25th"]
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-blue-100 dark:bg-blue-900/30 p-4 rounded-lg">
@@ -497,7 +516,9 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {actScores["50th"] != null ? actScores["50th"] : "Not available"}
+                          {actScores["50th"] != null
+                            ? actScores["50th"]
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
@@ -505,19 +526,30 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {actScores["75th"] != null ? actScores["75th"] : "Not available"}
+                          {actScores["75th"] != null
+                            ? actScores["75th"]
+                            : "Not available"}
                         </p>
                       </div>
                     </div>
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-sm text-muted-foreground">
-                        Min: {actScores.min != null ? actScores.min : "Not available"}
+                        Min:{" "}
+                        {actScores.min != null
+                          ? actScores.min
+                          : "Not available"}
                       </span>
                       <span className="text-sm font-medium">
-                        Average: {actScores.average != null ? actScores.average : "Not available"}
+                        Average:{" "}
+                        {actScores.average != null
+                          ? actScores.average
+                          : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        Max: {actScores.max != null ? actScores.max : "Not available"}
+                        Max:{" "}
+                        {actScores.max != null
+                          ? actScores.max
+                          : "Not available"}
                       </span>
                     </div>
                   </div>
@@ -535,7 +567,9 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores["25th"] != null ? cgpaScores["25th"].toFixed(2) : "Not available"}
+                          {cgpaScores["25th"] != null
+                            ? cgpaScores["25th"].toFixed(2)
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-green-100 dark:bg-green-900/30 p-4 rounded-lg">
@@ -543,7 +577,9 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores["50th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
+                          {cgpaScores["50th"] != null
+                            ? cgpaScores["50th"].toFixed(2)
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
@@ -551,19 +587,30 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores["75th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
+                          {cgpaScores["75th"] != null
+                            ? cgpaScores["50th"].toFixed(2)
+                            : "Not available"}
                         </p>
                       </div>
                     </div>
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-sm text-muted-foreground">
-                        Min: {cgpaScores.min != null ? cgpaScores.min.toFixed(2) : "Not available"}
+                        Min:{" "}
+                        {cgpaScores.min != null
+                          ? cgpaScores.min.toFixed(2)
+                          : "Not available"}
                       </span>
                       <span className="text-sm font-medium">
-                        Average: {cgpaScores.average != null ? cgpaScores.average.toFixed(2) : "Not available"}
+                        Average:{" "}
+                        {cgpaScores.average != null
+                          ? cgpaScores.average.toFixed(2)
+                          : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        Max: {cgpaScores.max != null ? cgpaScores.max.toFixed(2) : "Not available"}
+                        Max:{" "}
+                        {cgpaScores.max != null
+                          ? cgpaScores.max.toFixed(2)
+                          : "Not available"}
                       </span>
                     </div>
                   </div>
@@ -577,33 +624,54 @@ export default function UniversityProfile({
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">25th Percentile</p>
+                        <p className="text-sm text-muted-foreground">
+                          25th Percentile
+                        </p>
                         <p className="text-xl font-semibold">
-                          {weightedCgpaScores["25th"] != null ? weightedCgpaScores["25th"] : "Not available"}
+                          {weightedCgpaScores["25th"] != null
+                            ? weightedCgpaScores["25th"]
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-amber-100 dark:bg-amber-900/30 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">Median (50th)</p>
+                        <p className="text-sm text-muted-foreground">
+                          Median (50th)
+                        </p>
                         <p className="text-xl font-semibold">
-                          {weightedCgpaScores["50th"] != null ? weightedCgpaScores["50th"] : "Not available"}
+                          {weightedCgpaScores["50th"] != null
+                            ? weightedCgpaScores["50th"]
+                            : "Not available"}
                         </p>
                       </div>
                       <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">75th Percentile</p>
+                        <p className="text-sm text-muted-foreground">
+                          75th Percentile
+                        </p>
                         <p className="text-xl font-semibold">
-                          {weightedCgpaScores["75th"] != null ? weightedCgpaScores["75th"] : "Not available"}
+                          {weightedCgpaScores["75th"] != null
+                            ? weightedCgpaScores["75th"]
+                            : "Not available"}
                         </p>
                       </div>
                     </div>
                     <div className="flex justify-between items-center mt-2">
                       <span className="text-sm text-muted-foreground">
-                        Min: {weightedCgpaScores.min != null ? weightedCgpaScores.min : "Not available"}
+                        Min:{" "}
+                        {weightedCgpaScores.min != null
+                          ? weightedCgpaScores.min
+                          : "Not available"}
                       </span>
                       <span className="text-sm font-medium">
-                        Average: {weightedCgpaScores.average != null ? weightedCgpaScores.average : "Not available"}
+                        Average:{" "}
+                        {weightedCgpaScores.average != null
+                          ? weightedCgpaScores.average
+                          : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
-                        Max: {weightedCgpaScores.max != null ? weightedCgpaScores.max : "Not available"}
+                        Max:{" "}
+                        {weightedCgpaScores.max != null
+                          ? weightedCgpaScores.max
+                          : "Not available"}
                       </span>
                     </div>
                   </div>
@@ -621,7 +689,7 @@ export default function UniversityProfile({
 
               <TabsContent value="deadlines" className="space-y-4">
                 {safeGet(() => university.academic?.deadlines, null) !==
-                  null ? (
+                null ? (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-red-500" />
@@ -670,46 +738,46 @@ export default function UniversityProfile({
                           university.academic?.application_methods?.common_url,
                         null
                       ) && (
-                          <div className="flex justify-between items-center border p-3 rounded-lg">
-                            <span className="font-medium">
-                              Common Application
-                            </span>
-                            <Link
-                              href={
-                                university.academic.application_methods.common_url
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline flex items-center gap-1"
-                            >
-                              <Button size="sm" variant="outline">
-                                Apply <ExternalLink className="h-3 w-3 ml-1" />
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Common Application
+                          </span>
+                          <Link
+                            href={
+                              university.academic.application_methods.common_url
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                       {safeGet(
                         () => university.academic?.application_methods?.ins_url,
                         null
                       ) && (
-                          <div className="flex justify-between items-center border p-3 rounded-lg">
-                            <span className="font-medium">
-                              Institutional Application
-                            </span>
-                            <Link
-                              href={
-                                university.academic.application_methods.ins_url
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline flex items-center gap-1"
-                            >
-                              <Button size="sm" variant="outline">
-                                Apply <ExternalLink className="h-3 w-3 ml-1" />
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Institutional Application
+                          </span>
+                          <Link
+                            href={
+                              university.academic.application_methods.ins_url
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -734,8 +802,9 @@ export default function UniversityProfile({
               <span className="font-medium text-lg">Financial Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${financialOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                financialOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -788,19 +857,21 @@ export default function UniversityProfile({
                         <>
                           <div
                             style={{
-                              width: `${(inStateTuition /
+                              width: `${
+                                (inStateTuition /
                                   (inStateTuition + outStateTuition)) *
                                 100
-                                }%`,
+                              }%`,
                             }}
                             className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
                           ></div>
                           <div
                             style={{
-                              width: `${(outStateTuition /
+                              width: `${
+                                (outStateTuition /
                                   (inStateTuition + outStateTuition)) *
                                 100
-                                }%`,
+                              }%`,
                             }}
                             className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
                           ></div>
@@ -881,8 +952,9 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Academic Programs</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${programsOpen ? "transform rotate-180" : ""
-                  }`}
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  programsOpen ? "transform rotate-180" : ""
+                }`}
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="p-4 border-t bg-white">
@@ -896,7 +968,7 @@ export default function UniversityProfile({
                       <div>
                         <h3 className="font-medium">{program.title}</h3>
                         <p className="text-sm text-muted-foreground">
-                          {program.designation} • {program.duration} years
+                          {program.designation} • {program.duration}
                         </p>
                       </div>
                       <Badge variant="outline">{program.credits} Credits</Badge>
@@ -945,8 +1017,9 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Athletics</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${athleticsOpen ? "transform rotate-180" : ""
-                  }`}
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  athleticsOpen ? "transform rotate-180" : ""
+                }`}
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="p-4 border-t bg-white">

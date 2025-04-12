@@ -7,13 +7,13 @@ import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
 import Head from "next/head";
-import { Figtree } from 'next/font/google';
+import { Figtree } from "next/font/google";
 
 const figtree = Figtree({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-  variable: '--font-figtree',
-  display: 'swap',
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800", "900"],
+  variable: "--font-figtree",
+  display: "swap",
 });
 
 const geistSans = Geist({
@@ -33,14 +33,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      
       <Head>
         <link rel="icon" href="/favicon.ico" />
       </Head>
       <CSPostHogProvider>
-        <body
-          className={figtree.className}
-        >
+        <body className={figtree.className + " text-[#171717]"}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
           <SessionProvider refetchOnWindowFocus={false}>
             <Toaster />
