@@ -390,7 +390,7 @@ function UniversityComparisonCard({
                 </div>
                 {admissionRate !== null && (
                   <Progress
-                    indicatorColor="bg-blue-500"
+                    indicatorClassName="bg-blue-500"
                     value={admissionRate * 100}
                     max={100}
                     className="h-2"
@@ -409,7 +409,7 @@ function UniversityComparisonCard({
                 </div>
                 {graduationRate !== null && (
                   <Progress
-                    indicatorColor="bg-green-500"
+                    indicatorClassName="bg-green-500"
                     value={graduationRate * 100}
                     max={100}
                     className="h-2"

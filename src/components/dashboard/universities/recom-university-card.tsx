@@ -47,6 +47,23 @@ export function RecomUniversityCard({
   const [logoError, setLogoError] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
+  // Safe access helper function with improved error handling
+  const safeGet = <T,>(accessor: () => T, fallback: T): T => {
+    try {
+      const value = accessor();
+
+      return value !== undefined &&
+        value !== null &&
+        value !== "" &&
+        value !== 0 &&
+        value !== "undefined"
+        ? value
+        : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  };
+
   // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -65,7 +82,10 @@ export function RecomUniversityCard({
   };
 
   // Calculate match percentage
-  const matchPercentage = (university.user_score / university.max_score) * 100;
+  const matchPercentage = safeGet(
+    () => (university.user_score / university.max_score) * 100,
+    0
+  );
   const matchColor =
     matchPercentage >= 90
       ? "bg-green-500"
@@ -142,34 +162,38 @@ export function RecomUniversityCard({
             </div>
             <div className="flex-1 pt-1">
               <h3 className="font-semibold text-xl line-clamp-1 pr-24">
-                {university.university.name}
+                {safeGet(() => university.university.name, "University")}
               </h3>
               <div className="flex items-center text-sm text-muted-foreground mt-1">
                 <MapPin className="h-3.5 w-3.5 mr-1" />
                 <span>USA</span>
                 <Badge variant="outline" className="ml-2 text-xs">
-                  {university.university.academic.ownership}
+                  {safeGet(
+                    () => university.university.academics.ownership,
+                    "Not available"
+                  )}
                 </Badge>
               </div>
             </div>
           </div>
 
           {/* Match score */}
-          {/* <div className="mb-5">
+          <div className="mb-5">
             <div className="flex justify-between text-sm mb-1.5">
               <span className="text-muted-foreground font-medium">
                 Match Score
               </span>
               <span className="font-semibold">
-                {university.user_score} / {Math.round(university.max_score)}
+                {safeGet(() => university.user_score, 0)} /{" "}
+                {safeGet(() => Math.round(university.max_score), 0)}
               </span>
             </div>
             <Progress
-              indicatorColor={matchColor}
               value={matchPercentage}
               className="h-2.5 rounded-full"
+              indicatorClassName={cn("rounded-full", matchColor)}
             />
-          </div> */}
+          </div>
 
           {/* Match indicators */}
           <div className="flex flex-wrap gap-2 mb-5">
@@ -201,6 +225,15 @@ export function RecomUniversityCard({
                 <XCircle className="h-3.5 w-3.5 text-red-500" />
               )}
             </Badge>
+            {university.classification && (
+              <Badge
+                variant="outline"
+                className="flex items-center gap-1 py-1 px-3"
+              >
+                <Award className="h-3.5 w-3.5" />
+                <span>{university.classification}</span>
+              </Badge>
+            )}
           </div>
 
           {/* Key stats */}
@@ -212,8 +245,12 @@ export function RecomUniversityCard({
               <div>
                 <p className="text-xs text-muted-foreground">Acceptance</p>
                 <p className="font-medium">
-                  {formatPercentage(
-                    university.university.academic.admission_rate
+                  {safeGet(
+                    () =>
+                      formatPercentage(
+                        university.university.academics.admission_rate
+                      ),
+                    "Not available"
                   )}
                 </p>
               </div>
@@ -223,10 +260,16 @@ export function RecomUniversityCard({
                 <Award className="h-4 w-4 text-green-600" />
               </div>
               <div>
-                <p className="text-xs text-muted-foreground">Graduation</p>
+                <p className="text-xs text-muted-foreground">Graduation Rate</p>
                 <p className="font-medium">
-                  {formatPercentage(
-                    university.university.academic.graduation_rate
+                  {safeGet(
+                    () =>
+                      university.university.academics.graduation_rate
+                        ? formatPercentage(
+                            university.university.academics.graduation_rate
+                          )
+                        : "Not available",
+                    "Not available"
                   )}
                 </p>
               </div>
@@ -237,9 +280,22 @@ export function RecomUniversityCard({
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">SAT Range</p>
+
                 <p className="font-medium">
-                  {university.university.admissions.SAT.min}-
-                  {university.university.admissions.SAT.max}
+                  {university.university.admissions.SAT.min &&
+                  university.university.admissions.SAT.max ? (
+                    <span>
+                      ${university.university.admissions.SAT.min}-$
+                      {university.university.admissions.SAT.max}
+                    </span>
+                  ) : (
+                    "Not available"
+                  )}
+                  {/* {safeGet(
+                    () =>
+                      `${university.university.admissions.SAT.min}-${university.university.admissions.SAT.max}`,
+                    "Not available"
+                  )} */}
                 </p>
               </div>
             </div>
@@ -250,8 +306,12 @@ export function RecomUniversityCard({
               <div>
                 <p className="text-xs text-muted-foreground">In-State</p>
                 <p className="font-medium">
-                  {formatCurrency(
-                    university.university.academic.tuition.in_state
+                  {safeGet(
+                    () =>
+                      formatCurrency(
+                        university.university.academics.tuition.in_state
+                      ),
+                    "Not available"
                   )}
                 </p>
               </div>
@@ -277,35 +337,51 @@ export function RecomUniversityCard({
           <CollapsibleContent>
             <div className="p-5 pt-3 border-t bg-muted/5">
               {/* Why this university */}
-              {university.extra_data.reason.length > 0 && (
+              {safeGet(
+                () => university.extra_data.reason.length > 0,
+                false
+              ) && (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Award className="h-4 w-4 text-green-600" />
                     Why This University Matches Your Profile
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {university.extra_data.reason.map((reason, index) => (
-                      <li key={index} className="text-sm text-muted-foreground">
-                        {reason}
-                      </li>
-                    ))}
+                    {safeGet(() => university.extra_data.reason, []).map(
+                      (reason, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {reason}
+                        </li>
+                      )
+                    )}
                   </ul>
                 </div>
               )}
 
               {/* Suggestions */}
-              {university.extra_data.suggest.length > 0 && (
+              {safeGet(
+                () => university.extra_data.suggest.length > 0,
+                false
+              ) && (
                 <div>
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Lightbulb className="h-4 w-4 text-amber-600" />
                     Recommendations for You
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {university.extra_data.suggest.map((suggestion, index) => (
-                      <li key={index} className="text-sm text-muted-foreground">
-                        {suggestion}
-                      </li>
-                    ))}
+                    {safeGet(() => university.extra_data.suggest, []).map(
+                      (suggestion, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {suggestion}
+                        </li>
+                      )
+                    )}
                   </ul>
                 </div>
               )}
