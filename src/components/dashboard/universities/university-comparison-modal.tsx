@@ -57,7 +57,7 @@ export function UniversityComparisonModal({
         const results = await Promise.all(
           universityIds.map(async (id) => {
             const response = await fetch(
-              `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities_v1/${id}`
+              `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/${id}`
             );
 
             if (!response.ok) {

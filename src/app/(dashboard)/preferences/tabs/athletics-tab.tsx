@@ -96,7 +96,7 @@ export default function AthleticsTab({
 
       // Second API call: Get sports based on gender
       const sportsResponse = await fetch(
-        `https://qooll-backend-152891327668.us-central1.run.app/api/v1/universities_v1/AllAthletics?gender=${gender}`,
+        `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/AllAthletics?gender=${gender}`,
       )
 
       if (!sportsResponse.ok) {

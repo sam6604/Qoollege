@@ -7,7 +7,7 @@ import type { University } from "@/types/university";
 // Function to fetch university data by ID
 async function getUniversity(id: string): Promise<University | null> {
   try {
-    const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities_v1/${id}`;
+    const apiUrl = `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/${id}`;
 
     const response = await fetch(apiUrl, {
       cache: "no-store",
