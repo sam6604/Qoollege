@@ -282,7 +282,7 @@ export function RecomUniversityCard({
                   {university.university.admissions.SAT.min &&
                   university.university.admissions.SAT.max ? (
                     <span>
-                      ${university.university.admissions.SAT.min}-$
+                      {university.university.admissions.SAT.min}-
                       {university.university.admissions.SAT.max}
                     </span>
                   ) : (
