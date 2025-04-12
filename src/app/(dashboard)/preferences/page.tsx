@@ -29,8 +29,7 @@ const fallbackData = {
     genderParticipation: "",
   },
   athletics: {
-    professional: [],
-    general: [],
+    collegiate: [],
   },
 };
 

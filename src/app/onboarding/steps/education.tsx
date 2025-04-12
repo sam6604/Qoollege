@@ -60,11 +60,26 @@ export default function Education({
     act: null as number | null,
     sat: null as number | null,
   });
+  // Add state to track original form data when editing
+  const [originalFormData, setOriginalFormData] = useState({
+    school: null as School | null,
+    graduationYear: "",
+    gpa: null as number | null,
+    currentlyStudying: false,
+    act: null as number | null,
+    sat: null as number | null,
+  });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
-  const [workToDelete, setWorkToDelete] = useState<string | null>(null)
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [workToDelete, setWorkToDelete] = useState<string | null>(null);
+
+  // Add a new state to track form validity
+  const [isFormValid, setIsFormValid] = useState(false);
+  const [isCardNextDisabled, setIsCardNextDisabled] = useState(true);
+  // Add state to track if form data has been modified when editing
+  const [isFormModified, setIsFormModified] = useState(false)
 
   useEffect(() => {
     const fetchEducations = async () => {
@@ -323,6 +338,16 @@ export default function Education({
       website: education.school.website,
     };
 
+    // Create the form data object with the education details
+    const newFormData = {
+      school: schoolObj,
+      graduationYear: education.graduationYear,
+      gpa: education.gpa !== null ? Number(education.gpa) : null,
+      currentlyStudying: education.currentlyStudying || false,
+      act: education.act !== null ? Number(education.act) : null,
+      sat: education.sat !== null ? Number(education.sat) : null,
+    }
+
     // Set form data with the education details
     setFormData({
       school: schoolObj,
@@ -332,6 +357,15 @@ export default function Education({
       act: education.act !== null ? Number(education.act) : null,
       sat: education.sat !== null ? Number(education.sat) : null
     });
+
+    // Set form data with the education details
+    setFormData(newFormData)
+
+    // Store the original form data for comparison
+    setOriginalFormData(newFormData)
+
+    // Reset the form modified state
+    setIsFormModified(false)
 
     // Set editing ID and show the form
     setEditingId(education.id);
@@ -489,6 +523,44 @@ export default function Education({
       //   toast.error(error?.message || "Something went wrong.");
     }
   };
+
+// Add this useEffect to check form validity whenever form data changes
+useEffect(() => {
+  // Check if required fields are filled
+  const requiredFields = formData.currentlyStudying
+    ? ["school"] // If currently studying, only school is required
+    : ["school", "graduationYear", "gpa"] // Otherwise, these fields are required
+
+  const allRequiredFieldsFilled = requiredFields.every((field) => {
+    if (field === "school") return formData.school !== null
+    if (field === "graduationYear") return formData.graduationYear !== ""
+    if (field === "gpa") return formData.gpa !== null
+    return true
+  })
+
+  // Update form validity state
+  setIsFormValid(allRequiredFieldsFilled)
+
+  // Check if form data has been modified from original values when editing
+  if (editingId) {
+    // Compare current form data with original form data
+    const isModified =
+      formData.school?.id !== originalFormData.school?.id ||
+      formData.graduationYear !== originalFormData.graduationYear ||
+      formData.gpa !== originalFormData.gpa ||
+      formData.currentlyStudying !== originalFormData.currentlyStudying ||
+      formData.act !== originalFormData.act ||
+      formData.sat !== originalFormData.sat
+
+    setIsFormModified(isModified)
+  }
+}, [formData, editingId, originalFormData])
+
+// Add this useEffect to check if the Next button should be enabled
+useEffect(() => {
+  // Enable Next button if there's at least one education entry
+  setIsCardNextDisabled(educations.length === 0)
+}, [educations])
   // Education skeleton
   const EducationSkeleton = () => (
     <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -538,6 +610,7 @@ export default function Education({
       onNext={handleNext}
       onBack={onBack}
       isLoading={isLoading}
+      disabled={isCardNextDisabled}
     >
       {loading ? (
         <EducationSkeleton />
@@ -861,7 +934,13 @@ export default function Education({
                   >
                     Cancel
                   </Button>
-                  <Button className="rounded-full" onClick={handleAdd} disabled={loading}>
+                  <Button 
+                  className={
+                      (!loading && isFormValid && (!editingId || isFormModified))
+                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
+                    } 
+                    onClick={handleAdd} disabled={loading || !isFormValid || (Boolean(editingId) && !isFormModified)}>
                     {loading
                       ? editingId
                         ? "Updating..."
