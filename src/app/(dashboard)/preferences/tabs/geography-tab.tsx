@@ -200,7 +200,7 @@ export default function GeographyTab({
           </Label>
           <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10">
+        <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10 rounded-md">
           {preferences.state ? STATES.find((state) => state.value === preferences.state)?.label : "Select state..."}
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>

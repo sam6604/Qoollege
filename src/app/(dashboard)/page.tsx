@@ -41,6 +41,8 @@ export default async function HomePage() {
 
   const recommendationsData = await getRecommendations(session.backendToken);
 
+  console.log(recommendationsData);
+
   // Handle different recommendation states
   if (!recommendationsData) {
     return (

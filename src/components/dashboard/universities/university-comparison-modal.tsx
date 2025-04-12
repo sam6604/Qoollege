@@ -312,7 +312,7 @@ function UniversityComparisonCard({
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
         <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted flex-shrink-0">
-          {logoUrl ? (
+          {logoUrl && logoUrl.trim() !== "" ? (
             <Image
               src={logoUrl || "/placeholder.svg"}
               alt={`${universityName} logo`}
@@ -390,7 +390,7 @@ function UniversityComparisonCard({
                 </div>
                 {admissionRate !== null && (
                   <Progress
-                    indicatorColor="bg-blue-500"
+                    indicatorClassName="bg-blue-500"
                     value={admissionRate * 100}
                     max={100}
                     className="h-2"
@@ -409,7 +409,7 @@ function UniversityComparisonCard({
                 </div>
                 {graduationRate !== null && (
                   <Progress
-                    indicatorColor="bg-green-500"
+                    indicatorClassName="bg-green-500"
                     value={graduationRate * 100}
                     max={100}
                     className="h-2"
@@ -578,25 +578,27 @@ function UniversityComparisonCard({
                       <p className="text-xs text-muted-foreground">
                         25th Percentile
                       </p>
-                      <p className="text-sm font-medium">{satScores["25th"]}</p>
+                      <p className="text-sm font-medium">{satScores["25th"] != null ? satScores["25th"] : "Not available"}</p>
                     </div>
                     <div className="bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">{satScores["50th"]}</p>
+                      <p className="text-sm font-medium">{satScores["50th"] != null ? satScores["50th"] : "Not available"}</p>
                     </div>
                     <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         75th Percentile
                       </p>
-                      <p className="text-sm font-medium">{satScores["75th"]}</p>
+                      <p className="text-sm font-medium">{satScores["75th"] != null ? satScores["75th"] : "Not available"}</p>
                     </div>
                   </div>
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
-                      Range: {satScores.min}-{satScores.max}
+                      Range: {satScores.min != null && satScores.max != null
+                        ? `${satScores.min}-${satScores.max}`
+                        : "Not available"}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Avg: {satScores.average}
+                      Avg: {satScores.average != null ? satScores.average : "Not available"}
                     </span>
                   </div>
                 </div>
@@ -610,25 +612,27 @@ function UniversityComparisonCard({
                       <p className="text-xs text-muted-foreground">
                         25th Percentile
                       </p>
-                      <p className="text-sm font-medium">{actScores["25th"]}</p>
+                      <p className="text-sm font-medium">{actScores["25th"] != null ? actScores["25th"] : "Not available"}</p>
                     </div>
                     <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">{actScores["50th"]}</p>
+                      <p className="text-sm font-medium">{actScores["50th"] != null ? actScores["50th"] : "Not available"}</p>
                     </div>
                     <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         75th Percentile
                       </p>
-                      <p className="text-sm font-medium">{actScores["75th"]}</p>
+                      <p className="text-sm font-medium">{actScores["75th"] != null ? actScores["75th"] : "Not available"}</p>
                     </div>
                   </div>
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
-                      Range: {actScores.min}-{actScores.max}
+                      Range: {actScores.min != null && actScores.max != null
+                        ? `${actScores.min}-${actScores.max}`
+                        : "Not available"}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Avg: {actScores.average}
+                      Avg: {actScores.average != null ? actScores.average : "Not available"}
                     </span>
                   </div>
                 </div>
@@ -643,13 +647,13 @@ function UniversityComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores["25th"].toFixed(2)}
+                      {cgpaScores["25th"] != null ? cgpaScores["25th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                     <div className="bg-green-100 dark:bg-green-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {cgpaScores["50th"].toFixed(2)}
+                      {cgpaScores["50th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                     <div className="bg-green-50 dark:bg-green-900/20 p-2 rounded-lg">
@@ -657,7 +661,7 @@ function UniversityComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores["75th"].toFixed(2)}
+                      {cgpaScores["75th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                   </div>

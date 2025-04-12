@@ -416,6 +416,7 @@ export async function POST(request: NextRequest) {
                 }
 
                 // Process the recommendations to create a simplified version for the model
+                // Updated to match the new recommendation structure
                 const processedRecommendations =
                   recommendationsData.recommendations.map((rec) => ({
                     universityName: safeGet(
@@ -451,26 +452,26 @@ export async function POST(request: NextRequest) {
                         "Unknown University"
                       ),
                       ownership: safeGet(
-                        () => rec.university.academic.ownership,
+                        () => rec.university.academics.ownership,
                         ""
                       ),
                       tuition: {
                         inState: safeGet(
-                          () => rec.university.academic.tuition.in_state,
+                          () => rec.university.academics.tuition.in_state,
                           0
                         ),
                         outOfState: safeGet(
-                          () => rec.university.academic.tuition.out_of_state,
+                          () => rec.university.academics.tuition.out_of_state,
                           0
                         ),
                       },
                       admissionRate: safeGet(
-                        () => rec.university.academic.admission_rate,
+                        () => rec.university.academics.admission_rate,
                         0
                       ),
                       graduationRate: safeGet(
-                        () => rec.university.academic.graduation_rate,
-                        0
+                        () => rec.university.academics.graduation_rate,
+                        null
                       ),
                       testScores: {
                         sat: {
@@ -482,20 +483,20 @@ export async function POST(request: NextRequest) {
                             () => rec.university.admissions.SAT.max,
                             0
                           ),
-                          average: safeGet(
-                            () => rec.university.admissions.SAT.average,
+                          avg: safeGet(
+                            () => rec.university.admissions.SAT.avg,
                             0
                           ),
-                          percentile25: safeGet(
-                            () => rec.university.admissions.SAT["25th"],
+                          perc25: safeGet(
+                            () => rec.university.admissions.SAT.perc25,
                             0
                           ),
-                          percentile50: safeGet(
-                            () => rec.university.admissions.SAT["50th"],
+                          perc50: safeGet(
+                            () => rec.university.admissions.SAT.perc50,
                             0
                           ),
-                          percentile75: safeGet(
-                            () => rec.university.admissions.SAT["75th"],
+                          perc75: safeGet(
+                            () => rec.university.admissions.SAT.perc75,
                             0
                           ),
                         },
@@ -508,20 +509,20 @@ export async function POST(request: NextRequest) {
                             () => rec.university.admissions.ACT.max,
                             0
                           ),
-                          average: safeGet(
-                            () => rec.university.admissions.ACT.average,
+                          avg: safeGet(
+                            () => rec.university.admissions.ACT.avg,
                             0
                           ),
-                          percentile25: safeGet(
-                            () => rec.university.admissions.ACT["25th"],
+                          perc25: safeGet(
+                            () => rec.university.admissions.ACT.perc25,
                             0
                           ),
-                          percentile50: safeGet(
-                            () => rec.university.admissions.ACT["50th"],
+                          perc50: safeGet(
+                            () => rec.university.admissions.ACT.perc50,
                             0
                           ),
-                          percentile75: safeGet(
-                            () => rec.university.admissions.ACT["75th"],
+                          perc75: safeGet(
+                            () => rec.university.admissions.ACT.perc75,
                             0
                           ),
                         },
@@ -534,8 +535,8 @@ export async function POST(request: NextRequest) {
                             () => rec.university.admissions.CGPA.max,
                             0
                           ),
-                          average: safeGet(
-                            () => rec.university.admissions.CGPA.average,
+                          avg: safeGet(
+                            () => rec.university.admissions.CGPA.avg,
                             0
                           ),
                         },
@@ -546,15 +547,11 @@ export async function POST(request: NextRequest) {
                       ),
                       applicationDeadlines: {
                         earlyAction: safeGet(
-                          () => rec.university.academic.deadlines.early_action,
+                          () => rec.university.academics.deadline?.early_action,
                           ""
                         ),
                         regular: safeGet(
-                          () => rec.university.academic.deadlines.regular,
-                          ""
-                        ),
-                        transfer: safeGet(
-                          () => rec.university.academic.deadlines.transfer,
+                          () => rec.university.academics.deadline?.regular,
                           ""
                         ),
                       },

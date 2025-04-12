@@ -302,7 +302,7 @@ export default function UniversityListWithComparison({
               </Button>
             </div>
           )}
-        </div>
+        </div> 
 
         {/* Bottom pagination only */}
         <PaginationControls />

@@ -10,7 +10,7 @@ export interface UniversityRecommendation {
   max_score: number;
   classification: string | null;
   extra_data: {
-    un_id: string;
+    unid: string;
     reason: string[];
     suggest: string[];
     budget_match: boolean;
@@ -23,9 +23,9 @@ export interface UniversityRecommendation {
   acceptance_rate: number;
   zone: string | null;
   university: {
-    un_id: string;
+    unid: string;
     name: string;
-    academic: {
+    academics: {
       ownership: string;
       tuition: {
         in_state: number;
@@ -35,47 +35,46 @@ export interface UniversityRecommendation {
         common_url: string;
         ins_url: string;
       };
-      deadlines: {
+      deadline: {
         early_action?: string;
         regular: string;
-        transfer?: string;
       };
       admission_rate: number;
-      graduation_rate: number;
+      graduation_rate: number | null;
     };
     admissions: {
       optional: boolean;
       SAT: {
-        min: number;
-        max: number;
-        average: number;
-        "25th": number;
-        "50th": number;
-        "75th": number;
+        min: number | string;
+        max: number | string;
+        avg: number | string;
+        perc25: number | string;
+        perc50: number | string;
+        perc75: number | string;
       };
       ACT: {
         min: number;
         max: number;
-        average: number;
-        "25th": number;
-        "50th": number;
-        "75th": number;
+        avg: number;
+        perc25: number | string;
+        perc50: number | string;
+        perc75: number | string;
       };
       CGPA: {
         min: number;
         max: number;
-        average: number;
-        "25th": number;
-        "50th": number;
-        "75th": number;
+        avg: number;
+        perc25: number;
+        perc50: number;
+        perc75: number;
       };
       weighted_CGPA: {
         min: number;
         max: number;
-        average: number;
-        "25th": number;
-        "50th": number;
-        "75th": number;
+        avg: number;
+        perc25: number;
+        perc50: number;
+        perc75: number;
       };
     };
   };

@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState, useEffect, useRef } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -77,7 +77,9 @@ export function RecommendationComparisonModal({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <h2 className="text-xl font-bold">University Comparison</h2>
+            <DialogTitle className="text-xl font-bold">
+              University Comparison
+            </DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -173,6 +175,16 @@ function RecommendationComparisonCard({
 }: RecommendationComparisonCardProps) {
   const [logoError, setLogoError] = useState(false);
 
+  // Safe access helper function with improved error handling
+  const safeGet = <T,>(accessor: () => T, fallback: T): T => {
+    try {
+      const value = accessor();
+      return value !== undefined && value !== null ? value : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  };
+
   // Helper function to format currency
   const formatCurrency = (amount: number | undefined | null) => {
     if (amount === undefined || amount === null) return "Not available";
@@ -193,16 +205,20 @@ function RecommendationComparisonCard({
   };
 
   // Calculate match percentage
-  const matchPercentage =
-    (recommendation.user_score / recommendation.max_score) * 100;
+  const matchPercentage = safeGet(
+    () => (recommendation.user_score / recommendation.max_score) * 100,
+    0
+  );
+
+  const university = recommendation.university;
+
+  // Determine match color based on percentage
   const matchColor =
     matchPercentage >= 90
       ? "bg-green-500"
       : matchPercentage >= 75
       ? "bg-blue-500"
       : "bg-amber-500";
-
-  const university = recommendation.university;
 
   return (
     <div
@@ -225,7 +241,7 @@ function RecommendationComparisonCard({
         <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted flex-shrink-0 border shadow-sm">
           {!logoError ? (
             <Image
-              src={`/api/university-logo/${university.un_id}`}
+              src={`/api/university-logo/${university.unid}`}
               alt={`${university.name} logo`}
               fill
               className="object-contain p-1"
@@ -240,7 +256,7 @@ function RecommendationComparisonCard({
         <div>
           <div className="flex items-center gap-2">
             <h3 className="font-bold text-lg line-clamp-1">
-              {university.name}
+              {safeGet(() => university.name, "University")}
             </h3>
             <Badge
               variant={
@@ -259,7 +275,7 @@ function RecommendationComparisonCard({
             <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
             <span className="line-clamp-1">USA</span>
             <Badge variant="outline" className="ml-2 text-xs">
-              {university.academic.ownership}
+              {safeGet(() => university.academics.ownership, "Not available")}
             </Badge>
           </div>
         </div>
@@ -270,13 +286,14 @@ function RecommendationComparisonCard({
         <div className="flex justify-between text-sm mb-1">
           <span className="text-muted-foreground">Match Score</span>
           <span className="font-medium">
-            {recommendation.user_score} / {Math.round(recommendation.max_score)}
+            {safeGet(() => recommendation.user_score, 0)} /{" "}
+            {safeGet(() => Math.round(recommendation.max_score), 0)}
           </span>
         </div>
         <Progress
           value={matchPercentage}
           className="h-2"
-          indicatorColor={matchColor}
+          indicatorClassName={matchColor}
         />
       </div>
 
@@ -293,13 +310,13 @@ function RecommendationComparisonCard({
           <div className="grid grid-cols-2 gap-3">
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Type</p>
-              <p className="font-medium">{university.academic.ownership}</p>
+              <p className="font-medium">{university.academics.ownership}</p>
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Website</p>
-              {university.academic.application_methods?.common_url ? (
+              {university.academics.application_methods?.common_url ? (
                 <a
-                  href={university.academic.application_methods.common_url}
+                  href={university.academics.application_methods.common_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:underline flex items-center gap-1 font-medium text-sm"
@@ -325,15 +342,15 @@ function RecommendationComparisonCard({
                     Acceptance Rate
                   </span>
                   <span className="text-sm font-medium">
-                    {formatPercentage(university.academic.admission_rate)}
+                    {formatPercentage(university.academics.admission_rate)}
                   </span>
                 </div>
                 <Progress
-                  indicatorColor="bg-blue-500"
-                  value={university.academic.admission_rate * 100}
+                  indicatorClassName="bg-blue-500"
+                  value={university.academics.admission_rate * 100}
                   max={100}
                   className="h-2"
-                />
+                />}
               </div>
 
               <div>
@@ -342,15 +359,19 @@ function RecommendationComparisonCard({
                     Graduation Rate
                   </span>
                   <span className="text-sm font-medium">
-                    {formatPercentage(university.academic.graduation_rate)}
+                    {university.academics.graduation_rate
+                      ? formatPercentage(university.academics.graduation_rate)
+                      : "Not available"}
                   </span>
                 </div>
-                <Progress
-                  indicatorColor="bg-blue-500"
-                  value={university.academic.graduation_rate * 100}
-                  max={100}
-                  className="h-2"
-                />
+                {university.academics.graduation_rate && (
+                  <Progress
+                    indicatorClassName="bg-green-500"
+                    value={university.academics.graduation_rate * 100}
+                    max={100}
+                    className="h-2"
+                  />
+                )}
               </div>
 
               <div className="flex justify-between">
@@ -358,7 +379,7 @@ function RecommendationComparisonCard({
                   In-State Tuition
                 </span>
                 <span className="text-sm font-medium">
-                  {formatCurrency(university.academic.tuition.in_state)}
+                  {formatCurrency(university.academics.tuition.in_state)}
                 </span>
               </div>
 
@@ -367,7 +388,7 @@ function RecommendationComparisonCard({
                   Out-of-State Tuition
                 </span>
                 <span className="text-sm font-medium">
-                  {formatCurrency(university.academic.tuition.out_of_state)}
+                  {formatCurrency(university.academics.tuition.out_of_state)}
                 </span>
               </div>
             </div>
@@ -383,7 +404,7 @@ function RecommendationComparisonCard({
             />
 
             <div className="space-y-4">
-              {university.admissions.SAT && (
+              {safeGet(() => university.admissions.SAT, null) && (
                 <div>
                   <p className="text-sm font-medium mb-2">SAT Scores</p>
                   <div className="grid grid-cols-3 gap-2">
@@ -392,13 +413,13 @@ function RecommendationComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.SAT["25th"]}
+                        {safeGet(() => university.admissions.SAT.perc25, "N/A")}
                       </p>
                     </div>
                     <div className="bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {university.admissions.SAT["50th"]}
+                        {safeGet(() => university.admissions.SAT.perc50, "N/A")}
                       </p>
                     </div>
                     <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
@@ -406,23 +427,24 @@ function RecommendationComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.SAT["75th"]}
+                        {safeGet(() => university.admissions.SAT.perc75, "N/A")}
                       </p>
                     </div>
                   </div>
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
-                      Range: {university.admissions.SAT.min}-
-                      {university.admissions.SAT.max}
+                      Range:{" "}
+                      {safeGet(() => university.admissions.SAT.min, "N/A")}-
+                      {safeGet(() => university.admissions.SAT.max, "N/A")}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                      Avg: {university.admissions.SAT.average}
+                      Avg: {safeGet(() => university.admissions.SAT.avg, "N/A")}
                     </span>
                   </div>
                 </div>
               )}
 
-              {university.admissions.ACT && (
+              {safeGet(() => university.admissions.ACT, null) && (
                 <div>
                   <p className="text-sm font-medium mb-2">ACT Scores</p>
                   <div className="grid grid-cols-3 gap-2">
@@ -431,13 +453,13 @@ function RecommendationComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.ACT["25th"]}
+                        {safeGet(() => university.admissions.ACT.perc25, "N/A")}
                       </p>
                     </div>
                     <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {university.admissions.ACT["50th"]}
+                        {safeGet(() => university.admissions.ACT.perc50, "N/A")}
                       </p>
                     </div>
                     <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
@@ -445,7 +467,7 @@ function RecommendationComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {university.admissions.ACT["75th"]}
+                        {safeGet(() => university.admissions.ACT.perc75, "N/A")}
                       </p>
                     </div>
                   </div>
@@ -474,44 +496,39 @@ function RecommendationComparisonCard({
                 </span>
               </div>
 
-              {university.academic.deadlines && (
+              {safeGet(() => university.academics.deadline, null) && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
-                  {university.academic.deadlines.early_action && (
+                  {safeGet(
+                    () => university.academics.deadline.early_action,
+                    null
+                  ) && (
                     <div className="flex justify-between">
                       <span className="text-sm text-muted-foreground">
                         Early Action
                       </span>
                       <span className="text-sm font-medium">
-                        {university.academic.deadlines.early_action}
+                        {university.academics.deadline.early_action}
                       </span>
                     </div>
                   )}
 
-                  {university.academic.deadlines.regular && (
+                  {safeGet(
+                    () => university.academics.deadline.regular,
+                    null
+                  ) && (
                     <div className="flex justify-between">
                       <span className="text-sm text-muted-foreground">
                         Regular Decision
                       </span>
                       <span className="text-sm font-medium">
-                        {university.academic.deadlines.regular}
-                      </span>
-                    </div>
-                  )}
-
-                  {university.academic.deadlines.transfer && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Transfer
-                      </span>
-                      <span className="text-sm font-medium">
-                        {university.academic.deadlines.transfer}
+                        {university.academics.deadline.regular}
                       </span>
                     </div>
                   )}
                 </div>
-              )}
+              )} */}
             </div>
           </div>
         </TabsContent>
@@ -530,7 +547,7 @@ function RecommendationComparisonCard({
                   Acceptance Rate
                 </span>
                 <span className="text-sm font-medium">
-                  {formatPercentage(university.academic.admission_rate)}
+                  {formatPercentage(university.academics.admission_rate)}
                 </span>
               </div>
 
@@ -576,7 +593,7 @@ function RecommendationComparisonCard({
                   In-State Tuition
                 </p>
                 <p className="text-base font-medium">
-                  {formatCurrency(university.academic.tuition.in_state)}
+                  {formatCurrency(university.academics.tuition.in_state)}
                 </p>
               </div>
 
@@ -585,7 +602,7 @@ function RecommendationComparisonCard({
                   Out-of-State Tuition
                 </p>
                 <p className="text-base font-medium">
-                  {formatCurrency(university.academic.tuition.out_of_state)}
+                  {formatCurrency(university.academics.tuition.out_of_state)}
                 </p>
               </div>
             </div>
@@ -601,13 +618,18 @@ function RecommendationComparisonCard({
             />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
-              {recommendation.extra_data.reason.length > 0 ? (
+              {safeGet(
+                () => recommendation.extra_data.reason.length > 0,
+                false
+              ) ? (
                 <ul className="list-disc pl-5 space-y-2">
-                  {recommendation.extra_data.reason.map((reason, index) => (
-                    <li key={index} className="text-sm">
-                      {reason}
-                    </li>
-                  ))}
+                  {safeGet(() => recommendation.extra_data.reason, []).map(
+                    (reason, index) => (
+                      <li key={index} className="text-sm">
+                        {reason}
+                      </li>
+                    )
+                  )}
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground">
@@ -624,9 +646,12 @@ function RecommendationComparisonCard({
             />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
-              {recommendation.extra_data.suggest.length > 0 ? (
+              {safeGet(
+                () => recommendation.extra_data.suggest.length > 0,
+                false
+              ) ? (
                 <ul className="list-disc pl-5 space-y-2">
-                  {recommendation.extra_data.suggest.map(
+                  {safeGet(() => recommendation.extra_data.suggest, []).map(
                     (suggestion, index) => (
                       <li key={index} className="text-sm">
                         {suggestion}
@@ -703,7 +728,10 @@ function RecommendationComparisonCard({
 
       <div className="mt-auto pt-4">
         <a
-          href={university.academic.application_methods?.common_url || "#"}
+          href={safeGet(
+            () => university.academics.application_methods?.common_url,
+            "#"
+          )}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full"
