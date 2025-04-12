@@ -66,7 +66,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     queryKey: ["majors"],
     queryFn: async () => {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities/major-offerings`
+        `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/major-offerings`
       );
 
       if (!response.ok) {
