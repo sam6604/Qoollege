@@ -47,8 +47,23 @@ export default function Work({ onComplete,
     job_description: "",
     currently_working: false,
   });
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
-  const [workToDelete, setWorkToDelete] = useState<string | null>(null)
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [workToDelete, setWorkToDelete] = useState<string | null>(null);
+
+  // Add state to track form validity
+  const [isFormValid, setIsFormValid] = useState(false);
+  // Add state to track original form data when editing
+  const [originalFormData, setOriginalFormData] = useState({
+    job_title: "",
+    employer: "",
+    start_date: "",
+    end_date: "",
+    job_description: "",
+    currently_working: false,
+  });
+  // Add state to track if form data has been modified when editing
+  const [isFormModified, setIsFormModified] = useState(false);
+
 
   // Fetch all work experiences
   useEffect(() => {
@@ -82,6 +97,40 @@ export default function Work({ onComplete,
 
     fetchWorkExperience();
   }, []);
+
+
+  // Add useEffect to check form validity whenever form data changes
+  useEffect(() => {
+    // Check if required fields are filled
+    const requiredFields = ["job_title", "employer", "start_date", "job_description"]
+
+    // Add end_date to required fields if not currently working
+    if (!formData.currently_working) {
+      requiredFields.push("end_date")
+    }
+
+    const allRequiredFieldsFilled = requiredFields.every(
+      (field) =>
+        formData[field as keyof typeof formData] && formData[field as keyof typeof formData].toString().trim() !== "",
+    )
+
+    // Update form validity state
+    setIsFormValid(allRequiredFieldsFilled)
+
+    // Check if form data has been modified from original values when editing
+    if (editingId) {
+      // Compare current form data with original form data
+      const isModified =
+        formData.job_title !== originalFormData.job_title ||
+        formData.employer !== originalFormData.employer ||
+        formData.start_date !== originalFormData.start_date ||
+        formData.end_date !== originalFormData.end_date ||
+        formData.job_description !== originalFormData.job_description ||
+        formData.currently_working !== originalFormData.currently_working
+
+      setIsFormModified(isModified)
+    }
+  }, [formData, editingId, originalFormData])
 
   const validateForm = () => {
     try {
@@ -280,14 +329,26 @@ export default function Work({ onComplete,
   const handleEdit = (work: any) => {
     setEditingId(work.id);
     setIsAdding(true);
-    setFormData({
+
+    // Create the form data object with the work details
+    const newFormData = {
       job_title: work.job_title,
       employer: work.employer,
       start_date: work.start_date,
       end_date: work.end_date || "",
       job_description: work.job_description,
       currently_working: work.currently_working,
-    });
+    }
+
+    // Set form data with the work details
+    setFormData(newFormData);
+
+    // Store the original form data for comparison
+    setOriginalFormData(newFormData);
+
+    // Reset the form modified state
+    setIsFormModified(false);
+
     setErrors({});
   };
 
@@ -472,7 +533,13 @@ export default function Work({ onComplete,
               >
                 Cancel
               </Button>
-              <Button className="rounded-full" onClick={handleSave}>
+              <Button 
+              className={
+                      (!loading && isFormValid && (!editingId || isFormModified))
+                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
+                    } 
+              onClick={handleSave} disabled={loading || !isFormValid || (Boolean(editingId) && !isFormModified)}>
               {loading
                   ? editingId
                     ? "Updating..."
