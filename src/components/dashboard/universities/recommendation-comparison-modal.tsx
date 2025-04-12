@@ -350,7 +350,7 @@ function RecommendationComparisonCard({
                   value={university.academics.admission_rate * 100}
                   max={100}
                   className="h-2"
-                />}
+                />
               </div>
 
               <div>
@@ -528,7 +528,7 @@ function RecommendationComparisonCard({
                     </div>
                   )}
                 </div>
-              )} */}
+              )}
             </div>
           </div>
         </TabsContent>
