@@ -10,7 +10,7 @@ import type {
 
 // Function to build the API URL with filter parameters
 function buildApiUrl(params: UniversityFilterParams): string {
-  const baseUrl = `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/filter`;
+  const baseUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/filter`;
 
   // Convert params object to URLSearchParams
   const searchParams = new URLSearchParams();

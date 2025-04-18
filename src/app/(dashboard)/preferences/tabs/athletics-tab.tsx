@@ -98,7 +98,7 @@ export default function AthleticsTab({
 
       // Second API call: Get sports based on gender
       const sportsResponse = await fetch(
-        `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/AllAthletics?gender=${gender}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/AllAthletics?gender=${gender}`,
       )
 
       if (!sportsResponse.ok) {
