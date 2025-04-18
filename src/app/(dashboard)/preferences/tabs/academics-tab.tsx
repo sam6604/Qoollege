@@ -130,8 +130,6 @@ useEffect(() => {
   }
 }, [selectedMajors, hasInitialLoad]);
 
-
-
   useEffect(() => {
     if (userPreferences && majorOptions.length > 0) {
       const preselectedMajors = majorOptions
