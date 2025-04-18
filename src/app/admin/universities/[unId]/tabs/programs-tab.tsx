@@ -7,15 +7,15 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Pencil, Plus } from 'lucide-react'
-import type { College, Program } from "@/types/admin-universtiy"
+import type { University, Program } from "@/types/admin-universtiy"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface ProgramsTabProps {
-    college: College
-    updateCollegeArrayData: <K extends keyof College>(
+    university: University
+    updateUniversityArrayData: <K extends keyof University>(
         section: K,
-        value: College[K][keyof College[K]]
+        value: University[K][keyof University[K]]
     ) => void
     onSave: () => Promise<void>
     hasChanges: boolean
@@ -37,8 +37,8 @@ const getEmptyProgram = (): Partial<Program> => ({
 })
 
 export default function ProgramsTab({
-    college,
-    updateCollegeArrayData,
+    university,
+    updateUniversityArrayData,
     onSave,
     hasChanges,
     isSaving,
@@ -48,7 +48,7 @@ export default function ProgramsTab({
     const [showAddForm, setShowAddForm] = useState(false)
 
     const updatePrograms = (programs: Program[]) => {
-        updateCollegeArrayData("programs", programs as any)
+        updateUniversityArrayData("programs", programs as any)
     }
 
     const handleShowAddForm = () => {
@@ -66,7 +66,7 @@ export default function ProgramsTab({
     const addOrUpdateProgram = async () => {
         if (!newProgram.title || !newProgram.field) return
 
-        const programs = college.programs ?? []
+        const programs = university.programs ?? []
         let updatedPrograms: Program[]
         if (editingProgramId !== null) {
             updatedPrograms = programs.map((program) =>
@@ -127,7 +127,7 @@ export default function ProgramsTab({
         }));
     };
 
-    const programs = Array.isArray(college.programs) ? college.programs : [];
+    const programs = Array.isArray(university.programs) ? university.programs : [];
     console.log("Programs:", programs);
 
 

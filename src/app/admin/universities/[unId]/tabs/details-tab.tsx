@@ -6,18 +6,13 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { College } from "@/types/admin-universtiy"
+import type { University } from "@/types/admin-universtiy"
 
 interface DetailsTabProps {
-    college: College
-    updateCollege: <K extends keyof College>(
-        section: K,
-        field: keyof College[K],
-        value: College[K][keyof College[K]]
-    ) => void,
-    updateCollegeData: <K extends keyof College>(
-        section: K,
-        value: College[K][keyof College[K]]
+    university: University
+    updateUniversityData: (
+        section: keyof University,
+        value: string | number | null
     ) => void
     onSave: () => Promise<void>
     hasChanges: boolean
@@ -25,20 +20,15 @@ interface DetailsTabProps {
 }
 
 export default function DetailsTab({
-    college,
-    updateCollege,
-    updateCollegeData,
+    university,
+    updateUniversityData,
     onSave,
     hasChanges,
     isSaving,
 }: DetailsTabProps) {
-    const [newDetails, setNewDetails] = useState<College>(college)
 
 
-    const handleInputChange = (field: keyof College, value: any) => {
-        setNewDetails(prev => ({ ...prev, [field]: value }))
-    }
-    console.log("College", college)
+    console.log("University", university)
 
 
 
@@ -56,9 +46,9 @@ export default function DetailsTab({
                                     <Input
                                         id="name"
                                         className="text-sm h-8"
-                                        value={college.name || ""}
+                                        value={university.name || ""}
                                         onChange={(e) => {
-                                            updateCollegeData("name", e.target.value)
+                                            updateUniversityData("name", e.target.value)
                                         }}
                                         placeholder="Enter university name"
                                     />
@@ -69,21 +59,21 @@ export default function DetailsTab({
                                     <Textarea
                                         id="description"
                                         className="text-xs"
-                                        value={newDetails.description || ""}
-                                        onChange={v => updateCollegeData("description", v.target.value)}
+                                        value={university.description || ""}
+                                        onChange={v => updateUniversityData("description", v.target.value)}
                                         placeholder="Enter university description"
                                         rows={4}
                                     />
                                 </div>
 
                                 <div className="grid gap-2">
-                                <Label className="text-xs" htmlFor="university-name">Website</Label>
+                                    <Label className="text-xs" htmlFor="website">Website</Label>
                                     <Input
                                         id="website"
                                         className="text-sm h-8"
-                                        value={college.website || ""}
+                                        value={university.website || ""}
                                         onChange={(e) => {
-                                            updateCollegeData("website", e.target.value)
+                                            updateUniversityData("website", e.target.value)
                                         }}
                                         placeholder="Enter university name"
                                     />
@@ -104,10 +94,9 @@ export default function DetailsTab({
                                     <Input
                                         id="email"
                                         className="text-xs h-8"
-                                        value={college.contact.email}
+                                        value={university.contact_email || ""}
                                         onChange={(e) => {
-                                            const newValue = e.target.value
-                                            updateCollege("contact", "email", newValue)
+                                            updateUniversityData("contact_email", e.target.value)
                                         }}
                                         placeholder="Enter contact email"
                                         type="email"
@@ -119,10 +108,9 @@ export default function DetailsTab({
                                     <Input
                                         id="phone"
                                         className="text-sm h-8"
-                                        value={college.contact.phone}
+                                        value={university.contact_phone || ""}
                                         onChange={(e) => {
-                                            const newValue = e.target.value
-                                            updateCollege("contact", "phone", newValue)
+                                            updateUniversityData("contact_phone", e.target.value)
                                         }}
                                         placeholder="Enter contact phone"
                                         type="tel"
@@ -144,10 +132,9 @@ export default function DetailsTab({
                                     <Input
                                         id="logo"
                                         className="text-sm h-8"
-                                        value={college.media.logo_url || ""}
+                                        value={university.logo_url || ""}
                                         onChange={(e) => {
-                                            const newValue = e.target.value
-                                            updateCollege("media", "logo_url", newValue)
+                                            updateUniversityData("logo_url", e.target.value)
                                         }}
                                         placeholder="Enter logo URL"
                                     />
@@ -158,10 +145,9 @@ export default function DetailsTab({
                                     <Input
                                         id="banner"
                                         className="text-sm h-8"
-                                        value={college.media.banner_image_url || ""}
+                                        value={university.banner_image_url || ""}
                                         onChange={(e) => {
-                                            const newValue = e.target.value
-                                            updateCollege("media", "banner_image_url", newValue)
+                                            updateUniversityData("banner_image_url", e.target.value)
                                         }}
                                         placeholder="Enter banner image URL"
                                     />

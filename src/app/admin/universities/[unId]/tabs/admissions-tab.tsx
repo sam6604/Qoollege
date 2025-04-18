@@ -5,14 +5,13 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import type { College, TestScores } from "@/types/admin-universtiy"
+import type { TestScores, University } from "@/types/admin-universtiy"
 
 interface AdmissionsTabProps {
-  college: College
-  updateCollege: <K extends keyof College>(
-    section: K,
-    field: keyof College[K],
-    value: College[K][keyof College[K]]
+  university: University
+  updateUniversityData: (
+    section: keyof University,
+    value: string | number | null
   ) => void
   onSave: () => Promise<void>
   hasChanges: boolean
@@ -20,22 +19,18 @@ interface AdmissionsTabProps {
 }
 
 export default function AdmissionsTab({
-  college,
-  updateCollege,
+  university,
+  updateUniversityData,
   onSave,
   hasChanges,
   isSaving,
 }: AdmissionsTabProps) {
   // Helper function to update test scores
   const updateTestScores = (
-    testType: "SAT" | "ACT" | "CGPA" | "weighted_CGPA",
-    field: keyof TestScores,
+    field: keyof University,
     value: number | null
   ) => {
-    updateCollege("admissions", testType, {
-      ...college.admissions[testType],
-      [field]: value,
-    })
+    updateUniversityData(field, value)
   }
 
   // Helper function to parse input value to number or null
@@ -51,9 +46,9 @@ export default function AdmissionsTab({
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-medium">Test Optional</h3>
               <Switch
-                checked={college.admissions.optional}
+                checked={university.sat_optional}
                 onCheckedChange={(checked) => {
-                  updateCollege("admissions", "optional", checked)
+                  updateUniversityData("sat_optional", checked ? 1 : 0)
                 }}
               />
             </div>
@@ -79,8 +74,8 @@ export default function AdmissionsTab({
                     min="400"
                     max="1600"
                     step="10"
-                    value={college.admissions.SAT.min?.toString() || ""}
-                    onChange={(e) => updateTestScores("SAT", "min", parseValue(e.target.value))}
+                    value={university.sat_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_min", parseValue(e.target.value))}
                     placeholder="Enter minimum SAT score"
                   />
                 </div>
@@ -94,8 +89,8 @@ export default function AdmissionsTab({
                     min="400"
                     max="1600"
                     step="10"
-                    value={college.admissions.SAT.max?.toString() || ""}
-                    onChange={(e) => updateTestScores("SAT", "max", parseValue(e.target.value))}
+                    value={university.sat_max?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_max", parseValue(e.target.value))}
                     placeholder="Enter maximum SAT score"
                   />
                 </div>
@@ -109,8 +104,8 @@ export default function AdmissionsTab({
                     min="400"
                     max="1600"
                     step="10"
-                    value={college.admissions.SAT.avg?.toString() || ""}
-                    onChange={(e) => updateTestScores("SAT", "avg", parseValue(e.target.value))}
+                    value={university.sat_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_avg", parseValue(e.target.value))}
                     placeholder="Enter average SAT score"
                   />
                 </div>
@@ -124,8 +119,8 @@ export default function AdmissionsTab({
                     min="400"
                     max="1600"
                     step="10"
-                    value={college.admissions.SAT.perc25?.toString() || ""}
-                    onChange={(e) => updateTestScores("SAT", "perc25", parseValue(e.target.value))}
+                    value={university.sat_perc25?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_perc25", parseValue(e.target.value))}
                     placeholder="Enter 25th percentile SAT score"
                   />
                 </div>
@@ -139,8 +134,8 @@ export default function AdmissionsTab({
                     min="400"
                     max="1600"
                     step="10"
-                    value={college.admissions.SAT.perc50?.toString() || ""}
-                    onChange={(e) => updateTestScores("SAT", "perc50", parseValue(e.target.value))}
+                    value={university.sat_perc50?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_perc50", parseValue(e.target.value))}
                     placeholder="Enter 50th percentile SAT score"
                   />
                 </div>
@@ -154,8 +149,8 @@ export default function AdmissionsTab({
                     min="400"
                     max="1600"
                     step="10"
-                    value={college.admissions.SAT.perc75?.toString() || ""}
-                    onChange={(e) => updateTestScores("SAT", "perc75", parseValue(e.target.value))}
+                    value={university.sat_perc75?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_perc75", parseValue(e.target.value))}
                     placeholder="Enter 75th percentile SAT score"
                   />
                 </div>
@@ -179,8 +174,8 @@ export default function AdmissionsTab({
                     min="1"
                     max="36"
                     step="1"
-                    value={college.admissions.ACT.min?.toString() || ""}
-                    onChange={(e) => updateTestScores("ACT", "min", parseValue(e.target.value))}
+                    value={university.act_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_min", parseValue(e.target.value))}
                     placeholder="Enter minimum ACT score"
                   />
                 </div>
@@ -194,8 +189,8 @@ export default function AdmissionsTab({
                     min="1"
                     max="36"
                     step="1"
-                    value={college.admissions.ACT.max?.toString() || ""}
-                    onChange={(e) => updateTestScores("ACT", "max", parseValue(e.target.value))}
+                    value={university.act_max?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_max", parseValue(e.target.value))}
                     placeholder="Enter maximum ACT score"
                   />
                 </div>
@@ -209,8 +204,8 @@ export default function AdmissionsTab({
                     min="1"
                     max="36"
                     step="1"
-                    value={college.admissions.ACT.avg?.toString() || ""}
-                    onChange={(e) => updateTestScores("ACT", "avg", parseValue(e.target.value))}
+                    value={university.act_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_avg", parseValue(e.target.value))}
                     placeholder="Enter average ACT score"
                   />
                 </div>
@@ -224,8 +219,8 @@ export default function AdmissionsTab({
                     min="1"
                     max="36"
                     step="1"
-                    value={college.admissions.ACT.perc25?.toString() || ""}
-                    onChange={(e) => updateTestScores("ACT", "perc25", parseValue(e.target.value))}
+                    value={university.act_perc25?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_perc25", parseValue(e.target.value))}
                     placeholder="Enter 25th percentile ACT score"
                   />
                 </div>
@@ -239,8 +234,8 @@ export default function AdmissionsTab({
                     min="1"
                     max="36"
                     step="1"
-                    value={college.admissions.ACT.perc50?.toString() || ""}
-                    onChange={(e) => updateTestScores("ACT", "perc50", parseValue(e.target.value))}
+                    value={university.act_perc50?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_perc50", parseValue(e.target.value))}
                     placeholder="Enter 50th percentile ACT score"
                   />
                 </div>
@@ -254,8 +249,8 @@ export default function AdmissionsTab({
                     min="1"
                     max="36"
                     step="1"
-                    value={college.admissions.ACT.perc75?.toString() || ""}
-                    onChange={(e) => updateTestScores("ACT", "perc75", parseValue(e.target.value))}
+                    value={university.act_perc75?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_perc75", parseValue(e.target.value))}
                     placeholder="Enter 75th percentile ACT score"
                   />
                 </div>
@@ -271,7 +266,7 @@ export default function AdmissionsTab({
       <Card className="w-[50%]">
         <CardContent className="pt-6">
           <div className="space-y-4">
-            <h3 className="text-lg font-medium">GPA (Unweighted)</h3>
+            <h3 className="text-lg font-medium">CGPA</h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="grid gap-2">
@@ -283,8 +278,8 @@ export default function AdmissionsTab({
                   min="0"
                   max="4.0"
                   step="0.1"
-                  value={college.admissions.CGPA.min?.toString() || ""}
-                  onChange={(e) => updateTestScores("CGPA", "min", parseValue(e.target.value))}
+                  value={university.cgpa_min?.toString() || ""}
+                  onChange={(e) => updateTestScores("cgpa_min", parseValue(e.target.value))}
                   placeholder="Enter minimum GPA"
                 />
               </div>
@@ -298,8 +293,8 @@ export default function AdmissionsTab({
                   min="0"
                   max="4.0"
                   step="0.1"
-                  value={college.admissions.CGPA.max?.toString() || ""}
-                  onChange={(e) => updateTestScores("CGPA", "max", parseValue(e.target.value))}
+                  value={university.cgpa_max?.toString() || ""}
+                  onChange={(e) => updateTestScores("cgpa_max", parseValue(e.target.value))}
                   placeholder="Enter maximum GPA"
                 />
               </div>
@@ -313,8 +308,8 @@ export default function AdmissionsTab({
                   min="0"
                   max="4.0"
                   step="0.1"
-                  value={college.admissions.CGPA.avg?.toString() || ""}
-                  onChange={(e) => updateTestScores("CGPA", "avg", parseValue(e.target.value))}
+                  value={university.cgpa_avg?.toString() || ""}
+                  onChange={(e) => updateTestScores("cgpa_avg", parseValue(e.target.value))}
                   placeholder="Enter average GPA"
                 />
               </div>
@@ -338,8 +333,8 @@ export default function AdmissionsTab({
                   min="0"
                   max="5.0"
                   step="0.1"
-                  value={college.admissions.weighted_CGPA.min?.toString() || ""}
-                  onChange={(e) => updateTestScores("weighted_CGPA", "min", parseValue(e.target.value))}
+                  value={university.weighted_CGPA_min?.toString() || ""}
+                  onChange={(e) => updateTestScores("weighted_CGPA_min", parseValue(e.target.value))}
                   placeholder="Enter minimum weighted GPA"
                 />
               </div>
@@ -353,8 +348,8 @@ export default function AdmissionsTab({
                   min="0"
                   max="5.0"
                   step="0.1"
-                  value={college.admissions.weighted_CGPA.max?.toString() || ""}
-                  onChange={(e) => updateTestScores("weighted_CGPA", "max", parseValue(e.target.value))}
+                  value={university.weighted_CGPA_max?.toString() || ""}
+                  onChange={(e) => updateTestScores("weighted_CGPA_max", parseValue(e.target.value))}
                   placeholder="Enter maximum weighted GPA"
                 />
               </div>
@@ -368,8 +363,8 @@ export default function AdmissionsTab({
                   min="0"
                   max="5.0"
                   step="0.1"
-                  value={college.admissions.weighted_CGPA.avg?.toString() || ""}
-                  onChange={(e) => updateTestScores("weighted_CGPA", "avg", parseValue(e.target.value))}
+                  value={university.weighted_CGPA_avg?.toString() || ""}
+                  onChange={(e) => updateTestScores("weighted_CGPA_avg", parseValue(e.target.value))}
                   placeholder="Enter average weighted GPA"
                 />
               </div>

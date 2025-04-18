@@ -2,21 +2,21 @@
 
 import { useCallback } from "react"
 import UniversityForm from "./university-form"
-import { College } from "@/types/admin-universtiy"
+import { University } from "@/types/admin-universtiy"
 
 export default function UniversityFormWrapper({
-  initialCollege,
+  university,
 }: {
-  initialCollege: College
+  university: University
 }) {
-  const handleCollegeChange = useCallback((updated: College) => {
-    console.log("Updated college data in parent wrapper:", updated)
+  const handleUniversityChange = useCallback((updated: University) => {
+    console.log("Updated university data in parent wrapper:", updated)
   }, [])
 
   return (
     <UniversityForm
-      initialCollege={initialCollege}
-      onCollegeChange={handleCollegeChange}
+      universityData={university}
+      onUniversityChange={handleUniversityChange}
     />
   )
 }

@@ -8,15 +8,15 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Pencil, Plus, Trash } from 'lucide-react'
-import type { College, Athletic, Extracurricular } from "@/types/admin-universtiy"
+import type { University, Athletic, Extracurricular } from "@/types/admin-universtiy"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface CampusLifeTabProps {
-  college: College
-  updateCollegeArrayData: <K extends keyof College>(
+  university: University
+  updateUniversityArrayData: <K extends keyof University>(
     section: K,
-    value: College[K][keyof College[K]]
+    value: University[K][keyof University[K]]
   ) => void
   onSave: () => Promise<void>
   hasChanges: boolean
@@ -35,8 +35,8 @@ const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
 })
 
 export default function CampusLifeTab({
-  college,
-  updateCollegeArrayData,
+  university,
+  updateUniversityArrayData,
   onSave,
   hasChanges,
   isSaving,
@@ -51,11 +51,11 @@ export default function CampusLifeTab({
 
   // Helper functions to update athletics and extracurriculars
   const updateAthletics = (athletics: Athletic[]) => {
-    updateCollegeArrayData("athletics", athletics as any)
+    updateUniversityArrayData("athletics", athletics as any)
   }
 
   const updateExtracurriculars = (extracurriculars: Extracurricular[]) => {
-    updateCollegeArrayData("extracurriculars", extracurriculars as any)
+    updateUniversityArrayData("extracurriculars", extracurriculars as any)
   }
 
   const handleShowAddSport = () => {
@@ -86,7 +86,7 @@ export default function CampusLifeTab({
   const addOrUpdateAthletic = async () => {
     if (!newAthletic.title || !newAthletic.division) return
 
-    const sports = college.athletics ?? []
+    const sports = university.athletics ?? []
     let updatedSports: Athletic[]
     if (editingAthleticId !== null) {
       updatedSports = sports.map((sport) =>
@@ -122,7 +122,7 @@ export default function CampusLifeTab({
   const addOrUpdateExtraCurriculars = async () => {
     if (!newExtracurricular.title || !newExtracurricular.type) return
 
-    const extraCurricular = college.extracurriculars ?? []
+    const extraCurricular = university.extracurriculars ?? []
     let updatedExtracurriculars: Extracurricular[]
     if (editingExtraCurricularId !== null) {
       updatedExtracurriculars = extraCurricular.map((extCurricular) =>
@@ -165,7 +165,7 @@ export default function CampusLifeTab({
       type: newExtracurricular.type || "",
     }
 
-    const updatedExtracurriculars = [...college.extracurriculars, extracurricularToAdd]
+    const updatedExtracurriculars = [...university.extracurriculars, extracurricularToAdd]
     updateExtracurriculars(updatedExtracurriculars)
 
     // Reset the form
@@ -182,10 +182,10 @@ export default function CampusLifeTab({
     setNewExtracurricular(prev => ({ ...prev, [field]: value }))
   }
 
-  const athletics = Array.isArray(college.athletics) ? college.athletics : [];
+  const athletics = Array.isArray(university.athletics) ? university.athletics : [];
   console.log("Athletics:", athletics);
 
-  const extracurriculars = Array.isArray(college.extracurriculars) ? college.extracurriculars : [];
+  const extracurriculars = Array.isArray(university.extracurriculars) ? university.extracurriculars : [];
   console.log("extracurriculars:", extracurriculars);
 
   return (
@@ -208,7 +208,7 @@ export default function CampusLifeTab({
               </div>
               <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
                 <div className="flex flex-col gap-2 p-2">
-                  {athletics.map((sport) => (
+                  {athletics.map((sport: Athletic) => (
                     <div key={sport.id} className="flex items-center gap-3">
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
@@ -318,7 +318,7 @@ export default function CampusLifeTab({
               </div>
               <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
                 <div className="flex flex-col gap-2 p-2">
-                  {extracurriculars.map((curricular) => (
+                  {extracurriculars.map((curricular: Extracurricular) => (
                     <div key={curricular.id} className="flex items-center gap-3">
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
