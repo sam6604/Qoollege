@@ -193,12 +193,12 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
           <div className="space-y-2">
             <h3 className="text-lg font-medium">Selected Majors</h3>
             <div className="flex flex-wrap gap-2">
-              {selectedMajors.map((majorValue) => {
+              {selectedMajors.map((majorValue, i) => {
                 const major = majorOptions.find((m) => m.value === majorValue);
                 return (
                   major && (
                     <Button
-                      key={major.value}
+                      key={major.value + i}
                       variant="outline"
                       onClick={() => toggleMajor(major)}
                       className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
@@ -274,9 +274,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 {/* Available Majors */}
                 {filteredMajors.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
-                    {filteredMajors.map((major) => (
+                    {filteredMajors.map((major, i) => (
                       <Button
-                        key={major.value}
+                        key={major.value + i}
                         variant="outline"
                         onClick={() => toggleMajor(major)}
                         className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
