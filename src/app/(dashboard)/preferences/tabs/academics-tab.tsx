@@ -84,7 +84,7 @@ export default function AcademicsTab({
     queryKey: ["majors"],
     queryFn: async () => {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_UNIVERSITY_API_URL}/api/v1/universities/major-offerings`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/major-offerings`
       );
 
       if (!response.ok) {
