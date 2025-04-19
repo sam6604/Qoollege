@@ -41,7 +41,7 @@ export default async function RootLayout({
     );
   }
   const user = await fetchUser.json();
-  if (user.state !== "completed"){
+  if (user.state !== "completed") {
     redirect("/onboarding");
   }
   if (user.stripe_subscription_status !== "active") {
