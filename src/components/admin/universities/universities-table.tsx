@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import {
   type ColumnDef,
@@ -9,23 +9,34 @@ import {
   getSortedRowModel,
   type ColumnFiltersState,
   getFilteredRowModel,
-} from "@tanstack/react-table"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Input } from "@/components/ui/input"
-import { useState } from "react"
-import { ChevronDown, ChevronUp, Search } from "lucide-react"
+} from "@tanstack/react-table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { useState } from "react";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
 
 interface AdminUniversityTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[]
-  data: TData[]
+  columns: ColumnDef<TData, TValue>[];
+  data: TData[];
+  onSearch?: (value: string) => void;
+  searchValue?: string;
 }
 
 export default function AdminUniversityTable<TData, TValue>({
   columns,
   data,
+  onSearch,
+  searchValue,
 }: AdminUniversityTableProps<TData, TValue>) {
-  const [sorting, setSorting] = useState<SortingState>([])
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const [sorting, setSorting] = useState<SortingState>([]);
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
   const table = useReactTable({
     data,
@@ -40,26 +51,26 @@ export default function AdminUniversityTable<TData, TValue>({
       columnFilters,
     },
     // Remove pagination from the table since we're handling it at the server level
-  })
+  });
 
   return (
     <div className="space-y-4">
-      {/* <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between">
         <div className="flex items-center space-x-2 w-full max-w-sm">
           <div className="relative w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search universities..."
-              value={(table.getColumn("name")?.getFilterValue() as string) ?? ""}
-              onChange={(event) => table.getColumn("name")?.setFilterValue(event.target.value)}
+              value={searchValue || ""}
+              onChange={(event) => onSearch?.(event.target.value)}
               className="w-full pl-9 pr-4"
             />
           </div>
         </div>
         <div className="text-sm text-muted-foreground">
-          {table.getFilteredRowModel().rows.length} universities found
+          {data.length} universities found
         </div>
-      </div> */}
+      </div>
 
       <div className="rounded-md border overflow-hidden">
         <div className="overflow-x-auto">
@@ -86,17 +97,24 @@ export default function AdminUniversityTable<TData, TValue>({
                             }
                             onClick={header.column.getToggleSortingHandler()}
                           >
-                            {flexRender(header.column.columnDef.header, header.getContext())}
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
                             {header.column.getCanSort() && (
                               <div className="flex flex-col">
                                 <ChevronUp
                                   className={`h-3 w-3 ${
-                                    header.column.getIsSorted() === "asc" ? "text-primary" : "text-muted-foreground/30"
+                                    header.column.getIsSorted() === "asc"
+                                      ? "text-primary"
+                                      : "text-muted-foreground/30"
                                   }`}
                                 />
                                 <ChevronDown
                                   className={`h-3 w-3 -mt-1 ${
-                                    header.column.getIsSorted() === "desc" ? "text-primary" : "text-muted-foreground/30"
+                                    header.column.getIsSorted() === "desc"
+                                      ? "text-primary"
+                                      : "text-muted-foreground/30"
                                   }`}
                                 />
                               </div>
@@ -104,7 +122,7 @@ export default function AdminUniversityTable<TData, TValue>({
                           </div>
                         )}
                       </TableHead>
-                    )
+                    );
                   })}
                 </TableRow>
               ))}
@@ -115,7 +133,9 @@ export default function AdminUniversityTable<TData, TValue>({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className={`hover:bg-muted/50 ${index % 2 === 0 ? "bg-white" : "bg-muted/20"}`}
+                    className={`hover:bg-muted/50 ${
+                      index % 2 === 0 ? "bg-white" : "bg-muted/20"
+                    }`}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
@@ -126,14 +146,20 @@ export default function AdminUniversityTable<TData, TValue>({
                           maxWidth: getColumnWidth(cell.column.id),
                         }}
                       >
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {flexRender(
+                          cell.column.columnDef.cell,
+                          cell.getContext()
+                        )}
                       </TableCell>
                     ))}
                   </TableRow>
                 ))
               ) : (
                 <TableRow>
-                  <TableCell colSpan={columns.length} className="h-24 text-center">
+                  <TableCell
+                    colSpan={columns.length}
+                    className="h-24 text-center"
+                  >
                     No results found.
                   </TableCell>
                 </TableRow>
@@ -145,25 +171,25 @@ export default function AdminUniversityTable<TData, TValue>({
 
       {/* Removed pagination controls from here since we're handling it at the parent level */}
     </div>
-  )
+  );
 }
 
 // Helper function to determine column widths
 function getColumnWidth(columnId: string): string {
   switch (columnId) {
     case "id":
-      return "15%"
+      return "15%";
     case "name":
-      return "35%"
+      return "35%";
     case "contact.phone":
     case "Phone No":
-      return "20%"
+      return "20%";
     case "contact.email":
     case "Email":
-      return "20%"
+      return "20%";
     case "actions":
-      return "10%"
+      return "10%";
     default:
-      return "auto"
+      return "auto";
   }
 }

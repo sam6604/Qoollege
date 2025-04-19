@@ -74,6 +74,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       }
 
       const majors: string[] = await response.json();
+      console.log("Majors:", majors);
       return majors
         .map((major) => ({
           value: major.toLowerCase().replace(/\s+/g, "-"),
