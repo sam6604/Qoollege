@@ -160,6 +160,12 @@ export default function UniversityForm({ universityData, onUniversityChange }: U
                 })
             )
 
+            if (!data.ok) {
+                const errorText = await data.text()
+                console.error("Server returned error status:", data.status, errorText)
+                throw new Error(`Error ${data.status}: ${errorText || data.statusText}`)
+              }
+
             if (error || !data) {
                 throw new Error("Failed to save university data")
             }
