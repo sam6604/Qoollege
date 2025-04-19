@@ -18,9 +18,9 @@ const RECOMMENDATIONS_ENDPOINT =
   "/api/v1/recommendations/get-latest-recommendation";
 const UNIVERSITIES_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL +
-  "/api/v1/universities_v1/universities/filter";
+  "/api/v1/university/filter";
 const UNIVERSITY_DETAIL_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/universities_v1/";
+  process.env.NEXT_PUBLIC_API_URL + "/api/v1/university/";
 const USERDATA_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
 

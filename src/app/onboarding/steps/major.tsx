@@ -1,43 +1,52 @@
-"use client";
+"use client"
 
-import { Search, X, Plus, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useState, useEffect } from "react";
-import OnboardingCard from "@/components/onboarding/card";
-import { fetchWithAuth } from "@/lib/api";
-import toast from "react-hot-toast";
-import Loader from "@/components/ui/loader";
-import { useQuery, useMutation } from "@tanstack/react-query";
-import type { PreferencesState } from "@/types/preferences";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Search, X, Plus, Sparkles } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useState, useEffect } from "react"
+import OnboardingCard from "@/components/onboarding/card"
+import { fetchWithAuth } from "@/lib/api"
+import toast from "react-hot-toast"
+import Loader from "@/components/ui/loader"
+import { useQuery, useMutation } from "@tanstack/react-query"
+import type { PreferencesState } from "@/types/preferences"
+import { Badge } from "@/components/ui/badge"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+
+interface Theme {
+  theme: string
+  common_titles: string[]
+  description: string
+  primary_cip_codes: string[]
+}
 
 interface Major {
-  value: string;
-  label: string;
+  value: string
+  label: string
+  theme: string
+  description: string
+  themeObj?: Theme
 }
 
 interface MajorRecommendation {
-  major: string;
-  reasoning: string;
+  major: string
+  reasoning: string
 }
 
 interface MajorProps {
-  preferences?: PreferencesState["academics"];
-  onComplete: () => void;
-  onBack: () => void;
+  preferences?: PreferencesState["academics"]
+  onComplete: () => void
+  onBack: () => void
 }
 
 export default function Major({ preferences, onComplete, onBack }: MajorProps) {
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedMajors, setSelectedMajors] = useState<string[]>([]);
-  const [activeTab, setActiveTab] = useState<string>("explore");
-  const [isLoadingRecommendations, setIsLoadingRecommendations] =
-    useState(false);
-  const [recommendations, setRecommendations] = useState<MajorRecommendation[]>(
-    []
-  );
+  const [searchTerm, setSearchTerm] = useState("")
+  const [selectedMajors, setSelectedMajors] = useState<string[]>([])
+  const [activeTab, setActiveTab] = useState<string>("explore")
+  const [isLoadingRecommendations, setIsLoadingRecommendations] = useState(false)
+  const [recommendations, setRecommendations] = useState<MajorRecommendation[]>([])
+  const [themesData, setThemesData] = useState<Theme[]>([])
 
   const {
     data: userPreferences,
@@ -46,134 +55,152 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   } = useQuery({
     queryKey: ["userPreferences"],
     queryFn: async () => {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
-      );
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`)
 
       if (!response.ok) {
-        throw new Error("Failed to fetch user preferences");
+        throw new Error("Failed to fetch user preferences")
       }
 
-      const rawData = await response.json();
-      const parsedData =
-        typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+      const rawData = await response.json()
+      const parsedData = typeof rawData === "string" ? JSON.parse(rawData) : rawData
 
-      return parsedData?.academics?.major || [];
+      return parsedData?.academics?.major || []
     },
-  });
+  })
 
   const { data: majorOptions = [], isLoading: isFetchingMajors } = useQuery({
     queryKey: ["majors"],
     queryFn: async () => {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/universities/major-offerings`
-      );
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`)
 
       if (!response.ok) {
-        throw new Error("Failed to fetch major options");
+        throw new Error("Failed to fetch major options")
       }
 
-      const majors: string[] = await response.json();
-      return majors
-        .map((major) => ({
-          value: major.toLowerCase().replace(/\s+/g, "-"),
-          label: major,
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label));
+      const themes = await response.json()
+      setThemesData(themes || [])
+
+      // Extract all majors from the themes and flatten them into a single array
+      const majors = (themes || [])
+        .flatMap((theme) =>
+          (theme.common_titles || []).map((major) => ({
+            value: major.toLowerCase().replace(/\s+/g, "-"),
+            label: major,
+            theme: theme.theme || "Uncategorized",
+            description: theme.description || "",
+            themeObj: theme,
+          })),
+        )
+        .sort((a, b) => a.label.localeCompare(b.label))
+
+      // Add theme names as majors with a prefix to avoid key conflicts
+      const themeAsMajors = (themes || []).map((theme) => ({
+        value: `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`,
+        label: theme.theme,
+        theme: theme.theme,
+        description: theme.description || "",
+        themeObj: theme,
+      }))
+
+      return [...majors, ...themeAsMajors]
     },
-  });
+  })
 
   useEffect(() => {
     if (userPreferences && majorOptions.length > 0) {
       const preselectedMajors = majorOptions
         .filter((major) => userPreferences.includes(major.value))
-        .map((major) => major.value);
+        .map((major) => major.value)
 
-      setSelectedMajors(preselectedMajors);
+      setSelectedMajors(preselectedMajors)
     }
-  }, [userPreferences, majorOptions]);
+  }, [userPreferences, majorOptions])
 
   const updatePreferencesMutation = useMutation({
     mutationFn: async (updatedMajors: string[]) => {
       const updatedPreferences = {
         academics: { major: updatedMajors },
-      };
+      }
 
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updatedPreferences),
-        }
-      );
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(updatedPreferences),
+      })
 
       if (!response.ok) {
-        throw new Error("Failed to update preferences");
+        throw new Error("Failed to update preferences")
       }
     },
     onSuccess: (_, updatedMajors) => {
-      toast.success("Major preferences updated!");
-      setSelectedMajors(updatedMajors);
+      toast.success("Major preferences updated!")
+      setSelectedMajors(updatedMajors)
     },
     onError: () => {
-      toast.error("Failed to update preferences. Please try again.");
+      toast.error("Failed to update preferences. Please try again.")
     },
-  });
+  })
 
   const toggleMajor = (major: Major) => {
     const updatedMajors = selectedMajors.includes(major.value)
       ? selectedMajors.filter((m) => m !== major.value)
-      : [...selectedMajors, major.value];
+      : [...selectedMajors, major.value]
 
-    updatePreferencesMutation.mutate(updatedMajors);
-  };
+    updatePreferencesMutation.mutate(updatedMajors)
+  }
 
   const addRecommendedMajor = (majorName: string) => {
     // Find the major in the options list
-    const major = majorOptions.find(
-      (m) => m.label.toLowerCase() === majorName.toLowerCase()
-    );
+    const major = majorOptions.find((m) => m.label.toLowerCase() === majorName.toLowerCase())
 
     if (major && !selectedMajors.includes(major.value)) {
-      const updatedMajors = [...selectedMajors, major.value];
-      updatePreferencesMutation.mutate(updatedMajors);
-      toast.success(`Added ${major.label} to your selected majors`);
+      const updatedMajors = [...selectedMajors, major.value]
+      updatePreferencesMutation.mutate(updatedMajors)
+      toast.success(`Added ${major.label} to your selected majors`)
     } else if (!major) {
-      toast.error(`Could not find ${majorName} in available majors`);
+      toast.error(`Could not find ${majorName} in available majors`)
     }
-  };
+  }
 
   const getAIRecommendations = async () => {
-    setIsLoadingRecommendations(true);
+    setIsLoadingRecommendations(true)
     try {
       const response = await fetchWithAuth(`/api/major-suggestion`, {
         method: "POST",
-      });
+      })
 
       if (!response.ok) {
-        throw new Error("Failed to get major recommendations");
+        throw new Error("Failed to get major recommendations")
       }
 
-      const data = await response.json();
-      setRecommendations(data.recommendations || []);
-      setActiveTab("recommended");
-      toast.success("AI has suggested majors based on your profile!");
+      const data = await response.json()
+      setRecommendations(data.recommendations || [])
+      setActiveTab("recommended")
+      toast.success("AI has suggested majors based on your profile!")
     } catch (error) {
-      toast.error("Failed to get recommendations. Please try again.");
-      console.error(error);
+      toast.error("Failed to get recommendations. Please try again.")
+      console.error(error)
     } finally {
-      setIsLoadingRecommendations(false);
+      setIsLoadingRecommendations(false)
     }
-  };
+  }
 
   const filteredMajors = searchTerm
     ? majorOptions.filter(
         (major) =>
-          major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
-          !selectedMajors.includes(major.value)
+          major.label.toLowerCase().includes(searchTerm.toLowerCase()) && !selectedMajors.includes(major.value),
       )
-    : majorOptions.filter((major) => !selectedMajors.includes(major.value));
+    : majorOptions.filter((major) => !selectedMajors.includes(major.value))
+
+  // Get only the first 20 majors for display
+  const displayMajors = filteredMajors.slice(0, 20)
+
+  // Filter out selected themes and apply search term to themes
+  const availableThemes = themesData.filter(
+    (theme) =>
+      !selectedMajors.includes(`theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`) &&
+      (!searchTerm || theme.theme.toLowerCase().includes(searchTerm.toLowerCase())),
+  )
 
   return (
     <OnboardingCard
@@ -181,11 +208,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       subHeading="Tell us about your preferred majors"
       onNext={onComplete}
       onBack={onBack}
-      isLoading={
-        isFetchingMajors ||
-        isFetchingPreferences ||
-        updatePreferencesMutation.isPending
-      }
+      isLoading={isFetchingMajors || isFetchingPreferences || updatePreferencesMutation.isPending}
     >
       <div className="w-full max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Selected Majors Section */}
@@ -194,7 +217,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
             <h3 className="text-lg font-medium">Selected Majors</h3>
             <div className="flex flex-wrap gap-2">
               {selectedMajors.map((majorValue) => {
-                const major = majorOptions.find((m) => m.value === majorValue);
+                const major = majorOptions.find((m) => m.value === majorValue)
                 return (
                   major && (
                     <Button
@@ -207,7 +230,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                       {major.label} <X className="ml-2 h-4 w-4" />
                     </Button>
                   )
-                );
+                )
               })}
             </div>
           </div>
@@ -217,12 +240,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="explore">Explore Majors</TabsTrigger>
-            <TabsTrigger
-              value="recommended"
-              disabled={
-                recommendations.length === 0 && !isLoadingRecommendations
-              }
-            >
+            <TabsTrigger value="recommended" disabled={recommendations.length === 0 && !isLoadingRecommendations}>
               AI Recommended
               {recommendations.length > 0 && (
                 <Badge variant="secondary" className="ml-2">
@@ -254,9 +272,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                   disabled={isLoadingRecommendations}
                 >
                   <Sparkles className="mr-2 h-4 w-4" />
-                  {isLoadingRecommendations
-                    ? "Getting..."
-                    : "Get Recommendations"}
+                  {isLoadingRecommendations ? "Getting..." : "Get Recommendations"}
                 </Button>
               )}
             </div>
@@ -265,34 +281,89 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
             {isFetchingMajors || isFetchingPreferences ? (
               <div className="flex items-center justify-center py-4">
                 <Loader />
-                <span className="ml-2 text-sm text-muted-foreground">
-                  Loading majors...
-                </span>
+                <span className="ml-2 text-sm text-muted-foreground">Loading majors...</span>
               </div>
             ) : (
               <>
                 {/* Available Majors */}
-                {filteredMajors.length > 0 ? (
+                {displayMajors.length > 0 || availableThemes.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
-                    {filteredMajors.map((major) => (
-                      <Button
-                        key={major.value}
-                        variant="outline"
-                        onClick={() => toggleMajor(major)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                        disabled={updatePreferencesMutation.isPending}
-                      >
-                        {major.label} <Plus className="ml-2 h-4 w-4" />
-                      </Button>
+                    {availableThemes.map((theme) => (
+                      <TooltipProvider key={`theme-${theme.theme}`}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                              onClick={() => {
+                                // Create a major object for the theme with a prefix to avoid key conflicts
+                                const themeMajor: Major = {
+                                  value: `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`,
+                                  label: theme.theme,
+                                  theme: theme.theme,
+                                  description: theme.description || "",
+                                  themeObj: theme,
+                                }
+                                toggleMajor(themeMajor)
+                              }}
+                              disabled={updatePreferencesMutation.isPending}
+                            >
+                              {theme.theme} <Plus className="ml-2 h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                            <div className="space-y-2">
+                              <h4 className="font-semibold text-base">{theme.theme}</h4>
+                              <div>
+                                <p className="text-sm font-medium text-gray-600">Common titles: </p>
+                                <p className="text-sm">{(theme.common_titles || []).join(", ")}</p>
+                              </div>
+                              <p className="text-sm text-gray-600">{theme.description || ""}</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ))}
+                    {displayMajors.map((major) => (
+                      <TooltipProvider key={major.value}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              onClick={() => toggleMajor(major)}
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                              disabled={updatePreferencesMutation.isPending}
+                            >
+                              {major.label} <Plus className="ml-2 h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                            <div className="space-y-2">
+                              <h4 className="font-semibold text-base">{major.theme}</h4>
+                              <div>
+                                <p className="text-sm font-medium text-gray-600">Common titles: </p>
+                                <p className="text-sm">
+                                  {major.themeObj && major.themeObj.common_titles
+                                    ? major.themeObj.common_titles.join(", ")
+                                    : major.label}
+                                </p>
+                              </div>
+                              <p className="text-sm text-gray-600">{major.description || ""}</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                     ))}
                   </div>
                 ) : !searchTerm ? (
-                  <p className="text-gray-500 text-sm text-center py-4">
-                    All available majors have been selected.
-                  </p>
+                  <p className="text-gray-500 text-sm text-center py-4">All available majors have been selected.</p>
                 ) : (
-                  <p className="text-gray-500 text-sm text-center py-4">
-                    No majors found with this keyword.
+                  <p className="text-gray-500 text-sm text-center py-4">No majors found with this keyword.</p>
+                )}
+
+                {filteredMajors.length > 20 && (
+                  <p className="text-gray-500 text-sm text-center mt-2">
+                    Showing 20 of {filteredMajors.length} majors. Use search to find more.
                   </p>
                 )}
               </>
@@ -317,14 +388,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                         <h3 className="font-medium text-base">{rec.major}</h3>
                       </div>
                       {selectedMajors.includes(
-                        majorOptions.find(
-                          (m) =>
-                            m.label.toLowerCase() === rec.major.toLowerCase()
-                        )?.value || ""
+                        majorOptions.find((m) => m.label.toLowerCase() === rec.major.toLowerCase())?.value || "",
                       ) ? (
-                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
-                          Already Added
-                        </span>
+                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">Already Added</span>
                       ) : (
                         <Button
                           onClick={() => addRecommendedMajor(rec.major)}
@@ -345,8 +411,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
             ) : (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">
-                  Click the button below to receive personalized major
-                  suggestions.
+                  Click the button below to receive personalized major suggestions.
                 </p>
                 <Button
                   onClick={getAIRecommendations}
@@ -362,5 +427,5 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
         </Tabs>
       </div>
     </OnboardingCard>
-  );
+  )
 }
