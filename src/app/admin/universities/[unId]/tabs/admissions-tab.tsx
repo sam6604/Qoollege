@@ -1,0 +1,387 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import type { TestScores, University } from "@/types/admin-universtiy"
+
+interface AdmissionsTabProps {
+  university: University
+  updateUniversityData: (
+    section: keyof University,
+    value: string | number | null
+  ) => void
+  onSave: () => Promise<void>
+  hasChanges: boolean
+  isSaving: boolean
+}
+
+export default function AdmissionsTab({
+  university,
+  updateUniversityData,
+  onSave,
+  hasChanges,
+  isSaving,
+}: AdmissionsTabProps) {
+  // Helper function to update test scores
+  const updateTestScores = (
+    field: keyof University,
+    value: number | null
+  ) => {
+    updateUniversityData(field, value)
+  }
+
+  // Helper function to parse input value to number or null
+  const parseValue = (value: string): number | null => {
+    return value === "" ? null : parseFloat(value)
+  }
+
+  return (
+    <div className="space-y-6 w-full">
+      <Card>
+        <CardContent className="pt-6">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-medium">Test Optional</h3>
+              <Switch
+                checked={university.sat_optional}
+                onCheckedChange={(checked) => {
+                  updateUniversityData("sat_optional", checked ? 1 : 0)
+                }}
+              />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Toggle if standardized tests are optional for admission
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+      <div className="flex w-full gap-5">
+        <Card className="w-[50%]">
+          <CardContent className="pt-4">
+            <div className="space-y-3">
+              <h3 className="text-md font-medium">SAT Scores</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="sat-min">Minimum</Label>
+                  <Input
+                    id="sat-min"
+                    className="text-xs h-8"
+                    type="number"
+                    min="400"
+                    max="1600"
+                    step="10"
+                    value={university.sat_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_min", parseValue(e.target.value))}
+                    placeholder="Enter minimum SAT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="sat-max">Maximum</Label>
+                  <Input
+                    id="sat-max"
+                    className="text-xs h-8"
+                    type="number"
+                    min="400"
+                    max="1600"
+                    step="10"
+                    value={university.sat_max?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_max", parseValue(e.target.value))}
+                    placeholder="Enter maximum SAT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="sat-avg">Average</Label>
+                  <Input
+                    id="sat-avg"
+                    className="text-xs h-8"
+                    type="number"
+                    min="400"
+                    max="1600"
+                    step="10"
+                    value={university.sat_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_avg", parseValue(e.target.value))}
+                    placeholder="Enter average SAT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="sat-25">25th Percentile</Label>
+                  <Input
+                    id="sat-25"
+                    className="text-xs h-8"
+                    type="number"
+                    min="400"
+                    max="1600"
+                    step="10"
+                    value={university.sat_perc25?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_perc25", parseValue(e.target.value))}
+                    placeholder="Enter 25th percentile SAT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="sat-50">50th Percentile</Label>
+                  <Input
+                    id="sat-50"
+                    className="text-xs h-8"
+                    type="number"
+                    min="400"
+                    max="1600"
+                    step="10"
+                    value={university.sat_perc50?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_perc50", parseValue(e.target.value))}
+                    placeholder="Enter 50th percentile SAT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="sat-75">75th Percentile</Label>
+                  <Input
+                    id="sat-75"
+                    className="text-xs h-8"
+                    type="number"
+                    min="400"
+                    max="1600"
+                    step="10"
+                    value={university.sat_perc75?.toString() || ""}
+                    onChange={(e) => updateTestScores("sat_perc75", parseValue(e.target.value))}
+                    placeholder="Enter 75th percentile SAT score"
+                  />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="w-[50%]">
+          <CardContent className="pt-4">
+            <div className="space-y-3">
+              <h3 className="text-md font-medium">ACT Scores</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="act-min">Minimum</Label>
+                  <Input
+                    id="act-min"
+                    className="text-xs h-8"
+                    type="number"
+                    min="1"
+                    max="36"
+                    step="1"
+                    value={university.act_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_min", parseValue(e.target.value))}
+                    placeholder="Enter minimum ACT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="act-max">Maximum</Label>
+                  <Input
+                    id="act-max"
+                    className="text-xs h-8"
+                    type="number"
+                    min="1"
+                    max="36"
+                    step="1"
+                    value={university.act_max?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_max", parseValue(e.target.value))}
+                    placeholder="Enter maximum ACT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="act-avg">Average</Label>
+                  <Input
+                    id="act-avg"
+                    className="text-xs h-8"
+                    type="number"
+                    min="1"
+                    max="36"
+                    step="1"
+                    value={university.act_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_avg", parseValue(e.target.value))}
+                    placeholder="Enter average ACT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="act-25">25th Percentile</Label>
+                  <Input
+                    id="act-25"
+                    className="text-xs h-8"
+                    type="number"
+                    min="1"
+                    max="36"
+                    step="1"
+                    value={university.act_perc25?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_perc25", parseValue(e.target.value))}
+                    placeholder="Enter 25th percentile ACT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="act-50">50th Percentile</Label>
+                  <Input
+                    id="act-50"
+                    className="text-xs h-8"
+                    type="number"
+                    min="1"
+                    max="36"
+                    step="1"
+                    value={university.act_perc50?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_perc50", parseValue(e.target.value))}
+                    placeholder="Enter 50th percentile ACT score"
+                  />
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="act-75">75th Percentile</Label>
+                  <Input
+                    id="act-75"
+                    className="text-xs h-8"
+                    type="number"
+                    min="1"
+                    max="36"
+                    step="1"
+                    value={university.act_perc75?.toString() || ""}
+                    onChange={(e) => updateTestScores("act_perc75", parseValue(e.target.value))}
+                    placeholder="Enter 75th percentile ACT score"
+                  />
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+
+      <div className="flex w-full gap-5">
+
+      <Card className="w-[50%]">
+        <CardContent className="pt-6">
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium">CGPA</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="gpa-min">Minimum</Label>
+                <Input
+                  id="gpa-min"
+                  className="text-xs h-8"
+                  type="number"
+                  min="0"
+                  max="4.0"
+                  step="0.1"
+                  value={university.cgpa_min?.toString() || ""}
+                  onChange={(e) => updateTestScores("cgpa_min", parseValue(e.target.value))}
+                  placeholder="Enter minimum GPA"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="gpa-max">Maximum</Label>
+                <Input
+                  id="gpa-max"
+                  className="text-xs h-8"
+                  type="number"
+                  min="0"
+                  max="4.0"
+                  step="0.1"
+                  value={university.cgpa_max?.toString() || ""}
+                  onChange={(e) => updateTestScores("cgpa_max", parseValue(e.target.value))}
+                  placeholder="Enter maximum GPA"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="gpa-avg">Average</Label>
+                <Input
+                  id="gpa-avg"
+                  className="text-xs h-8"
+                  type="number"
+                  min="0"
+                  max="4.0"
+                  step="0.1"
+                  value={university.cgpa_avg?.toString() || ""}
+                  onChange={(e) => updateTestScores("cgpa_avg", parseValue(e.target.value))}
+                  placeholder="Enter average GPA"
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="w-[50%]">
+        <CardContent className="pt-6">
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium">GPA (Weighted)</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="wgpa-min">Minimum</Label>
+                <Input
+                  id="wgpa-min"
+                  className="text-xs h-8"
+                  type="number"
+                  min="0"
+                  max="5.0"
+                  step="0.1"
+                  value={university.weighted_CGPA_min?.toString() || ""}
+                  onChange={(e) => updateTestScores("weighted_CGPA_min", parseValue(e.target.value))}
+                  placeholder="Enter minimum weighted GPA"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="wgpa-max">Maximum</Label>
+                <Input
+                  id="wgpa-max"
+                  className="text-xs h-8"
+                  type="number"
+                  min="0"
+                  max="5.0"
+                  step="0.1"
+                  value={university.weighted_CGPA_max?.toString() || ""}
+                  onChange={(e) => updateTestScores("weighted_CGPA_max", parseValue(e.target.value))}
+                  placeholder="Enter maximum weighted GPA"
+                />
+              </div>
+
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="wgpa-avg">Average</Label>
+                <Input
+                  id="wgpa-avg"
+                  className="text-xs h-8"
+                  type="number"
+                  min="0"
+                  max="5.0"
+                  step="0.1"
+                  value={university.weighted_CGPA_avg?.toString() || ""}
+                  onChange={(e) => updateTestScores("weighted_CGPA_avg", parseValue(e.target.value))}
+                  placeholder="Enter average weighted GPA"
+                />
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+      </div>
+
+      <div className="flex justify-end">
+        <Button
+          onClick={onSave}
+          disabled={!hasChanges || isSaving}
+        >
+          {isSaving ? "Saving..." : "Save & Continue"}
+        </Button>
+      </div>
+    </div>
+  )
+}

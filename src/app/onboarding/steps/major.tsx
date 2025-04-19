@@ -12,10 +12,26 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import type { PreferencesState } from "@/types/preferences";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+
+interface Theme {
+  theme: string;
+  common_titles: string[];
+  description: string;
+  primary_cip_codes: string[];
+}
 
 interface Major {
   value: string;
   label: string;
+  theme: string;
+  description: string;
+  themeObj?: Theme;
 }
 
 interface MajorRecommendation {
@@ -38,6 +54,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   const [recommendations, setRecommendations] = useState<MajorRecommendation[]>(
     []
   );
+  const [themesData, setThemesData] = useState<Theme[]>([]);
 
   const {
     data: userPreferences,
@@ -66,20 +83,39 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     queryKey: ["majors"],
     queryFn: async () => {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/major-offerings`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`
       );
 
       if (!response.ok) {
         throw new Error("Failed to fetch major options");
       }
 
-      const majors: string[] = await response.json();
-      return majors
-        .map((major) => ({
-          value: major.toLowerCase().replace(/\s+/g, "-"),
-          label: major,
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label));
+      const themes = await response.json();
+      setThemesData(themes || []);
+
+      // Extract all majors from the themes and flatten them into a single array
+      const majors = (themes || [])
+        .flatMap((theme: any) =>
+          (theme.common_titles || []).map((major: any) => ({
+            value: major.toLowerCase().replace(/\s+/g, "-"),
+            label: major,
+            theme: theme.theme || "Uncategorized",
+            description: theme.description || "",
+            themeObj: theme,
+          }))
+        )
+        .sort((a: any, b: any) => a.label.localeCompare(b.label));
+
+      // Add theme names as majors with a prefix to avoid key conflicts
+      const themeAsMajors = (themes || []).map((theme: any) => ({
+        value: `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`,
+        label: theme.theme,
+        theme: theme.theme,
+        description: theme.description || "",
+        themeObj: theme,
+      }));
+
+      return [...majors, ...themeAsMajors];
     },
   });
 
@@ -174,6 +210,19 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
           !selectedMajors.includes(major.value)
       )
     : majorOptions.filter((major) => !selectedMajors.includes(major.value));
+
+  // Get only the first 20 majors for display
+  const displayMajors = filteredMajors.slice(0, 20);
+
+  // Filter out selected themes and apply search term to themes
+  const availableThemes = themesData.filter(
+    (theme) =>
+      !selectedMajors.includes(
+        `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`
+      ) &&
+      (!searchTerm ||
+        theme.theme.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
 
   return (
     <OnboardingCard
@@ -272,18 +321,90 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
             ) : (
               <>
                 {/* Available Majors */}
-                {filteredMajors.length > 0 ? (
+                {displayMajors.length > 0 || availableThemes.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
-                    {filteredMajors.map((major, i) => (
-                      <Button
-                        key={major.value + i}
-                        variant="outline"
-                        onClick={() => toggleMajor(major)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                        disabled={updatePreferencesMutation.isPending}
-                      >
-                        {major.label} <Plus className="ml-2 h-4 w-4" />
-                      </Button>
+                    {availableThemes.map((theme) => (
+                      <TooltipProvider key={`theme-${theme.theme}`}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                              onClick={() => {
+                                // Create a major object for the theme with a prefix to avoid key conflicts
+                                const themeMajor: Major = {
+                                  value: `theme-${theme.theme
+                                    .toLowerCase()
+                                    .replace(/\s+/g, "-")}`,
+                                  label: theme.theme,
+                                  theme: theme.theme,
+                                  description: theme.description || "",
+                                  themeObj: theme,
+                                };
+                                toggleMajor(themeMajor);
+                              }}
+                              disabled={updatePreferencesMutation.isPending}
+                            >
+                              {theme.theme} <Plus className="ml-2 h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                            <div className="space-y-2">
+                              <h4 className="font-semibold text-base">
+                                {theme.theme}
+                              </h4>
+                              <div>
+                                <p className="text-sm font-medium text-gray-600">
+                                  Common titles:{" "}
+                                </p>
+                                <p className="text-sm">
+                                  {(theme.common_titles || []).join(", ")}
+                                </p>
+                              </div>
+                              <p className="text-sm text-gray-600">
+                                {theme.description || ""}
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    ))}
+                    {displayMajors.map((major) => (
+                      <TooltipProvider key={major.value}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              onClick={() => toggleMajor(major)}
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                              disabled={updatePreferencesMutation.isPending}
+                            >
+                              {major.label} <Plus className="ml-2 h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                            <div className="space-y-2">
+                              <h4 className="font-semibold text-base">
+                                {major.theme}
+                              </h4>
+                              <div>
+                                <p className="text-sm font-medium text-gray-600">
+                                  Common titles:{" "}
+                                </p>
+                                <p className="text-sm">
+                                  {major.themeObj &&
+                                  major.themeObj.common_titles
+                                    ? major.themeObj.common_titles.join(", ")
+                                    : major.label}
+                                </p>
+                              </div>
+                              <p className="text-sm text-gray-600">
+                                {major.description || ""}
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
                     ))}
                   </div>
                 ) : !searchTerm ? (
@@ -293,6 +414,13 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 ) : (
                   <p className="text-gray-500 text-sm text-center py-4">
                     No majors found with this keyword.
+                  </p>
+                )}
+
+                {filteredMajors.length > 20 && (
+                  <p className="text-gray-500 text-sm text-center mt-2">
+                    Showing 20 of {filteredMajors.length} majors. Use search to
+                    find more.
                   </p>
                 )}
               </>
