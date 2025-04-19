@@ -27,6 +27,14 @@ interface University {
   updated_at: string | null;
 }
 
+// Define the API response structure
+interface ApiResponse {
+  count: number;
+  total_count: number;
+  total_pages: number;
+  results: University[];
+}
+
 // Define the transformed University type that matches your table structure
 interface TransformedUniversity {
   id: string;
@@ -45,6 +53,7 @@ interface PaginationState {
   pageIndex: number;
   pageSize: number;
   totalCount: number;
+  totalPages: number;
 }
 
 export default function University() {
@@ -66,6 +75,7 @@ export default function University() {
     pageIndex: 0,
     pageSize: 10,
     totalCount: 0,
+    totalPages: 0,
   });
 
   // Function to fetch universities with pagination and search
@@ -83,7 +93,6 @@ export default function University() {
 
       // Add search parameter if it exists
       if (search && search.trim()) {
-        console.log("Searching for:", search);
         url += `&university_name=${encodeURIComponent(search.trim())}`;
       }
 
@@ -93,35 +102,12 @@ export default function University() {
         throw new Error(`Error fetching universities: ${response.status}`);
       }
 
-      // Get total count from headers if available, or estimate from data
-      const totalCountHeader = response.headers.get("x-total-count");
-      let totalCount = pagination.totalCount;
-
-      // Parse the response data
-      const data: University[] = await response.json();
-
-      console.log("Response:", data);
-
-      // If we don't have a total count header, estimate based on data
-      if (!totalCountHeader) {
-        // If we received fewer items than requested, we're likely at the end
-        if (data.length < pageSize) {
-          totalCount = skip + data.length;
-        }
-        // If we're not on the first page and received a full page, estimate conservatively
-        else if (pageIndex > 0) {
-          totalCount = Math.max(totalCount, skip + pageSize + 1); // At least one more page
-        }
-        // If we're on the first page, set a minimum count
-        else {
-          totalCount = Math.max(100, data.length); // Assume at least 100 total items
-        }
-      } else {
-        totalCount = Number.parseInt(totalCountHeader, 10);
-      }
+      // Parse the response data with the new structure
+      const responseData: ApiResponse = await response.json();
+      const { results, total_count, total_pages } = responseData;
 
       // Transform the data to match your table structure
-      const transformedData: TransformedUniversity[] = data.map(
+      const transformedData: TransformedUniversity[] = results.map(
         (university) => ({
           id: university.id,
           unid: university.unid,
@@ -138,7 +124,8 @@ export default function University() {
       setUniversities(transformedData);
       setPagination((prev) => ({
         ...prev,
-        totalCount,
+        totalCount: total_count,
+        totalPages: total_pages,
       }));
     } catch (err) {
       console.error("Failed to fetch universities:", err);
@@ -294,6 +281,7 @@ export default function University() {
             data={universities}
             onSearch={handleSearch}
             searchValue={searchQuery}
+            totalCount={pagination.totalCount}
           />
 
           {/* Server-side pagination controls */}
@@ -317,17 +305,14 @@ export default function University() {
                 Previous
               </Button>
               <div className="flex items-center justify-center text-sm">
-                Page {pagination.pageIndex + 1} of{" "}
-                {Math.ceil(pagination.totalCount / pagination.pageSize) || 1}
+                Page {pagination.pageIndex + 1} of {pagination.totalPages || 1}
               </div>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => handlePageChange(pagination.pageIndex + 1)}
                 disabled={
-                  pagination.pageIndex >=
-                    Math.ceil(pagination.totalCount / pagination.pageSize) -
-                      1 || isLoading
+                  pagination.pageIndex >= pagination.totalPages - 1 || isLoading
                 }
                 className="h-8 px-4"
               >

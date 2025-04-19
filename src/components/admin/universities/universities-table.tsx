@@ -27,6 +27,7 @@ interface AdminUniversityTableProps<TData, TValue> {
   data: TData[];
   onSearch?: (value: string) => void;
   searchValue?: string;
+  totalCount?: number;
 }
 
 export default function AdminUniversityTable<TData, TValue>({
@@ -34,6 +35,7 @@ export default function AdminUniversityTable<TData, TValue>({
   data,
   onSearch,
   searchValue,
+  totalCount = 0,
 }: AdminUniversityTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -68,7 +70,7 @@ export default function AdminUniversityTable<TData, TValue>({
           </div>
         </div>
         <div className="text-sm text-muted-foreground">
-          {data.length} universities found
+          {totalCount} universities found
         </div>
       </div>
 
@@ -168,8 +170,6 @@ export default function AdminUniversityTable<TData, TValue>({
           </Table>
         </div>
       </div>
-
-      {/* Removed pagination controls from here since we're handling it at the parent level */}
     </div>
   );
 }
