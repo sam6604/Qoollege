@@ -143,7 +143,8 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
           body: JSON.stringify(updatedPreferences),
         }
       );
-
+      const res = response.json();
+      console.log(res);
       if (!response.ok) {
         throw new Error("Failed to update preferences");
       }
@@ -246,15 +247,40 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 const major = majorOptions.find((m) => m.value === majorValue);
                 return (
                   major && (
-                    <Button
-                      key={major.value}
-                      variant="outline"
-                      onClick={() => toggleMajor(major)}
-                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
-                      disabled={updatePreferencesMutation.isPending}
-                    >
-                      {major.label} <X className="ml-2 h-4 w-4" />
-                    </Button>
+                    <TooltipProvider key={major.value}>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            onClick={() => toggleMajor(major)}
+                            className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
+                            disabled={updatePreferencesMutation.isPending}
+                          >
+                            {major.label} <X className="ml-2 h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                          <div className="space-y-2">
+                            <h4 className="font-semibold text-base">
+                              {major.theme}
+                            </h4>
+                            <div>
+                              <p className="text-sm font-medium text-gray-600">
+                                Common titles:{" "}
+                              </p>
+                              <p className="text-sm">
+                                {major.themeObj && major.themeObj.common_titles
+                                  ? major.themeObj.common_titles.join(", ")
+                                  : major.label}
+                              </p>
+                            </div>
+                            <p className="text-sm text-gray-600">
+                              {major.description || ""}
+                            </p>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
                   )
                 );
               })}
