@@ -1,260 +1,624 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Pencil, Plus, Trash } from 'lucide-react'
-import type { University, Athletic, Extracurricular } from "@/types/admin-universtiy"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Pencil, Plus, Trash2 } from "lucide-react";
+import type {
+  University,
+  Athletic,
+  Extracurricular,
+} from "@/types/admin-universtiy";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+  TooltipProvider,
+} from "@/components/ui/tooltip";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { toast } from "react-hot-toast";
+import { universityService } from "@/lib/api/university-service";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface CampusLifeTabProps {
-  university: University
+  university: University;
   updateUniversityArrayData: <K extends keyof University>(
     section: K,
-    value: University[K][keyof University[K]]
-  ) => void
-  onSave: () => Promise<void>
-  hasChanges: boolean
-  isSaving: boolean
+    value: any
+  ) => void;
+  onSave: () => Promise<void>;
+  hasChanges: boolean;
+  isSaving: boolean;
 }
 
 const getEmptyAthletic = (): Partial<Athletic> => ({
   title: "",
-  gender: "",
+  gender: "Male",
   division: "",
-  div_num: 0,
-})
+  div_num: 1,
+});
+
 const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
   title: "",
   type: "",
-})
+});
 
 export default function CampusLifeTab({
   university,
   updateUniversityArrayData,
   onSave,
   hasChanges,
-  isSaving,
+  isSaving: parentIsSaving,
 }: CampusLifeTabProps) {
+  const queryClient = useQueryClient();
 
-  const [activeSubTab, setActiveSubTab] = useState("athletics")
-  const [newAthletic, setNewAthletic] = useState<Partial<Athletic>>(getEmptyAthletic())
-  const [newExtracurricular, setNewExtracurricular] = useState<Partial<Extracurricular>>(getEmptyExtraCurricular())
-  const [editingAthleticId, setEditingAthleticId] = useState<number | null>(null)
-  const [editingExtraCurricularId, setEditingExtraCurricularId] = useState<number | null>(null)
-  const [showAddForm, setShowAddForm] = useState(false)
+  // Local state for UI
+  const [activeSubTab, setActiveSubTab] = useState("athletics");
+  const [localAthletics, setLocalAthletics] = useState<Athletic[]>(
+    Array.isArray(university.athletics) ? [...university.athletics] : []
+  );
+  const [localExtracurriculars, setLocalExtracurriculars] = useState<
+    Extracurricular[]
+  >(
+    Array.isArray(university.extracurriculars)
+      ? [...university.extracurriculars]
+      : []
+  );
 
-  // Helper functions to update athletics and extracurriculars
-  const updateAthletics = (athletics: Athletic[]) => {
-    updateUniversityArrayData("athletics", athletics as any)
-  }
+  // Local copy of the entire university object
+  const [localUniversity, setLocalUniversity] = useState<University>({
+    ...university,
+  });
 
-  const updateExtracurriculars = (extracurriculars: Extracurricular[]) => {
-    updateUniversityArrayData("extracurriculars", extracurriculars as any)
-  }
+  // Form state
+  const [newAthletic, setNewAthletic] = useState<Partial<Athletic>>(
+    getEmptyAthletic()
+  );
+  const [newExtracurricular, setNewExtracurricular] = useState<
+    Partial<Extracurricular>
+  >(getEmptyExtraCurricular());
+  const [editingAthleticId, setEditingAthleticId] = useState<string | null>(
+    null
+  );
+  const [editingExtracurricularId, setEditingExtracurricularId] = useState<
+    string | null
+  >(null);
+  const [showAddForm, setShowAddForm] = useState(false);
 
+  // Delete confirmation state
+  const [itemToDelete, setItemToDelete] = useState<
+    Athletic | Extracurricular | null
+  >(null);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [deleteType, setDeleteType] = useState<"athletic" | "extracurricular">(
+    "athletic"
+  );
+
+  // Sync local state with university when it changes
+  useEffect(() => {
+    if (!isSaving) {
+      setLocalUniversity({ ...university });
+      setLocalAthletics(
+        Array.isArray(university.athletics) ? [...university.athletics] : []
+      );
+      setLocalExtracurriculars(
+        Array.isArray(university.extracurriculars)
+          ? [...university.extracurriculars]
+          : []
+      );
+    }
+  }, [university, isSaving]);
+
+  // Direct API save function
+  const saveToAPI = async (
+    updatedUniversity: University,
+    shouldNavigate = false
+  ) => {
+    try {
+      console.log("Directly saving to API:", updatedUniversity);
+      const result = await universityService.updateUniversity(
+        updatedUniversity.unid,
+        updatedUniversity
+      );
+
+      // Update the cache with the new data
+      queryClient.setQueryData(["university", updatedUniversity.unid], result);
+
+      // Invalidate the universities list query
+      queryClient.invalidateQueries({ queryKey: ["universities"] });
+
+      // Only update parent state if we want to navigate
+      if (shouldNavigate) {
+        // This will trigger the parent's onSave which handles navigation
+        updateUniversityArrayData("athletics", updatedUniversity.athletics);
+        updateUniversityArrayData(
+          "extracurriculars",
+          updatedUniversity.extracurriculars
+        );
+        await onSave();
+      } else {
+        // Just update the parent state without navigation
+        updateUniversityArrayData("athletics", updatedUniversity.athletics);
+        updateUniversityArrayData(
+          "extracurriculars",
+          updatedUniversity.extracurriculars
+        );
+      }
+
+      return true;
+    } catch (error) {
+      console.error("API save failed:", error);
+      return false;
+    }
+  };
+
+  // Show the add athletic form
   const handleShowAddSport = () => {
-    setShowAddForm(true)
-    setNewAthletic(getEmptyAthletic())
-    setEditingAthleticId(null)
-  }
+    setShowAddForm(true);
+    setNewAthletic(getEmptyAthletic());
+    setEditingAthleticId(null);
+  };
 
+  // Show the add extracurricular form
   const handleShowAddExtraCurricular = () => {
-    setShowAddForm(true)
-    setNewExtracurricular(getEmptyExtraCurricular())
-    setEditingExtraCurricularId(null)
-  }
+    setShowAddForm(true);
+    setNewExtracurricular(getEmptyExtraCurricular());
+    setEditingExtracurricularId(null);
+  };
 
+  // Load athletic for editing
   const loadSportForEdit = (sport: Athletic) => {
-    setNewAthletic(sport)
-    setEditingAthleticId(sport.id)
-    setShowAddForm(true)
-  }
+    setNewAthletic({
+      title: sport.title || "",
+      gender: sport.gender || "Male",
+      division: sport.division || "",
+      div_num: sport.div_num || 1,
+    });
+    setEditingAthleticId(sport.id);
+    setShowAddForm(true);
+  };
 
+  // Load extracurricular for editing
   const loadCurricularForEdit = (curricular: Extracurricular) => {
-    setNewExtracurricular(curricular)
-    setEditingExtraCurricularId(curricular.id)
-    setShowAddForm(true)
-  }
-
-  // Add a new athletic program
-  const addOrUpdateAthletic = async () => {
-    if (!newAthletic.title || !newAthletic.division) return
-
-    const sports = university.athletics ?? []
-    let updatedSports: Athletic[]
-    if (editingAthleticId !== null) {
-      updatedSports = sports.map((sport) =>
-        sport.id === editingAthleticId ?
-          {
-            ...sport,
-            ...newAthletic,
-          } : sport
-      )
-    } else {
-      const newId = Date.now()
-      const SportsToAdd: Athletic = {
-        ...getEmptyAthletic(),
-        ...newAthletic,
-        id: newId,
-      } as Athletic
-      updatedSports = [...sports, SportsToAdd]
-    }
-
-    updateAthletics(updatedSports)
-
-    try {
-      await onSave(); // ✅ Save after update
-    } catch (error) {
-      console.error("Save failed:", error);
-    }
-
-    setNewAthletic(getEmptyAthletic())
-    setEditingAthleticId(null)
-    setShowAddForm(false)
-  }
-
-  const addOrUpdateExtraCurriculars = async () => {
-    if (!newExtracurricular.title || !newExtracurricular.type) return
-
-    const extraCurricular = university.extracurriculars ?? []
-    let updatedExtracurriculars: Extracurricular[]
-    if (editingExtraCurricularId !== null) {
-      updatedExtracurriculars = extraCurricular.map((extCurricular) =>
-        extCurricular.id === editingAthleticId ?
-          {
-            ...extCurricular,
-            ...newAthletic,
-          } : extCurricular
-      )
-    } else {
-      const newId = Date.now()
-      const ExtraCurricularToAdd: Extracurricular = {
-        ...getEmptyExtraCurricular(),
-        ...newExtracurricular,
-        id: newId,
-      } as Extracurricular
-      updatedExtracurriculars = [...extraCurricular, ExtraCurricularToAdd]
-    }
-
-    updateExtracurriculars(updatedExtracurriculars)
-
-    try {
-      await onSave(); // ✅ Save after update
-    } catch (error) {
-      console.error("Save failed:", error);
-    }
-
-    setNewExtracurricular(getEmptyExtraCurricular())
-    setEditingExtraCurricularId(null)
-    setShowAddForm(false)
-  }
-
-  // Add a new extracurricular activity
-  const addExtracurricular = () => {
-    if (!newExtracurricular.title || !newExtracurricular.type) return
-
-    const extracurricularToAdd: Extracurricular = {
-      id: Date.now(), // Generate a temporary ID
-      title: newExtracurricular.title || "",
-      type: newExtracurricular.type || "",
-    }
-
-    const updatedExtracurriculars = [...university.extracurriculars, extracurricularToAdd]
-    updateExtracurriculars(updatedExtracurriculars)
-
-    // Reset the form
     setNewExtracurricular({
-      title: "",
-      type: "",
-    })
-  }
+      title: curricular.title || "",
+      type: curricular.type || "",
+    });
+    setEditingExtracurricularId(curricular.id);
+    setShowAddForm(true);
+  };
 
+  // Handle athletic deletion
+  const handleDeleteAthletic = (athletic: Athletic) => {
+    setItemToDelete(athletic);
+    setDeleteType("athletic");
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Handle extracurricular deletion
+  const handleDeleteExtracurricular = (extracurricular: Extracurricular) => {
+    setItemToDelete(extracurricular);
+    setDeleteType("extracurricular");
+    setIsDeleteDialogOpen(true);
+  };
+
+  // Confirm item deletion
+  const confirmDelete = async () => {
+    if (!itemToDelete) return;
+
+    setIsSaving(true);
+
+    try {
+      let updatedUniversity = { ...localUniversity };
+
+      if (deleteType === "athletic") {
+        // Create a new array without the deleted athletic
+        const updatedAthletics = localAthletics.filter(
+          (athletic) => athletic.id !== itemToDelete.id
+        );
+
+        // Update local state for immediate UI feedback
+        setLocalAthletics(updatedAthletics);
+
+        // Update the university object
+        updatedUniversity = {
+          ...updatedUniversity,
+          athletics: updatedAthletics,
+        };
+      } else {
+        // Create a new array without the deleted extracurricular
+        const updatedExtracurriculars = localExtracurriculars.filter(
+          (extracurricular) => extracurricular.id !== itemToDelete.id
+        );
+
+        // Update local state for immediate UI feedback
+        setLocalExtracurriculars(updatedExtracurriculars);
+
+        // Update the university object
+        updatedUniversity = {
+          ...updatedUniversity,
+          extracurriculars: updatedExtracurriculars,
+        };
+      }
+
+      // Update local university state
+      setLocalUniversity(updatedUniversity);
+
+      // Save directly to API without navigation
+      const success = await saveToAPI(updatedUniversity, false);
+
+      if (success) {
+        toast.success(
+          `${deleteType === "athletic" ? "Athletic" : "Extracurricular"} "${
+            itemToDelete.title
+          }" deleted successfully`
+        );
+      } else {
+        throw new Error("Failed to save changes");
+      }
+    } catch (error) {
+      console.error("Delete failed:", error);
+      toast.error("Failed to delete item");
+
+      // Revert to original state if save fails
+      setLocalAthletics(
+        Array.isArray(university.athletics) ? [...university.athletics] : []
+      );
+      setLocalExtracurriculars(
+        Array.isArray(university.extracurriculars)
+          ? [...university.extracurriculars]
+          : []
+      );
+      setLocalUniversity({ ...university });
+    } finally {
+      setIsSaving(false);
+      setIsDeleteDialogOpen(false);
+      setItemToDelete(null);
+    }
+  };
+
+  // Add or update an athletic program
+  const addOrUpdateAthletic = async () => {
+    if (!newAthletic.title || !newAthletic.division) return;
+
+    setIsSaving(true);
+
+    try {
+      let updatedAthletics: Athletic[];
+
+      if (editingAthleticId !== null) {
+        // Update existing athletic
+        updatedAthletics = localAthletics.map((athletic) =>
+          athletic.id === editingAthleticId
+            ? {
+                ...athletic,
+                title: newAthletic.title || "",
+                gender: newAthletic.gender || "Male",
+                division: newAthletic.division || "",
+                div_num: newAthletic.div_num || 1,
+              }
+            : athletic
+        );
+      } else {
+        // Add new athletic
+        const newId = Date.now();
+        const athleticToAdd: Athletic = {
+          id: newId.toString(),
+          title: newAthletic.title || "",
+          gender: newAthletic.gender || "Male",
+          division: newAthletic.division || "",
+          div_num: newAthletic.div_num || 1,
+        };
+        updatedAthletics = [...localAthletics, athleticToAdd];
+      }
+
+      // Update local state for immediate UI feedback
+      setLocalAthletics(updatedAthletics);
+
+      // Create a new university object with the updated athletics
+      const updatedUniversity = {
+        ...localUniversity,
+        athletics: updatedAthletics,
+      };
+
+      // Update local university state
+      setLocalUniversity(updatedUniversity);
+
+      // Save directly to API without navigation
+      const success = await saveToAPI(updatedUniversity, false);
+
+      if (success) {
+        const actionText = editingAthleticId !== null ? "updated" : "added";
+        toast.success(
+          `Athletic program "${newAthletic.title}" ${actionText} successfully`
+        );
+
+        // Reset form state after successful save
+        setNewAthletic(getEmptyAthletic());
+        setEditingAthleticId(null);
+        setShowAddForm(false);
+      } else {
+        throw new Error("Failed to save changes");
+      }
+    } catch (error) {
+      console.error("Save failed:", error);
+      toast.error("Failed to save athletic program");
+
+      // Revert to original state if save fails
+      setLocalAthletics(
+        Array.isArray(university.athletics) ? [...university.athletics] : []
+      );
+      setLocalUniversity({ ...university });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Add or update an extracurricular activity
+  const addOrUpdateExtracurricular = async () => {
+    if (!newExtracurricular.title || !newExtracurricular.type) return;
+
+    setIsSaving(true);
+
+    try {
+      let updatedExtracurriculars: Extracurricular[];
+
+      if (editingExtracurricularId !== null) {
+        // Update existing extracurricular
+        updatedExtracurriculars = localExtracurriculars.map((extracurricular) =>
+          extracurricular.id === editingExtracurricularId
+            ? {
+                ...extracurricular,
+                title: newExtracurricular.title || "",
+                type: newExtracurricular.type || "",
+              }
+            : extracurricular
+        );
+      } else {
+        // Add new extracurricular
+        const newId = Date.now();
+        const extracurricularToAdd: Extracurricular = {
+          id: newId.toString(),
+          title: newExtracurricular.title || "",
+          type: newExtracurricular.type || "",
+        };
+        updatedExtracurriculars = [
+          ...localExtracurriculars,
+          extracurricularToAdd,
+        ];
+      }
+
+      // Update local state for immediate UI feedback
+      setLocalExtracurriculars(updatedExtracurriculars);
+
+      // Create a new university object with the updated extracurriculars
+      const updatedUniversity = {
+        ...localUniversity,
+        extracurriculars: updatedExtracurriculars,
+      };
+
+      // Update local university state
+      setLocalUniversity(updatedUniversity);
+
+      // Save directly to API without navigation
+      const success = await saveToAPI(updatedUniversity, false);
+
+      if (success) {
+        const actionText =
+          editingExtracurricularId !== null ? "updated" : "added";
+        toast.success(
+          `Extracurricular activity "${newExtracurricular.title}" ${actionText} successfully`
+        );
+
+        // Reset form state after successful save
+        setNewExtracurricular(getEmptyExtraCurricular());
+        setEditingExtracurricularId(null);
+        setShowAddForm(false);
+      } else {
+        throw new Error("Failed to save changes");
+      }
+    } catch (error) {
+      console.error("Save failed:", error);
+      toast.error("Failed to save extracurricular activity");
+
+      // Revert to original state if save fails
+      setLocalExtracurriculars(
+        Array.isArray(university.extracurriculars)
+          ? [...university.extracurriculars]
+          : []
+      );
+      setLocalUniversity({ ...university });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Handle input changes for athletic fields
   const handleAthleticInputChange = (field: keyof Athletic, value: any) => {
-    setNewAthletic(prev => ({ ...prev, [field]: value }))
-  }
-  const handleExtracurricularInputChange = (field: keyof Extracurricular, value: any) => {
-    setNewExtracurricular(prev => ({ ...prev, [field]: value }))
-  }
+    setNewAthletic((prev) => ({ ...prev, [field]: value }));
+  };
 
-  const athletics = Array.isArray(university.athletics) ? university.athletics : [];
-  console.log("Athletics:", athletics);
+  // Handle input changes for extracurricular fields
+  const handleExtracurricularInputChange = (
+    field: keyof Extracurricular,
+    value: any
+  ) => {
+    setNewExtracurricular((prev) => ({ ...prev, [field]: value }));
+  };
 
-  const extracurriculars = Array.isArray(university.extracurriculars) ? university.extracurriculars : [];
-  console.log("extracurriculars:", extracurriculars);
+  // Save all changes (used by the Save & Continue button)
+  const handleSaveAll = async () => {
+    setIsSaving(true);
+
+    try {
+      // Create a new university object with the current athletics and extracurriculars
+      const updatedUniversity = {
+        ...localUniversity,
+        athletics: localAthletics,
+        extracurriculars: localExtracurriculars,
+      };
+
+      // Save directly to API with navigation
+      const success = await saveToAPI(updatedUniversity, true);
+
+      if (success) {
+        toast.success("Campus life information saved successfully");
+      } else {
+        throw new Error("Failed to save changes");
+      }
+    } catch (error) {
+      console.error("Save failed:", error);
+      toast.error("Failed to save campus life information");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
-    <div className="space-y-4">
-      <Tabs value={activeSubTab} onValueChange={setActiveSubTab}>
-        <TabsList className="grid w-full grid-cols-2">
-          <TabsTrigger value="athletics">Athletics</TabsTrigger>
-          <TabsTrigger value="extracurriculars">Extracurriculars</TabsTrigger>
-        </TabsList>
+    <TooltipProvider>
+      <div className="space-y-4">
+        <Tabs value={activeSubTab} onValueChange={setActiveSubTab}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="athletics">Athletics</TabsTrigger>
+            <TabsTrigger value="extracurriculars">Extracurriculars</TabsTrigger>
+          </TabsList>
 
-        <TabsContent value="athletics" className="space-y-4 pt-4">
-
-          <div className="flex w-full gap-5">
-            <div className="w-[30%] space-y-4">
-              <div className="flex w-full justify-between">
-                <h3 className="text-center text-md font-semibold">Athletics</h3>
-                <Button size="icon" className="h-6 w-6" onClick={handleShowAddSport}>
-                  <Plus className="h-3 w-3" />
-                </Button>
-              </div>
-              <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
-                <div className="flex flex-col gap-2 p-2">
-                  {athletics.map((sport: Athletic) => (
-                    <div key={sport.id} className="flex items-center gap-3">
-                      <Tooltip delayDuration={300}>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" className="w-5/6 text-xs justify-start">
-                            <span className="truncate w-full text-left">{sport.title}</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="text-xs">{sport.title}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <Tooltip delayDuration={300}>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => loadSportForEdit(sport)}>
-                            <Pencil className="h-3 w-3" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="text-xs">Edit program</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                  ))}
+          <TabsContent value="athletics" className="space-y-4 pt-4">
+            <div className="flex w-full gap-5">
+              <div className="w-[30%] space-y-4">
+                <div className="flex w-full justify-between">
+                  <h3 className="text-center text-md font-semibold">
+                    Athletics
+                  </h3>
+                  <Button
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={handleShowAddSport}
+                  >
+                    <Plus className="h-3 w-3" />
+                  </Button>
                 </div>
-              </ScrollArea>
-            </div>
+                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
+                  <div className="flex flex-col gap-2 p-2">
+                    {localAthletics.map((sport: Athletic) => (
+                      <div
+                        key={sport.id}
+                        className="flex justify-between items-center gap-2 p-1 rounded"
+                      >
+                        <Tooltip delayDuration={300}>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              className="flex-1 w-14 text-xs justify-start truncate"
+                            >
+                              <span className="truncate w-full text-left">
+                                {sport.title}
+                              </span>
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="text-xs">{sport.title}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                        <div className="flex gap-1">
+                          <Tooltip delayDuration={300}>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 shrink-0"
+                                onClick={() => loadSportForEdit(sport)}
+                              >
+                                <Pencil className="h-3 w-3" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-xs">Edit athletic</p>
+                            </TooltipContent>
+                          </Tooltip>
+                          <Tooltip delayDuration={300}>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                                onClick={() => handleDeleteAthletic(sport)}
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-xs">Delete athletic</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                      </div>
+                    ))}
+                    {localAthletics.length === 0 && (
+                      <div className="py-4 text-center text-sm text-muted-foreground">
+                        No athletic programs added yet. Click the + button to
+                        add one.
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
 
-            {
-              showAddForm && (
+              {showAddForm && (
                 <Card className="w-[70%]">
                   <CardContent className="pt-4">
                     <div className="space-y-4">
                       <h3 className="text-md font-medium">
-                        {editingAthleticId !== null ? "Edit Athletic Program" : "Add Athletic Program"}
+                        {editingAthleticId !== null
+                          ? "Edit Athletic Program"
+                          : "Add Athletic Program"}
                       </h3>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <InputGroup label="Program Title" id="athletic-title" value={(newAthletic.title || "")} onChange={v => handleAthleticInputChange("title", v)} />
+                        <InputGroup
+                          label="Program Title"
+                          id="athletic-title"
+                          value={newAthletic.title || ""}
+                          onChange={(v) =>
+                            handleAthleticInputChange("title", v)
+                          }
+                        />
 
                         <div className="grid gap-2">
-                          <Label className="text-xs" htmlFor="athletic-gender">Gender</Label>
+                          <Label className="text-xs" htmlFor="athletic-gender">
+                            Gender
+                          </Label>
                           <Select
-                            value={newAthletic.gender || "male"}
-                            onValueChange={(value) => setNewAthletic({ ...newAthletic, gender: value })}
+                            value={newAthletic.gender || "Male"}
+                            onValueChange={(value) =>
+                              handleAthleticInputChange("gender", value)
+                            }
                           >
-                            <SelectTrigger className="text-xs h-8" id="athletic-gender">
+                            <SelectTrigger
+                              className="text-xs h-8"
+                              id="athletic-gender"
+                            >
                               <SelectValue placeholder="Select gender" />
                             </SelectTrigger>
                             <SelectContent>
@@ -265,15 +629,32 @@ export default function CampusLifeTab({
                           </Select>
                         </div>
 
-                        <InputGroup label="Division" id="athletic-division" value={newAthletic.division} onChange={v => handleAthleticInputChange("division", v)} />
+                        <InputGroup
+                          label="Division"
+                          id="athletic-division"
+                          value={newAthletic.division || ""}
+                          onChange={(v) =>
+                            handleAthleticInputChange("division", v)
+                          }
+                        />
 
                         <div className="grid gap-2">
-                          <Label className="text-xs" htmlFor="athletic-div-num">Division Number</Label>
+                          <Label className="text-xs" htmlFor="athletic-div-num">
+                            Division Number
+                          </Label>
                           <Select
-                            value={newAthletic.div_num?.toString() || "1"}
-                            onValueChange={(value) => setNewAthletic({ ...newAthletic, div_num: parseInt(value) })}
+                            value={String(newAthletic.div_num || 1)}
+                            onValueChange={(value) =>
+                              handleAthleticInputChange(
+                                "div_num",
+                                Number.parseInt(value)
+                              )
+                            }
                           >
-                            <SelectTrigger className="text-xs h-8" id="athletic-div-num">
+                            <SelectTrigger
+                              className="text-xs h-8"
+                              id="athletic-div-num"
+                            >
                               <SelectValue placeholder="Select division number" />
                             </SelectTrigger>
                             <SelectContent>
@@ -286,93 +667,177 @@ export default function CampusLifeTab({
                       </div>
 
                       <div className="flex justify-end space-x-2 pt-2">
-                        <Button variant="outline" onClick={() => {
-                          setShowAddForm(false)
-                          setEditingAthleticId(null)
-                        }}>
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setShowAddForm(false);
+                            setEditingAthleticId(null);
+                          }}
+                        >
                           Cancel
                         </Button>
                         <Button
                           onClick={addOrUpdateAthletic}
-                          disabled={isSaving || !newAthletic.title || !newAthletic.division}
+                          disabled={
+                            isSaving ||
+                            !newAthletic.title ||
+                            !newAthletic.division
+                          }
                         >
-                          {editingAthleticId !== null ? "Update Athletic Program" : "Add Athletic Program"}
+                          {isSaving
+                            ? "Saving..."
+                            : editingAthleticId !== null
+                            ? "Update Athletic Program"
+                            : "Add Athletic Program"}
                         </Button>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              )
-            }
-          </div>
-        </TabsContent>
-
-        <TabsContent value="extracurriculars" className="space-y-4 pt-4">
-          <div className="flex w-full gap-5">
-            <div className="w-[30%] space-y-4">
-              <div className="flex w-full justify-between">
-                <h3 className="text-center text-md font-semibold">Extra Curriculars</h3>
-                <Button size="icon" className="h-6 w-6" onClick={handleShowAddExtraCurricular}>
-                  <Plus className="h-3 w-3" />
-                </Button>
-              </div>
-              <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
-                <div className="flex flex-col gap-2 p-2">
-                  {extracurriculars.map((curricular: Extracurricular) => (
-                    <div key={curricular.id} className="flex items-center gap-3">
-                      <Tooltip delayDuration={300}>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" className="flex-1 w-14 text-xs justify-start">
-                            <span className="truncate w-full  text-left">{curricular.title}</span>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="text-xs">{curricular.title}</p>
-                        </TooltipContent>
-                      </Tooltip>
-                      <Tooltip delayDuration={300}>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => loadCurricularForEdit(curricular)}>
-                            <Pencil className="h-3 w-3" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="text-xs">Edit program</p>
-                        </TooltipContent>
-                      </Tooltip>
-                    </div>
-                  ))}
-                </div>
-              </ScrollArea>
+              )}
             </div>
+          </TabsContent>
 
-            {
-              showAddForm && (
+          <TabsContent value="extracurriculars" className="space-y-4 pt-4">
+            <div className="flex w-full gap-5">
+              <div className="w-[30%] space-y-4">
+                <div className="flex w-full justify-between">
+                  <h3 className="text-center text-md font-semibold">
+                    Extracurriculars
+                  </h3>
+                  <Button
+                    size="icon"
+                    className="h-6 w-6"
+                    onClick={handleShowAddExtraCurricular}
+                  >
+                    <Plus className="h-3 w-3" />
+                  </Button>
+                </div>
+                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
+                  <div className="flex flex-col gap-2 p-2">
+                    {localExtracurriculars.map(
+                      (curricular: Extracurricular) => (
+                        <div
+                          key={curricular.id}
+                          className="flex justify-between items-center gap-2 p-1 rounded"
+                        >
+                          <Tooltip delayDuration={300}>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                className="flex-1 w-14 text-xs justify-start truncate"
+                              >
+                                <span className="truncate w-full text-left">
+                                  {curricular.title}
+                                </span>
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p className="text-xs">{curricular.title}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                          <div className="flex gap-1">
+                            <Tooltip delayDuration={300}>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 shrink-0"
+                                  onClick={() =>
+                                    loadCurricularForEdit(curricular)
+                                  }
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">Edit extracurricular</p>
+                              </TooltipContent>
+                            </Tooltip>
+                            <Tooltip delayDuration={300}>
+                              <TooltipTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                                  onClick={() =>
+                                    handleDeleteExtracurricular(curricular)
+                                  }
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="text-xs">
+                                  Delete extracurricular
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                        </div>
+                      )
+                    )}
+                    {localExtracurriculars.length === 0 && (
+                      <div className="py-4 text-center text-sm text-muted-foreground">
+                        No extracurricular activities added yet. Click the +
+                        button to add one.
+                      </div>
+                    )}
+                  </div>
+                </ScrollArea>
+              </div>
+
+              {showAddForm && (
                 <Card className="w-[70%]">
                   <CardContent className="pt-4">
                     <div className="space-y-4">
                       <h3 className="text-md font-medium">
-                        {editingExtraCurricularId !== null ? "Edit Extracurricular" : "Add Extracurricular"}
+                        {editingExtracurricularId !== null
+                          ? "Edit Extracurricular"
+                          : "Add Extracurricular"}
                       </h3>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <InputGroup label="Activity Title" id="extracurricular-title" value={(newExtracurricular.title || "")} onChange={v => handleExtracurricularInputChange("title", v)} />
+                        <InputGroup
+                          label="Activity Title"
+                          id="extracurricular-title"
+                          value={newExtracurricular.title || ""}
+                          onChange={(v) =>
+                            handleExtracurricularInputChange("title", v)
+                          }
+                        />
 
                         <div className="grid gap-2">
-                          <Label className="text-xs" htmlFor="extracurricular-type">Activity Type</Label>
+                          <Label
+                            className="text-xs"
+                            htmlFor="extracurricular-type"
+                          >
+                            Activity Type
+                          </Label>
                           <Select
                             value={newExtracurricular.type || ""}
-                            onValueChange={(value) => setNewExtracurricular({ ...newExtracurricular, type: value })}
+                            onValueChange={(value) =>
+                              handleExtracurricularInputChange("type", value)
+                            }
                           >
-                            <SelectTrigger className="text-xs h-8" id="extracurricular-type">
+                            <SelectTrigger
+                              className="text-xs h-8"
+                              id="extracurricular-type"
+                            >
                               <SelectValue placeholder="Select activity type" />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="Club">Club</SelectItem>
-                              <SelectItem value="Organization">Organization</SelectItem>
+                              <SelectItem value="Organization">
+                                Organization
+                              </SelectItem>
                               <SelectItem value="Greek">Greek Life</SelectItem>
-                              <SelectItem value="aArts">Arts & Culture</SelectItem>
-                              <SelectItem value="Service">Community Service</SelectItem>
+                              <SelectItem value="Arts">
+                                Arts & Culture
+                              </SelectItem>
+                              <SelectItem value="Service">
+                                Community Service
+                              </SelectItem>
                               <SelectItem value="Academic">Academic</SelectItem>
                               <SelectItem value="Other">Other</SelectItem>
                             </SelectContent>
@@ -381,43 +846,100 @@ export default function CampusLifeTab({
                       </div>
 
                       <div className="flex justify-end space-x-2 pt-2">
-                        <Button variant="outline" onClick={() => {
-                          setShowAddForm(false)
-                          setEditingExtraCurricularId(null)
-                        }}>
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setShowAddForm(false);
+                            setEditingExtracurricularId(null);
+                          }}
+                        >
                           Cancel
                         </Button>
                         <Button
-                          onClick={addOrUpdateExtraCurriculars}
-                          disabled={isSaving || !newExtracurricular.title || !newExtracurricular.type}
+                          onClick={addOrUpdateExtracurricular}
+                          disabled={
+                            isSaving ||
+                            !newExtracurricular.title ||
+                            !newExtracurricular.type
+                          }
                         >
-                          {editingExtraCurricularId !== null ? "Edit Extracurricular" : "Add Extracurricular"}
+                          {isSaving
+                            ? "Saving..."
+                            : editingExtracurricularId !== null
+                            ? "Update Extracurricular"
+                            : "Add Extracurricular"}
                         </Button>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              )
-            }
-          </div>
-        </TabsContent>
-      </Tabs>
-    </div>
-  )
+              )}
+            </div>
+          </TabsContent>
+        </Tabs>
+
+        {/* Save button for the entire tab */}
+        <div className="flex justify-end">
+          <Button
+            onClick={handleSaveAll}
+            disabled={!hasChanges || isSaving || parentIsSaving}
+          >
+            {isSaving || parentIsSaving ? "Saving..." : "Save & Continue"}
+          </Button>
+        </div>
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will permanently delete the{" "}
+                {deleteType === "athletic"
+                  ? "athletic program"
+                  : "extracurricular activity"}{" "}
+                "{itemToDelete?.title}". This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={confirmDelete}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                disabled={isSaving}
+              >
+                {isSaving ? "Deleting..." : "Delete"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    </TooltipProvider>
+  );
 }
 
-
 // Reusable input group component
-function InputGroup({ label, id, value, onChange, type = "text" }: {
-  label: string,
-  id: string,
-  value: string | number | null | undefined,
-  onChange: (val: string) => void,
-  type?: string
+function InputGroup({
+  label,
+  id,
+  value,
+  onChange,
+  type = "text",
+}: {
+  label: string;
+  id: string;
+  value: string | number | null | undefined;
+  onChange: (val: string) => void;
+  type?: string;
 }) {
   return (
     <div className="grid gap-2">
-      <Label className="text-xs" htmlFor={id}>{label}</Label>
+      <Label className="text-xs" htmlFor={id}>
+        {label}
+      </Label>
       <Input
         id={id}
         className="text-xs h-8"
@@ -427,5 +949,5 @@ function InputGroup({ label, id, value, onChange, type = "text" }: {
         placeholder={`Enter ${label.toLowerCase()}`}
       />
     </div>
-  )
+  );
 }

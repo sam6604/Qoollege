@@ -86,7 +86,19 @@ export function LoginForm() {
                 <FormItem>
                   <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="Enter email" {...field} />
+                    <Input
+                      placeholder="Enter email"
+                      {...field}
+                      onChange={(e) => {
+                        const cleaned = e.target.value
+                          .toLowerCase()                
+                          .trim()                       
+                          .replace(/[^a-z0-9@.]/g, ""); 
+
+                        field.onChange(cleaned); 
+                      }}
+                      value={field.value}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

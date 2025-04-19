@@ -28,7 +28,7 @@ export const universityService = {
     universityData: University
   ): Promise<UniversityResponse> {
     const { data, error } = await tryCatch(
-      fetchWithAuth(`${API_BASE_URL}/api/v1/university/${universityId}`, {
+      fetch(`${API_BASE_URL}/api/v1/university/${universityId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -38,7 +38,7 @@ export const universityService = {
     );
     const parsed: UniversityResponse = data ? await data.json() : null;
 
-    if (error || !data || !parsed) {
+    if (error || !data.ok || !parsed) {
       console.error("Error updating university:", error);
       throw new Error("Failed to update university data");
     }

@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { Tabs, TabsContent } from "@radix-ui/react-tabs";
-import toast from "react-hot-toast";
+import { toast } from "react-hot-toast";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { fetchWithAuth } from "@/lib/api";
-import { tryCatch } from "@/lib/try-catch";
+import { universityService } from "@/lib/api/university-service";
 import type { University } from "@/types/admin-universtiy";
 import AcademicsTab from "./tabs/academics-tab";
 import AdmissionsTab from "./tabs/admissions-tab";
@@ -37,14 +37,19 @@ const isEqual = (obj1: any, obj2: any): boolean => {
 interface UniversityFormProps {
   universityData: University;
   onUniversityChange?: (updatedUniversity: University) => void;
+  onSaveUniversity?: (data: University) => Promise<boolean>;
+  isSaving?: boolean;
 }
 
 export default function UniversityForm({
   universityData,
   onUniversityChange,
+  onSaveUniversity,
+  isSaving: externalIsSaving,
 }: UniversityFormProps) {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("details");
-  const [isSaving, setIsSaving] = useState(false);
+  const [internalIsSaving, setInternalIsSaving] = useState(false);
   const [university, setUniversity] = useState<University>({
     id: universityData.id || "",
     version: universityData.version || "0.0.1",
@@ -108,14 +113,53 @@ export default function UniversityForm({
   const [originalUniversity, setOriginalUniversity] =
     useState<University>(university);
 
-  // Function to check if current college data differs from original
+  // Track the last saved state separately from the original state
+  const [lastSavedUniversity, setLastSavedUniversity] =
+    useState<University>(university);
+
+  // Set up React Query mutation
+  const updateUniversityMutation = useMutation({
+    mutationFn: (data: University) =>
+      universityService.updateUniversity(data.unid, data),
+    onSuccess: (data) => {
+      // Update the cache with the new data
+      queryClient.setQueryData(["university", university.unid], data);
+
+      // Update the last saved state to the current state
+      setLastSavedUniversity({ ...university });
+
+      toast.success("University data saved successfully!");
+
+      // Find the current tab index and move to the next tab
+      const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
+      if (currentTabIndex < tabs.length - 1) {
+        // Move to the next tab if not on the last tab
+        setActiveTab(tabs[currentTabIndex + 1].value);
+      }
+    },
+    onError: (error) => {
+      console.error("Error saving university data:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to save university data"
+      );
+    },
+  });
+
+  // Determine if we're saving based on external or internal state
+  const isSaving =
+    externalIsSaving !== undefined
+      ? externalIsSaving
+      : internalIsSaving || updateUniversityMutation.isPending;
+
+  // Function to check if current university data differs from last saved state
   const hasChanges = (section?: keyof University): boolean => {
     if (section) {
-      return !isEqual(university[section], originalUniversity[section]);
+      return !isEqual(university[section], lastSavedUniversity[section]);
     }
-    return !isEqual(university, originalUniversity);
+    return !isEqual(university, lastSavedUniversity);
   };
-  // Update the saveCurrentTab function to update originalCollege after successful save
 
   const updateUniversityData = (
     section: keyof University,
@@ -159,42 +203,28 @@ export default function UniversityForm({
 
   const saveCurrentTab = async () => {
     try {
-      setIsSaving(true);
+      // If external save function is provided, use it
+      if (onSaveUniversity) {
+        const success = await onSaveUniversity(university);
+        if (success) {
+          // Update the last saved state to the current state
+          setLastSavedUniversity({ ...university });
 
-      // Send the data to the server
-      const { data, error } = await tryCatch(
-        fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${university.unid}`,
-          {
-            method: "PUT",
-            body: JSON.stringify(university),
+          // Find the current tab index and move to the next tab
+          const currentTabIndex = tabs.findIndex(
+            (tab) => tab.value === activeTab
+          );
+          if (currentTabIndex < tabs.length - 1) {
+            // Move to the next tab if not on the last tab
+            setActiveTab(tabs[currentTabIndex + 1].value);
           }
-        )
-      );
-
-      if (data && !data.ok) {
-        const errorText = await data.text();
-        console.error("Server returned error status:", data.status, errorText);
-        throw new Error(
-          `Error ${data.status}: ${errorText || data.statusText}`
-        );
+        }
+        return;
       }
 
-      if (error || !data) {
-        throw new Error("Failed to save university data");
-      }
-
-      // Update the original college to match current state after successful save
-      setOriginalUniversity({ ...university });
-
-      toast.success("University data saved successfully!");
-
-      // Find the current tab index and move to the next tab
-      const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
-      if (currentTabIndex < tabs.length - 1) {
-        // Move to the next tab if not on the last tab
-        setActiveTab(tabs[currentTabIndex + 1].value);
-      }
+      // Otherwise use internal mutation
+      setInternalIsSaving(true);
+      await updateUniversityMutation.mutateAsync(university);
     } catch (error) {
       console.error("Error saving university data:", error);
       toast.error(
@@ -203,7 +233,7 @@ export default function UniversityForm({
           : "Failed to save university data"
       );
     } finally {
-      setIsSaving(false);
+      setInternalIsSaving(false);
     }
   };
 

@@ -213,10 +213,28 @@ export function SignUpForm() {
                 Email
               </label>
               <Input
-                {...register("email")}
                 type="email"
                 placeholder="Enter your email"
+                {...register("email", {
+                  required: "Email is required",
+                  setValueAs: (v) => v?.toLowerCase().trim(),
+                  pattern: {
+                    value: /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/,
+                    message: "Please enter a valid email address",
+                  },
+                })}
+                onChange={(e) => {
+                  const input = e.target;
+                  input.value = input.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9@._%+-]/g, ""); // sanitize value
+
+                  // Trigger react-hook-form to recognize the change
+                  const event = new Event("input", { bubbles: true });
+                  input.dispatchEvent(event);
+                }}
               />
+
               {errors.email && (
                 <p className="text-sm text-red-500">{errors.email.message}</p>
               )}
@@ -229,6 +247,9 @@ export function SignUpForm() {
               <Input
                 {...register("firstName")}
                 placeholder="Enter your first name"
+                onChange={(e) => {
+                  e.target.value = e.target.value.replace(/[^A-Za-z]/g, "");
+                }}
               />
               {errors.firstName && (
                 <p className="text-sm text-red-500">
@@ -244,6 +265,9 @@ export function SignUpForm() {
               <Input
                 {...register("lastName")}
                 placeholder="Enter your last name"
+                onChange={(e) => {
+                  e.target.value = e.target.value.replace(/[^A-Za-z]/g, "");
+                }}
               />
               {errors.lastName && (
                 <p className="text-sm text-red-500">
