@@ -762,7 +762,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
 
   return (
     <header
-      className="fixed top-0 right-0 flex h-16 items-center justify-between border-b bg-gray-50 px-4 transition-all duration-200 ease-linear z-20"
+      className="fixed top-0 right-0 flex h-16 items-center justify-between border-b  px-4 transition-all duration-200 ease-linear z-20"
       style={{
         left: isExpanded && !isMobile ? "var(--sidebar-width)" : "0",
       }}

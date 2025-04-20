@@ -10,6 +10,7 @@ import {
   CogIcon,
   CreditCard,
   CreditCardIcon,
+  WandSparklesIcon,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -33,6 +34,11 @@ export const navigationItems: NavItem[] = [
     title: "Chatbot",
     href: "/chatbot",
     icon: MessageSquare,
+  },
+  {
+    title: "Essay Genie",
+    href: "/essay-genie",
+    icon: WandSparklesIcon,
   },
   // {
   //   title: "Help Center",
