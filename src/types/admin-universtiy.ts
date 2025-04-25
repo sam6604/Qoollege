@@ -268,6 +268,7 @@ export interface UniversityResponse {
   version?: string | null;
   unid?: string | null;
   s_card_id?: number | null;
+  status?:string | null;
   name?: string | null;
   description?: string | null;
   website?: string | null;

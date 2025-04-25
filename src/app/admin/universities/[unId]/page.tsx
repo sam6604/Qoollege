@@ -7,6 +7,7 @@ import type {
 import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import UniversityStoreUpdater from "./university-store-updater"
 
 async function getUniversity(
   universityId: string
@@ -25,6 +26,7 @@ async function getUniversity(
       console.error("API Error Response:", response.status, errorText);
       throw new Error("Failed to fetch university data");
     }
+
 
     return response.json();
   } catch (error) {
@@ -146,6 +148,13 @@ export default async function University({
 
   return (
     <main className="container mx-auto mt-4">
+      {/* Client component to update the store */}
+      <UniversityStoreUpdater
+        universityId={unId}
+        universityName={university.name || ""}
+        universityStatus={university.status || ""}
+      />
+
       <h1 className="font-bold text-2xl px-4 flex items-center gap-2">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />

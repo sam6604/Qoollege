@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2 } from "lucide-react";
+import { Edit, Loader2, Check, X, Filter, MoreHorizontal, Eye} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ConfirmationDialog } from "@/components/admin/universities/confirmation-dialog";
 import {
@@ -15,6 +15,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { toast } from "react-hot-toast"
+import { fetchWithAuth } from "@/lib/api";
 
 // Define the University type based on the API response
 interface University {
@@ -25,6 +37,7 @@ interface University {
   contact_email: string;
   created_at: string;
   updated_at: string | null;
+  status: string;
 }
 
 // Define the API response structure
@@ -46,6 +59,7 @@ interface TransformedUniversity {
   };
   created_at: string;
   updated_at: string | null;
+  status: string;
 }
 
 // Pagination state interface
@@ -54,6 +68,15 @@ interface PaginationState {
   pageSize: number;
   totalCount: number;
   totalPages: number;
+}
+
+
+// Status option interface
+interface StatusOption {
+  value: string
+  label: string
+  count: number
+  checked: boolean
 }
 
 export default function University() {
@@ -65,6 +88,16 @@ export default function University() {
   const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
+  const [statusFilterSearch, setStatusFilterSearch] = useState("");
+
+  // Status filter state
+  const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
+    { value: "draft", label: "Draft", count: 0, checked: false },
+    { value: "approval pending", label: "Approval Pending", count: 0, checked: false },
+    { value: "approved", label: "Approved", count: 0, checked: false },
+    { value: "rejected", label: "Rejected", count: 0, checked: false },
+  ]);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -82,7 +115,7 @@ export default function University() {
   const fetchUniversities = async (
     pageIndex: number,
     pageSize: number,
-    search?: string
+    search?: string,
   ) => {
     setIsLoading(true);
     setError(null);
@@ -96,7 +129,15 @@ export default function University() {
         url += `&university_name=${encodeURIComponent(search.trim())}`;
       }
 
-      const response = await fetch(url);
+      // Add status parameters if any status filters are selected
+      const selectedStatuses = statusOptions.filter((option) => option.checked).map((option) => option.value)
+      if (selectedStatuses.length > 0) {
+        // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
+        const statusParams = selectedStatuses.map((status) => status.toUpperCase()).join(",")
+        url += `&status=${encodeURIComponent(statusParams)}`
+      }
+
+      const response = await fetchWithAuth(url);
 
       if (!response.ok) {
         throw new Error(`Error fetching universities: ${response.status}`);
@@ -118,8 +159,20 @@ export default function University() {
           },
           created_at: university.created_at,
           updated_at: university.updated_at,
+          status: university.status ? university.status.toLowerCase() : "draft",
         })
       );
+
+      // Count statuses for the filter
+      const statusCounts = countStatuses(transformedData)
+
+      // Update status options with counts
+      setStatusOptions((prev) =>
+        prev.map((option) => ({
+          ...option,
+          count: statusCounts[option.value] || 0,
+        })),
+      )
 
       setUniversities(transformedData);
       setPagination((prev) => ({
@@ -137,9 +190,29 @@ export default function University() {
     }
   };
 
+  // Count occurrences of each status
+  const countStatuses = (data: TransformedUniversity[]) => {
+    return data.reduce(
+      (acc, uni) => {
+        acc[uni.status] = (acc[uni.status] || 0) + 1
+        return acc
+      },
+      {} as Record<string, number>,
+    )
+  }
+
+  // Add this helper function after the fetchUniversities function
+  const getHardcodedStatus = (index: number): string => {
+    // This function makes it easy to replace with actual API data later
+    // Just replace this function with the actual status from API
+    const statuses = ["draft", "approval pending", "approved", "rejected"]
+    return statuses[index % statuses.length]
+  }
+
+
   // Effect for search changes
   useEffect(() => {
-    // Reset to first page when search changes
+    // Reset to first page when search or status filter changes
     if (debouncedSearchQuery !== searchQuery) {
       setPagination((prev) => ({
         ...prev,
@@ -147,12 +220,11 @@ export default function University() {
       }));
     }
 
-    fetchUniversities(
-      pagination.pageIndex,
-      pagination.pageSize,
-      debouncedSearchQuery
-    );
-  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery]);
+    fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery);
+  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery,
+  statusOptions
+    .map((opt) => opt.checked)
+    .join(","),]);
 
   const handlePageChange = (newPage: number) => {
     setPagination((prev) => ({
@@ -175,6 +247,52 @@ export default function University() {
     setIsDeleteDialogOpen(true);
   };
 
+  
+  const handleView = (id: string) => {
+    console.log(`Viewing university with ID: ${id}`)
+    router.push(`/admin/universities/${id}?view=true`)
+  }
+
+  // Handle status filter checkbox change
+  const handleStatusFilterChange = (value: string, checked: boolean) => {
+    setStatusOptions((prev) => prev.map((option) => (option.value === value ? { ...option, checked } : option)))
+  }
+
+  // Clear all status filters
+  const clearStatusFilters = () => {
+    setStatusOptions((prev) => prev.map((option) => ({ ...option, checked: false })))
+  }
+
+  // Get filtered status options based on search
+  const getFilteredStatusOptions = () => {
+    if (!statusFilterSearch) return statusOptions
+
+    return statusOptions.filter((option) => option.label.toLowerCase().includes(statusFilterSearch.toLowerCase()))
+  }
+
+ // Function to handle approving a university
+ const handleApprove = (id: string) => {
+  // Update the university status in the local state
+  setUniversities((prev) => prev.map((uni) => (uni.unid === id ? { ...uni, status: "approved" } : uni)))
+
+  // Show success toast with the correct implementation
+  toast.success("The university has been approved successfully.")
+
+  // In a real implementation, you would make an API call here
+  console.log(`Approving university with ID: ${id}`)
+}
+
+// Function to handle rejecting a university
+const handleReject = (id: string) => {
+  // Update the university status in the local state
+  setUniversities((prev) => prev.map((uni) => (uni.unid === id ? { ...uni, status: "rejected" } : uni)))
+
+  // Show error toast with the correct implementation
+  toast.error("The university has been rejected.")
+
+  // In a real implementation, you would make an API call here
+  console.log(`Rejecting university with ID: ${id}`)
+}
   // Define the columns for your university table
   const columns: ColumnDef<TransformedUniversity, any>[] = [
     {
@@ -192,7 +310,7 @@ export default function University() {
     {
       accessorKey: "name",
       header: "University Name",
-      cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
+      cell: ({ row }) => <div className="font-medium cursor-pointer" onClick={() => handleEdit(row.original.unid)}>{row.original.name}</div>,
     },
     {
       header: "Phone No",
@@ -202,6 +320,35 @@ export default function University() {
           {row.original.contact.phone}
         </div>
       ),
+    },
+
+    {
+      accessorKey: "status",
+      header: "Status",
+      cell: ({ row }) => {
+        const status = row.original.status
+        let statusClass = ""
+
+        // Apply different styling based on status
+        switch (status) {
+          case "draft":
+            statusClass = "bg-gray-100 text-gray-800"
+            break
+          case "approval pending":
+            statusClass = "bg-yellow-100 text-yellow-800"
+            break
+          case "approved":
+            statusClass = "bg-green-100 text-green-800"
+            break
+          case "rejected":
+            statusClass = "bg-red-100 text-red-800"
+            break
+          default:
+            statusClass = "bg-gray-100 text-gray-800"
+        }
+
+        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{status}</div>
+      },
     },
     {
       header: "Email",
@@ -219,17 +366,51 @@ export default function University() {
       accessorKey: "actions",
       header: "Actions",
       cell: ({ row }) => {
+        const university = row.original
+        const isApproved = university.status === "approved"
+        const isPendingApproval = university.status === "approval pending"
         return (
           <div className="flex items-center justify-center">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleEdit(row.original.unid)}
-              className="h-8 w-8 p-0 rounded-full"
-            >
-              <span className="sr-only">Edit</span>
-              <Edit className="h-4 w-4" />
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+                  <span className="sr-only">Open menu</span>
+                  <MoreHorizontal className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {isApproved ? (
+                  <DropdownMenuItem onClick={() => handleView(university.unid)}>
+                    <Eye className="mr-2 h-4 w-4" />
+                    <span>View</span>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem onClick={() => handleEdit(university.unid)}>
+                    <Edit className="mr-2 h-4 w-4" />
+                    <span>Edit</span>
+                  </DropdownMenuItem>
+                )}
+
+                {isPendingApproval && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => handleApprove(university.unid)} >
+                      <Check className="mr-2 h-4 w-4" />
+                      <span>Approve</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => handleReject(university.unid)} >
+                      <X className="mr-2 h-4 w-4" />
+                      <span>Reject</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
+
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => openDeleteDialog(university.unid)} className="text-red-600">
+                  <span>Delete</span>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         );
       },
@@ -265,6 +446,8 @@ export default function University() {
       </div>
     );
   }
+  // Count active filters
+  const activeFiltersCount = statusOptions.filter((opt) => opt.checked).length;
 
   return (
     <Card className="shadow-sm">
@@ -276,12 +459,23 @@ export default function University() {
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
+          
           <AdminUniversityTable
             columns={columns}
             data={universities}
             onSearch={handleSearch}
             searchValue={searchQuery}
             totalCount={pagination.totalCount}
+            // Pass status filter props to the table component
+            statusOptions={statusOptions}
+            statusFilterOpen={statusFilterOpen}
+            setStatusFilterOpen={setStatusFilterOpen}
+            statusFilterSearch={statusFilterSearch}
+            setStatusFilterSearch={setStatusFilterSearch}
+            handleStatusFilterChange={handleStatusFilterChange}
+            clearStatusFilters={clearStatusFilters}
+            getFilteredStatusOptions={getFilteredStatusOptions}
+            activeFiltersCount={activeFiltersCount}
           />
 
           {/* Server-side pagination controls */}
