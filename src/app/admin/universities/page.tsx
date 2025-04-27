@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2, Check, X, Filter, MoreHorizontal, Eye} from "lucide-react";
+import { Edit, Loader2, Check, X, Filter, MoreHorizontal, Eye, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ConfirmationDialog } from "@/components/admin/universities/confirmation-dialog";
 import {
@@ -27,17 +27,23 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { toast } from "react-hot-toast"
 import { fetchWithAuth } from "@/lib/api";
+import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog"
+
+
 
 // Define the University type based on the API response
 interface University {
   id: string;
-  unid: string;
+
   name: string;
   contact_phone: string;
   contact_email: string;
   created_at: string;
   updated_at: string | null;
   status: string;
+  created_by: string | null
+  assigned_to: string | null
+  approved_by: string | null
 }
 
 // Define the API response structure
@@ -51,7 +57,7 @@ interface ApiResponse {
 // Define the transformed University type that matches your table structure
 interface TransformedUniversity {
   id: string;
-  unid: string;
+
   name: string;
   contact: {
     phone: string;
@@ -60,6 +66,8 @@ interface TransformedUniversity {
   created_at: string;
   updated_at: string | null;
   status: string;
+  created_by: string | null
+  assigned_to: string | null
 }
 
 // Pagination state interface
@@ -90,12 +98,14 @@ export default function University() {
   const [error, setError] = useState<string | null>(null);
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
-
+  // Row selection state
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false)
   // Status filter state
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
     { value: "draft", label: "Draft", count: 0, checked: false },
-    { value: "approval pending", label: "Approval Pending", count: 0, checked: false },
-    { value: "approved", label: "Approved", count: 0, checked: false },
+    { value: "pending_approval", label: "Approval Pending", count: 0, checked: false },
+    { value: "published", label: "Published", count: 0, checked: false },
     { value: "rejected", label: "Rejected", count: 0, checked: false },
   ]);
 
@@ -151,7 +161,7 @@ export default function University() {
       const transformedData: TransformedUniversity[] = results.map(
         (university) => ({
           id: university.id,
-          unid: university.unid,
+
           name: university.name,
           contact: {
             phone: university.contact_phone,
@@ -160,6 +170,8 @@ export default function University() {
           created_at: university.created_at,
           updated_at: university.updated_at,
           status: university.status ? university.status.toLowerCase() : "draft",
+          created_by: university.created_by,
+          assigned_to: university.assigned_to,
         })
       );
 
@@ -180,6 +192,8 @@ export default function University() {
         totalCount: total_count,
         totalPages: total_pages,
       }));
+
+      setRowSelection({});
     } catch (err) {
       console.error("Failed to fetch universities:", err);
       setError(
@@ -201,13 +215,6 @@ export default function University() {
     )
   }
 
-  // Add this helper function after the fetchUniversities function
-  const getHardcodedStatus = (index: number): string => {
-    // This function makes it easy to replace with actual API data later
-    // Just replace this function with the actual status from API
-    const statuses = ["draft", "approval pending", "approved", "rejected"]
-    return statuses[index % statuses.length]
-  }
 
 
   // Effect for search changes
@@ -247,7 +254,7 @@ export default function University() {
     setIsDeleteDialogOpen(true);
   };
 
-  
+
   const handleView = (id: string) => {
     console.log(`Viewing university with ID: ${id}`)
     router.push(`/admin/universities/${id}?view=true`)
@@ -270,37 +277,93 @@ export default function University() {
     return statusOptions.filter((option) => option.label.toLowerCase().includes(statusFilterSearch.toLowerCase()))
   }
 
- // Function to handle approving a university
- const handleApprove = (id: string) => {
-  // Update the university status in the local state
-  setUniversities((prev) => prev.map((uni) => (uni.unid === id ? { ...uni, status: "approved" } : uni)))
+  // Function to handle approving a university
+  const handleApprove = async (id: string) => {
+    try {
+      // Make the API call to approve the university
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/approve`, {
+        method: "POST",
+        body: JSON.stringify([id]), // Send the ID as an array as required by the API
+      })
 
-  // Show success toast with the correct implementation
-  toast.success("The university has been approved successfully.")
+      if (!response.ok) {
+        const errorData = await response.text()
+        console.error("Error approving university:", errorData)
+        throw new Error("Failed to approve university")
+      }
 
-  // In a real implementation, you would make an API call here
-  console.log(`Approving university with ID: ${id}`)
-}
+      // Parse the response
+      const result = await response.json()
 
-// Function to handle rejecting a university
-const handleReject = (id: string) => {
-  // Update the university status in the local state
-  setUniversities((prev) => prev.map((uni) => (uni.unid === id ? { ...uni, status: "rejected" } : uni)))
+      // Update the university status in the local state
+      setUniversities((prev) => prev.map((uni) => (uni.id === id ? { ...uni, status: "Published" } : uni)))
 
-  // Show error toast with the correct implementation
-  toast.error("The university has been rejected.")
+      // Show success toast with the message from the API or a default message
+      toast.success(result.message || "The university has been Published successfully.")
 
-  // In a real implementation, you would make an API call here
-  console.log(`Rejecting university with ID: ${id}`)
-}
+      // Refresh the data to get the updated status
+      fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery)
+    } catch (error) {
+      console.error("Error approving university:", error)
+      toast.error(error instanceof Error ? error.message : "Failed to approve university. Please try again.")
+    }
+  }
+
+  // Function to handle rejecting a university
+  const handleReject = (id: string) => {
+    // Update the university status in the local state
+    setUniversities((prev) => prev.map((uni) => (uni.id === id ? { ...uni, status: "rejected" } : uni)))
+
+    // Show error toast with the correct implementation
+    toast.error("The university has been rejected.")
+
+    // In a real implementation, you would make an API call here
+    console.log(`Rejecting university with ID: ${id}`)
+  }
+
+
+  // Get selected university IDs
+  const getSelectedUniversityIds = (): string[] => {
+    return Object.keys(rowSelection)
+      .map((index) => {
+        const university = universities[Number.parseInt(index)]
+        return university.id
+      })
+      .filter(Boolean)
+  }
+
+  // Handle assign success
+  const handleAssignSuccess = () => {
+    // Refresh the data to get the updated assignments
+    fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery)
+  }
+
   // Define the columns for your university table
   const columns: ColumnDef<TransformedUniversity, any>[] = [
+    {
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
+      ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
+    },
     {
       accessorKey: "id",
       header: "ID",
       cell: ({ row }) => (
         <div
-          className="font-medium text-xs text-muted-foreground truncate max-w-[150px]"
+          className="font-medium text-xs text-muted-foreground truncate max-w-[50px]"
           title={row.original.id}
         >
           {row.original.id}
@@ -310,13 +373,13 @@ const handleReject = (id: string) => {
     {
       accessorKey: "name",
       header: "University Name",
-      cell: ({ row }) => <div className="font-medium cursor-pointer" onClick={() => handleEdit(row.original.unid)}>{row.original.name}</div>,
+      cell: ({ row }) => <div className="font-medium cursor-pointer truncate max-w-[200px]" onClick={() => handleEdit(row.original.id)}>{row.original.name}</div>,
     },
     {
       header: "Phone No",
       accessorFn: (row) => row.contact.phone,
       cell: ({ row }) => (
-        <div className="text-muted-foreground">
+        <div className="text-muted-foreground truncate max-w-[100px]">
           {row.original.contact.phone}
         </div>
       ),
@@ -334,10 +397,10 @@ const handleReject = (id: string) => {
           case "draft":
             statusClass = "bg-gray-100 text-gray-800"
             break
-          case "approval pending":
+          case "pending_approval":
             statusClass = "bg-yellow-100 text-yellow-800"
             break
-          case "approved":
+          case "published":
             statusClass = "bg-green-100 text-green-800"
             break
           case "rejected":
@@ -347,7 +410,7 @@ const handleReject = (id: string) => {
             statusClass = "bg-gray-100 text-gray-800"
         }
 
-        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{status}</div>
+        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{status.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())}</div>
       },
     },
     {
@@ -355,10 +418,28 @@ const handleReject = (id: string) => {
       accessorFn: (row) => row.contact.email,
       cell: ({ row }) => (
         <div
-          className="text-muted-foreground truncate max-w-[200px]"
+          className="text-muted-foreground truncate max-w-[120px]"
           title={row.original.contact.email}
         >
           {row.original.contact.email}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "created_by",
+      header: "Created By",
+      cell: ({ row }) => (
+        <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.created_by || ""}>
+          {row.original.created_by || "N/A"}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "assigned_to",
+      header: "Assigned To",
+      cell: ({ row }) => (
+        <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.assigned_to || ""}>
+          {row.original.assigned_to || "johndoe@ex.com"}
         </div>
       ),
     },
@@ -367,8 +448,8 @@ const handleReject = (id: string) => {
       header: "Actions",
       cell: ({ row }) => {
         const university = row.original
-        const isApproved = university.status === "approved"
-        const isPendingApproval = university.status === "approval pending"
+        const isApproved = university.status === "published"
+        const isPendingApproval = university.status === "pending_approval"
         return (
           <div className="flex items-center justify-center">
             <DropdownMenu>
@@ -380,33 +461,33 @@ const handleReject = (id: string) => {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {isApproved ? (
-                  <DropdownMenuItem onClick={() => handleView(university.unid)}>
-                    <Eye className="mr-2 h-4 w-4" />
+                  <DropdownMenuItem onClick={() => handleView(university.id)}>
+
                     <span>View</span>
                   </DropdownMenuItem>
                 ) : (
-                  <DropdownMenuItem onClick={() => handleEdit(university.unid)}>
-                    <Edit className="mr-2 h-4 w-4" />
+                  <DropdownMenuItem onClick={() => handleEdit(university.id)}>
+
                     <span>Edit</span>
                   </DropdownMenuItem>
                 )}
 
-                {isPendingApproval && (
+                { isPendingApproval && (
                   <>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => handleApprove(university.unid)} >
-                      <Check className="mr-2 h-4 w-4" />
+                    <DropdownMenuItem onClick={() => handleApprove(university.id)} >
+
                       <span>Approve</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleReject(university.unid)} >
-                      <X className="mr-2 h-4 w-4" />
+                    <DropdownMenuItem onClick={() => handleReject(university.id)} >
+
                       <span>Reject</span>
                     </DropdownMenuItem>
                   </>
                 )}
 
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => openDeleteDialog(university.unid)} className="text-red-600">
+                <DropdownMenuItem onClick={() => openDeleteDialog(university.id)} className="text-red-600">
                   <span>Delete</span>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -448,18 +529,29 @@ const handleReject = (id: string) => {
   }
   // Count active filters
   const activeFiltersCount = statusOptions.filter((opt) => opt.checked).length;
+  // Count selected rows
+  const selectedCount = Object.keys(rowSelection).length
 
   return (
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
-        <CardTitle>Universities</CardTitle>
-        <CardDescription>
-          Manage all universities in the system.
-        </CardDescription>
+      <div className="flex justify-between items-center">
+          <div>
+            <CardTitle>Universities</CardTitle>
+            <CardDescription>Manage all universities in the system.</CardDescription>
+          </div>
+
+          {selectedCount > 0 && (
+            <Button onClick={() => setIsAssignDialogOpen(true)} className="flex items-center gap-2">
+              <Users className="h-4 w-4" />
+              Assign {selectedCount} {selectedCount === 1 ? "University" : "Universities"}
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-          
+
           <AdminUniversityTable
             columns={columns}
             data={universities}
@@ -476,6 +568,9 @@ const handleReject = (id: string) => {
             clearStatusFilters={clearStatusFilters}
             getFilteredStatusOptions={getFilteredStatusOptions}
             activeFiltersCount={activeFiltersCount}
+            // Pass row selection props
+            rowSelection={rowSelection}
+            setRowSelection={setRowSelection}
           />
 
           {/* Server-side pagination controls */}
@@ -535,6 +630,16 @@ const handleReject = (id: string) => {
           }}
           title="Delete University"
           description="Are you sure you want to delete this university? This action cannot be undone."
+        />
+      )}
+
+      {/* Assign User Dialog */}
+      {isAssignDialogOpen && (
+        <AssignUserDialog
+          isOpen={isAssignDialogOpen}
+          onClose={() => setIsAssignDialogOpen(false)}
+          selectedUniversities={getSelectedUniversityIds()}
+          onAssignSuccess={handleAssignSuccess}
         />
       )}
     </Card>

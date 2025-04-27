@@ -9,6 +9,8 @@ import {
   getSortedRowModel,
   type ColumnFiltersState,
   getFilteredRowModel,
+  type RowSelectionState,
+  type OnChangeFn,
 } from "@tanstack/react-table";
 import {
   Table,
@@ -49,6 +51,8 @@ interface AdminUniversityTableProps<TData, TValue> {
   clearStatusFilters: () => void
   getFilteredStatusOptions: () => StatusOption[]
   activeFiltersCount: number
+  rowSelection: RowSelectionState
+  setRowSelection: OnChangeFn<RowSelectionState>
 }
 
 
@@ -69,6 +73,8 @@ export default function AdminUniversityTable<TData, TValue>({
   clearStatusFilters,
   getFilteredStatusOptions,
   activeFiltersCount,
+  rowSelection,
+  setRowSelection,
 }: AdminUniversityTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -84,7 +90,10 @@ export default function AdminUniversityTable<TData, TValue>({
     state: {
       sorting,
       columnFilters,
+      rowSelection,
     },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
     // Remove pagination from the table since we're handling it at the server level
   });
 
@@ -138,26 +147,7 @@ export default function AdminUniversityTable<TData, TValue>({
                           id={`status-${option.value}`}
                         />
                         <div className="flex items-center gap-1.5">
-                          {option.value === "draft" && (
-                            <div className="w-4 h-4 rounded-full bg-gray-100 flex items-center justify-center">
-                              <Check className="h-2.5 w-2.5 text-gray-600" />
-                            </div>
-                          )}
-                          {option.value === "approval pending" && (
-                            <div className="w-4 h-4 rounded-full bg-yellow-100 flex items-center justify-center">
-                              <Check className="h-2.5 w-2.5 text-yellow-600" />
-                            </div>
-                          )}
-                          {option.value === "approved" && (
-                            <div className="w-4 h-4 rounded-full bg-green-100 flex items-center justify-center">
-                              <Check className="h-2.5 w-2.5 text-green-600" />
-                            </div>
-                          )}
-                          {option.value === "rejected" && (
-                            <div className="w-4 h-4 rounded-full bg-red-100 flex items-center justify-center">
-                              <X className="h-2.5 w-2.5 text-red-600" />
-                            </div>
-                          )}
+                          
                           <label htmlFor={`status-${option.value}`} className="text-sm cursor-pointer">
                             {option.label}
                           </label>

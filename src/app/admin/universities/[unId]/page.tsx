@@ -8,6 +8,9 @@ import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import UniversityStoreUpdater from "./university-store-updater"
+import ApprovalButton from "@/components/admin/universities/approval-button";
+import { auth } from "@/auth";
+
 
 async function getUniversity(
   universityId: string
@@ -84,6 +87,8 @@ export default async function University({
 
   const university = await getUniversity(unId);
 
+  const session = await auth();
+  const token = session?.backendToken;
   // const university = universities.map((university) => university)
   // console.log("Initial college data:", university);
 
@@ -160,7 +165,10 @@ export default async function University({
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
         <div> Editing {university.name}</div>
+        {/* Request for Approval Button */}
+      <ApprovalButton universityId={university.id} />
       </h1>
+      
       <div className="">
         <UniversityFormWrapper university={universityData} />
       </div>
