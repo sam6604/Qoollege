@@ -97,8 +97,6 @@ export default function AdminUniversityTable<TData, TValue>({
     // Remove pagination from the table since we're handling it at the server level
   });
 
-  console.log("Table data:", data);
-
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -277,15 +275,16 @@ export default function AdminUniversityTable<TData, TValue>({
 function getColumnWidth(columnId: string): string {
   switch (columnId) {
     case "id":
-      return "15%";
+      return "10%";
     case "name":
-      return "35%";
+    case "Status":
+      return "20%";
     case "contact.phone":
     case "Phone No":
-      return "20%";
+      return "10%";
     case "contact.email":
     case "Email":
-      return "20%";
+      return "10%";
     case "actions":
       return "10%";
     default:
