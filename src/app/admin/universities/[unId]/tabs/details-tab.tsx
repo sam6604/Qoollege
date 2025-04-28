@@ -101,17 +101,22 @@ export default function DetailsTab({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label className="text-xs" htmlFor="phone">Phone</Label>
-                                    <Input
-                                        id="phone"
-                                        className="text-sm h-8"
-                                        value={university.contact_phone || ""}
-                                        onChange={(e) => {
-                                            updateUniversityData("contact_phone", e.target.value)
-                                        }}
-                                        placeholder="Enter contact phone"
-                                        type="tel"
-                                    />
+                                    <Label className="text-xs" htmlFor="phone">Phone Number</Label>
+                                    <div className="flex">
+                                        <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
+                                            +1
+                                        </span>
+                                        <Input
+                                            id="phone"
+                                            name="phone"
+                                            className={`text-sm h-8 rounded-l-none`}
+                                            value={university.contact_phone || ""}
+                                            onChange={(e) => {
+                                                updateUniversityData("contact_phone", e.target.value)
+                                            }}
+                                            placeholder="(123) 456-7890"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -120,7 +125,7 @@ export default function DetailsTab({
 
                 <Card className="w-[27%]">
                     <CardContent className="pt-4">
-                            <h3 className="text-md font-medium">Media</h3>
+                        <h3 className="text-md font-medium">Media</h3>
                         <div className="space-y-3">
                             {university.logo_url ? (
                                 <img
