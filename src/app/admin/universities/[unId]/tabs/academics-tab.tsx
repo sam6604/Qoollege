@@ -262,7 +262,7 @@ export default function AcademicsTab({
                   />
                 </div>
 
-                <div className="grid gap-2">
+                {/* <div className="grid gap-2">
                   <Label htmlFor="transfer">Transfer Deadline</Label>
                   <DatePicker
                     selectedDate={parseDate(university.transfer_deadline)}
@@ -270,7 +270,7 @@ export default function AcademicsTab({
                     startYear={new Date().getFullYear() - 1}
                     endYear={new Date().getFullYear() + 5}
                   />
-                </div>
+                </div> */}
               </div>
             </div>
           </CardContent>
