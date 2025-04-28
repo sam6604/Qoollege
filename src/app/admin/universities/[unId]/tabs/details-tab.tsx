@@ -27,10 +27,7 @@ export default function DetailsTab({
     isSaving,
 }: DetailsTabProps) {
 
-
     console.log("University", university)
-
-
 
     return (
         <div className="space-y-6 w-full">
@@ -54,7 +51,7 @@ export default function DetailsTab({
                                     />
                                 </div>
 
-                                <div className="grid gap-2">
+                                {/* <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="description">Description</Label>
                                     <Textarea
                                         id="description"
@@ -64,7 +61,7 @@ export default function DetailsTab({
                                         placeholder="Enter university description"
                                         rows={4}
                                     />
-                                </div>
+                                </div> */}
 
                                 <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="website">Website</Label>
@@ -123,8 +120,22 @@ export default function DetailsTab({
 
                 <Card className="w-[27%]">
                     <CardContent className="pt-4">
-                        <div className="space-y-3">
                             <h3 className="text-md font-medium">Media</h3>
+                        <div className="space-y-3">
+                            {university.logo_url ? (
+                                <img
+                                    src={university.logo_url.toString()}
+                                    alt="University Logo"
+                                    className="mt-0 w-[200px] h-[100px] object-contain p-2"
+                                    onError={(e) => {
+                                        e.currentTarget.src = ""; // Clear image
+                                        e.currentTarget.alt = "Invalid URL";
+                                        e.currentTarget.className = "text-sm mt-2"; // Apply error style
+                                    }}
+                                />
+                            ) : (
+                                <div className="text-sm text-gray-500">No logo available</div>
+                            )}
 
                             <div className="grid gap-3">
                                 <div className="grid gap-2">
