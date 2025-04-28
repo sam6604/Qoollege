@@ -100,8 +100,7 @@ export default function Interest({ onComplete, onBack }: any) {
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${
-          process.env.NEXT_PUBLIC_API_URL
+        `${process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -174,6 +173,11 @@ export default function Interest({ onComplete, onBack }: any) {
               className="pl-9 w-full"
               value={searchTag}
               onChange={(e) => setSearchTag(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && searchTag.trim() && filteredTags.length === 0) {
+                  createInterest();
+                }
+              }}
             />
           </div>
         </div>

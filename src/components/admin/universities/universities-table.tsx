@@ -97,6 +97,8 @@ export default function AdminUniversityTable<TData, TValue>({
     // Remove pagination from the table since we're handling it at the server level
   });
 
+  console.log("Table data:", data);
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -147,7 +149,7 @@ export default function AdminUniversityTable<TData, TValue>({
                           id={`status-${option.value}`}
                         />
                         <div className="flex items-center gap-1.5">
-                          
+
                           <label htmlFor={`status-${option.value}`} className="text-sm cursor-pointer">
                             {option.label}
                           </label>
@@ -207,14 +209,14 @@ export default function AdminUniversityTable<TData, TValue>({
                               <div className="flex flex-col">
                                 <ChevronUp
                                   className={`h-3 w-3 ${header.column.getIsSorted() === "asc"
-                                      ? "text-primary"
-                                      : "text-muted-foreground/30"
+                                    ? "text-primary"
+                                    : "text-muted-foreground/30"
                                     }`}
                                 />
                                 <ChevronDown
                                   className={`h-3 w-3 -mt-1 ${header.column.getIsSorted() === "desc"
-                                      ? "text-primary"
-                                      : "text-muted-foreground/30"
+                                    ? "text-primary"
+                                    : "text-muted-foreground/30"
                                     }`}
                                 />
                               </div>

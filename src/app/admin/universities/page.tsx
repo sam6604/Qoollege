@@ -390,6 +390,11 @@ export default function University() {
       header: "Status",
       cell: ({ row }) => {
         const status = row.original.status
+        const createdAt = row.original.created_at;
+        const updatedAt = row.original.updated_at;
+        
+        const displayStatus =
+        status?.toUpperCase() === "DRAFT" && createdAt && updatedAt ? "In Progress" : status.charAt(0).toUpperCase() + status.slice(1);
         let statusClass = ""
 
         // Apply different styling based on status
@@ -410,7 +415,7 @@ export default function University() {
             statusClass = "bg-gray-100 text-gray-800"
         }
 
-        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{status.replace(/_/g, ' ').replace(/^\w/, c => c.toUpperCase())}</div>
+        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{displayStatus}</div>
       },
     },
     {
@@ -462,7 +467,6 @@ export default function University() {
               <DropdownMenuContent align="end">
                 {isApproved ? (
                   <DropdownMenuItem onClick={() => handleView(university.id)}>
-
                     <span>View</span>
                   </DropdownMenuItem>
                 ) : (
