@@ -30,7 +30,7 @@ export const navigationItems: NavItem[] = [
   //   icon: GitCompare,
   // },
   {
-    title: "Chatbot",
+    title: "Ollie",
     href: "/chatbot",
     icon: MessageSquare,
   },
