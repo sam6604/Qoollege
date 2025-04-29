@@ -49,7 +49,7 @@ export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssi
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100`,
         {
-          method: "POST",
+          method: "GET",
         },
       )
 

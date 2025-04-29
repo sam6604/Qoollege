@@ -26,7 +26,7 @@ export default async function OnboardingPage() {
   }
   const basicDetails = await response.json();
 
-  if (basicDetails.state === "completed") {
+  if (basicDetails.state === "completed" || basicDetails.is_superuser) {
     redirect("/");
   }
   // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
