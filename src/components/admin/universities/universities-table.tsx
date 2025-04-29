@@ -274,17 +274,17 @@ export default function AdminUniversityTable<TData, TValue>({
 // Helper function to determine column widths
 function getColumnWidth(columnId: string): string {
   switch (columnId) {
-    case "id":
-      return "10%";
+    // case "id":
+    //   return "10%";
     case "name":
     case "Status":
-      return "20%";
+      return "30%";
     case "contact.phone":
     case "Phone No":
-      return "10%";
+      return "15%";
     case "contact.email":
     case "Email":
-      return "10%";
+      return "15%";
     case "actions":
       return "10%";
     default:

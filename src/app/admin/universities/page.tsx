@@ -358,18 +358,18 @@ export default function University() {
       ),
       enableSorting: false,
     },
-    {
-      accessorKey: "id",
-      header: "ID",
-      cell: ({ row }) => (
-        <div
-          className="font-medium text-xs text-muted-foreground truncate max-w-[50px]"
-          title={row.original.id}
-        >
-          {row.original.id}
-        </div>
-      ),
-    },
+    // {
+    //   accessorKey: "id",
+    //   header: "ID",
+    //   cell: ({ row }) => (
+    //     <div
+    //       className="font-medium text-xs text-muted-foreground truncate max-w-[50px]"
+    //       title={row.original.id}
+    //     >
+    //       {row.original.id}
+    //     </div>
+    //   ),
+    // },
     {
       accessorKey: "name",
       header: "University Name",
@@ -448,58 +448,58 @@ export default function University() {
         </div>
       ),
     },
-    {
-      accessorKey: "actions",
-      header: "Actions",
-      cell: ({ row }) => {
-        const university = row.original
-        const isApproved = university.status === "published"
-        const isPendingApproval = university.status === "pending_approval"
-        return (
-          <div className="flex items-center justify-center">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                  <span className="sr-only">Open menu</span>
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {isApproved ? (
-                  <DropdownMenuItem onClick={() => handleView(university.id)}>
-                    <span>View</span>
-                  </DropdownMenuItem>
-                ) : (
-                  <DropdownMenuItem onClick={() => handleEdit(university.id)}>
+    // {
+    //   accessorKey: "actions",
+    //   header: "Actions",
+    //   cell: ({ row }) => {
+    //     const university = row.original
+    //     const isApproved = university.status === "published"
+    //     const isPendingApproval = university.status === "pending_approval"
+    //     return (
+    //       <div className="flex items-center justify-center">
+    //         <DropdownMenu>
+    //           <DropdownMenuTrigger asChild>
+    //             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+    //               <span className="sr-only">Open menu</span>
+    //               <MoreHorizontal className="h-4 w-4" />
+    //             </Button>
+    //           </DropdownMenuTrigger>
+    //           <DropdownMenuContent align="end">
+    //             {isApproved ? (
+    //               <DropdownMenuItem onClick={() => handleView(university.id)}>
+    //                 <span>View</span>
+    //               </DropdownMenuItem>
+    //             ) : (
+    //               <DropdownMenuItem onClick={() => handleEdit(university.id)}>
 
-                    <span>Edit</span>
-                  </DropdownMenuItem>
-                )}
+    //                 <span>Edit</span>
+    //               </DropdownMenuItem>
+    //             )}
 
-                { isPendingApproval && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => handleApprove(university.id)} >
+    //             { isPendingApproval && (
+    //               <>
+    //                 <DropdownMenuSeparator />
+    //                 <DropdownMenuItem onClick={() => handleApprove(university.id)} >
 
-                      <span>Approve</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleReject(university.id)} >
+    //                   <span>Approve</span>
+    //                 </DropdownMenuItem>
+    //                 <DropdownMenuItem onClick={() => handleReject(university.id)} >
 
-                      <span>Reject</span>
-                    </DropdownMenuItem>
-                  </>
-                )}
+    //                   <span>Reject</span>
+    //                 </DropdownMenuItem>
+    //               </>
+    //             )}
 
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => openDeleteDialog(university.id)} className="text-red-600">
-                  <span>Delete</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        );
-      },
-    },
+    //             <DropdownMenuSeparator />
+    //             <DropdownMenuItem onClick={() => openDeleteDialog(university.id)} className="text-red-600">
+    //               <span>Delete</span>
+    //             </DropdownMenuItem>
+    //           </DropdownMenuContent>
+    //         </DropdownMenu>
+    //       </div>
+    //     );
+    //   },
+    // },
   ];
 
   // Loading state for initial load
