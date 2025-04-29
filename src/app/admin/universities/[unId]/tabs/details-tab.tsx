@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { University } from "@/types/admin-universtiy"
 import { useRouter } from "next/navigation"
+import { ExternalLink } from "lucide-react"
 
 interface DetailsTabProps {
     university: University
@@ -77,7 +78,19 @@ export default function DetailsTab({
                                             }}
                                             placeholder="Enter university website"
                                         />
-                                        <Button onClick={() => router.push(`${university.website}`)} className="h-8">Go To</Button>
+                                        {university.website && university.website !== "null" ? (
+                                            <a
+                                                href={university.website}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                <Button className="h-8">Open <ExternalLink /></Button>
+                                            </a>
+                                        ) : (
+                                            <Button disabled className="h-8">Open <ExternalLink /></Button>
+
+                                        )
+                                        }
                                     </div>
                                 </div>
                             </div>

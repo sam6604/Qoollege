@@ -15,6 +15,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import type { University } from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
 import { useRouter } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 
 interface AcademicsTabProps {
   university: University;
@@ -79,7 +80,24 @@ export default function AcademicsTab({
                       }
                       placeholder="Enter Common App URL"
                     />
-                    <Button onClick={() => router.push(`${university.common_app_url}`)} className="h-8">Go To</Button>
+                    {university.common_app_url && university.common_app_url !== "null" ? (
+                      <a
+                        href={university.common_app_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button type="button" className="h-8">Open <ExternalLink /></Button>
+                      </a>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="h-8"
+                        disabled
+                      >
+                        Open <ExternalLink />
+                      </Button>
+
+                    )}
                   </div>
                 </div>
 
@@ -97,7 +115,19 @@ export default function AcademicsTab({
                       }
                       placeholder="Enter institution application URL"
                     />
-                    <Button onClick={() => router.push(`${university.institution_url}`)} className="h-8">Go To</Button>
+                    {
+                      university.institution_url && university.institution_url !== "null" ? (
+                        <a
+                          href={university.institution_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button type="button" className="h-8">Open <ExternalLink /></Button>
+                        </a>
+                      ) : (
+                        <Button type="button" disabled className="h-8">Open <ExternalLink /></Button>
+                      )
+                    }
                   </div>
                 </div>
               </div>
