@@ -27,15 +27,12 @@ export default function DetailsTab({
     isSaving,
 }: DetailsTabProps) {
 
-
     console.log("University", university)
-
-
 
     return (
         <div className="space-y-6 w-full">
             <div className="flex w-full gap-5">
-                <Card className="w-[46%]">
+                <Card className="w-[50%]">
                     <CardContent className="pt-4">
                         <div className="space-y-3">
                             <h3 className="text-md font-medium">Basic Information</h3>
@@ -54,7 +51,7 @@ export default function DetailsTab({
                                     />
                                 </div>
 
-                                <div className="grid gap-2">
+                                {/* <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="description">Description</Label>
                                     <Textarea
                                         id="description"
@@ -64,7 +61,7 @@ export default function DetailsTab({
                                         placeholder="Enter university description"
                                         rows={4}
                                     />
-                                </div>
+                                </div> */}
 
                                 <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="website">Website</Label>
@@ -81,9 +78,6 @@ export default function DetailsTab({
                             </div>
                         </div>
                     </CardContent>
-                </Card>
-
-                <Card className="w-[27%]">
                     <CardContent className="pt-4">
                         <div className="space-y-3">
                             <h3 className="text-md font-medium">Contact Information</h3>
@@ -104,34 +98,41 @@ export default function DetailsTab({
                                 </div>
 
                                 <div className="grid gap-2">
-                                    <Label className="text-xs" htmlFor="phone">Phone</Label>
-                                    <Input
-                                        id="phone"
-                                        className="text-sm h-8"
-                                        value={university.contact_phone || ""}
-                                        onChange={(e) => {
-                                            updateUniversityData("contact_phone", e.target.value)
-                                        }}
-                                        placeholder="Enter contact phone"
-                                        type="tel"
-                                    />
+                                    <Label className="text-xs" htmlFor="phone">Phone Number</Label>
+                                    <div className="flex">
+                                        <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
+                                            +1
+                                        </span>
+                                        <Input
+                                            id="phone"
+                                            name="phone"
+                                            className={`text-sm h-8 rounded-l-none`}
+                                            value={university.contact_phone || ""}
+                                            onChange={(e) => {
+                                                updateUniversityData("contact_phone", e.target.value)
+                                            }}
+                                            placeholder="(123) 456-7890"
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </CardContent>
                 </Card>
 
-                <Card className="w-[27%]">
-                    <CardContent className="pt-4">
-                        <div className="space-y-3">
-                            <h3 className="text-md font-medium">Media</h3>
+                {/* <Card className="w-[27%]">
+                </Card> */}
 
-                            <div className="grid gap-3">
-                                <div className="grid gap-2">
+                <Card className="w-[50%]">
+                    <CardContent className="pt-4">
+                        <h3 className="text-md font-medium">Media</h3>
+                        <div className="space-y-3">
+                            <div className="flex items-center space-x-4">
+                                <div className="flex-1">
                                     <Label className="text-xs" htmlFor="logo">Logo URL</Label>
                                     <Input
                                         id="logo"
-                                        className="text-sm h-8"
+                                        className="text-sm h-8 w-full"
                                         value={university.logo_url || ""}
                                         onChange={(e) => {
                                             updateUniversityData("logo_url", e.target.value)
@@ -139,7 +140,24 @@ export default function DetailsTab({
                                         placeholder="Enter logo URL"
                                     />
                                 </div>
+                                {university.logo_url ? (
+                                    <img
+                                        src={university.logo_url.toString()}
+                                        alt="University Logo"
+                                        className="w-[100px] h-[50px] object-contain"
+                                        onError={(e) => {
+                                            e.currentTarget.src = ""; // Clear image
+                                            e.currentTarget.alt = "Invalid URL";
+                                            e.currentTarget.className = "text-sm mt-2"; // Apply error style
+                                        }}
+                                    />
+                                ) : (
+                                    <div className="text-sm text-gray-500">No logo available</div>
+                                )}
 
+                            </div>
+
+                            <div className="grid gap-3">
                                 <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="banner">Banner Image URL</Label>
                                     <Input
@@ -153,9 +171,22 @@ export default function DetailsTab({
                                     />
                                 </div>
                             </div>
+
+                            {university.banner_image_url && (
+                                <img
+                                    src={university.banner_image_url.toString()}
+                                    alt="University Banner"
+                                    className="mt-4 w-full object-contain"
+                                    onError={(e) => {
+                                        e.currentTarget.src = ""; // Clear image
+                                        e.currentTarget.alt = "Invalid URL";
+                                    }}
+                                />
+                            )}
                         </div>
                     </CardContent>
                 </Card>
+
             </div>
 
             <div className="flex justify-end">

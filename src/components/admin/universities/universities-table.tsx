@@ -9,6 +9,8 @@ import {
   getSortedRowModel,
   type ColumnFiltersState,
   getFilteredRowModel,
+  type RowSelectionState,
+  type OnChangeFn,
 } from "@tanstack/react-table";
 import {
   Table,
@@ -20,7 +22,18 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Filter, Check, X } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+
+// Status option interface
+interface StatusOption {
+  value: string
+  label: string
+  count: number
+  checked: boolean
+}
 
 interface AdminUniversityTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -28,7 +41,21 @@ interface AdminUniversityTableProps<TData, TValue> {
   onSearch?: (value: string) => void;
   searchValue?: string;
   totalCount?: number;
+  // New props for status filter
+  statusOptions: StatusOption[]
+  statusFilterOpen: boolean
+  setStatusFilterOpen: (open: boolean) => void
+  statusFilterSearch: string
+  setStatusFilterSearch: (search: string) => void
+  handleStatusFilterChange: (value: string, checked: boolean) => void
+  clearStatusFilters: () => void
+  getFilteredStatusOptions: () => StatusOption[]
+  activeFiltersCount: number
+  rowSelection: RowSelectionState
+  setRowSelection: OnChangeFn<RowSelectionState>
 }
+
+
 
 export default function AdminUniversityTable<TData, TValue>({
   columns,
@@ -36,6 +63,18 @@ export default function AdminUniversityTable<TData, TValue>({
   onSearch,
   searchValue,
   totalCount = 0,
+  // New props for status filter
+  statusOptions,
+  statusFilterOpen,
+  setStatusFilterOpen,
+  statusFilterSearch,
+  setStatusFilterSearch,
+  handleStatusFilterChange,
+  clearStatusFilters,
+  getFilteredStatusOptions,
+  activeFiltersCount,
+  rowSelection,
+  setRowSelection,
 }: AdminUniversityTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -51,7 +90,10 @@ export default function AdminUniversityTable<TData, TValue>({
     state: {
       sorting,
       columnFilters,
+      rowSelection,
     },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
     // Remove pagination from the table since we're handling it at the server level
   });
 
@@ -68,7 +110,65 @@ export default function AdminUniversityTable<TData, TValue>({
               className="w-full pl-9 pr-4"
             />
           </div>
+          {/* Status filter popover - moved from page.tsx */}
+          <div className="flex items-center gap-2">
+            <Popover open={statusFilterOpen} onOpenChange={setStatusFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <Filter className="h-3.5 w-3.5" />
+                  Status
+                  {activeFiltersCount > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {activeFiltersCount}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="p-2">
+                  <Input
+                    placeholder="Status"
+                    value={statusFilterSearch}
+                    onChange={(e) => setStatusFilterSearch(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                </div>
+                <div className="max-h-[200px] overflow-auto">
+                  {getFilteredStatusOptions().map((option) => (
+                    <div
+                      key={option.value}
+                      className="flex items-center justify-between px-3 py-2 hover:bg-muted cursor-pointer"
+                      onClick={() => handleStatusFilterChange(option.value, !option.checked)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={option.checked}
+                          onCheckedChange={(checked) => handleStatusFilterChange(option.value, checked as boolean)}
+                          id={`status-${option.value}`}
+                        />
+                        <div className="flex items-center gap-1.5">
+
+                          <label htmlFor={`status-${option.value}`} className="text-sm cursor-pointer">
+                            {option.label}
+                          </label>
+                        </div>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{option.count}</span>
+                    </div>
+                  ))}
+                </div>
+                {activeFiltersCount > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStatusFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
+
         <div className="text-sm text-muted-foreground">
           {totalCount} universities found
         </div>
@@ -106,18 +206,16 @@ export default function AdminUniversityTable<TData, TValue>({
                             {header.column.getCanSort() && (
                               <div className="flex flex-col">
                                 <ChevronUp
-                                  className={`h-3 w-3 ${
-                                    header.column.getIsSorted() === "asc"
-                                      ? "text-primary"
-                                      : "text-muted-foreground/30"
-                                  }`}
+                                  className={`h-3 w-3 ${header.column.getIsSorted() === "asc"
+                                    ? "text-primary"
+                                    : "text-muted-foreground/30"
+                                    }`}
                                 />
                                 <ChevronDown
-                                  className={`h-3 w-3 -mt-1 ${
-                                    header.column.getIsSorted() === "desc"
-                                      ? "text-primary"
-                                      : "text-muted-foreground/30"
-                                  }`}
+                                  className={`h-3 w-3 -mt-1 ${header.column.getIsSorted() === "desc"
+                                    ? "text-primary"
+                                    : "text-muted-foreground/30"
+                                    }`}
                                 />
                               </div>
                             )}
@@ -135,9 +233,8 @@ export default function AdminUniversityTable<TData, TValue>({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className={`hover:bg-muted/50 ${
-                      index % 2 === 0 ? "bg-white" : "bg-muted/20"
-                    }`}
+                    className={`hover:bg-muted/50 ${index % 2 === 0 ? "bg-white" : "bg-muted/20"
+                      }`}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
@@ -177,16 +274,17 @@ export default function AdminUniversityTable<TData, TValue>({
 // Helper function to determine column widths
 function getColumnWidth(columnId: string): string {
   switch (columnId) {
-    case "id":
-      return "15%";
+    // case "id":
+    //   return "10%";
     case "name":
-      return "35%";
+    case "Status":
+      return "30%";
     case "contact.phone":
     case "Phone No":
-      return "20%";
+      return "15%";
     case "contact.email":
     case "Email":
-      return "20%";
+      return "15%";
     case "actions":
       return "10%";
     default:

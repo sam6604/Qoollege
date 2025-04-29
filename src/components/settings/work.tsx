@@ -433,7 +433,8 @@ export default function Work({ userData }: workProps) {
                       }
                       setDateFn={handleDateChange("start_date")}
                       startYear={getYear(new Date()) - 10}
-                      endYear={getYear(new Date()) + 3}
+                      endYear={getYear(new Date())}
+                      maxDate={new Date()}
                     />
                     {errors.start_date && (
                       <p className="text-sm text-destructive mt-1">

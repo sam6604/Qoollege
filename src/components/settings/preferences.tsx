@@ -132,6 +132,11 @@ export default function PreferencesContent() {
             className="pl-9 w-full"
             value={searchTag}
             onChange={(e) => setSearchTag(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && searchTag.trim() && filteredTags.length === 0  ) {
+                createInterest();
+              }
+            }}
           />
         </div>
       </div>

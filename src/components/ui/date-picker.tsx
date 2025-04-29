@@ -25,6 +25,7 @@ interface DatePickerProps {
   setDateFn: (date: Date) => void;
   className?: string;
   disabled?: boolean;
+  maxDate?: Date;
 }
 
 export function DatePicker({
@@ -34,6 +35,7 @@ export function DatePicker({
   setDateFn,
   className,
   disabled = false,
+  maxDate,
 }: DatePickerProps) {
   const [date, setDate] = React.useState<Date | null>(selectedDate);
   const [open, setOpen] = React.useState(false);
@@ -133,9 +135,8 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={`w-full justify-start text-left font-normal rounded-md ${
-            !date && "text-muted-foreground"
-          } ${className}`}
+          className={`w-full justify-start text-left font-normal rounded-md ${!date && "text-muted-foreground"
+            } ${className}`}
           onClick={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
@@ -155,11 +156,17 @@ export function DatePicker({
               <SelectValue placeholder="Month" />
             </SelectTrigger>
             <SelectContent>
-              {months.map((month) => (
-                <SelectItem key={month} value={month}>
-                  {month}
-                </SelectItem>
-              ))}
+              {months.map((month, index) => {
+                const isFutureMonth =
+                  maxDate &&
+                  getYear(currentMonth) === getYear(maxDate) &&
+                  index > getMonth(maxDate);
+                return (
+                  <SelectItem key={month} value={month} disabled={isFutureMonth}>
+                    {month}
+                  </SelectItem>
+                );
+              })}
             </SelectContent>
           </Select>
           <Select
@@ -185,7 +192,7 @@ export function DatePicker({
           month={currentMonth}
           onMonthChange={handleMonthNavigation}
           initialFocus
-          disabled={{ after: new Date(endYear, 11, 31) }}
+          disabled={maxDate ? (date) => date > maxDate : undefined}
           fromYear={startYear}
           toYear={endYear}
         />

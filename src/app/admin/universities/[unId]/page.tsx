@@ -7,6 +7,10 @@ import type {
 import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import UniversityStoreUpdater from "./university-store-updater"
+import ApprovalButton from "@/components/admin/universities/approval-button";
+import { auth } from "@/auth";
+
 
 async function getUniversity(
   universityId: string
@@ -25,6 +29,7 @@ async function getUniversity(
       console.error("API Error Response:", response.status, errorText);
       throw new Error("Failed to fetch university data");
     }
+
 
     return response.json();
   } catch (error) {
@@ -82,6 +87,8 @@ export default async function University({
 
   const university = await getUniversity(unId);
 
+  const session = await auth();
+  const token = session?.backendToken;
   // const university = universities.map((university) => university)
   // console.log("Initial college data:", university);
 
@@ -146,12 +153,22 @@ export default async function University({
 
   return (
     <main className="container mx-auto mt-4">
+      {/* Client component to update the store */}
+      <UniversityStoreUpdater
+        universityId={unId}
+        universityName={university.name || ""}
+        universityStatus={university.status || ""}
+      />
+
       <h1 className="font-bold text-2xl px-4 flex items-center gap-2">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
         <div> Editing {university.name}</div>
+        {/* Request for Approval Button */}
+      <ApprovalButton universityId={university.id} />
       </h1>
+      
       <div className="">
         <UniversityFormWrapper university={universityData} />
       </div>
