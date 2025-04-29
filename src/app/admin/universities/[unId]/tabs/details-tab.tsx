@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import type { University } from "@/types/admin-universtiy"
+import { useRouter } from "next/navigation"
 
 interface DetailsTabProps {
     university: University
@@ -28,6 +29,7 @@ export default function DetailsTab({
 }: DetailsTabProps) {
 
     console.log("University", university)
+    const router = useRouter()
 
     return (
         <div className="space-y-6 w-full">
@@ -65,15 +67,18 @@ export default function DetailsTab({
 
                                 <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="website">Website</Label>
-                                    <Input
-                                        id="website"
-                                        className="text-sm h-8"
-                                        value={university.website || ""}
-                                        onChange={(e) => {
-                                            updateUniversityData("website", e.target.value)
-                                        }}
-                                        placeholder="Enter university name"
-                                    />
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            id="website"
+                                            className="text-sm h-8 flex-1"
+                                            value={university.website || ""}
+                                            onChange={(e) => {
+                                                updateUniversityData("website", e.target.value)
+                                            }}
+                                            placeholder="Enter university website"
+                                        />
+                                        <Button onClick={() => router.push(`${university.website}`)} className="h-8">Go To</Button>
+                                    </div>
                                 </div>
                             </div>
                         </div>

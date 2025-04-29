@@ -14,6 +14,7 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import type { University } from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
+import { useRouter } from "next/navigation";
 
 interface AcademicsTabProps {
   university: University;
@@ -33,6 +34,7 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
+  const router = useRouter()
   // Helper function to parse date strings to Date objects
   const parseDate = (dateString: string | null): Date | null => {
     if (!dateString) return null;
@@ -67,30 +69,36 @@ export default function AcademicsTab({
                   <Label className="text-xs" htmlFor="common-app">
                     Common App URL
                   </Label>
-                  <Input
-                    id="common-app"
-                    className="text-xs h-8"
-                    value={university.common_app_url || ""}
-                    onChange={(e) =>
-                      updateUniversityData("common_app_url", e.target.value)
-                    }
-                    placeholder="Enter Common App URL"
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="common-app"
+                      className="text-xs h-8"
+                      value={university.common_app_url || ""}
+                      onChange={(e) =>
+                        updateUniversityData("common_app_url", e.target.value)
+                      }
+                      placeholder="Enter Common App URL"
+                    />
+                    <Button onClick={() => router.push(`${university.common_app_url}`)} className="h-8">Go To</Button>
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="institution-url">
                     Institution Application URL
                   </Label>
-                  <Input
-                    id="institution-url"
-                    className="text-xs h-8"
-                    value={university.institution_url || ""}
-                    onChange={(e) =>
-                      updateUniversityData("institution_url", e.target.value)
-                    }
-                    placeholder="Enter institution application URL"
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="institution-url"
+                      className="text-xs h-8"
+                      value={university.institution_url || ""}
+                      onChange={(e) =>
+                        updateUniversityData("institution_url", e.target.value)
+                      }
+                      placeholder="Enter institution application URL"
+                    />
+                    <Button onClick={() => router.push(`${university.institution_url}`)} className="h-8">Go To</Button>
+                  </div>
                 </div>
               </div>
             </div>
