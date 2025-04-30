@@ -82,7 +82,7 @@ export default function AcademicsTab({
                     />
                     {university.common_app_url && university.common_app_url !== "null" ? (
                       <a
-                        href={university.common_app_url}
+                        href={ensureUrlProtocol(university.common_app_url)}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -118,7 +118,7 @@ export default function AcademicsTab({
                     {
                       university.institution_url && university.institution_url !== "null" ? (
                         <a
-                          href={university.institution_url}
+                          href={ensureUrlProtocol(university.institution_url)}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
@@ -322,4 +322,15 @@ export default function AcademicsTab({
       </div>
     </div>
   );
+}
+
+
+const ensureUrlProtocol = (url: string) => {
+  // Check if the URL already has a protocol
+  if (url.match(/^https?:\/\//i)) {
+    return url;
+  }
+
+  // Add https:// by default
+  return `https://${url}`;
 }

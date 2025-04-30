@@ -80,7 +80,7 @@ export default function DetailsTab({
                                         />
                                         {university.website && university.website !== "null" ? (
                                             <a
-                                                href={university.website}
+                                                href={ensureUrlProtocol(university.website)}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                             >
@@ -241,4 +241,15 @@ function InputGroup({ label, id, value, onChange, type = "text" }: {
             />
         </div>
     )
+}
+
+
+const ensureUrlProtocol = (url: string) => {
+    // Check if the URL already has a protocol
+    if (url.match(/^https?:\/\//i)) {
+        return url;
+    }
+
+    // Add https:// by default
+    return `https://${url}`;
 }
