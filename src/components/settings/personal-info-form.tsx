@@ -69,7 +69,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
     }
 
     fetchUserData()
-  }, [])
+  }, [initialData])
 
   const [isModified, setIsModified] = useState(false)
   useEffect(() => {
