@@ -22,16 +22,16 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Search, Filter, Check, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Filter, Check, X, MapPin, UserRound } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 // Status option interface
 interface StatusOption {
   value: string
   label: string
-  count: number
   checked: boolean
 }
 
@@ -42,6 +42,16 @@ interface AdminUniversityTableProps<TData, TValue> {
   searchValue?: string;
   totalCount?: number;
   // New props for status filter
+  stateOptions: StatusOption[]
+  handleStateFilterChange: (value: string, checked: boolean) => void
+  clearStateFilters: () => void
+  assigneeOptions: StatusOption[]
+  handleAssigneeFilterChange: (value: string, checked: boolean) => void
+  clearAssigneeFilters: () => void
+  assigneeFilterOpen: boolean
+  setAssigneeFilterOpen: (open: boolean) => void
+  stateFilterOpen: boolean
+  setStateFilterOpen: (open: boolean) => void
   statusOptions: StatusOption[]
   statusFilterOpen: boolean
   setStatusFilterOpen: (open: boolean) => void
@@ -63,10 +73,19 @@ export default function AdminUniversityTable<TData, TValue>({
   onSearch,
   searchValue,
   totalCount = 0,
-  // New props for status filter
+  stateOptions,
+  handleStateFilterChange,
+  clearStateFilters,
+  assigneeOptions,
   statusOptions,
+  handleAssigneeFilterChange,
+  clearAssigneeFilters,
   statusFilterOpen,
   setStatusFilterOpen,
+  stateFilterOpen,
+  setStateFilterOpen,
+  assigneeFilterOpen,
+  setAssigneeFilterOpen,
   statusFilterSearch,
   setStatusFilterSearch,
   handleStatusFilterChange,
@@ -153,13 +172,105 @@ export default function AdminUniversityTable<TData, TValue>({
                           </label>
                         </div>
                       </div>
-                      <span className="text-xs text-muted-foreground">{option.count}</span>
                     </div>
                   ))}
                 </div>
                 {activeFiltersCount > 0 && (
                   <div className="p-2 border-t">
                     <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStatusFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="flex items-center gap-2">
+            {/* <Popover open={stateFilterOpen} onOpenChange={setStateFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <MapPin className="h-3.5 w-3.5" />
+                  State
+                  {stateOptions.filter(opt => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {stateOptions.filter(opt => opt.checked).length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto">
+                  {stateOptions.map((option) => (
+                    <div
+                      key={option.value}
+                      className="flex items-center justify-between px-3 py-2 hover:bg-muted cursor-pointer"
+                      onClick={() => handleStateFilterChange(option.value, !option.checked)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={option.checked}
+                          onCheckedChange={(checked) => handleStateFilterChange(option.value, checked as boolean)}
+                          id={`state-${option.value}`}
+                        />
+                        <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
+                          {option.label}
+                        </label>
+                      </div>
+                      <span className="text-xs text-muted-foreground">{option.count}</span>
+                    </div>
+                  ))}
+                </div>
+                {stateOptions.filter(opt => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStateFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover> */}
+
+            <Popover open={assigneeFilterOpen} onOpenChange={setAssigneeFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <UserRound className="h-3.5 w-3.5" />
+                  Assignee
+                  {assigneeOptions.filter(opt => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {assigneeOptions.filter(opt => opt.checked).length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto">
+                  {assigneeOptions.map((option) => (
+                    <div
+                      key={option.value}
+                      className="flex items-center justify-between px-3 py-2 hover:bg-muted cursor-pointer"
+                      onClick={() => handleAssigneeFilterChange(option.value, true)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <RadioGroup
+                          value={option.checked ? option.value : ""}
+                          onValueChange={(value) => handleAssigneeFilterChange(value, true)}
+                          className="flex items-center space-x-2"
+                        >
+                          <RadioGroupItem
+                            value={option.value}
+                            id={`assignee-${option.value}`}
+                          />
+                          <label htmlFor={`assignee-${option.value}`} className="text-sm cursor-pointer">
+                            {option.label}
+                          </label>
+                        </RadioGroup>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {assigneeOptions.filter(opt => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearAssigneeFilters}>
                       Clear filters
                     </Button>
                   </div>

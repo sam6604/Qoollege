@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import type { University } from "@/types/admin-universtiy";
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import type { University } from "@/types/admin-universtiy"
+import { ExternalLink } from "lucide-react"
+import Image from "next/image";
 
 interface DetailsTabProps {
   university: University;
@@ -62,26 +62,39 @@ export default function DetailsTab({
                                     />
                                 </div> */}
 
-                <div className="grid gap-2">
-                  <Label className="text-xs" htmlFor="website">
-                    Website
-                  </Label>
-                  <Input
-                    id="website"
-                    className="text-sm h-8"
-                    value={university.website || ""}
-                    onChange={(e) => {
-                      updateUniversityData("website", e.target.value);
-                    }}
-                    placeholder="Enter university name"
-                  />
-                </div>
-              </div>
-            </div>
-          </CardContent>
-          <CardContent className="pt-4">
-            <div className="space-y-3">
-              <h3 className="text-md font-medium">Contact Information</h3>
+                                <div className="grid gap-2">
+                                    <Label className="text-xs" htmlFor="website">Website</Label>
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            id="website"
+                                            className="text-sm h-8 flex-1"
+                                            value={university.website || ""}
+                                            onChange={(e) => {
+                                                updateUniversityData("website", e.target.value)
+                                            }}
+                                            placeholder="Enter university website"
+                                        />
+                                        {university.website && university.website !== "null" ? (
+                                            <a
+                                                href={ensureUrlProtocol(university.website)}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
+                                                <Button className="h-8">Open <ExternalLink /></Button>
+                                            </a>
+                                        ) : (
+                                            <Button disabled className="h-8">Open <ExternalLink /></Button>
+
+                                        )
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                    <CardContent className="pt-4">
+                        <div className="space-y-3">
+                            <h3 className="text-md font-medium">Contact Information</h3>
 
               <div className="grid gap-4">
                 <div className="grid gap-2">
@@ -148,10 +161,12 @@ export default function DetailsTab({
                   />
                 </div>
                 {university.logo_url ? (
-                  <img
+                  <Image
                     src={university.logo_url.toString()}
                     alt="University Logo"
                     className="w-[100px] h-[50px] object-contain"
+                    width={100}
+                    height={50}
                     onError={(e) => {
                       e.currentTarget.src = ""; // Clear image
                       e.currentTarget.alt = "Invalid URL";
@@ -181,10 +196,12 @@ export default function DetailsTab({
               </div>
 
               {university.banner_image_url && (
-                <img
+                <Image
                   src={university.banner_image_url.toString()}
                   alt="University Banner"
                   className="mt-4 w-full object-contain"
+                  width={100}
+                  height={50}
                   onError={(e) => {
                     e.currentTarget.src = ""; // Clear image
                     e.currentTarget.alt = "Invalid URL";
@@ -235,3 +252,11 @@ function InputGroup({
     </div>
   );
 }
+
+function ensureUrlProtocol(url: string) {
+  if (url.match(/^https?:\/\//i)) {
+    return url;
+  }
+  return `https://${url}`;
+}
+

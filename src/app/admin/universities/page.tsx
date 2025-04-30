@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2, Check, X, Filter, MoreHorizontal, Eye, Users } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ConfirmationDialog } from "@/components/admin/universities/confirmation-dialog";
 import {
@@ -15,19 +15,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import { toast } from "react-hot-toast"
 import { fetchWithAuth } from "@/lib/api";
 import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog"
+import { User } from "@/types/user";
+import { useSession } from "next-auth/react";
 
 
 
@@ -85,7 +78,6 @@ interface PaginationState {
 interface StatusOption {
   value: string
   label: string
-  count: number
   checked: boolean
 }
 
@@ -99,17 +91,22 @@ export default function University() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
+  const [stateFilterOpen, setStateFilterOpen] = useState(false);
+  const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
   // Row selection state
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false)
   // Status filter state
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
-    { value: "draft", label: "Draft", count: 0, checked: false },
-    { value: "pending_approval", label: "Approval Pending", count: 0, checked: false },
-    { value: "published", label: "Published", count: 0, checked: false },
-    { value: "rejected", label: "Rejected", count: 0, checked: false },
+    { value: "draft", label: "Draft", checked: false },
+    { value: "pending_approval", label: "Approval Pending", checked: false },
+    { value: "published", label: "Published", checked: false },
+    { value: "rejected", label: "Rejected", checked: false },
   ]);
+  const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
+  const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
+  const { data: session } = useSession();
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -122,6 +119,20 @@ export default function University() {
     totalCount: 0,
     totalPages: 0,
   });
+
+  const statusFilterString = useMemo(() =>
+    statusOptions.map(opt => opt.checked).join(","),
+    [statusOptions]);
+
+  const stateFilterString = useMemo(() =>
+    stateOptions.map(opt => opt.checked).join(","),
+    [stateOptions]);
+
+  const assigneeFilterString = useMemo(() =>
+    assigneeOptions.find(opt => opt.checked)?.value,
+    [assigneeOptions]);
+
+
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -141,6 +152,19 @@ export default function University() {
         url += `&university_name=${encodeURIComponent(search.trim())}`;
       }
 
+      // Add state parameters if any state filters are selected
+      const selectedStates = getFilteredStateOptions()
+      if (selectedStates.length > 0) {
+        const stateParams = selectedStates.map((state) => state.value).join(",")
+        url += `&state=${encodeURIComponent(stateParams)}`
+      }
+
+      // Add assignee parameters if any assignee filters are selected
+      const selectedAssignees = getFilteredAssigneeOptions()
+      if (selectedAssignees) {
+        const assigneeParams = selectedAssignees.value
+        url += `&assigned_to=${encodeURIComponent(assigneeParams)}`
+      }
       // Add status parameters if any status filters are selected
       const selectedStatuses = statusOptions.filter((option) => option.checked).map((option) => option.value)
       if (selectedStatuses.length > 0) {
@@ -178,16 +202,26 @@ export default function University() {
         })
       );
 
+      const uniqueStates = Array.from(new Set(transformedData.map(uni => uni.state || "")))
+
+      setStateOptions(uniqueStates.map(state => ({
+        value: state,
+        label: state,
+        checked: false,
+      })))
+
+
+
       // Count statuses for the filter
       const statusCounts = countStatuses(transformedData)
 
       // Update status options with counts
-      setStatusOptions((prev) =>
-        prev.map((option) => ({
-          ...option,
-          count: statusCounts[option.value] || 0,
-        })),
-      )
+      // setStatusOptions((prev) =>
+      //   prev.map((option) => ({
+      //     ...option,
+      //     count: statusCounts[option.value] || 0,
+      //   })),
+      // )
 
       setUniversities(transformedData);
       setPagination((prev) => ({
@@ -218,7 +252,38 @@ export default function University() {
     )
   }
 
+  useEffect(() => {
+    const fetchUsers = async () => {
+      setIsLoading(true)
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100`,
+          {
+            method: "GET",
+          },
+        )
 
+        if (!response.ok) {
+          throw new Error("Failed to fetch users")
+        }
+
+        const result = await response.json()
+        setAssigneeOptions(result.data.map((user: User) => ({
+          value: user.id,
+          label: `${user.first_name || "Unnamed"} ${user.last_name || "User"}`,
+          checked: user.id === session?.user?.sub,
+        })))
+      } catch (error) {
+        console.error("Error fetching users:", error)
+        toast.error("Failed to load users. Please try again.")
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    if (session?.user?.sub) {
+      fetchUsers()
+    }
+  }, [session?.user?.sub])
 
   // Effect for search changes
   useEffect(() => {
@@ -229,12 +294,9 @@ export default function University() {
         pageIndex: 0,
       }));
     }
-
+    
     fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery);
-  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery,
-  statusOptions
-    .map((opt) => opt.checked)
-    .join(","),]);
+  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, searchQuery, stateFilterString, assigneeFilterString]);
 
   const handlePageChange = (newPage: number) => {
     setPagination((prev) => ({
@@ -246,6 +308,30 @@ export default function University() {
   const handleSearch = (value: string) => {
     setSearchQuery(value);
   };
+
+  const handleStateFilterChange = (value: string, checked: boolean) => {
+    setStateOptions((prev) => prev.map((option) => (option.value === value ? { ...option, checked } : option)))
+  }
+
+  const handleAssigneeFilterChange = (value: string, checked: boolean) => {
+    setAssigneeOptions((prev) => prev.map((option) => (option.value === value ? { ...option, checked } : option)))
+  }
+
+  const clearStateFilters = () => {
+    setStateOptions((prev) => prev.map((option) => ({ ...option, checked: false })))
+  }
+
+  const clearAssigneeFilters = () => {
+    setAssigneeOptions((prev) => prev.map((option) => ({ ...option, checked: false })))
+  }
+
+  const getFilteredStateOptions = () => {
+    return stateOptions.filter((option) => option.checked)
+  }
+
+  const getFilteredAssigneeOptions = () => {
+    return assigneeOptions.find((option) => option.checked)
+  }
 
   const handleEdit = (id: string) => {
     console.log(`Editing university with ID: ${id}`);
@@ -395,9 +481,9 @@ export default function University() {
         const status = row.original.status
         const createdAt = row.original.created_at;
         const updatedAt = row.original.updated_at;
-        
+
         const displayStatus =
-        status?.toUpperCase() === "DRAFT" && createdAt && updatedAt ? "In Progress" : status.charAt(0).toUpperCase() + status.slice(1);
+          status?.toUpperCase() === "DRAFT" && createdAt && updatedAt ? "In Progress" : status.charAt(0).toUpperCase() + status.slice(1);
         let statusClass = ""
 
         // Apply different styling based on status
@@ -548,7 +634,7 @@ export default function University() {
   return (
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
-      <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center">
           <div>
             <CardTitle>Universities</CardTitle>
             <CardDescription>Manage all universities in the system.</CardDescription>
@@ -573,6 +659,16 @@ export default function University() {
             totalCount={pagination.totalCount}
             // Pass status filter props to the table component
             statusOptions={statusOptions}
+            stateOptions={stateOptions}
+            assigneeOptions={assigneeOptions}
+            handleStateFilterChange={handleStateFilterChange}
+            clearStateFilters={clearStateFilters}
+            handleAssigneeFilterChange={handleAssigneeFilterChange}
+            clearAssigneeFilters={clearAssigneeFilters}
+            stateFilterOpen={stateFilterOpen}
+            setStateFilterOpen={setStateFilterOpen}
+            assigneeFilterOpen={assigneeFilterOpen}
+            setAssigneeFilterOpen={setAssigneeFilterOpen}
             statusFilterOpen={statusFilterOpen}
             setStatusFilterOpen={setStatusFilterOpen}
             statusFilterSearch={statusFilterSearch}
