@@ -120,10 +120,10 @@ export default function UniversityForm({
   // Set up React Query mutation
   const updateUniversityMutation = useMutation({
     mutationFn: (data: University) =>
-      universityService.updateUniversity(data.unid, data),
+      universityService.updateUniversity(data.id, data),
     onSuccess: (data) => {
       // Update the cache with the new data
-      queryClient.setQueryData(["university", university.unid], data);
+      queryClient.setQueryData(["university", university.id], data);
 
       // Update the last saved state to the current state
       setLastSavedUniversity({ ...university });

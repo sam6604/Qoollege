@@ -17,12 +17,12 @@ export default function UniversityFormWrapper({
   const updateUniversityMutation = useMutation({
     mutationFn: (data: University) => {
       console.log("Sending data to API:", data);
-      return universityService.updateUniversity(data.unid, data);
+      return universityService.updateUniversity(data.id, data);
     },
     onSuccess: (data) => {
       // Invalidate and refetch the university data
       queryClient.invalidateQueries({
-        queryKey: ["university", university.unid],
+        queryKey: ["university", university.id],
       });
       toast.success("University data saved successfully!");
       return true;
