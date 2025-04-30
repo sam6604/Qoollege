@@ -138,12 +138,12 @@ export default function CampusLifeTab({
     try {
       console.log("Directly saving to API:", updatedUniversity);
       const result = await universityService.updateUniversity(
-        updatedUniversity.unid,
+        updatedUniversity.id,
         updatedUniversity
       );
 
       // Update the cache with the new data
-      queryClient.setQueryData(["university", updatedUniversity.unid], result);
+      queryClient.setQueryData(["university", updatedUniversity.id], result);
 
       // Invalidate the universities list query
       queryClient.invalidateQueries({ queryKey: ["universities"] });
