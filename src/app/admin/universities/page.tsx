@@ -465,11 +465,11 @@ export default function University() {
       cell: ({ row }) => <div className="font-medium cursor-pointer truncate max-w-[200px]" onClick={() => handleEdit(row.original.id)}>{row.original.name}</div>,
     },
     {
-      header: "Phone No",
-      accessorFn: (row) => row.contact.phone,
+      header: "State",
+      accessorFn: (row) => row.state,
       cell: ({ row }) => (
         <div className="text-muted-foreground truncate max-w-[100px]">
-          {row.original.contact.phone}
+          {row.original.state}
         </div>
       ),
     },
@@ -504,27 +504,33 @@ export default function University() {
             statusClass = "bg-gray-100 text-gray-800"
         }
 
-        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{displayStatus}</div>
+        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{displayStatus.split("_").join(" ")}</div>
       },
     },
+    // {
+    //   header: "Email",
+    //   accessorFn: (row) => row.contact.email,
+    //   cell: ({ row }) => (
+    //     <div
+    //       className="text-muted-foreground truncate max-w-[120px]"
+    //       title={row.original.contact.email}
+    //     >
+    //       {row.original.contact.email}
+    //     </div>
+    //   ),
+    // },
     {
-      header: "Email",
-      accessorFn: (row) => row.contact.email,
+      accessorKey: "updated_at",
+      header: "Updated At",
       cell: ({ row }) => (
-        <div
-          className="text-muted-foreground truncate max-w-[120px]"
-          title={row.original.contact.email}
-        >
-          {row.original.contact.email}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "created_by",
-      header: "Created By",
-      cell: ({ row }) => (
-        <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.created_by || ""}>
-          {row.original.created_by || "N/A"}
+        <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.updated_at || ""}>
+          {row.original.updated_at ? new Date(row.original.updated_at).toLocaleString('en-GB', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }) : "N/A"}
         </div>
       ),
     },
@@ -533,7 +539,7 @@ export default function University() {
       header: "Assigned To",
       cell: ({ row }) => (
         <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.assigned_to || ""}>
-          {row.original.assigned_to || "johndoe@ex.com"}
+          {row.original.assigned_to || "Unassigned"}
         </div>
       ),
     },

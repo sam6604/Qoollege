@@ -16,7 +16,6 @@ export default function UniversityFormWrapper({
   // Create a mutation for updating university data
   const updateUniversityMutation = useMutation({
     mutationFn: (data: University) => {
-      console.log("Sending data to API:", data);
       return universityService.updateUniversity(data.id, data);
     },
     onSuccess: (data) => {
@@ -47,7 +46,6 @@ export default function UniversityFormWrapper({
 
   const handleSaveUniversity = async (data: University) => {
     try {
-      console.log("Saving university data:", data);
       await updateUniversityMutation.mutateAsync(data);
       return true;
     } catch (error) {

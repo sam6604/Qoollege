@@ -53,7 +53,6 @@ export default function UniversityForm({
   const [university, setUniversity] = useState<University>({
     id: universityData.id || "",
     version: universityData.version || "0.0.1",
-    unid: universityData.unid || "",
     s_card_id: universityData.s_card_id || 0,
     name: universityData.name || "",
     description: universityData.description || "",

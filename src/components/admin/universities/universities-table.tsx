@@ -95,7 +95,7 @@ export default function AdminUniversityTable<TData, TValue>({
   rowSelection,
   setRowSelection,
 }: AdminUniversityTableProps<TData, TValue>) {
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
   const table = useReactTable({

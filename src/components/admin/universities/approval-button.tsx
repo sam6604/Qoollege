@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
 import toast from "react-hot-toast"
 import { fetchWithAuth } from "@/lib/api"
+import { useRouter } from "next/navigation"
 
 export default function ApprovalButton({ universityId }: { universityId: string }) {
     const [isLoading, setIsLoading] = useState(false)
-
+    const router = useRouter()
     const handleRequestApproval = async () => {
         if (!universityId) {
             toast.error("University ID is missing")
@@ -31,7 +32,7 @@ export default function ApprovalButton({ universityId }: { universityId: string 
             }
 
             toast.success("Approval request submitted successfully")
-
+            router.refresh();
         } catch (error) {
             console.error("Error requesting approval:", error)
             toast.error("Failed to request approval. Please try again.")
