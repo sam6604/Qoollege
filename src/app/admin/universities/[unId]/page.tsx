@@ -10,7 +10,7 @@ import Link from "next/link";
 import UniversityStoreUpdater from "./university-store-updater"
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import { auth } from "@/auth";
-
+import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 
 async function getUniversity(
   universityId: string
@@ -160,13 +160,16 @@ export default async function University({
         universityStatus={university.status || ""}
       />
 
-      <h1 className="font-bold text-2xl px-4 flex items-center gap-2">
+      <h1 className="font-bold text-2xl px-4 flex items-center gap-2 pt-4">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
-      <ApprovalButton universityId={university.id} />
+      {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
+      {university.status?.toLowerCase() === "pending_approval" && (
+        <ApproveRejectButton universityId={university.id} />
+      )}
       </h1>
       
       <div className="">
