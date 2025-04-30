@@ -27,8 +27,6 @@ export const universityService = {
     universityId: string,
     universityData: University
   ): Promise<UniversityResponse> {
-    console.log("@@@@@");
-    console.log(universityData);
     const { data, error } = await tryCatch(
       fetchWithAuth(`${API_BASE_URL}/api/v1/university/${universityId}`, {
         method: "PUT",
