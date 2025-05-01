@@ -619,7 +619,7 @@ useEffect(() => {
           <div className="space-y-6 mt-8">
             <>
               {educations.map((education) => (
-                <div className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0">
+                <div key={education.id} className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0">
                 <div className="flex flex-col sm:flex-row gap-4 w-full">
                   
           

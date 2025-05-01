@@ -11,6 +11,7 @@ import type { Session } from "next-auth";
 import { fetchWithAuth } from "@/lib/api";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
+import Image from "next/image";
 
 // Add these styles for the fade-in animation
 const fadeInKeyframes = `
@@ -282,7 +283,7 @@ export default function ChatInterface({
       />
       {/* Fixed Header */}
       <div className="flex items-center justify-between border-b px-6 py-4">
-        <h2 className="text-lg font-medium">Chat Assistant</h2>
+        <h2 className="text-lg font-medium">Ollie</h2>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500">
             {totalMonthlyMessages} / {monthlyMessageLimit} messages
@@ -336,12 +337,39 @@ export default function ChatInterface({
                 message.sender === "user" ? "justify-end" : "justify-start"
               }`}
             >
-              <span className="text-sm text-[#71717A]">
-                {message.sender === "bot" ? "Assistant" : "Me"}
-              </span>
-              <span className="text-sm text-[#71717A]">
-                {format(message.timestamp, "HH:mm")}
-              </span>
+              {message.sender === "bot" ? (
+                <>
+                  <Image
+                    src="/Ollie.png"
+                    alt="Assistant"
+                    width={24}
+                    height={24}
+                    className="rounded-full object-cover"
+                  />
+                  <span className="text-sm text-[#71717A]">
+                    Ollie
+                  </span>
+                  <span className="text-sm text-[#71717A]">
+                    {format(message.timestamp, "HH:mm")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-sm text-[#71717A]">
+                    {session?.user.firstName}
+                  </span>
+                  <span className="text-sm text-[#71717A]">
+                    {format(message.timestamp, "HH:mm")}
+                  </span>
+                  <Image
+                    src="/Profile.png"
+                    alt="User"
+                    width={24}
+                    height={24}
+                    className="rounded-full object-cover"
+                  />
+                </>
+              )}
             </div>
             <div
               className={`flex ${

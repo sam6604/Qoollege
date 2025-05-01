@@ -28,7 +28,7 @@ export const universityService = {
     universityData: University
   ): Promise<UniversityResponse> {
     const { data, error } = await tryCatch(
-      fetch(`${API_BASE_URL}/api/v1/university/${universityId}`, {
+      fetchWithAuth(`${API_BASE_URL}/api/v1/university/${universityId}`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",

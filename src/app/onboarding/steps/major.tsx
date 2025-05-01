@@ -243,7 +243,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
           <div className="space-y-2">
             <h3 className="text-lg font-medium">Selected Majors</h3>
             <div className="flex flex-wrap gap-2">
-              {selectedMajors.map((majorValue) => {
+              {selectedMajors.map((majorValue, i) => {
                 const major = majorOptions.find((m) => m.value === majorValue);
                 return (
                   major && (

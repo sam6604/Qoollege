@@ -14,6 +14,8 @@ import {
 import { DatePicker } from "@/components/ui/date-picker";
 import type { University } from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
+import { useRouter } from "next/navigation";
+import { ExternalLink } from "lucide-react";
 
 interface AcademicsTabProps {
   university: University;
@@ -33,6 +35,7 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
+  const router = useRouter()
   // Helper function to parse date strings to Date objects
   const parseDate = (dateString: string | null): Date | null => {
     if (!dateString) return null;
@@ -67,30 +70,65 @@ export default function AcademicsTab({
                   <Label className="text-xs" htmlFor="common-app">
                     Common App URL
                   </Label>
-                  <Input
-                    id="common-app"
-                    className="text-xs h-8"
-                    value={university.common_app_url || ""}
-                    onChange={(e) =>
-                      updateUniversityData("common_app_url", e.target.value)
-                    }
-                    placeholder="Enter Common App URL"
-                  />
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="common-app"
+                      className="text-xs h-8"
+                      value={university.common_app_url || ""}
+                      onChange={(e) =>
+                        updateUniversityData("common_app_url", e.target.value)
+                      }
+                      placeholder="Enter Common App URL"
+                    />
+                    {university.common_app_url && university.common_app_url !== "null" ? (
+                      <a
+                        href={ensureUrlProtocol(university.common_app_url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button type="button" className="h-8">Open <ExternalLink /></Button>
+                      </a>
+                    ) : (
+                      <Button
+                        type="button"
+                        className="h-8"
+                        disabled
+                      >
+                        Open <ExternalLink />
+                      </Button>
+
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="institution-url">
                     Institution Application URL
                   </Label>
-                  <Input
-                    id="institution-url"
-                    className="text-xs h-8"
-                    value={university.institution_url || ""}
-                    onChange={(e) =>
-                      updateUniversityData("institution_url", e.target.value)
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="institution-url"
+                      className="text-xs h-8"
+                      value={university.institution_url || ""}
+                      onChange={(e) =>
+                        updateUniversityData("institution_url", e.target.value)
+                      }
+                      placeholder="Enter institution application URL"
+                    />
+                    {
+                      university.institution_url && university.institution_url !== "null" ? (
+                        <a
+                          href={ensureUrlProtocol(university.institution_url)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button type="button" className="h-8">Open <ExternalLink /></Button>
+                        </a>
+                      ) : (
+                        <Button type="button" disabled className="h-8">Open <ExternalLink /></Button>
+                      )
                     }
-                    placeholder="Enter institution application URL"
-                  />
+                  </div>
                 </div>
               </div>
             </div>
@@ -262,7 +300,7 @@ export default function AcademicsTab({
                   />
                 </div>
 
-                <div className="grid gap-2">
+                {/* <div className="grid gap-2">
                   <Label htmlFor="transfer">Transfer Deadline</Label>
                   <DatePicker
                     selectedDate={parseDate(university.transfer_deadline)}
@@ -270,7 +308,7 @@ export default function AcademicsTab({
                     startYear={new Date().getFullYear() - 1}
                     endYear={new Date().getFullYear() + 5}
                   />
-                </div>
+                </div> */}
               </div>
             </div>
           </CardContent>
@@ -284,4 +322,15 @@ export default function AcademicsTab({
       </div>
     </div>
   );
+}
+
+
+const ensureUrlProtocol = (url: string) => {
+  // Check if the URL already has a protocol
+  if (url.match(/^https?:\/\//i)) {
+    return url;
+  }
+
+  // Add https:// by default
+  return `https://${url}`;
 }

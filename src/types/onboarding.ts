@@ -201,7 +201,7 @@ export type WorkData = z.infer<typeof workSchema>;
 export const resumeSchema = z.object({
   resume: z
     .object({
-      file: z.instanceof(File),
+      file: z.custom<File>(),
       name: z.string(),
       url: z.string().optional(),
     })
