@@ -27,7 +27,6 @@ import { useSession } from "next-auth/react";
 // Define the University type based on the API response
 interface University {
   id: string;
-
   name: string;
   state: string;
   contact_phone: string;
@@ -51,7 +50,6 @@ interface ApiResponse {
 // Define the transformed University type that matches your table structure
 interface TransformedUniversity {
   id: string;
-
   name: string;
   state: string;
   contact: {
@@ -72,8 +70,6 @@ interface PaginationState {
   totalCount: number;
   totalPages: number;
 }
-
-
 // Status option interface
 interface StatusOption {
   value: string
