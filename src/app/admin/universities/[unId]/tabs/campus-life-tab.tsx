@@ -18,6 +18,7 @@ import type {
   University,
   Athletic,
   Extracurricular,
+  UniversityFieldSource,
 } from "@/types/admin-universtiy";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -39,9 +40,13 @@ import {
 import { toast } from "react-hot-toast";
 import { universityService } from "@/lib/api/university-service";
 import { useQueryClient } from "@tanstack/react-query";
+import SourcesPopover from "@/components/admin/universities/sources-popover";
+import { getSources } from "../university-form";
+import AthleticsTab from "@/app/(dashboard)/preferences/tabs/athletics-tab";
 
 interface CampusLifeTabProps {
   university: University;
+  universitySourceData: UniversityFieldSource[]
   updateUniversityArrayData: <K extends keyof University>(
     section: K,
     value: any
@@ -65,6 +70,7 @@ const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
 
 export default function CampusLifeTab({
   university,
+  universitySourceData,
   updateUniversityArrayData,
   onSave,
   hasChanges,
@@ -84,6 +90,8 @@ export default function CampusLifeTab({
       ? [...university.extracurriculars]
       : []
   );
+
+  const boundGetSources = (field: string) => getSources(field, universitySourceData);
 
   // Local copy of the entire university object
   const [localUniversity, setLocalUniversity] = useState<University>({
@@ -270,8 +278,7 @@ export default function CampusLifeTab({
 
       if (success) {
         toast.success(
-          `${deleteType === "athletic" ? "Athletic" : "Extracurricular"} "${
-            itemToDelete.title
+          `${deleteType === "athletic" ? "Athletic" : "Extracurricular"} "${itemToDelete.title
           }" deleted successfully`
         );
       } else {
@@ -312,12 +319,12 @@ export default function CampusLifeTab({
         updatedAthletics = localAthletics.map((athletic) =>
           athletic.id === editingAthleticId
             ? {
-                ...athletic,
-                title: newAthletic.title || "",
-                gender: newAthletic.gender || "Male",
-                division: newAthletic.division || "",
-                div_num: newAthletic.div_num || 1,
-              }
+              ...athletic,
+              title: newAthletic.title || "",
+              gender: newAthletic.gender || "Male",
+              division: newAthletic.division || "",
+              div_num: newAthletic.div_num || 1,
+            }
             : athletic
         );
       } else {
@@ -389,10 +396,10 @@ export default function CampusLifeTab({
         updatedExtracurriculars = localExtracurriculars.map((extracurricular) =>
           extracurricular.id === editingExtracurricularId
             ? {
-                ...extracurricular,
-                title: newExtracurricular.title || "",
-                type: newExtracurricular.type || "",
-              }
+              ...extracurricular,
+              title: newExtracurricular.title || "",
+              type: newExtracurricular.type || "",
+            }
             : extracurricular
         );
       } else {
@@ -596,14 +603,21 @@ export default function CampusLifeTab({
                       </h3>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <InputGroup
-                          label="Program Title"
-                          id="athletic-title"
-                          value={newAthletic.title || ""}
-                          onChange={(v) =>
-                            handleAthleticInputChange("title", v)
-                          }
-                        />
+                        <div>
+                          <InputGroup
+                            label="Program Title"
+                            id="athletic-title"
+                            value={newAthletic.title || ""}
+                            onChange={(v) =>
+                              handleAthleticInputChange("title", v)
+                            }
+                          />
+                          {editingAthleticId !== null && (
+                            <div className="flex justify-end">
+                              <SourcesPopover field="Athletic Title" sources={boundGetSources(`athletics.${editingAthleticId}.title`)} />
+                            </div>
+                          )}
+                        </div>
 
                         <div className="grid gap-2">
                           <Label className="text-xs" htmlFor="athletic-gender">
@@ -627,16 +641,28 @@ export default function CampusLifeTab({
                               <SelectItem value="Coed">Co-ed</SelectItem>
                             </SelectContent>
                           </Select>
+                          {editingAthleticId !== null && (
+                            <div className="flex justify-end">
+                              <SourcesPopover field="Athletic Gender" sources={boundGetSources(`athletics.${editingAthleticId}.gender`)} />
+                            </div>
+                          )}
                         </div>
 
-                        <InputGroup
-                          label="Division"
-                          id="athletic-division"
-                          value={newAthletic.division || ""}
-                          onChange={(v) =>
-                            handleAthleticInputChange("division", v)
-                          }
-                        />
+                        <div>
+                          <InputGroup
+                            label="Division"
+                            id="athletic-division"
+                            value={newAthletic.division || ""}
+                            onChange={(v) =>
+                              handleAthleticInputChange("division", v)
+                            }
+                          />
+                          {editingAthleticId !== null && (
+                            <div className="flex justify-end">
+                              <SourcesPopover field="Athletic Division" sources={boundGetSources(`athletics.${editingAthleticId}.division`)} />
+                            </div>
+                          )}
+                        </div>
 
                         <div className="grid gap-2">
                           <Label className="text-xs" htmlFor="athletic-div-num">
@@ -663,6 +689,11 @@ export default function CampusLifeTab({
                               <SelectItem value="3">3</SelectItem>
                             </SelectContent>
                           </Select>
+                          {editingAthleticId !== null && (
+                            <div className="flex justify-end">
+                              <SourcesPopover field="Athletic Division Number" sources={boundGetSources(`athletics.${editingAthleticId}.div_num`)} />
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -687,8 +718,8 @@ export default function CampusLifeTab({
                           {isSaving
                             ? "Saving..."
                             : editingAthleticId !== null
-                            ? "Update Athletic Program"
-                            : "Add Athletic Program"}
+                              ? "Update Athletic Program"
+                              : "Add Athletic Program"}
                         </Button>
                       </div>
                     </div>
@@ -798,14 +829,21 @@ export default function CampusLifeTab({
                       </h3>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <InputGroup
-                          label="Activity Title"
-                          id="extracurricular-title"
-                          value={newExtracurricular.title || ""}
-                          onChange={(v) =>
-                            handleExtracurricularInputChange("title", v)
-                          }
-                        />
+                        <div>
+                          <InputGroup
+                            label="Activity Title"
+                            id="extracurricular-title"
+                            value={newExtracurricular.title || ""}
+                            onChange={(v) =>
+                              handleExtracurricularInputChange("title", v)
+                            }
+                          />
+                          {editingExtracurricularId !== null && (
+                            <div className="flex justify-end">
+                              <SourcesPopover field="Extra-Curricular Title" sources={boundGetSources(`extracurriculars.${editingExtracurricularId}.title`)} />
+                            </div>
+                          )}
+                        </div>
 
                         <div className="grid gap-2">
                           <Label
@@ -842,6 +880,11 @@ export default function CampusLifeTab({
                               <SelectItem value="Other">Other</SelectItem>
                             </SelectContent>
                           </Select>
+                          {editingExtracurricularId !== null && (
+                            <div className="flex justify-end">
+                              <SourcesPopover field="Extra-Curricular Activity" sources={boundGetSources(`extracurriculars.${editingExtracurricularId}.type`)} />
+                            </div>
+                          )}
                         </div>
                       </div>
 
@@ -866,8 +909,8 @@ export default function CampusLifeTab({
                           {isSaving
                             ? "Saving..."
                             : editingExtracurricularId !== null
-                            ? "Update Extracurricular"
-                            : "Add Extracurricular"}
+                              ? "Update Extracurricular"
+                              : "Add Extracurricular"}
                         </Button>
                       </div>
                     </div>

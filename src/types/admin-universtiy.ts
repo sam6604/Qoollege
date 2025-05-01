@@ -281,3 +281,10 @@ export interface UniversityResponse {
   athletics?: Athletic[] | null;
   extracurriculars?: Extracurricular[] | null;
 }
+
+export interface UniversityFieldSource {
+  university_id: string;
+  field: string;
+  id: string;
+  source: string[];
+};

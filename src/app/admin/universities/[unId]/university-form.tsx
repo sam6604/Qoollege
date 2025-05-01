@@ -7,7 +7,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { universityService } from "@/lib/api/university-service";
-import type { University } from "@/types/admin-universtiy";
+import type { University, UniversityFieldSource } from "@/types/admin-universtiy";
 import AcademicsTab from "./tabs/academics-tab";
 import AdmissionsTab from "./tabs/admissions-tab";
 import CampusLifeTab from "./tabs/campus-life-tab";
@@ -36,13 +36,34 @@ const isEqual = (obj1: any, obj2: any): boolean => {
 
 interface UniversityFormProps {
   universityData: University;
+  universitySourceData: UniversityFieldSource[];
   onUniversityChange?: (updatedUniversity: University) => void;
   onSaveUniversity?: (data: University) => Promise<boolean>;
   isSaving?: boolean;
 }
 
+export function getSources(
+  sourceField: string,
+  universitySourceData: UniversityFieldSource[]
+): string[] {
+  const parts = sourceField.split(".");
+
+  // Traverse from the full path to its parent paths
+  while (parts.length > 0) {
+    const candidate = parts.join(".");
+    const match = universitySourceData.find((item) => item.field === candidate);
+
+    if (match) return match.source;
+
+    parts.pop(); // fallback to next upper-level field
+  }
+
+  return []; // fallback: no source found
+}
+
 export default function UniversityForm({
   universityData,
+  universitySourceData,
   onUniversityChange,
   onSaveUniversity,
   isSaving: externalIsSaving,
@@ -153,6 +174,7 @@ export default function UniversityForm({
       ? externalIsSaving
       : internalIsSaving || updateUniversityMutation.isPending;
 
+
   // Function to check if current university data differs from last saved state
   const hasChanges = (section?: keyof University): boolean => {
     if (section) {
@@ -160,6 +182,8 @@ export default function UniversityForm({
     }
     return !isEqual(university, lastSavedUniversity);
   };
+
+
 
   const updateUniversityData = (
     section: keyof University,
@@ -269,6 +293,7 @@ export default function UniversityForm({
                 <DetailsTab
                   university={university}
                   updateUniversityData={updateUniversityData}
+                  universitySourceData={universitySourceData}
                   onSave={saveCurrentTab}
                   hasChanges={
                     hasChanges("name") ||
@@ -287,6 +312,7 @@ export default function UniversityForm({
                 <AcademicsTab
                   university={university}
                   updateUniversityData={updateUniversityData}
+                  universitySourceData={universitySourceData}
                   onSave={saveCurrentTab}
                   hasChanges={
                     hasChanges("ownership") ||
@@ -308,6 +334,7 @@ export default function UniversityForm({
                 <AdmissionsTab
                   university={university}
                   updateUniversityData={updateUniversityData}
+                  universitySourceData={universitySourceData}
                   onSave={saveCurrentTab}
                   hasChanges={
                     hasChanges("sat_optional") ||
@@ -343,6 +370,7 @@ export default function UniversityForm({
               <TabsContent value="programs" className="space-y-4 pt-2">
                 <ProgramsTab
                   university={university}
+                  universitySourceData={universitySourceData}
                   updateUniversityArrayData={updateUniversityArrayData}
                   onSave={saveCurrentTab}
                   hasChanges={hasChanges("programs")}
@@ -353,6 +381,7 @@ export default function UniversityForm({
               <TabsContent value="campus-life" className="space-y-4 pt-2">
                 <CampusLifeTab
                   university={university}
+                  universitySourceData={universitySourceData}
                   updateUniversityArrayData={updateUniversityArrayData}
                   onSave={saveCurrentTab}
                   hasChanges={

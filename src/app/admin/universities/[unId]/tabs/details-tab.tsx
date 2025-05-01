@@ -6,12 +6,15 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import type { University } from "@/types/admin-universtiy"
+import type { University, UniversityFieldSource } from "@/types/admin-universtiy"
 import { useRouter } from "next/navigation"
 import { ExternalLink } from "lucide-react"
+import SourcesPopover from "@/components/admin/universities/sources-popover"
+import { getSources } from "../university-form"
 
 interface DetailsTabProps {
     university: University
+    universitySourceData: UniversityFieldSource[]
     updateUniversityData: (
         section: keyof University,
         value: string | number | null
@@ -24,6 +27,7 @@ interface DetailsTabProps {
 export default function DetailsTab({
     university,
     updateUniversityData,
+    universitySourceData,
     onSave,
     hasChanges,
     isSaving,
@@ -31,6 +35,7 @@ export default function DetailsTab({
 
     console.log("University", university)
     const router = useRouter()
+    const boundGetSources = (field: string) => getSources(field, universitySourceData);
 
     return (
         <div className="space-y-6 w-full">
@@ -52,6 +57,9 @@ export default function DetailsTab({
                                         }}
                                         placeholder="Enter university name"
                                     />
+                                    <div className="flex justify-end">
+                                        <SourcesPopover field="Program Title" sources={boundGetSources("name")} />
+                                    </div>
                                 </div>
 
                                 {/* <div className="grid gap-2">
@@ -92,6 +100,12 @@ export default function DetailsTab({
                                         )
                                         }
                                     </div>
+                                    <div className="flex justify-end">
+                                        <SourcesPopover
+                                            field="Website"
+                                            sources={boundGetSources("website")}
+                                        />
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -113,6 +127,12 @@ export default function DetailsTab({
                                         placeholder="Enter contact email"
                                         type="email"
                                     />
+                                    <div className="flex justify-end">
+                                        <SourcesPopover
+                                            field="Email"
+                                            sources={boundGetSources("contact.email")}
+                                        />
+                                    </div>
                                 </div>
 
                                 <div className="grid gap-2">
@@ -130,6 +150,12 @@ export default function DetailsTab({
                                                 updateUniversityData("contact_phone", e.target.value)
                                             }}
                                             placeholder="(123) 456-7890"
+                                        />
+                                    </div>
+                                    <div className="flex justify-end">
+                                        <SourcesPopover
+                                            field="Phone"
+                                            sources={boundGetSources("contact.phone")}
                                         />
                                     </div>
                                 </div>
@@ -172,7 +198,9 @@ export default function DetailsTab({
                                 ) : (
                                     <div className="text-sm text-gray-500">No logo available</div>
                                 )}
-
+                            </div>
+                            <div className="flex justify-end">
+                                <SourcesPopover field="Media" sources={boundGetSources("university.logo_url")}/>
                             </div>
 
                             <div className="grid gap-3">
@@ -187,6 +215,9 @@ export default function DetailsTab({
                                         }}
                                         placeholder="Enter banner image URL"
                                     />
+                                </div>
+                                <div className="flex justify-end">
+                                    <SourcesPopover field="Media" sources={boundGetSources("university.banner_image_url")} />
                                 </div>
                             </div>
 

@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import type { University, Program } from "@/types/admin-universtiy";
+import type { University, Program, UniversityFieldSource } from "@/types/admin-universtiy";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Tooltip,
@@ -34,9 +34,12 @@ import {
 import { toast } from "react-hot-toast";
 import { universityService } from "@/lib/api/university-service";
 import { useQueryClient } from "@tanstack/react-query";
+import SourcesPopover from "@/components/admin/universities/sources-popover";
+import { getSources } from "../university-form";
 
 interface ProgramsTabProps {
   university: University;
+  universitySourceData: UniversityFieldSource[]
   updateUniversityArrayData: <K extends keyof University>(
     section: K,
     value: any
@@ -77,6 +80,7 @@ const getEmptyProgram = (): EmptyProgram => ({
 export default function ProgramsTab({
   university,
   updateUniversityArrayData,
+  universitySourceData,
   onSave,
   hasChanges,
   isSaving: parentIsSaving,
@@ -99,6 +103,8 @@ export default function ProgramsTab({
   const [programToDelete, setProgramToDelete] = useState<Program | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+
+  const boundGetSources = (field: string) => getSources(field, universitySourceData);
 
   // Sync local university with parent university when it changes
   useEffect(() => {
@@ -240,19 +246,19 @@ export default function ProgramsTab({
         updatedPrograms = localPrograms.map((program) =>
           program.id === editingProgramId
             ? {
-                ...program,
-                title: newProgram.title,
-                designation: newProgram.designation,
-                level: newProgram.level,
-                field: newProgram.field,
-                duration: newProgram.duration,
-                credits: newProgram.credits,
-                cost_per_credit: {
-                  in_state: newProgram.cost_per_credit?.in_state ?? null,
-                  out_of_state:
-                    newProgram.cost_per_credit?.out_of_state ?? null,
-                },
-              }
+              ...program,
+              title: newProgram.title,
+              designation: newProgram.designation,
+              level: newProgram.level,
+              field: newProgram.field,
+              duration: newProgram.duration,
+              credits: newProgram.credits,
+              cost_per_credit: {
+                in_state: newProgram.cost_per_credit?.in_state ?? null,
+                out_of_state:
+                  newProgram.cost_per_credit?.out_of_state ?? null,
+              },
+            }
             : program
         );
       } else {
@@ -460,18 +466,34 @@ export default function ProgramsTab({
                     : "Add New Program"}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <InputGroup
-                    label="Program Title"
-                    id="title"
-                    value={newProgram.title}
-                    onChange={(v) => handleInputChange("title", v)}
-                  />
-                  <InputGroup
-                    label="Designation"
-                    id="designation"
-                    value={newProgram.designation}
-                    onChange={(v) => handleInputChange("designation", v)}
-                  />
+                  <div>
+                    <InputGroup
+                      label="Program Title"
+                      id="title"
+                      value={newProgram.title}
+                      onChange={(v) => handleInputChange("title", v)}
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Title" sources={boundGetSources(`academics.programs.${editingProgramId}.title`)} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <InputGroup
+                      label="Designation"
+                      id="designation"
+                      value={newProgram.designation}
+                      onChange={(v) => handleInputChange("designation", v)}
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Designation" sources={boundGetSources(`academics.programs.${editingProgramId}.designation`)} />
+                      </div>
+                    )}
+                  </div>
+
                   <div className="grid gap-2">
                     <Label className="text-xs" htmlFor="level">
                       Level
@@ -493,46 +515,91 @@ export default function ProgramsTab({
                         ))}
                       </SelectContent>
                     </Select>
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Level" sources={boundGetSources(`academics.programs.${editingProgramId}.level`)} />
+                      </div>
+                    )}
                   </div>
-                  <InputGroup
-                    label="Field"
-                    id="field"
-                    value={newProgram.field}
-                    onChange={(v) => handleInputChange("field", v)}
-                  />
-                  <InputGroup
-                    label="Duration"
-                    id="duration"
-                    value={newProgram.duration || ""}
-                    onChange={(v) => handleInputChange("duration", v || null)}
-                  />
-                  <InputGroup
-                    label="Credits"
-                    id="credits"
-                    type="number"
-                    value={newProgram.credits?.toString() || ""}
-                    onChange={(v) =>
-                      handleInputChange("credits", v ? Number(v) : null)
-                    }
-                  />
-                  <InputGroup
-                    label="In-State Cost Per Credit"
-                    id="cost-in-state"
-                    type="number"
-                    value={
-                      newProgram.cost_per_credit?.in_state?.toString() || ""
-                    }
-                    onChange={(v) => handleCostChange("in_state", v)}
-                  />
-                  <InputGroup
-                    label="Out-of-State Cost Per Credit"
-                    id="cost-out-of-state"
-                    type="number"
-                    value={
-                      newProgram.cost_per_credit?.out_of_state?.toString() || ""
-                    }
-                    onChange={(v) => handleCostChange("out_of_state", v)}
-                  />
+
+                  <div>
+                    <InputGroup
+                      label="Field"
+                      id="field"
+                      value={newProgram.field}
+                      onChange={(v) => handleInputChange("field", v)}
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Field" sources={boundGetSources(`academics.programs.${editingProgramId}.field`)} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <InputGroup
+                      label="Duration"
+                      id="duration"
+                      value={newProgram.duration || ""}
+                      onChange={(v) => handleInputChange("duration", v || null)}
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Duration" sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <InputGroup
+                      label="Credits"
+                      id="credits"
+                      type="number"
+                      value={newProgram.credits?.toString() || ""}
+                      onChange={(v) =>
+                        handleInputChange("credits", v ? Number(v) : null)
+                      }
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} /> 
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <InputGroup
+                      label="In-State Cost Per Credit"
+                      id="cost-in-state"
+                      type="number"
+                      value={
+                        newProgram.cost_per_credit?.in_state?.toString() || ""
+                      }
+                      onChange={(v) => handleCostChange("in_state", v)}
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost-in-state`)} />
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <InputGroup
+                      label="Out-of-State Cost Per Credit"
+                      id="cost-out-of-state"
+                      type="number"
+                      value={
+                        newProgram.cost_per_credit?.out_of_state?.toString() || ""
+                      }
+                      onChange={(v) => handleCostChange("out_of_state", v)}
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.out_of_state`)} />
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className="flex justify-end space-x-2 pt-2">
@@ -554,8 +621,8 @@ export default function ProgramsTab({
                     {isSaving
                       ? "Saving..."
                       : editingProgramId !== null
-                      ? "Update Program"
-                      : "Add Program"}
+                        ? "Update Program"
+                        : "Add Program"}
                   </Button>
                 </div>
               </CardContent>
