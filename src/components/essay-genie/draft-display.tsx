@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Copy, Download, RefreshCw } from "lucide-react";
+import { Copy, Download, MoveLeft, RefreshCw } from "lucide-react";
 import type { Draft, Essay } from "./essay-genie";
 import toast from "react-hot-toast";
 import { motion, AnimatePresence } from "framer-motion";
@@ -53,8 +53,8 @@ export function DraftDisplay({
           onClick={onStartOver}
           className="flex items-center gap-2"
         >
-          <RefreshCw className="h-4 w-4" />
-          Start Over
+          <MoveLeft className="h-4 w-4" />
+          Go back
         </Button>
       </div>
 
@@ -79,7 +79,7 @@ export function DraftDisplay({
               >
                 <Card>
                   <CardContent className="p-6">
-                    <div className="flex justify-between items-center mb-4">
+                    <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
                       <h3 className="text-lg font-medium">{draft.title}</h3>
                       <div className="flex gap-2">
                         <Button

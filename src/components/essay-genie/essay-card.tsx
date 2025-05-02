@@ -9,7 +9,18 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Award, FileText, School, Target, User, Users, RefreshCw } from "lucide-react";
+import {
+  Award,
+  FileText,
+  School,
+  Target,
+  User,
+  Users,
+  RefreshCw,
+  BookCheck,
+  NotebookPen,
+  Notebook,
+} from "lucide-react";
 import type { Essay } from "./essay-genie";
 import { motion } from "framer-motion";
 
@@ -67,14 +78,26 @@ export function EssayCard({ essay, onClick }: EssayCardProps) {
           </CardDescription>
         </CardContent>
         <CardFooter>
-        <Button onClick={onClick} className="w-full flex items-center gap-2">
-            {essay.hasSubmission ? (
+          <Button onClick={onClick} className="w-full flex items-center gap-2">
+            {essay.submissionStatus ? (
               <>
-                <RefreshCw className="h-4 w-4" />
-                Resume Essay
+                {essay.submissionStatus === "IN_PROGRESS" ? (
+                  <>
+                    <NotebookPen className="h-4 w-4" />
+                    Resume
+                  </>
+                ) : (
+                  <>
+                    <BookCheck className="h-4 w-4" />
+                    View
+                  </>
+                )}
               </>
             ) : (
-              "Select"
+              <>
+                <Notebook className="h-4 w-4" />
+                Start
+              </>
             )}
           </Button>
         </CardFooter>
