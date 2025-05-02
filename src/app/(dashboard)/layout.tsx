@@ -41,6 +41,7 @@ export default async function RootLayout({
     );
   }
   const user = await fetchUser.json();
+
   if (user.state !== "completed" && !user.is_superuser) {
     redirect("/onboarding");
   }
