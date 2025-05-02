@@ -42,10 +42,16 @@ export default async function RootLayout({
   }
   const user = await fetchUser.json();
 
-  if (user.state !== "completed" && !user.is_superuser) {
+  if (user.is_superuser) {
+    redirect("/admin");
+  }
+  if (user.state !== "completed") {
     redirect("/onboarding");
   }
-  if (user.stripe_subscription_status !== "active" && !user.is_superuser) {
+  if (
+    process.env.NODE_ENV !== "development" &&
+    user.stripe_subscription_status !== "active"
+  ) {
     const response = await fetchWithAuth(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=finalize`,
       {
