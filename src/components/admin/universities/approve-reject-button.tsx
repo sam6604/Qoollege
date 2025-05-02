@@ -75,7 +75,7 @@ export default function ApproveRejectButton({ universityId }: { universityId: st
 
     return (
         <div className="flex items-center gap-2 ml-auto">
-            <Button variant="outline" onClick={handleReject} disabled={isRejecting} className="ml-auto">
+            <Button variant="outline" onClick={handleReject} disabled={isApproving || isRejecting} className="ml-auto">
                 {isRejecting ? (
                     <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -85,7 +85,7 @@ export default function ApproveRejectButton({ universityId }: { universityId: st
                     "Reject"
                 )}
             </Button>
-            <Button onClick={handleApprove} disabled={isApproving} className="ml-auto">
+            <Button onClick={handleApprove} disabled={isRejecting || isApproving} className="ml-auto">
                 {isApproving ? (
                     <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
