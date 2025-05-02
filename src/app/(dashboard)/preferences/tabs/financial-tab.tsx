@@ -30,7 +30,11 @@ export default function FinancialTab({
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Financial Considerations</h2>
-        <Button className="rounded-full" onClick={onSave} disabled={!hasChanges || isSaving}>
+        <Button
+          className="rounded-full"
+          onClick={onSave}
+          disabled={!hasChanges || isSaving}
+        >
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...
@@ -50,7 +54,9 @@ export default function FinancialTab({
               Annual Budget
             </Label>
             <span className="text-sm text-muted-foreground font-medium">
-              ${preferences.budget.toLocaleString()}
+              {preferences.budget
+                ? `$${preferences.budget.toLocaleString()}`
+                : "Please select a budget"}
             </span>
           </div>
           <Slider
@@ -58,7 +64,7 @@ export default function FinancialTab({
             min={10000}
             max={100000}
             step={1000}
-            value={[preferences.budget]}
+            value={preferences.budget ? [preferences.budget] : undefined}
             onValueChange={(value) => {
               updatePreferences("financialData", "budget", value[0]);
             }}

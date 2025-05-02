@@ -10,7 +10,7 @@ export interface AcademicPreferences {
 }
 
 export interface FinancialPreferences {
-  budget: number;
+  budget: number | null;
   scholarships: boolean;
 }
 
@@ -67,7 +67,7 @@ export interface AcademicPreferences {
 }
 
 export interface FinancialPreferences {
-  budget: number;
+  budget: number | null;
   scholarships: boolean;
 }
 
@@ -82,7 +82,6 @@ export interface CampusFacilitiesPreferences {
 export interface DemographicPreferences {
   genderParticipation: string;
 }
-
 
 export interface AthleticPreferences {
   collegiate: CollegiateSport[];
