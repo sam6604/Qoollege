@@ -16,6 +16,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 
 interface UniversityFiltersProps {
   currentFilters: UniversityFilterParams;
@@ -119,7 +121,7 @@ export function UniversityFilters({
   };
 
   return (
-    <div className="p-6 space-y-5 ">
+    <div className="p-6">
       <div className="flex flex-col gap-3">
         <h3 className="text-lg font-medium">Filters</h3>
 
@@ -141,16 +143,19 @@ export function UniversityFilters({
           )}
         </div>
       </div>
-      <div className="relative">
-        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input
-          placeholder="Search universities..."
-          className="pl-8"
-          value={filters.name_search || ""}
-          onChange={handleSearchChange}
-        />
-      </div>
-      <div className="h-[53vh] overflow-y-auto space-y-4 custom-scrollbar">
+
+      <Separator className="my-4" />
+
+      <ScrollArea className="h-[75vh] md:h-[55vh]">
+        <div className="relative pb-4">
+          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Search universities..."
+            className="pl-8"
+            value={filters.name_search || ""}
+            onChange={handleSearchChange}
+          />
+        </div>
         <Accordion
           type="multiple"
           defaultValue={["act", "sat", "admission"]}
@@ -493,7 +498,7 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-      </div>
+      </ScrollArea>
     </div>
   );
 }
