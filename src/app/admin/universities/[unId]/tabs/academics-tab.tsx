@@ -12,13 +12,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatePicker } from "@/components/ui/date-picker";
-import type { University } from "@/types/admin-universtiy";
+import type { University, UniversityFieldSource } from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
 import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
+import SourcesPopover from "@/components/admin/universities/sources-popover";
+import { getSources } from "../university-form";
 
 interface AcademicsTabProps {
   university: University;
+  universitySourceData: UniversityFieldSource[],
   updateUniversityData: (
     section: keyof University,
     value: string | number | null
@@ -31,6 +34,7 @@ interface AcademicsTabProps {
 export default function AcademicsTab({
   university,
   updateUniversityData,
+  universitySourceData,
   onSave,
   hasChanges,
   isSaving,
@@ -57,6 +61,8 @@ export default function AcademicsTab({
     updateUniversityData(field, formatDate(date));
   };
 
+  const boundGetSources = (field: string) => getSources(field, universitySourceData);
+
   return (
     <div className="space-y-6 w-full">
       <div className="flex w-full gap-5">
@@ -80,6 +86,7 @@ export default function AcademicsTab({
                       }
                       placeholder="Enter Common App URL"
                     />
+
                     {university.common_app_url && university.common_app_url !== "null" ? (
                       <a
                         href={ensureUrlProtocol(university.common_app_url)}
@@ -98,6 +105,9 @@ export default function AcademicsTab({
                       </Button>
 
                     )}
+                  </div>
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Common App URL" sources={boundGetSources("academics.application_methods.common_app_url")} />
                   </div>
                 </div>
 
@@ -128,6 +138,9 @@ export default function AcademicsTab({
                         <Button type="button" disabled className="h-8">Open <ExternalLink /></Button>
                       )
                     }
+                  </div>
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Institution URL" sources={boundGetSources("academics.application_methods.ins_url")} />
                   </div>
                 </div>
               </div>
@@ -160,6 +173,12 @@ export default function AcademicsTab({
                     }
                     placeholder="Enter in-state tuition"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover
+                      field="Tuition"
+                      sources={boundGetSources("academics.tuition.tuition_in_state")}
+                    />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -181,6 +200,12 @@ export default function AcademicsTab({
                     }
                     placeholder="Enter out-of-state tuition"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover
+                      field="Tuition"
+                      sources={boundGetSources("academics.tuition.tuition_out_of_state")}
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -218,6 +243,9 @@ export default function AcademicsTab({
                       <SelectItem value="for-profit">For-Profit</SelectItem>
                     </SelectContent>
                   </Select>
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Institution" sources={boundGetSources("academics.ownership")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -241,6 +269,9 @@ export default function AcademicsTab({
                     }}
                     placeholder="Enter admission rate"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Admission Rate" sources={boundGetSources("academics.admission_rate")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -264,6 +295,9 @@ export default function AcademicsTab({
                     }}
                     placeholder="Enter graduation rate"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Graduation Rate" sources={boundGetSources("academics.graduation_rate")} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -286,6 +320,9 @@ export default function AcademicsTab({
                     startYear={new Date().getFullYear() - 1}
                     endYear={new Date().getFullYear() + 5}
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.early_action_deadline")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -298,6 +335,9 @@ export default function AcademicsTab({
                     startYear={new Date().getFullYear() - 1}
                     endYear={new Date().getFullYear() + 5}
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.regular_deadline")} />
+                  </div>
                 </div>
 
                 {/* <div className="grid gap-2">
@@ -323,6 +363,8 @@ export default function AcademicsTab({
     </div>
   );
 }
+
+
 
 
 const ensureUrlProtocol = (url: string) => {

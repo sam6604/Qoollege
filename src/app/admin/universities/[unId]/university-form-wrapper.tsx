@@ -3,13 +3,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import UniversityForm from "./university-form";
-import type { University } from "@/types/admin-universtiy";
+import type { University, UniversityFieldSource } from "@/types/admin-universtiy";
 import { universityService } from "@/lib/api/university-service";
 
 export default function UniversityFormWrapper({
   university,
+  universitySourceData,
 }: {
   university: University;
+  universitySourceData: UniversityFieldSource[]
 }) {
   const queryClient = useQueryClient();
 
@@ -59,6 +61,7 @@ export default function UniversityFormWrapper({
       onUniversityChange={handleUniversityChange}
       onSaveUniversity={handleSaveUniversity}
       isSaving={updateUniversityMutation.isPending}
+      universitySourceData={universitySourceData}
     />
   );
 }
