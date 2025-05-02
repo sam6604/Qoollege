@@ -119,7 +119,7 @@ export function UniversityFilters({
   };
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-6 space-y-5 ">
       <div className="flex flex-col gap-3">
         <h3 className="text-lg font-medium">Filters</h3>
 
@@ -141,18 +141,16 @@ export function UniversityFilters({
           )}
         </div>
       </div>
-
-      <div className="space-y-4">
-        <div className="relative">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="Search universities..."
-            className="pl-8"
-            value={filters.name_search || ""}
-            onChange={handleSearchChange}
-          />
-        </div>
-
+      <div className="relative">
+        <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          placeholder="Search universities..."
+          className="pl-8"
+          value={filters.name_search || ""}
+          onChange={handleSearchChange}
+        />
+      </div>
+      <div className="h-[53vh] overflow-y-auto space-y-4 custom-scrollbar">
         <Accordion
           type="multiple"
           defaultValue={["act", "sat", "admission"]}
