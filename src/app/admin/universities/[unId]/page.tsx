@@ -39,6 +39,30 @@ async function getUniversity(
   }
 }
 
+async function getUniversitySources(
+  universityId: string
+) {
+
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university/${universityId}/sources`,
+    {
+      method: "GET"
+    }
+  )
+
+  if (!response.ok) {
+    const errorText = await response.text(); // log the actual response
+    console.error("API Error Response:", response.status, errorText);
+    throw new Error("Failed to fetch university sources data");
+  }
+
+  const result = await response.json()
+
+  return result
+
+}
+
+
 async function updateUniversites(
   universityId: string,
   data: UniversityData
@@ -85,12 +109,14 @@ export default async function University({
 }) {
   const { unId } = await params;
 
+  
   const university = await getUniversity(unId);
+  
+  const universitySources = await getUniversitySources(unId)
 
   const session = await auth();
   const token = session?.backendToken;
   // const university = universities.map((university) => university)
-  // console.log("Initial college data:", university);
 
   const universityData = {
     id: university.id,
@@ -151,6 +177,7 @@ export default async function University({
     extracurriculars: university.extracurriculars || [],
   } as University;
 
+  const universitySourceData = universitySources
   return (
     <main className="container mx-auto mt-4">
       {/* Client component to update the store */}
@@ -171,9 +198,9 @@ export default async function University({
         <ApproveRejectButton universityId={university.id} />
       )}
       </h1>
-      
+
       <div className="">
-        <UniversityFormWrapper university={universityData} />
+        <UniversityFormWrapper university={universityData} universitySourceData={universitySourceData} />
       </div>
     </main>
   );
