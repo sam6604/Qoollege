@@ -13,6 +13,17 @@ export default function SourcesPopover({
     field: string;
     sources?: string[];
 }) {
+    if (sources.length === 0) {
+        return (
+            <button
+                disabled
+                className="text-xs text-muted-foreground cursor-not-allowed"
+                title="No sources available"
+            >
+                No sources
+            </button>
+        );
+    }
     return (
         <Popover>
             <PopoverTrigger asChild>

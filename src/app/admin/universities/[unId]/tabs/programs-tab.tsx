@@ -36,6 +36,7 @@ import { universityService } from "@/lib/api/university-service";
 import { useQueryClient } from "@tanstack/react-query";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
+import { log } from "console";
 
 interface ProgramsTabProps {
   university: University;
@@ -562,7 +563,7 @@ export default function ProgramsTab({
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
-                        <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} /> 
+                        <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} />
                       </div>
                     )}
                   </div>
@@ -579,7 +580,7 @@ export default function ProgramsTab({
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
-                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost-in-state`)} />
+                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost_in_state`)} />
                       </div>
                     )}
                   </div>
