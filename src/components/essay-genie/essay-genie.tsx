@@ -13,19 +13,82 @@ import { fetchWithAuth } from "@/lib/api"
 
 type Step = "selection" | "thinking" | "questions" | "generating" | "drafts"
 type DraftStatus = "PENDING" | "IN_PROGRESS" | "completed" | "FAILED"
-// Function to fetch essays from the API
-const fetchEssays = async (): Promise<Essay[]> => {
-  const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay?skip=0&limit=100`)
-  if (!response.ok) {
-    throw new Error("Failed to fetch essays")
-  }
-  const data = await response.json()
+// Updated interface for the API response
+interface EssayWithSubmission {
+  essay: Essay
+  latest_submission: SubmissionInfo | null
+}
 
-  // Add default icons based on essay title
-  return data.map((essay: Essay) => ({
-    ...essay,
-    icon: getDefaultIcon(essay.title),
-  }))
+interface SubmissionInfo {
+  id: string
+  student_id: string
+  essay_id: string
+  submitted_at: string
+  status: DraftStatus
+  updated_at: string | null
+}
+
+interface SubmissionDetail {
+  submission_id: string
+  essay_id: string
+  student_id: string
+  status: DraftStatus
+  submitted_at: string
+  updated_at: string | null
+}
+
+// Function to fetch essays from the API - updated to use the new endpoint
+const fetchEssays = async (): Promise<Essay[]> => {
+  try {
+    const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay/for-me?skip=0&limit=100`, {
+      method: "GET",
+    })
+
+    if (!response.ok) {
+      throw new Error("Failed to fetch essays")
+    }
+
+    const data: EssayWithSubmission[] = await response.json()
+
+    // Map the API response to our Essay interface with additional fields
+    return data.map((item) => ({
+      id: item.essay.id,
+      title: item.essay.title,
+      description: item.essay.description,
+      icon: getDefaultIcon(item.essay.title),
+      hasSubmission: !!item.latest_submission,
+      submissionId: item.latest_submission?.id || null,
+      submissionStatus: item.latest_submission?.status || null,
+    }))
+  } catch (error) {
+    console.error("Error fetching essays:", error)
+    throw error
+  }
+}
+
+// Function to fetch submission details
+const fetchSubmissionDetail = async (submissionId: string): Promise<SubmissionDetail> => {
+  try {
+    const response = await fetchWithAuth(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay/submissions/${submissionId}/detail`,
+      {
+        method: "GET",
+      },
+    )
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      console.error(`Submission detail fetch error (${response.status}):`, errorText)
+      throw new Error("Failed to fetch submission details")
+    }
+
+    const data = await response.json()
+    console.log("Submission detail fetched successfully:", data)
+    return data
+  } catch (error) {
+    console.error("Error fetching submission detail:", error)
+    throw error
+  }
 }
 
 // Helper function to assign default icons based on essay title
@@ -62,8 +125,9 @@ const fetchEssayQuestions = async (submissionId: string): Promise<Question[]> =>
     return data.map((q: any) => ({
       id: q.question_id,
       text: q.question_text,
+      placeholder: q.placeholder_text || "Please provide your answer...",
       required: true, // Assuming all questions are required
-      placeholder: "Please provide your answer...",
+      response: q.response_text,
     }))
   } catch (error) {
     console.error("Error fetching essay questions:", error)
@@ -107,7 +171,7 @@ const saveQuestionResponse = async (
 // Function to request draft generation
 const requestDraftGeneration = async (submissionId: string): Promise<boolean> => {
   try {
-    
+
     const response = await fetchWithAuth(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay/submissions/${submissionId}/request_drafts`,
       {
@@ -133,7 +197,7 @@ const requestDraftGeneration = async (submissionId: string): Promise<boolean> =>
 // Function to check draft status
 const checkDraftStatus = async (submissionId: string): Promise<DraftStatus> => {
   try {
-  
+
     const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay/submissions/${submissionId}/status`, {
       method: "GET",
     })
@@ -246,15 +310,39 @@ export default function EssayGenie() {
     setCurrentStep("thinking")
 
     try {
-      // Create a submission and store the ID
-      const submissionId = await createEssaySubmission(essay.id)
-      setSubmissionId(submissionId)
-      console.log("Essay submission created successfully with ID:", submissionId)
+      let currentSubmissionId: string
 
-      // Fetch questions for the selected essay using the submission ID
-      const questions = await fetchEssayQuestions(submissionId)
-      setQuestions(questions)
-      setCurrentStep("questions")
+      // Check if the essay already has a submission
+      if (essay.hasSubmission && essay.submissionId) {
+        // Use the existing submission ID
+        currentSubmissionId = essay.submissionId
+        console.log("Using existing submission ID:", currentSubmissionId)
+      } else {
+        // Create a new submission
+        currentSubmissionId = await createEssaySubmission(essay.id)
+        console.log("Essay submission created successfully with ID:", currentSubmissionId)
+      }
+
+      // Set the submission ID
+      setSubmissionId(currentSubmissionId)
+
+      // Fetch submission details to check the status
+      const submissionDetail = await fetchSubmissionDetail(currentSubmissionId)
+
+      // Check the status and navigate to the appropriate step
+      if (submissionDetail.status === "completed") {
+        // If status is completed, fetch drafts and go to drafts step
+        console.log("Submission is completed, fetching drafts...")
+        const fetchedDrafts = await fetchDrafts(currentSubmissionId)
+        setDrafts(fetchedDrafts)
+        setCurrentStep("drafts")
+      } else {
+        // If status is IN_PROGRESS or any other status, fetch questions and go to questions step
+        console.log("Submission is in progress, fetching questions...")
+        const questions = await fetchEssayQuestions(currentSubmissionId)
+        setQuestions(questions)
+        setCurrentStep("questions")
+      }
     } catch (error) {
       console.error("Error in essay selection process:", error)
       // Return to selection if everything fails
@@ -312,7 +400,7 @@ export default function EssayGenie() {
 
             // Handle failure - for now, fall back to mock drafts
             console.error("Draft generation failed, using mock drafts")
-            
+
             setCurrentStep("drafts")
           }
           // If status is PENDING or IN_PROGRESS, continue polling
@@ -321,7 +409,7 @@ export default function EssayGenie() {
           // On error, fall back to mock drafts
           clearInterval(interval)
           setPollingInterval(null)
-          
+
           setCurrentStep("drafts")
         }
       }, 5000) // Poll every 5 seconds
@@ -331,7 +419,7 @@ export default function EssayGenie() {
       console.error("Error in draft generation process:", error)
       // Fall back to mock drafts
       setTimeout(() => {
-        
+
         setCurrentStep("drafts")
       }, 3000)
     }
@@ -432,6 +520,9 @@ export interface Essay {
   title: string
   description: string
   icon?: string
+  hasSubmission?: boolean
+  submissionId?: string | null
+  submissionStatus?: DraftStatus | null
 }
 
 export interface Question {
@@ -439,6 +530,7 @@ export interface Question {
   text: string
   placeholder?: string
   required?: boolean
+  response?: string | null
 }
 
 export interface Draft {

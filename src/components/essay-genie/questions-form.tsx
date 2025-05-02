@@ -20,7 +20,16 @@ interface QuestionsFormProps {
 
 export function QuestionsForm({ questions, essay, onSubmit, onBack, onAnswerChange}: QuestionsFormProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Record<string, string>>(() => {
+    // Initialize answers with any existing responses
+    const initialAnswers: Record<string, string> = {}
+    questions.forEach((question) => {
+      if (question.response) {
+        initialAnswers[question.id] = question.response
+      }
+    })
+    return initialAnswers
+  })
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   // Safety check: if questions array is empty, show an error
