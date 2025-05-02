@@ -172,19 +172,13 @@ const fetchDrafts = async (submissionId: string): Promise<Draft[]> => {
     // Map the API response to our Draft interface
     return data.map((draft: any, index: number) => ({
       id: draft.id,
-      title: `Draft ${index + 1}: ${getDefaultDraftTitle(index)}`,
+      title: `Draft ${index + 1}`,
       content: draft.draft_text,
     }))
   } catch (error) {
     console.error("Error fetching drafts:", error)
     throw error
   }
-}
-
-// Helper function to get default draft titles
-const getDefaultDraftTitle = (index: number): string => {
-  const titles = ["Emphasizing Personal Growth", "Highlighting Community Impact", "Focusing on Academic Passion"]
-  return titles[index % titles.length]
 }
 
 // Function to create an essay submission
@@ -318,7 +312,7 @@ export default function EssayGenie() {
 
             // Handle failure - for now, fall back to mock drafts
             console.error("Draft generation failed, using mock drafts")
-            setDrafts(mockDrafts)
+            
             setCurrentStep("drafts")
           }
           // If status is PENDING or IN_PROGRESS, continue polling
@@ -327,7 +321,7 @@ export default function EssayGenie() {
           // On error, fall back to mock drafts
           clearInterval(interval)
           setPollingInterval(null)
-          setDrafts(mockDrafts)
+          
           setCurrentStep("drafts")
         }
       }, 5000) // Poll every 5 seconds
@@ -337,7 +331,7 @@ export default function EssayGenie() {
       console.error("Error in draft generation process:", error)
       // Fall back to mock drafts
       setTimeout(() => {
-        setDrafts(mockDrafts)
+        
         setCurrentStep("drafts")
       }, 3000)
     }
@@ -452,46 +446,3 @@ export interface Draft {
   title: string
   content: string
 }
-
-// Mock drafts data
-export const mockDrafts: Draft[] = [
-  {
-    id: "draft-1",
-    title: "Draft 1: Emphasizing Personal Growth",
-    content: `Growing up in a small town in rural Michigan, I never imagined that my passion for solving puzzles would lead me to pursue a degree in computer science. My journey began when my grandfather, a retired engineer, gifted me a broken radio on my tenth birthday. "Figure out how to fix it," he challenged me with a twinkle in his eye.
-
-That radio became my first real puzzle. For weeks, I disassembled and reassembled it, researching components and testing theories. When I finally heard static crackle through the speaker, I experienced a sense of accomplishment unlike anything before. This moment sparked a curiosity that has guided my academic pursuits ever since.
-
-In high school, I faced significant challenges when my family experienced financial hardship after my father lost his job. I took on part-time work while maintaining my studies, often completing homework during breaks or late at night. Despite these obstacles, I founded our school's first Robotics Club, creating a space where students could explore engineering concepts with limited resources.
-
-Through determination and creative problem-solving, our team built a functioning robot from recycled electronics and competed at the state level. This experience taught me that innovation often emerges from constraint, a principle that continues to guide my approach to complex problems.
-
-My academic journey has been defined by this blend of perseverance and creativity. As I look toward my future at your institution, I am excited to contribute these qualities to your collaborative learning environment while expanding my understanding of computer science and its applications in solving real-world challenges.`,
-  },
-  {
-    id: "draft-2",
-    title: "Draft 2: Highlighting Community Impact",
-    content: `"We don't have the budget for that," my principal said when I proposed establishing a technology mentorship program at our underresourced high school. This wasn't the first time I'd heard those words, but I was determined to find a solution.
-
-Growing up in a community where many families couldn't afford computers, I recognized that the digital divide was widening the opportunity gap for my peers. This realization came into sharp focus during my sophomore year when I noticed that many classmates were struggling with basic computer literacy, while others couldn't complete digital assignments at home.
-
-Rather than accepting this inequality, I developed a plan to create a peer-to-peer technology mentorship program that would utilize our school's limited resources more effectively. I secured donations of refurbished computers from local businesses, recruited tech-savvy students as volunteer mentors, and created a curriculum that addressed both basic digital literacy and advanced skills like coding.
-
-The program's impact extended beyond improving computer skills. Students who previously felt marginalized found confidence as they mastered new abilities, and mentors discovered the fulfillment of empowering others. When Jasmine, a freshman mentee, told me she was now considering a career in IT—something she'd never thought possible—I understood the true value of creating access to opportunity.
-
-This experience shaped my understanding of how technology can either reinforce or break down barriers, depending on who controls access. As I pursue my education at your institution, I aim to further explore the intersection of technology and social equity, developing solutions that make digital opportunities accessible to all communities.`,
-  },
-  {
-    id: "draft-3",
-    title: "Draft 3: Focusing on Academic Passion",
-    content: `The first time I encountered differential equations in my advanced calculus class, I was captivated by their elegant description of change over time. What began as an intellectual curiosity quickly evolved into a passionate pursuit as I discovered how these mathematical tools could model everything from population growth to the spread of disease.
-
-My fascination led me to seek opportunities beyond the classroom. I reached out to Dr. Lin, a professor at our local community college, who allowed me to audit her applied mathematics course. Recognizing my enthusiasm, she later invited me to assist with her research modeling the environmental factors affecting algae blooms in our regional lakes.
-
-Working alongside graduate students, I helped collect and analyze water samples, then collaborated on developing a mathematical model that could predict dangerous bloom conditions. When our model successfully forecasted a bloom that prompted preventative measures by local authorities, I witnessed firsthand how abstract mathematical concepts could translate into real-world impact.
-
-This experience solidified my desire to pursue research at the intersection of mathematics and environmental science. I'm particularly drawn to your institution's renowned Computational Science program and the work being done by Dr. Ramirez on climate modeling. The opportunity to contribute to research that addresses urgent environmental challenges while advancing mathematical methods represents my ideal academic environment.
-
-As I continue my education, I aim to develop innovative mathematical approaches to environmental modeling that can inform policy decisions and conservation efforts. By combining rigorous quantitative analysis with a commitment to sustainability, I hope to contribute to solutions for our most pressing ecological challenges.`,
-  },
-]
