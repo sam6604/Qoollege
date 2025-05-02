@@ -297,9 +297,11 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
         currentStep={currentStep}
         completedSteps={completedSteps}
       />
-      <div className="h-full w-full">
+
+      <div className="flex flex-col h-full w-full">
         <Header user={user} onboarding={true} />
-        <div className="overflow-y-auto overflow-x-hidden mx-auto flex items-center w-11/12 mt-24">
+
+        <div className="flex-1 overflow-y-auto overflow-x-hidden mx-auto flex items-center w-11/12 mt-24">
           {showCongratulations ? (
             <Congratulations />
           ) : (

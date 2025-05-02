@@ -41,37 +41,38 @@ export default async function RootLayout({
     );
   }
   const user = await fetchUser.json();
-  // if (user.state !== "completed") {
-  //   redirect("/onboarding");
-  // }
-  // if (user.stripe_subscription_status !== "active") {
-  //   const response = await fetchWithAuth(
-  //     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=finalize`,
-  //     {
-  //       method: "POST",
-  //     },
-  //     session.backendToken
-  //   );
 
-  //   if (!response.ok) {
-  //     return (
-  //       <>
-  //         Something went wrong. Please contact support or{" "}
-  //         <form action={logout} className="inline-block">
-  //           <button
-  //             type="submit"
-  //             className="w-full text-left inline-block underline text-blue-600"
-  //           >
-  //             Log out
-  //           </button>
-  //         </form>{" "}
-  //         and sign-in again.
-  //       </>
-  //     );
-  //   }
+  if (user.state !== "completed" && !user.is_superuser) {
+    redirect("/onboarding");
+  }
+  if (user.stripe_subscription_status !== "active" && !user.is_superuser) {
+    const response = await fetchWithAuth(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=finalize`,
+      {
+        method: "POST",
+      },
+      session.backendToken
+    );
 
-  //   redirect("/onboarding?step=finalize");
-  // }
+    if (!response.ok) {
+      return (
+        <>
+          Something went wrong. Please contact support or{" "}
+          <form action={logout} className="inline-block">
+            <button
+              type="submit"
+              className="w-full text-left inline-block underline text-blue-600"
+            >
+              Log out
+            </button>
+          </form>{" "}
+          and sign-in again.
+        </>
+      );
+    }
+
+    redirect("/onboarding?step=finalize");
+  }
 
   return (
     <SidebarProvider>

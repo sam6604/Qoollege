@@ -1,14 +1,17 @@
 "use client"
 
+import SourcesPopover from "@/components/admin/universities/sources-popover"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
-import type { TestScores, University } from "@/types/admin-universtiy"
+import type { TestScores, University, UniversityFieldSource } from "@/types/admin-universtiy"
+import { getSources } from "../university-form"
 
 interface AdmissionsTabProps {
   university: University
+  universitySourceData: UniversityFieldSource[]
   updateUniversityData: (
     section: keyof University,
     value: string | number | null
@@ -21,6 +24,7 @@ interface AdmissionsTabProps {
 export default function AdmissionsTab({
   university,
   updateUniversityData,
+  universitySourceData,
   onSave,
   hasChanges,
   isSaving,
@@ -37,6 +41,8 @@ export default function AdmissionsTab({
   const parseValue = (value: string): number | null => {
     return value === "" ? null : parseFloat(value)
   }
+
+  const boundGetSources = (field: string) => getSources(field, universitySourceData);
 
   return (
     <div className="space-y-6 w-full">
@@ -78,6 +84,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("sat_min", parseValue(e.target.value))}
                     placeholder="Enter minimum SAT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="SAT Scorers" sources={boundGetSources("academics.admissions.sat_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -93,6 +102,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("sat_max", parseValue(e.target.value))}
                     placeholder="Enter maximum SAT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="SAT Scorers" sources={boundGetSources("academics.admissions.sat_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -108,6 +120,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("sat_avg", parseValue(e.target.value))}
                     placeholder="Enter average SAT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="SAT Scorers" sources={boundGetSources("academics.admissions.sat_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -123,6 +138,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("sat_perc25", parseValue(e.target.value))}
                     placeholder="Enter 25th percentile SAT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="SAT Scorers" sources={boundGetSources("academics.admissions.sat_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -138,6 +156,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("sat_perc50", parseValue(e.target.value))}
                     placeholder="Enter 50th percentile SAT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="SAT Scorers" sources={boundGetSources("academics.admissions.sat_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -153,6 +174,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("sat_perc75", parseValue(e.target.value))}
                     placeholder="Enter 75th percentile SAT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="SAT Scorers" sources={boundGetSources("academics.admissions.sat_scores")} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -178,6 +202,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("act_min", parseValue(e.target.value))}
                     placeholder="Enter minimum ACT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="ACT Scorers" sources={boundGetSources("academics.admissions.act_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -193,6 +220,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("act_max", parseValue(e.target.value))}
                     placeholder="Enter maximum ACT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="ACT Scorers" sources={boundGetSources("academics.admissions.act_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -208,6 +238,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("act_avg", parseValue(e.target.value))}
                     placeholder="Enter average ACT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="ACT Scorers" sources={boundGetSources("academics.admissions.act_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -223,6 +256,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("act_perc25", parseValue(e.target.value))}
                     placeholder="Enter 25th percentile ACT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="ACT Scorers" sources={boundGetSources("academics.admissions.act_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -238,6 +274,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("act_perc50", parseValue(e.target.value))}
                     placeholder="Enter 50th percentile ACT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="ACT Scorers" sources={boundGetSources("academics.admissions.act_scores")} />
+                  </div>
                 </div>
 
                 <div className="grid gap-2">
@@ -253,6 +292,9 @@ export default function AdmissionsTab({
                     onChange={(e) => updateTestScores("act_perc75", parseValue(e.target.value))}
                     placeholder="Enter 75th percentile ACT score"
                   />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="ACT Scorers" sources={boundGetSources("academics.admissions.act_scores")} />
+                  </div>
                 </div>
               </div>
             </div>
@@ -263,115 +305,133 @@ export default function AdmissionsTab({
 
       <div className="flex w-full gap-5">
 
-      <Card className="w-[50%]">
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium">CGPA</h3>
+        <Card className="w-[50%]">
+          <CardContent className="pt-6">
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">CGPA</h3>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="gpa-min">Minimum</Label>
-                <Input
-                  id="gpa-min"
-                  className="text-xs h-8"
-                  type="number"
-                  min="0"
-                  max="4.0"
-                  step="0.1"
-                  value={university.cgpa_min?.toString() || ""}
-                  onChange={(e) => updateTestScores("cgpa_min", parseValue(e.target.value))}
-                  placeholder="Enter minimum GPA"
-                />
-              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="gpa-min">Minimum</Label>
+                  <Input
+                    id="gpa-min"
+                    className="text-xs h-8"
+                    type="number"
+                    min="0"
+                    max="4.0"
+                    step="0.1"
+                    value={university.cgpa_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("cgpa_min", parseValue(e.target.value))}
+                    placeholder="Enter minimum GPA"
+                  />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="CGPA Scorers" sources={boundGetSources("academics.admissions.cgpa_scores")} />
+                  </div>
+                </div>
 
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="gpa-max">Maximum</Label>
-                <Input
-                  id="gpa-max"
-                  className="text-xs h-8"
-                  type="number"
-                  min="0"
-                  max="4.0"
-                  step="0.1"
-                  value={university.cgpa_max?.toString() || ""}
-                  onChange={(e) => updateTestScores("cgpa_max", parseValue(e.target.value))}
-                  placeholder="Enter maximum GPA"
-                />
-              </div>
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="gpa-max">Maximum</Label>
+                  <Input
+                    id="gpa-max"
+                    className="text-xs h-8"
+                    type="number"
+                    min="0"
+                    max="4.0"
+                    step="0.1"
+                    value={university.cgpa_max?.toString() || ""}
+                    onChange={(e) => updateTestScores("cgpa_max", parseValue(e.target.value))}
+                    placeholder="Enter maximum GPA"
+                  />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="CGPA Scorers" sources={boundGetSources("academics.admissions.cgpa_scores")} />
+                  </div>
+                </div>
 
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="gpa-avg">Average</Label>
-                <Input
-                  id="gpa-avg"
-                  className="text-xs h-8"
-                  type="number"
-                  min="0"
-                  max="4.0"
-                  step="0.1"
-                  value={university.cgpa_avg?.toString() || ""}
-                  onChange={(e) => updateTestScores("cgpa_avg", parseValue(e.target.value))}
-                  placeholder="Enter average GPA"
-                />
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card className="w-[50%]">
-        <CardContent className="pt-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium">GPA (Weighted)</h3>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="wgpa-min">Minimum</Label>
-                <Input
-                  id="wgpa-min"
-                  className="text-xs h-8"
-                  type="number"
-                  min="0"
-                  max="5.0"
-                  step="0.1"
-                  value={university.weighted_CGPA_min?.toString() || ""}
-                  onChange={(e) => updateTestScores("weighted_CGPA_min", parseValue(e.target.value))}
-                  placeholder="Enter minimum weighted GPA"
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="wgpa-max">Maximum</Label>
-                <Input
-                  id="wgpa-max"
-                  className="text-xs h-8"
-                  type="number"
-                  min="0"
-                  max="5.0"
-                  step="0.1"
-                  value={university.weighted_CGPA_max?.toString() || ""}
-                  onChange={(e) => updateTestScores("weighted_CGPA_max", parseValue(e.target.value))}
-                  placeholder="Enter maximum weighted GPA"
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="wgpa-avg">Average</Label>
-                <Input
-                  id="wgpa-avg"
-                  className="text-xs h-8"
-                  type="number"
-                  min="0"
-                  max="5.0"
-                  step="0.1"
-                  value={university.weighted_CGPA_avg?.toString() || ""}
-                  onChange={(e) => updateTestScores("weighted_CGPA_avg", parseValue(e.target.value))}
-                  placeholder="Enter average weighted GPA"
-                />
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="gpa-avg">Average</Label>
+                  <Input
+                    id="gpa-avg"
+                    className="text-xs h-8"
+                    type="number"
+                    min="0"
+                    max="4.0"
+                    step="0.1"
+                    value={university.cgpa_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("cgpa_avg", parseValue(e.target.value))}
+                    placeholder="Enter average GPA"
+                  />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="CGPA Scorers" sources={boundGetSources("academics.admissions.cgpa_scores")} />
+                  </div>
+                </div>
               </div>
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+
+        <Card className="w-[50%]">
+          <CardContent className="pt-6">
+            <div className="space-y-4">
+              <h3 className="text-lg font-medium">GPA (Weighted)</h3>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="wgpa-min">Minimum</Label>
+                  <Input
+                    id="wgpa-min"
+                    className="text-xs h-8"
+                    type="number"
+                    min="0"
+                    max="5.0"
+                    step="0.1"
+                    value={university.weighted_CGPA_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("weighted_CGPA_min", parseValue(e.target.value))}
+                    placeholder="Enter minimum weighted GPA"
+                  />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Weighted CGPA Scorers" sources={boundGetSources("academics.admissions.weighted_cgpa_scores")} />
+                  </div>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="wgpa-max">Maximum</Label>
+                  <Input
+                    id="wgpa-max"
+                    className="text-xs h-8"
+                    type="number"
+                    min="0"
+                    max="5.0"
+                    step="0.1"
+                    value={university.weighted_CGPA_max?.toString() || ""}
+                    onChange={(e) => updateTestScores("weighted_CGPA_max", parseValue(e.target.value))}
+                    placeholder="Enter maximum weighted GPA"
+                  />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Weighted CGPA Scorers" sources={boundGetSources("academics.admissions.weighted_cgpa_scores")} />
+                  </div>
+                </div>
+
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="wgpa-avg">Average</Label>
+                  <Input
+                    id="wgpa-avg"
+                    className="text-xs h-8"
+                    type="number"
+                    min="0"
+                    max="5.0"
+                    step="0.1"
+                    value={university.weighted_CGPA_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("weighted_CGPA_avg", parseValue(e.target.value))}
+                    placeholder="Enter average weighted GPA"
+                  />
+                  <div className="flex justify-end">
+                    <SourcesPopover field="Weighted CGPA Scorers" sources={boundGetSources("academics.admissions.weighted_cgpa_scores")} />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="flex justify-end">
@@ -382,6 +442,6 @@ export default function AdmissionsTab({
           {isSaving ? "Saving..." : "Save & Continue"}
         </Button>
       </div>
-    </div>
+    </div >
   )
 }
