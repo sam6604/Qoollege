@@ -379,15 +379,16 @@ export default function Education({
   };
   
   const validateGraduationYear = () => {
+    
     const graduationYear = parseInt(formData.graduationYear, 10);
     const birthYear = new Date(dateOfbirth).getFullYear()+10;
     const currentYear = new Date().getFullYear()+3;
     // Validate if graduation year is after birth year
-    if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
+    if (!isNaN(graduationYear) && graduationYear <= birthYear) {
       
       setErrors((prevErrors) => ({
         ...prevErrors,
-        graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,
+        graduationYear: `Graduation year must be greater than ${birthYear}`,
       }));
       return false;
     } else {
@@ -813,7 +814,11 @@ useEffect(() => {
                   <div>
                     <Label htmlFor="Graduation Year">
                       {formData.currentlyStudying
-                        ? "Graduation Year (Tentative)"
+                        ? (
+                          <>
+                            Graduation Year (Tentative) <span className="text-red-500">*</span>
+                          </>
+                        )
                         : (
                           <>
                             Graduation Year <span className="text-red-500">*</span>
@@ -872,7 +877,11 @@ useEffect(() => {
                       <Label htmlFor="act">
                         {formData.currentlyStudying
                           ? "Current ACT (if known)"
-                          : "ACT"}
+                          : (
+                            <>
+                              ACT <span className="text-red-500">*</span>
+                            </>
+                          )}
                       </Label>
                       <Input
                         id="act"
@@ -894,7 +903,11 @@ useEffect(() => {
                       <Label htmlFor="sat">
                         {formData.currentlyStudying
                           ? "Current SAT (if known)"
-                          : "SAT"}
+                          : (
+                            <>
+                              SAT <span className="text-red-500">*</span>
+                            </>
+                          )}
                       </Label>
                       <Input
                         id="sat"
