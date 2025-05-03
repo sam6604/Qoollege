@@ -45,7 +45,8 @@ export default async function RootLayout({
   if (user.is_superuser) {
     redirect("/admin");
   }
-  if (user.state !== "completed") {
+
+  if (!user.is_superuser && user.state !== "completed") {
     redirect("/onboarding");
   }
   if (
