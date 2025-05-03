@@ -41,38 +41,11 @@ export default async function RootLayout({
       </>
     );
   }
-  // const user = await fetchUser.json();
-  // if (user.state !== "completed") {
-  //   redirect("/onboarding");
-  // }
-  // if (user.stripe_subscription_status !== "active") {
-  //   const response = await fetchWithAuth(
-  //     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/state?new_state=finalize`,
-  //     {
-  //       method: "POST",
-  //     },
-  //     session.backendToken
-  //   );
+  const user = await fetchUser.json();
 
-  //   if (!response.ok) {
-  //     return (
-  //       <>
-  //         Something went wrong. Please contact support or{" "}
-  //         <form action={logout} className="inline-block">
-  //           <button
-  //             type="submit"
-  //             className="w-full text-left inline-block underline text-blue-600"
-  //           >
-  //             Log out
-  //           </button>
-  //         </form>{" "}
-  //         and sign-in again.
-  //       </>
-  //     );
-  //   }
-
-  //   redirect("/onboarding?step=finalize");
-  // }
+  if (!user.is_superuser && process.env.NODE_ENV !== "development") {
+    redirect("/");
+  }
 
   return (
     <SidebarProvider>

@@ -81,7 +81,7 @@ export function DraftDisplay({
                   <CardContent className="p-6">
                     <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
                       <h3 className="text-lg font-medium">{draft.title}</h3>
-                      <div className="flex gap-2">
+                      {/* <div className="flex gap-2">
                         <Button
                           variant="outline"
                           size="sm"
@@ -100,7 +100,7 @@ export function DraftDisplay({
                           <Download className="h-4 w-4" />
                           Download
                         </Button>
-                      </div>
+                      </div> */}
                     </div>
                     <motion.div
                       className="prose dark:prose-invert max-w-none"
