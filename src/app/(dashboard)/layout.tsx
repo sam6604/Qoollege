@@ -16,6 +16,10 @@ export default async function RootLayout({
     redirect("/sign-in");
   }
 
+  if (session.user.roles.includes("STAFF")) {
+    redirect("/admin");
+  }
+
   const fetchUser = await fetchWithAuth(
     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
     {
@@ -41,10 +45,6 @@ export default async function RootLayout({
     );
   }
   const user = await fetchUser.json();
-
-  if (user.is_superuser) {
-    redirect("/admin");
-  }
 
   if (!user.is_superuser && user.state !== "completed") {
     redirect("/onboarding");

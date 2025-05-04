@@ -16,12 +16,12 @@ export default function SignupPage() {
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-blue-600" />
                   <AlertTitle className="text-blue-700 font-medium">
-                    Important!
+                    Quick heads up!{" "}
                   </AlertTitle>
                 </div>
                 <AlertDescription className="mt-1 text-blue-600">
                   Currently, our portal is only available for students from the
-                  State of Florida students.
+                  State of Florida.
                 </AlertDescription>
               </div>
             </Alert>
