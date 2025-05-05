@@ -20,6 +20,7 @@ export interface PersonalInfo {
   gender: string;
   about: string;
   profilePicture?: string;
+  parent_email?: string;
 }
 
 export const PersonalInfoSchema = z
