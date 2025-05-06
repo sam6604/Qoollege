@@ -53,6 +53,7 @@ export default function UniversityListWithComparison({
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
+  
 
   // Track if comparison mode is active
   const isComparisonActive = comparedUniversities.length > 0;
@@ -72,8 +73,8 @@ export default function UniversityListWithComparison({
       if (prev.includes(id)) {
         return prev.filter((uniId) => uniId !== id);
       }
-      // If not in the list and we have less than 2, add it
-      else if (prev.length < 2) {
+      // If not in the list and we have less than 3, add it
+      else if (prev.length < 3) {
         return [...prev, id];
       }
       // Otherwise, don't change the list (limit reached)
@@ -268,7 +269,7 @@ export default function UniversityListWithComparison({
                 universityIds={comparedUniversities}
                 size="sm"
                 className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
-                disabled={comparedUniversities.length !== 2}
+                disabled={comparedUniversities.length !== 3}
               />
             )}
           </div>

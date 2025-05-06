@@ -35,6 +35,7 @@ import { baseSchema, FormData } from "@/types/auth";
 import { login } from "@/app/(auth)/actions/auth-actions";
 import OAuthButtons from "./oauth-buttons";
 import toast from "react-hot-toast";
+import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog"
 
 // API call for signup
 // const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
@@ -64,6 +65,7 @@ const signUpApi = async (
           last_name: data.lastName,
           date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
           // Send date in 'YYYY-MM-DD' format
+          parent_email: data.parentEmail || "",
         }),
       }
     );
@@ -111,6 +113,7 @@ export function SignUpForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showParentEmailModal, setShowParentEmailModal] = useState(false);
   const [parentEmailInput, setParentEmailInput] = useState("");
+  const [showConsentDialog, setShowConsentDialog] = useState(false)
   const router = useRouter();
 
   const form = useForm<FormData>({
@@ -161,14 +164,28 @@ export function SignUpForm() {
     return age < 16;
   };
 
+  const isUserUnder18 = (date: Date | null) => {
+    if (!date) return false
+    const today = new Date()
+    const birthDate = new Date(date)
+    let age = today.getFullYear() - birthDate.getFullYear()
+    const m = today.getMonth() - birthDate.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--
+    }
+    return age < 18
+  }
+
+
   const onSubmit = (data: FormData) => {
-    // if (isUserUnder16(data.dateOfBirth)) {
-    //   setShowParentEmailModal(true);
-    //   return; // Stop here and don't submit yet
-    // } else {
-    //   signUpMutation.mutate(data);
-    // }
-    signUpMutation.mutate(data);
+    // Check if user is under 18
+    if (isUserUnder18(data.dateOfBirth)) {
+      setShowConsentDialog(true)
+      return // Stop here and don't submit yet
+    } else {
+      // User is 18+, proceed with signup
+      signUpMutation.mutate(data)
+    }
   };
 
   const handleParentEmailSubmit = () => {
@@ -197,6 +214,19 @@ export function SignUpForm() {
 
     setShowParentEmailModal(false);
     signUpMutation.mutate(formData);
+  };
+
+  const handleConsentConfirm = () => {
+    setShowConsentDialog(false)
+
+    // After consent is given, collect parent email for all users under 18
+    setShowParentEmailModal(true)
+  };
+
+  const handleConsentCancel = () => {
+    setShowConsentDialog(false)
+    // Reset date of birth if user cancels consent
+    setValue("dateOfBirth", null)
   };
 
   return (
@@ -420,23 +450,18 @@ export function SignUpForm() {
         </CardFooter>
       </Card>
 
-      <Dialog
-        open={showParentEmailModal}
-        onOpenChange={setShowParentEmailModal}
-      >
+      {/* Parent Email Modal */}
+      <Dialog open={showParentEmailModal} onOpenChange={setShowParentEmailModal}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Parent's Email Needed</DialogTitle>
             <DialogDescription className="pt-2 md:pt-0">
-              It looks like you're under 16. Please add your parent's email to
-              continue.
+              It looks like you're under 18. Please add your parent's email to continue.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
-                Parent's Email
-              </label>
+              <label className="text-sm font-medium text-muted-foreground">Parent's Email</label>
               <Input
                 type="email"
                 placeholder="Enter parent's email"
@@ -449,25 +474,31 @@ export function SignUpForm() {
             <Button
               variant="outline"
               onClick={() => {
-                setShowParentEmailModal(false);
-                setParentEmailInput(""); // Reset the input when closing
+                setShowParentEmailModal(false)
+                setParentEmailInput("") // Reset the input when closing
               }}
             >
               Go Back
             </Button>
-            <Button
-              onClick={handleParentEmailSubmit}
-              disabled={signUpMutation.isPending}
-            >
-              {signUpMutation.isPending ? (
-                <Loader className="w-4 h-4" />
-              ) : (
-                "Proceed"
-              )}
+            <Button onClick={handleParentEmailSubmit} disabled={signUpMutation.isPending}>
+              {signUpMutation.isPending ? <Loader className="w-4 h-4" /> : "Proceed"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Parent Consent Dialog */}
+      <ParentConsentDialog
+        open={showConsentDialog}
+        onOpenChange={setShowConsentDialog}
+        onConfirm={handleConsentConfirm}
+        onCancel={handleConsentCancel}
+        title="Age Verification"
+        description="We've detected that you are under 18 years old. To proceed, we need parental consent."
+        confirmText="I Have Permission"
+        // showCancelButton={true}
+        cancelText="Cancel"
+      />
     </>
   );
 }

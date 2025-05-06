@@ -25,15 +25,7 @@ import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import { useUserStore } from "@/store/userStore";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog"
 
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void;
@@ -217,7 +209,17 @@ export default function BasicInfo({
         setErrors((prev) => ({ ...prev, parentEmail: "Parent email is required for users under 18" }))
         return
       }
-      const validatedData = basicInfoSchema.safeParse(formData);
+
+      // Create a copy of the form data for validation
+      const dataToValidate = { ...formData }
+
+      // If parent email field is not shown, set it to null to bypass email validation
+      if (!showParentEmail) {
+        dataToValidate.parentEmail = ""
+      }
+
+      const validatedData = basicInfoSchema.safeParse(dataToValidate)
+      
       if (!validatedData.success) {
         // toast.error(validatedData.error)
         toast.error(validatedData.error.issues[0].message);
@@ -234,7 +236,7 @@ export default function BasicInfo({
         gender: validatedData.data.gender,
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
-        parent_email: validatedData.data.parentEmail || null,
+        parent_email: showParentEmail ? validatedData.data.parentEmail : null,
       };
 
       // console.log("Request Data:", JSON.stringify(requestData, null, 2))
@@ -460,7 +462,7 @@ export default function BasicInfo({
                 id="parentEmail"
                 name="parentEmail"
                 type="email"
-                value={formData.parentEmail}
+                value={formData.parentEmail || ""}
                 onChange={handleEmailChange}
                 className={errors.parentEmail ? "border-red-500" : ""}
               />
@@ -485,40 +487,13 @@ export default function BasicInfo({
         </div>
       </OnboardingCard>
       {/* Age Consent Dialog */}
-      <Dialog
+      <ParentConsentDialog
         open={showConsentDialog}
-        onOpenChange={handleDialogOpenChange}
-        // Prevent closing with escape key
-        modal={true}
-      >
-        <DialogContent
-          className="sm:max-w-md"
-          // Prevent closing when clicking outside
-          onPointerDownOutside={(e) => e.preventDefault()}
-          // Prevent closing with escape key
-          onEscapeKeyDown={(e) => e.preventDefault()}
-        >
-          <DialogHeader>
-            <DialogTitle>Age Verification</DialogTitle>
-            <DialogDescription>
-              We've detected that you are under 18 years old. To proceed, we need parental consent and a parent's email
-              address.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <p className="text-sm text-gray-500">
-              By continuing, you confirm that you have permission from your parent or guardian to use this service. We
-              will send a verification email to your parent's email address.
-            </p>
-          </div>
-          <DialogFooter className="flex flex-row justify-between sm:justify-between">
-            {/* <Button variant="outline" onClick={handleConsentCancel}>
-              Cancel
-            </Button> */}
-            <Button onClick={handleConsentConfirm}>I Have Permission</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={setShowConsentDialog}
+        onConfirm={handleConsentConfirm}
+        onCancel={handleConsentCancel}
+        showCancelButton={false}
+      />
     </>
   );
 }
