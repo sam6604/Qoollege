@@ -522,7 +522,7 @@ export default function ProgramsTab({
                     )}
                   </div>
 
-                  <div>
+                  {/* <div>
                     <InputGroup
                       label="Field"
                       id="field"
@@ -534,7 +534,7 @@ export default function ProgramsTab({
                         <SourcesPopover field="Program Field" sources={boundGetSources(`academics.programs.${editingProgramId}.field`)} />
                       </div>
                     )}
-                  </div>
+                  </div> */}
 
                   <div>
                     <InputGroup
@@ -550,59 +550,63 @@ export default function ProgramsTab({
                     )}
                   </div>
 
-                  <div>
-                    <InputGroup
-                      label="Credits"
-                      id="credits"
-                      type="number"
-                      value={newProgram.credits?.toString() || ""}
-                      onChange={(v) =>
-                        handleInputChange("credits", v ? Number(v) : null)
-                      }
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} /> 
+                  <div className="md:col-span-2 mt-3">
+                    <div className="flex justify-between gap-4 w-full">
+                      <div className="flex-1">
+                        <InputGroup
+                          label="Credits"
+                          id="credits"
+                          type="number"
+                          value={newProgram.credits?.toString() || ""}
+                          onChange={(v) =>
+                            handleInputChange("credits", v ? Number(v) : null)
+                          }
+                        />
+                        {editingProgramId !== null && (
+                          <div className="flex justify-end">
+                            <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
 
-                  <div>
-                    <InputGroup
-                      label="In-State Cost Per Credit"
-                      id="cost-in-state"
-                      type="number"
-                      value={
-                        newProgram.cost_per_credit?.in_state?.toString() || ""
-                      }
-                      onChange={(v) => handleCostChange("in_state", v)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost-in-state`)} />
+                      <div className="flex-1">
+                        <InputGroup
+                          label="In-State Cost Per Credit"
+                          id="cost-in-state"
+                          type="number"
+                          value={
+                            newProgram.cost_per_credit?.in_state?.toString() || ""
+                          }
+                          onChange={(v) => handleCostChange("in_state", v)}
+                        />
+                        {editingProgramId !== null && (
+                          <div className="flex justify-end">
+                            <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost-in-state`)} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
 
-                  <div>
-                    <InputGroup
-                      label="Out-of-State Cost Per Credit"
-                      id="cost-out-of-state"
-                      type="number"
-                      value={
-                        newProgram.cost_per_credit?.out_of_state?.toString() || ""
-                      }
-                      onChange={(v) => handleCostChange("out_of_state", v)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.out_of_state`)} />
+                      <div className="flex-1">
+                        <InputGroup
+                          label="Out-of-State Cost Per Credit"
+                          id="cost-out-of-state"
+                          type="number"
+                          value={
+                            newProgram.cost_per_credit?.out_of_state?.toString() || ""
+                          }
+                          onChange={(v) => handleCostChange("out_of_state", v)}
+                        />
+                        {editingProgramId !== null && (
+                          <div className="flex justify-end">
+                            <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.out_of_state`)} />
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-2 pt-2">
+                <div className="flex justify-end space-x-2 pt-5">
                   <Button
                     variant="outline"
                     onClick={() => {
