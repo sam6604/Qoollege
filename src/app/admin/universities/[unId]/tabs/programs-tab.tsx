@@ -36,7 +36,7 @@ import { universityService } from "@/lib/api/university-service";
 import { useQueryClient } from "@tanstack/react-query";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
-import { log } from "console";
+import { useRouter } from "next/navigation";
 
 interface ProgramsTabProps {
   university: University;
@@ -87,6 +87,7 @@ export default function ProgramsTab({
   isSaving: parentIsSaving,
 }: ProgramsTabProps) {
   const queryClient = useQueryClient();
+  const router = useRouter();
 
   // Keep a local copy of programs to ensure UI consistency
   const [localPrograms, setLocalPrograms] = useState<Program[]>(
@@ -104,6 +105,7 @@ export default function ProgramsTab({
   const [programToDelete, setProgramToDelete] = useState<Program | null>(null);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isFormDirty, setIsFormDirty] = useState(false);
 
   const boundGetSources = (field: string) => getSources(field, universitySourceData);
 
@@ -264,9 +266,8 @@ export default function ProgramsTab({
         );
       } else {
         // Add new program
-        const newId = Date.now().toString();
         const programToAdd: Program = {
-          id: newId,
+          id: null,
           title: newProgram.title,
           designation: newProgram.designation,
           level: newProgram.level,
@@ -305,7 +306,7 @@ export default function ProgramsTab({
         toast.success(
           `Program "${newProgram.title}" ${actionText} successfully`
         );
-
+        router.refresh();
         // Reset form state after successful save
         setNewProgram(getEmptyProgram());
         setEditingProgramId(null);
@@ -330,6 +331,7 @@ export default function ProgramsTab({
   // Handle input changes for program fields
   const handleInputChange = (field: keyof EmptyProgram, value: any) => {
     setNewProgram((prev) => ({ ...prev, [field]: value }));
+    setIsFormDirty(true);
   };
 
   // Handle changes to cost per credit fields
@@ -509,7 +511,7 @@ export default function ProgramsTab({
                         <SelectValue placeholder="Select program level" />
                       </SelectTrigger>
                       <SelectContent>
-                        {[1, 2, 3].map((level) => (
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((level) => (
                           <SelectItem key={level} value={String(level)}>
                             {level}
                           </SelectItem>
@@ -616,7 +618,7 @@ export default function ProgramsTab({
                   <Button
                     onClick={addOrUpdateProgram}
                     disabled={
-                      isSaving || !newProgram.title || !newProgram.field
+                      isSaving || !newProgram.title || !newProgram.field || !isFormDirty
                     }
                   >
                     {isSaving

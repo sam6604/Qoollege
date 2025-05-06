@@ -257,7 +257,7 @@ export default function University() {
       setIsLoading(true);
       try {
         const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?skip=0&limit=100&role=staff`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?skip=0&limit=100&role=STAFF`,
           {
             method: "GET",
           }

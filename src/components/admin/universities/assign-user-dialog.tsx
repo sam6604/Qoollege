@@ -52,7 +52,7 @@ export function AssignUserDialog({
     setIsLoading(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=staff&skip=0&limit=100`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STAFF&skip=0&limit=100`,
         {
           method: "GET",
         }
