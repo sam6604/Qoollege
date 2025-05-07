@@ -35,7 +35,7 @@ export interface CostPerCredit {
 
 // Academic program
 export interface Program {
-  id: string;
+  id: string | null;
   title: string;
   designation: string;
   level: number;

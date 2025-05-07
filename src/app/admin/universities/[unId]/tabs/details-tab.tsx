@@ -32,7 +32,6 @@ export default function DetailsTab({
     isSaving,
 }: DetailsTabProps) {
 
-    console.log("University", university)
     const router = useRouter()
     const boundGetSources = (field: string) => getSources(field, universitySourceData);
 

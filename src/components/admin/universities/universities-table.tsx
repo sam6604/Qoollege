@@ -365,7 +365,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    No results found.
+                    No results found. You may not have any universities assigned. Please clear the filter and try again.
                   </TableCell>
                 </TableRow>
               )}

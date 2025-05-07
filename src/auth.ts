@@ -203,6 +203,11 @@ export const {
         try {
           const decodedToken = jwtDecode<any>(backendToken);
 
+          // Transform roles from array of objects to array of strings
+          const roles = decodedToken.roles
+            ? decodedToken.roles.map((role: { role: string }) => role.role)
+            : [];
+
           return {
             ...token,
             backendToken,
@@ -212,9 +217,12 @@ export const {
             exp: decodedToken.exp,
             sub: decodedToken.sub,
             email: decodedToken.email,
-            // Add these fields from the decoded token if they exist, or set defaults
+            // Add all fields from the decoded token
             scid: decodedToken.stripe_customer_id || "",
             isActive: decodedToken.is_active || false,
+            roles: roles,
+            stripeSubscriptionStatus:
+              decodedToken.stripe_subscription_status || null,
           };
         } catch (error) {
           console.error("Token decode error:", error);
@@ -235,9 +243,11 @@ export const {
           lastName: token.lastName,
           sub: token.sub,
           email: token.email,
-          // Add these fields from the token
+          // Add all fields from the token
           scid: token.scid || "",
           isActive: token.isActive || false,
+          roles: token.roles || [],
+          stripeSubscriptionStatus: token.stripeSubscriptionStatus || null,
         },
         expires: new Date(token.exp * 1000).toISOString(),
       };

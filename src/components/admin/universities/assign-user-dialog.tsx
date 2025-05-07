@@ -1,6 +1,6 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -8,74 +8,79 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Loader2, Search, Check } from "lucide-react"
-import { fetchWithAuth } from "@/lib/api"
-import { toast } from "react-hot-toast"
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Loader2, Search, Check } from "lucide-react";
+import { fetchWithAuth } from "@/lib/api";
+import { toast } from "react-hot-toast";
 
 interface User {
-  id: string
-  email: string
-  first_name: string | null
-  last_name: string | null
+  id: string;
+  email: string;
+  first_name: string | null;
+  last_name: string | null;
 }
 
 interface AssignUserDialogProps {
-  isOpen: boolean
-  onClose: () => void
-  selectedUniversities: string[]
-  onAssignSuccess: () => void
+  isOpen: boolean;
+  onClose: () => void;
+  selectedUniversities: string[];
+  onAssignSuccess: () => void;
 }
 
-export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssignSuccess }: AssignUserDialogProps) {
-  const [users, setUsers] = useState<User[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [searchQuery, setSearchQuery] = useState("")
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null)
-  const [isAssigning, setIsAssigning] = useState(false)
+export function AssignUserDialog({
+  isOpen,
+  onClose,
+  selectedUniversities,
+  onAssignSuccess,
+}: AssignUserDialogProps) {
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [isAssigning, setIsAssigning] = useState(false);
 
   // Fetch users when the dialog opens
   useEffect(() => {
     if (isOpen) {
-      fetchUsers()
+      fetchUsers();
     }
-  }, [isOpen])
+  }, [isOpen]);
 
   const fetchUsers = async () => {
-    setIsLoading(true)
+    setIsLoading(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STAFF&skip=0&limit=100`,
         {
           method: "GET",
-        },
-      )
+        }
+      );
 
       if (!response.ok) {
-        throw new Error("Failed to fetch users")
+        throw new Error("Failed to fetch users");
       }
 
-      const result = await response.json()
-      setUsers(result.data || [])
+      const result = await response.json();
+      setUsers(result.data || []);
     } catch (error) {
-      console.error("Error fetching users:", error)
-      toast.error("Failed to load users. Please try again.")
+      console.error("Error fetching users:", error);
+      toast.error("Failed to load users. Please try again.");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleAssign = async () => {
     if (!selectedUserId) {
-      toast.error("Please select a user to assign universities to")
-      return
+      toast.error("Please select a user to assign universities to");
+      return;
     }
 
-    setIsAssigning(true)
+    setIsAssigning(true);
     try {
-      console.log("Selected universities to assign:", selectedUniversities) // Debug log
+      console.log("Selected universities to assign:", selectedUniversities); // Debug log
 
       // Use the raw fetch function to avoid double-stringifying
       const response = await fetchWithAuth(
@@ -83,34 +88,40 @@ export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssi
         {
           method: "POST",
           body: JSON.stringify(selectedUniversities),
-        },
-      )
+        }
+      );
 
       if (!response.ok) {
-        const errorText = await response.text()
-        console.error("Error assigning universities:", errorText)
-        throw new Error("Failed to assign universities")
+        const errorText = await response.text();
+        console.error("Error assigning universities:", errorText);
+        throw new Error("Failed to assign universities");
       }
 
-      const result = await response.json()
-      toast.success(result.message || "Universities assigned successfully")
-      onAssignSuccess()
-      onClose()
+      const result = await response.json();
+      toast.success(result.message || "Universities assigned successfully");
+      onAssignSuccess();
+      onClose();
     } catch (error) {
-      console.error("Error assigning universities:", error)
-      toast.error(error instanceof Error ? error.message : "Failed to assign universities. Please try again.")
+      console.error("Error assigning universities:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to assign universities. Please try again."
+      );
     } finally {
-      setIsAssigning(false)
+      setIsAssigning(false);
     }
-  }
+  };
 
   // Filter users based on search query
   const filteredUsers = users.filter(
     (user) =>
       user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (user.first_name && user.first_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (user.last_name && user.last_name.toLowerCase().includes(searchQuery.toLowerCase())),
-  )
+      (user.first_name &&
+        user.first_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (user.last_name &&
+        user.last_name.toLowerCase().includes(searchQuery.toLowerCase()))
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -119,7 +130,8 @@ export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssi
           <DialogTitle>Assign Universities to User</DialogTitle>
           <DialogDescription>
             Select a user to assign {selectedUniversities.length} selected{" "}
-            {selectedUniversities.length === 1 ? "university" : "universities"} to.
+            {selectedUniversities.length === 1 ? "university" : "universities"}{" "}
+            to.
           </DialogDescription>
         </DialogHeader>
 
@@ -152,16 +164,24 @@ export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssi
                     <div>
                       <p className="font-medium">
                         {user.first_name || user.last_name
-                          ? `${user.first_name || ""} ${user.last_name || ""}`.trim()
+                          ? `${user.first_name || ""} ${
+                              user.last_name || ""
+                            }`.trim()
                           : "Unnamed User"}
                       </p>
-                      <p className="text-sm text-muted-foreground">{user.email}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {user.email}
+                      </p>
                     </div>
-                    {selectedUserId === user.id && <Check className="h-5 w-5 text-primary" />}
+                    {selectedUserId === user.id && (
+                      <Check className="h-5 w-5 text-primary" />
+                    )}
                   </div>
                 ))
               ) : (
-                <div className="p-4 text-center text-muted-foreground">No users found</div>
+                <div className="p-4 text-center text-muted-foreground">
+                  No users found
+                </div>
               )}
             </div>
           )}
@@ -171,7 +191,10 @@ export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssi
           <Button variant="outline" onClick={onClose} disabled={isAssigning}>
             Cancel
           </Button>
-          <Button onClick={handleAssign} disabled={!selectedUserId || isAssigning}>
+          <Button
+            onClick={handleAssign}
+            disabled={!selectedUserId || isAssigning}
+          >
             {isAssigning ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -184,5 +207,5 @@ export function AssignUserDialog({ isOpen, onClose, selectedUniversities, onAssi
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }
