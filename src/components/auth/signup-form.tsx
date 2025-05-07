@@ -51,6 +51,21 @@ const signUpApi = async (
   data: FormData
 ): Promise<{ success: boolean } | any> => {
   try {
+    console.log("API payload:", {
+
+      email: data.email,
+
+      password: data.password,
+
+      first_name: data.firstName,
+
+      last_name: data.lastName,
+
+      date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
+
+      parent_email: data.parentEmail || null,
+
+    })
     const response = await fetch(
       process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/signup",
       {
@@ -190,28 +205,26 @@ export function SignUpForm() {
 
   const handleParentEmailSubmit = () => {
     if (!parentEmailInput) {
-      toast({
-        title: "Error",
-        description: "Parent's email is required",
-        variant: "destructive",
-      });
-      return;
+      toast.error("Parent's email is required")
+      return
     }
 
     if (parentEmailInput === getValues("email")) {
-      toast({
-        title: "Error",
-        description: "Your parent's email can't be the same as yours.",
-        variant: "destructive",
-      });
-      return;
+      toast.error("Your parent's email can't be the same as yours.")
+      return
     }
 
-    const formData = {
-      ...getValues(),
-      parentEmail: parentEmailInput,
-    };
+    // Validate email format
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+    if (!emailRegex.test(parentEmailInput)) {
+      toast.error("Please enter a valid email address for your parent")
+      return
+    }
 
+    // Update the form value first
+    setValue("parentEmail", parentEmailInput)
+    const formData = getValues()
+    console.log("Submitting with parent email:", formData.parentEmail)
     setShowParentEmailModal(false);
     signUpMutation.mutate(formData);
   };
@@ -225,8 +238,6 @@ export function SignUpForm() {
 
   const handleConsentCancel = () => {
     setShowConsentDialog(false)
-    // Reset date of birth if user cancels consent
-    setValue("dateOfBirth", null)
   };
 
   return (
