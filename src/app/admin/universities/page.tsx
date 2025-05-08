@@ -728,13 +728,6 @@ export default function University() {
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
         <div className="flex justify-between items-center">
-          <div>
-            <CardTitle>Universities</CardTitle>
-            <CardDescription>
-              Manage all universities in the system.
-            </CardDescription>
-          </div>
-
           {selectedCount > 0 && (
             <Button
               onClick={() => setIsAssignDialogOpen(true)}

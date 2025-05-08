@@ -8,6 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fetchWithAuth } from "@/lib/api"
 import { User } from "@/types/user"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import DashboardSkeleton from "@/components/admin/dashboard/dashboard-skeleton"
 
 type SummaryType = {
     total_scraped: number;
@@ -47,6 +48,8 @@ type UserAssignment = {
 
 
 export default function DashboardPage() {
+    const [loading, setLoading] = useState(true)
+
     const [summary, setSummary] = useState<SummaryType>({
         total_scraped: 0,
         total_assigned: 0,
@@ -108,6 +111,7 @@ export default function DashboardPage() {
 
         async function getSummary() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/summary`,
                     {
@@ -125,11 +129,14 @@ export default function DashboardPage() {
                 return result
             } catch (error) {
                 console.error("getSummary error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
         async function getUserAssignmentTable() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/user-assignment-table`,
                     {
@@ -147,11 +154,14 @@ export default function DashboardPage() {
                 setAssignmentHeatMap(result)
             } catch (error) {
                 console.error("getUserAssignmentTable error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
         async function getAssignmentHeatMap() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/assignment-heatmap`,
                     { method: "GET" }
@@ -168,11 +178,14 @@ export default function DashboardPage() {
                 setUserAssignment(formatted)
             } catch (error) {
                 console.error("getAssignmentHeatMap error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
         async function getStateMetrics() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/state-metrics`,
                     { method: "GET" }
@@ -188,11 +201,14 @@ export default function DashboardPage() {
                 setStateMetrics(result)
             } catch (error) {
                 console.error("getStateMetrics error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
         async function getDailyRunRate() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/daily-run-rate`,
                     { method: "GET" }
@@ -208,11 +224,14 @@ export default function DashboardPage() {
                 setDailyRunRate(result)
             } catch (error) {
                 console.error("getDailyRunRate error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
         async function getDailyAverages() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/daily-averages`,
                     { method: "GET" }
@@ -228,11 +247,14 @@ export default function DashboardPage() {
                 setDailyAverages(result)
             } catch (error) {
                 console.error("getDailyAverages error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
         async function getPublishRate() {
             try {
+                setLoading(true)
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/publish-rate`,
                     { method: "GET" }
@@ -248,6 +270,8 @@ export default function DashboardPage() {
                 setPublishRate(result)
             } catch (error) {
                 console.error("getPublishRate error:", error);
+            } finally {
+                setLoading(false)
             }
         }
 
@@ -263,6 +287,7 @@ export default function DashboardPage() {
 
     async function getValidatorDailyPublishRate(userId: string) {
         try {
+            setLoading(true)
             const response = await fetchWithAuth(
                 `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/validator-daily-publish-rate?user_id=${userId}`,
                 { method: "GET" }
@@ -295,16 +320,26 @@ export default function DashboardPage() {
             }));
         } catch (error) {
             console.error("getValidatorDailyPublishRate error:", error);
+        } finally {
+            setLoading(false)
         }
+    }
+
+    useEffect(() => {
+        if (staffUsers.length > 0 && !selectedUserId) {
+            const firstUserId = staffUsers[0].id as string;
+            setSelectedUserId(firstUserId);
+            getValidatorDailyPublishRate(firstUserId); // trigger fetch too
+        }
+    }, [staffUsers, selectedUserId]);
+
+    if (loading) {
+        return <DashboardSkeleton />
     }
 
     return (
         <div className="flex min-h-screen flex-col">
             <div className="flex-1 space-y-4 p-8 pt-6">
-                <div className="flex items-center justify-between space-y-2">
-                    <h2 className="text-3xl font-bold tracking-tight">University Validation Dashboard</h2>
-                </div>
-
                 {/* 1. High-Level KPIs */}
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Card>
@@ -397,6 +432,42 @@ export default function DashboardPage() {
                     </Card>
                 </div>
 
+                {/* 5. Averages & Ratios */}
+                <div className="grid gap-4 md:grid-cols-3">
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">New University Daily Avg</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{dailyAverages.new_university_daily_avg}</div>
+                            <p className="text-xs text-muted-foreground">Average new universities scraped per day (last 7 days)</p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Published University Daily Avg</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{dailyAverages.published_university_daily_avg}</div>
+                            <p className="text-xs text-muted-foreground">Average universities published per day (last 7 days)</p>
+                        </CardContent>
+                    </Card>
+                    <Card>
+                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                            <CardTitle className="text-sm font-medium">Publish Rate</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="text-2xl font-bold">{publishRate.publish_rate}%</div>
+                            <p className="text-xs text-muted-foreground">(Avg published per day) / (Avg scraped per day) × 100%</p>
+                            <div className="mt-4">
+                                {/* <Badge variant={publishRate >= 70 ? "success" : publishRate >= 50 ? "warning" : "destructive"}>
+                  {publishRate >= 70 ? "Healthy" : publishRate >= 50 ? "Moderate" : "Needs Attention"}
+                </Badge> */}
+                            </div>
+                        </CardContent>
+                    </Card>
+                </div>
+
                 {/* 2. Assignment Tracker */}
                 <div className="grid gap-4 md:grid-cols-2">
                     <Card className="col-span-1">
@@ -408,23 +479,52 @@ export default function DashboardPage() {
                             <Table>
                                 <TableHeader>
                                     <TableRow>
+                                        <TableHead className="w-[180px]">Validator</TableHead>
+                                        <TableHead className="text-right">Assigned</TableHead>
+                                        <TableHead className="text-right">In Review</TableHead>
+                                        <TableHead className="text-right">Published</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                            </Table>
+
+                            <ScrollArea className="h-64">
+                                <Table>
+                                    <TableBody>
+                                        {userAssignment.map((item, index) => (
+                                            <TableRow key={`${item.validator}-${index}`}>
+                                                <TableCell className="font-medium">{item.validator}</TableCell>
+                                                <TableCell className="text-right">{item.assigned}</TableCell>
+                                                <TableCell className="text-right">{item.in_review}</TableCell>
+                                                <TableCell className="text-right">{item.published}</TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            </ScrollArea>
+                            {/* <Table>
+                                <TableHeader>
+                                    <TableRow>
                                         <TableHead>Validator</TableHead>
                                         <TableHead className="text-right">Assigned</TableHead>
                                         <TableHead className="text-right">In Review</TableHead>
                                         <TableHead className="text-right">Published</TableHead>
                                     </TableRow>
                                 </TableHeader>
-                                <TableBody>
-                                    {userAssignment.map((item) => (
-                                        <TableRow key={item.validator}>
-                                            <TableCell className="font-medium">{item.validator}</TableCell>
-                                            <TableCell className="text-right">{item.assigned}</TableCell>
-                                            <TableCell className="text-right">{item.in_review}</TableCell>
-                                            <TableCell className="text-right">{item.published}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
+                                <div className="relative w-full">
+                                    <TableBody className="w-full">
+                                        <ScrollArea className="w-full max-h-64 overflow-y-auto">
+                                            {userAssignment.map((item, index) => (
+                                                <TableRow key={`${item.validator}-${index}`}>
+                                                    <TableCell className="font-medium">{item.validator}</TableCell>
+                                                    <TableCell className="text-right">{item.assigned}</TableCell>
+                                                    <TableCell className="text-right">{item.in_review}</TableCell>
+                                                    <TableCell className="text-right">{item.published}</TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </ScrollArea>
+                                    </TableBody>
+                                </div>
+                            </Table> */}
                         </CardContent>
                     </Card>
                     <Card className="col-span-1">
@@ -578,42 +678,6 @@ export default function DashboardPage() {
                                     ))
                                 )}
                             </Tabs>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                {/* 5. Averages & Ratios */}
-                <div className="grid gap-4 md:grid-cols-3">
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">New University Daily Avg</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{dailyAverages.new_university_daily_avg}</div>
-                            <p className="text-xs text-muted-foreground">Average new universities scraped per day (last 7 days)</p>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Published University Daily Avg</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{dailyAverages.published_university_daily_avg}</div>
-                            <p className="text-xs text-muted-foreground">Average universities published per day (last 7 days)</p>
-                        </CardContent>
-                    </Card>
-                    <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Publish Rate</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="text-2xl font-bold">{publishRate.publish_rate}%</div>
-                            <p className="text-xs text-muted-foreground">(Avg published per day) / (Avg scraped per day) × 100%</p>
-                            <div className="mt-4">
-                                {/* <Badge variant={publishRate >= 70 ? "success" : publishRate >= 50 ? "warning" : "destructive"}>
-                  {publishRate >= 70 ? "Healthy" : publishRate >= 50 ? "Moderate" : "Needs Attention"}
-                </Badge> */}
-                            </div>
                         </CardContent>
                     </Card>
                 </div>
