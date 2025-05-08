@@ -94,7 +94,7 @@ export default function AccessManagementLayout() {
                         ))}
                         {is_superuser && (
                             <div className="mr-1 mb-1">
-                                <Badge>Super User</Badge>
+                                <Badge>SUPER USER</Badge>
                             </div>
                         )}
                     </div>
