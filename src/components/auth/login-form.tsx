@@ -91,11 +91,11 @@ export function LoginForm() {
                       {...field}
                       onChange={(e) => {
                         const cleaned = e.target.value
-                          .toLowerCase()                
-                          .trim()                       
-                          .replace(/[^a-z0-9@.]/g, ""); 
+                          .toLowerCase()
+                          .trim()
+                          .replace(/[^a-z0-9@.]/g, "");
 
-                        field.onChange(cleaned); 
+                        field.onChange(cleaned);
                       }}
                       value={field.value}
                     />
@@ -142,12 +142,7 @@ export function LoginForm() {
             {error && <div className="text-red-500 text-sm mt-2">{error}</div>}
             <div className="text-right">
               <Link href="/forgot-password">
-                <Button
-                  variant="link"
-                  type="button"
-                  onClick={(e) => e.preventDefault()}
-                  className="h-auto p-0"
-                >
+                <Button variant="link" type="button" className="h-auto p-0">
                   Forgot Password?
                 </Button>
               </Link>

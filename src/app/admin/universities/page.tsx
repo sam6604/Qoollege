@@ -15,10 +15,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
-import { Checkbox } from "@/components/ui/checkbox"
-import { toast } from "react-hot-toast"
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
-import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog"
+import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog";
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
 
@@ -32,9 +32,9 @@ interface University {
   created_at: string;
   updated_at: string | null;
   status: string;
-  created_by: string | null
-  assigned_to: string | null
-  approved_by: string | null
+  created_by: string | null;
+  assigned_to: string | null;
+  approved_by: string | null;
 }
 
 // Define the API response structure
@@ -57,8 +57,8 @@ interface TransformedUniversity {
   created_at: string;
   updated_at: string | null;
   status: string;
-  created_by: string | null
-  assigned_to: string | null
+  created_by: string | null;
+  assigned_to: string | null;
 }
 
 // Pagination state interface
@@ -70,9 +70,9 @@ interface PaginationState {
 }
 // Status option interface
 interface StatusOption {
-  value: string
-  label: string
-  checked: boolean
+  value: string;
+  label: string;
+  checked: boolean;
 }
 
 export default function University() {
@@ -87,8 +87,8 @@ export default function University() {
   const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
   // Row selection state
-  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
-  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false)
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   // Status filter state
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
     { value: "draft", label: "Draft", checked: false },
@@ -129,7 +129,7 @@ export default function University() {
   const fetchUniversities = async (
     pageIndex: number,
     pageSize: number,
-    search?: string,
+    search?: string
   ) => {
     setIsLoading(true);
     setError(null);
@@ -144,24 +144,30 @@ export default function University() {
       }
 
       // Add state parameters if any state filters are selected
-      const selectedStates = getFilteredStateOptions()
-      if (selectedStates) {
-        const stateParams = selectedStates.map(state => state.value).join(",");
-        url += `&state=${encodeURIComponent(stateParams)}`
+      const selectedStates = getFilteredStateOptions();
+      if (selectedStates.length > 0) {
+        const stateParams = selectedStates
+          .map((state) => state.value)
+          .join(",");
+        url += `&state=${encodeURIComponent(stateParams)}`;
       }
-            
-      // // Add assignee parameters if any assignee filters are selected
-      const selectedAssignees = getFilteredAssigneeOptions()
+
+      // Add assignee parameters if any assignee filters are selected
+      const selectedAssignees = getFilteredAssigneeOptions();
       if (selectedAssignees) {
-        const assigneeParams = selectedAssignees.value
-        url += `&assigned_to=${encodeURIComponent(assigneeParams)}`
+        const assigneeParams = selectedAssignees.value;
+        url += `&assigned_to=${encodeURIComponent(assigneeParams)}`;
       }
       // Add status parameters if any status filters are selected
-      const selectedStatuses = statusOptions.filter((option) => option.checked).map((option) => option.value)
+      const selectedStatuses = statusOptions
+        .filter((option) => option.checked)
+        .map((option) => option.value);
       if (selectedStatuses.length > 0) {
         // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
-        const statusParams = selectedStatuses.map((status) => status.toUpperCase()).join(",")
-        url += `&status=${encodeURIComponent(statusParams)}`
+        const statusParams = selectedStatuses
+          .map((status) => status.toUpperCase())
+          .join(",");
+        url += `&status=${encodeURIComponent(statusParams)}`;
       }
 
       const response = await fetchWithAuth(url);
@@ -193,10 +199,20 @@ export default function University() {
         })
       );
 
-      const uniqueStates = Array.from(new Set(transformedData.map(uni => uni.state || "")))
+      const uniqueStates = Array.from(
+        new Set(transformedData.map((uni) => uni.state || ""))
+      );
+
+      setStateOptions(
+        uniqueStates.map((state) => ({
+          value: state,
+          label: state,
+          checked: false,
+        }))
+      );
 
       // Count statuses for the filter
-      const statusCounts = countStatuses(transformedData)
+      const statusCounts = countStatuses(transformedData);
 
       // Update status options with counts
       // setStatusOptions((prev) =>
@@ -208,7 +224,7 @@ export default function University() {
 
       setUniversities(transformedData);
       setRawStates(uniqueStates);
-      
+
       setPagination((prev) => ({
         ...prev,
         totalCount: total_count,
@@ -228,7 +244,7 @@ export default function University() {
 
   useEffect(() => {
     if (rawStates.length === 0) return;
-  
+
     setStateOptions(prev =>
       rawStates.map(state => {
         const existing = prev.find(opt => opt.value === state);
@@ -243,47 +259,47 @@ export default function University() {
 
   // Count occurrences of each status
   const countStatuses = (data: TransformedUniversity[]) => {
-    return data.reduce(
-      (acc, uni) => {
-        acc[uni.status] = (acc[uni.status] || 0) + 1
-        return acc
-      },
-      {} as Record<string, number>,
-    )
-  }
+    return data.reduce((acc, uni) => {
+      acc[uni.status] = (acc[uni.status] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+  };
 
   useEffect(() => {
     const fetchUsers = async () => {
-      setIsLoading(true)
+      setIsLoading(true);
       try {
         const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?skip=0&limit=100&role=STAFF`,
           {
             method: "GET",
-          },
-        )
+          }
+        );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch users")
+          throw new Error("Failed to fetch users");
         }
 
-        const result = await response.json()
-        setAssigneeOptions(result.data.map((user: User) => ({
-          value: user.id,
-          label: `${user.first_name || "Unnamed"} ${user.last_name || "User"}`,
-          checked: user.id === session?.user?.sub,
-        })))
+        const result = await response.json();
+        setAssigneeOptions(
+          result.data.map((user: User) => ({
+            value: user.id,
+            label: `${user.first_name || "Unnamed"} ${user.last_name || "User"
+              }`,
+            checked: user.id === session?.user?.sub,
+          }))
+        );
       } catch (error) {
-        console.error("Error fetching users:", error)
-        toast.error("Failed to load users. Please try again.")
+        console.error("Error fetching users:", error);
+        toast.error("Failed to load users. Please try again.");
       } finally {
-        setIsLoading(false)
+        setIsLoading(false);
       }
-    }
+    };
     if (session?.user?.sub) {
-      fetchUsers()
+      fetchUsers();
     }
-  }, [session?.user?.sub])
+  }, [session?.user?.sub]);
 
   // Effect for search changes
   useEffect(() => {
@@ -294,9 +310,21 @@ export default function University() {
         pageIndex: 0,
       }));
     }
-    
-    fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery);
-  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, searchQuery, stateFilterString, assigneeFilterString]);
+
+    fetchUniversities(
+      pagination.pageIndex,
+      pagination.pageSize,
+      debouncedSearchQuery
+    );
+  }, [
+    pagination.pageIndex,
+    pagination.pageSize,
+    debouncedSearchQuery,
+    statusFilterString,
+    searchQuery,
+    stateFilterString,
+    assigneeFilterString,
+  ]);
 
   const handlePageChange = (newPage: number) => {
     setPagination((prev) => ({
@@ -310,28 +338,40 @@ export default function University() {
   };
 
   const handleStateFilterChange = (value: string, checked: boolean) => {
-    setStateOptions((prev) => prev.map((option) => (option.value === value ? { ...option, checked } : option)))
-  }
+    setStateOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
 
   const handleAssigneeFilterChange = (value: string, checked: boolean) => {
-    setAssigneeOptions((prev) => prev.map((option) => (option.value === value ? { ...option, checked } : option)))
-  }
+    setAssigneeOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
 
   const clearStateFilters = () => {
-    setStateOptions((prev) => prev.map((option) => ({ ...option, checked: false })))
-  }
+    setStateOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
 
   const clearAssigneeFilters = () => {
-    setAssigneeOptions((prev) => prev.map((option) => ({ ...option, checked: false })))
-  }
+    setAssigneeOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
 
   const getFilteredStateOptions = () => {
-    return stateOptions.filter((option) => option.checked)
-  }
+    return stateOptions.filter((option) => option.checked);
+  };
 
   const getFilteredAssigneeOptions = () => {
-    return assigneeOptions.find((option) => option.checked)
-  }
+    return assigneeOptions.find((option) => option.checked);
+  };
 
   const handleEdit = (id: string) => {
     router.push(`/admin/universities/${id}`);
@@ -342,67 +382,93 @@ export default function University() {
     setIsDeleteDialogOpen(true);
   };
 
-
   const handleView = (id: string) => {
     router.push(`/admin/universities/${id}?view=true`)
   }
 
   // Handle status filter checkbox change
   const handleStatusFilterChange = (value: string, checked: boolean) => {
-    setStatusOptions((prev) => prev.map((option) => (option.value === value ? { ...option, checked } : option)))
-  }
+    setStatusOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
 
   // Clear all status filters
   const clearStatusFilters = () => {
-    setStatusOptions((prev) => prev.map((option) => ({ ...option, checked: false })))
-  }
+    setStatusOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
 
   // Get filtered status options based on search
   const getFilteredStatusOptions = () => {
-    if (!statusFilterSearch) return statusOptions
+    if (!statusFilterSearch) return statusOptions;
 
-    return statusOptions.filter((option) => option.label.toLowerCase().includes(statusFilterSearch.toLowerCase()))
-  }
+    return statusOptions.filter((option) =>
+      option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
+    );
+  };
 
   // Function to handle approving a university
   const handleApprove = async (id: string) => {
     try {
       // Make the API call to approve the university
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/approve`, {
-        method: "POST",
-        body: JSON.stringify([id]), // Send the ID as an array as required by the API
-      })
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify([id]), // Send the ID as an array as required by the API
+        }
+      );
 
       if (!response.ok) {
-        const errorData = await response.text()
-        console.error("Error approving university:", errorData)
-        throw new Error("Failed to approve university")
+        const errorData = await response.text();
+        console.error("Error approving university:", errorData);
+        throw new Error("Failed to approve university");
       }
 
       // Parse the response
-      const result = await response.json()
+      const result = await response.json();
 
       // Update the university status in the local state
-      setUniversities((prev) => prev.map((uni) => (uni.id === id ? { ...uni, status: "Published" } : uni)))
+      setUniversities((prev) =>
+        prev.map((uni) =>
+          uni.id === id ? { ...uni, status: "Published" } : uni
+        )
+      );
 
       // Show success toast with the message from the API or a default message
-      toast.success(result.message || "The university has been Published successfully.")
+      toast.success(
+        result.message || "The university has been Published successfully."
+      );
 
       // Refresh the data to get the updated status
-      fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery)
+      fetchUniversities(
+        pagination.pageIndex,
+        pagination.pageSize,
+        debouncedSearchQuery
+      );
     } catch (error) {
-      console.error("Error approving university:", error)
-      toast.error(error instanceof Error ? error.message : "Failed to approve university. Please try again.")
+      console.error("Error approving university:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to approve university. Please try again."
+      );
     }
-  }
+  };
 
   // Function to handle rejecting a university
   const handleReject = (id: string) => {
     // Update the university status in the local state
-    setUniversities((prev) => prev.map((uni) => (uni.id === id ? { ...uni, status: "rejected" } : uni)))
+    setUniversities((prev) =>
+      prev.map((uni) => (uni.id === id ? { ...uni, status: "rejected" } : uni))
+    );
 
     // Show error toast with the correct implementation
-    toast.error("The university has been rejected.")
+    toast.error("The university has been rejected.");
 
     // In a real implementation, you would make an API call here
   }
@@ -412,17 +478,21 @@ export default function University() {
   const getSelectedUniversityIds = (): string[] => {
     return Object.keys(rowSelection)
       .map((index) => {
-        const university = universities[Number.parseInt(index)]
-        return university.id
+        const university = universities[Number.parseInt(index)];
+        return university.id;
       })
-      .filter(Boolean)
-  }
+      .filter(Boolean);
+  };
 
   // Handle assign success
   const handleAssignSuccess = () => {
     // Refresh the data to get the updated assignments
-    fetchUniversities(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery)
-  }
+    fetchUniversities(
+      pagination.pageIndex,
+      pagination.pageSize,
+      debouncedSearchQuery
+    );
+  };
 
   // Define the columns for your university table
   const columns: ColumnDef<TransformedUniversity, any>[] = [
@@ -430,7 +500,10 @@ export default function University() {
       id: "select",
       header: ({ table }) => (
         <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && "indeterminate")}
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
           onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
           aria-label="Select all"
         />
@@ -459,7 +532,14 @@ export default function University() {
     {
       accessorKey: "name",
       header: "University Name",
-      cell: ({ row }) => <div className="font-medium cursor-pointer truncate max-w-[200px]" onClick={() => handleEdit(row.original.id)}>{row.original.name}</div>,
+      cell: ({ row }) => (
+        <div
+          className="font-medium cursor-pointer truncate max-w-[200px]"
+          onClick={() => handleEdit(row.original.id)}
+        >
+          {row.original.name}
+        </div>
+      ),
     },
     {
       header: "State",
@@ -475,33 +555,41 @@ export default function University() {
       accessorKey: "status",
       header: "Status",
       cell: ({ row }) => {
-        const status = row.original.status
+        const status = row.original.status;
         const createdAt = row.original.created_at;
         const updatedAt = row.original.updated_at;
 
         const displayStatus =
-          status?.toUpperCase() === "DRAFT" && createdAt && updatedAt ? "In Progress" : status.charAt(0).toUpperCase() + status.slice(1);
-        let statusClass = ""
+          status?.toUpperCase() === "DRAFT" && createdAt && updatedAt
+            ? "In Progress"
+            : status.charAt(0).toUpperCase() + status.slice(1);
+        let statusClass = "";
 
         // Apply different styling based on status
         switch (status) {
           case "draft":
-            statusClass = "bg-gray-100 text-gray-800"
-            break
+            statusClass = "bg-gray-100 text-gray-800";
+            break;
           case "pending_approval":
-            statusClass = "bg-yellow-100 text-yellow-800"
-            break
+            statusClass = "bg-yellow-100 text-yellow-800";
+            break;
           case "published":
-            statusClass = "bg-green-100 text-green-800"
-            break
+            statusClass = "bg-green-100 text-green-800";
+            break;
           case "rejected":
-            statusClass = "bg-red-100 text-red-800"
-            break
+            statusClass = "bg-red-100 text-red-800";
+            break;
           default:
-            statusClass = "bg-gray-100 text-gray-800"
+            statusClass = "bg-gray-100 text-gray-800";
         }
 
-        return <div className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}>{displayStatus.split("_").join(" ")}</div>
+        return (
+          <div
+            className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}
+          >
+            {displayStatus.split("_").join(" ")}
+          </div>
+        );
       },
     },
     // {
@@ -520,14 +608,19 @@ export default function University() {
       accessorKey: "updated_at",
       header: "Updated At",
       cell: ({ row }) => (
-        <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.updated_at || ""}>
-          {row.original.updated_at ? new Date(row.original.updated_at).toLocaleString('en-GB', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit'
-          }) : "N/A"}
+        <div
+          className="text-muted-foreground truncate max-w-[120px]"
+          title={row.original.updated_at || ""}
+        >
+          {row.original.updated_at
+            ? new Date(row.original.updated_at).toLocaleString("en-GB", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+            : "N/A"}
         </div>
       ),
     },
@@ -535,7 +628,10 @@ export default function University() {
       accessorKey: "assigned_to",
       header: "Assigned To",
       cell: ({ row }) => (
-        <div className="text-muted-foreground truncate max-w-[120px]" title={row.original.assigned_to || ""}>
+        <div
+          className="text-muted-foreground truncate max-w-[120px]"
+          title={row.original.assigned_to || ""}
+        >
           {row.original.assigned_to || "Unassigned"}
         </div>
       ),
@@ -626,7 +722,7 @@ export default function University() {
   // Count active filters
   const activeFiltersCount = statusOptions.filter((opt) => opt.checked).length;
   // Count selected rows
-  const selectedCount = Object.keys(rowSelection).length
+  const selectedCount = Object.keys(rowSelection).length;
 
   return (
     <Card className="shadow-sm">
@@ -634,20 +730,25 @@ export default function University() {
         <div className="flex justify-between items-center">
           <div>
             <CardTitle>Universities</CardTitle>
-            <CardDescription>Manage all universities in the system.</CardDescription>
+            <CardDescription>
+              Manage all universities in the system.
+            </CardDescription>
           </div>
 
           {selectedCount > 0 && (
-            <Button onClick={() => setIsAssignDialogOpen(true)} className="flex items-center gap-2">
+            <Button
+              onClick={() => setIsAssignDialogOpen(true)}
+              className="flex items-center gap-2"
+            >
               <Users className="h-4 w-4" />
-              Assign {selectedCount} {selectedCount === 1 ? "University" : "Universities"}
+              Assign {selectedCount}{" "}
+              {selectedCount === 1 ? "University" : "Universities"}
             </Button>
           )}
         </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
-
           <AdminUniversityTable
             columns={columns}
             data={universities}

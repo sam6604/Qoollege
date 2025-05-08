@@ -35,14 +35,13 @@ export interface CostPerCredit {
 
 // Academic program
 export interface Program {
-  id: string;
+  id: string | null;
   title: string;
   designation: string;
   level: number;
   duration: string | null;
   credits: number | null;
   cost_per_credit: CostPerCredit;
-  field: string;
 }
 
 // Athletic program

@@ -42,26 +42,29 @@ async function getUniversity(
 async function getUniversitySources(
   universityId: string
 ) {
-  console.log("UNID", universityId)
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/sources`,
+      {
+        method: "GET"
+      }
+    )
 
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university/${universityId}/sources`,
-    {
-      method: "GET"
+    if (!response.ok) {
+      const errorText = await response.text(); // log the actual response
+      console.error("API Error Response:", response.status, errorText);
+      // throw new Error("Failed to fetch university sources data");
+      return []
     }
-  )
 
-  if (!response.ok) {
-    const errorText = await response.text(); // log the actual response
-    console.error("API Error Response:", response.status, errorText);
-    throw new Error("Failed to fetch university sources data");
+    const result = await response.json()
+
+    return result
+
+  } catch (error) {
+    console.error("Error fetching university sources:", error);
+    return []
   }
-
-  const result = await response.json()
-  console.log("Sources Result", result)
-
-  return result
-
 }
 
 async function updateUniversites(
@@ -110,16 +113,15 @@ export default async function University({
 }) {
   const { unId } = await params;
 
-  
-  const university = await getUniversity(unId);
-  
-  const universitySources = await getUniversitySources(unId)
-  // console.log(universitySources, "universitySources")
+
 
   const session = await auth();
   const token = session?.backendToken;
+
+  const university = await getUniversity(unId);
+
+  const universitySources = await getUniversitySources(unId)
   // const university = universities.map((university) => university)
-  console.log("Initial college data:", university);
 
   const universityData = {
     id: university.id,
@@ -196,10 +198,10 @@ export default async function University({
         </Link>
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
-      {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
-      {university.status?.toLowerCase() === "pending_approval" && (
-        <ApproveRejectButton universityId={university.id} />
-      )}
+        {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
+        {university.status?.toLowerCase() === "pending_approval" && (
+          <ApproveRejectButton universityId={university.id} />
+        )}
       </h1>
 
       <div className="">

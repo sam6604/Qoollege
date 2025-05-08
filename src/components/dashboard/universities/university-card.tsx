@@ -58,6 +58,14 @@ export function UniversityCard({
     onToggleCompare(university.id);
   };
 
+  function sanitizeUrl(url?: string) {
+    if (!url) return null;
+    if (url.startsWith("//")) return "https:" + url;
+    return url;
+  }
+
+  const logoUrl = sanitizeUrl(university.logo_url);
+
   return (
     <div
       className="rounded-lg border bg-card p-6 hover:bg-main/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
@@ -67,9 +75,9 @@ export function UniversityCard({
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
-            {!logoError && university.logo_url ? (
+            {!logoError && university.logo_url && logoUrl ? (
               <Image
-                src={university.logo_url || "/placeholder.svg"}
+                src={logoUrl}
                 alt={university.name}
                 fill
                 className="object-contain"
