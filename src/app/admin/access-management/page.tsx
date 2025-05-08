@@ -5,35 +5,13 @@ import { ColumnDef } from "@tanstack/react-table"
 import { useSession } from "next-auth/react"
 import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
-import { Checkbox } from "@/components/ui/checkbox"
-import { Loader2, Users } from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import AccessManagementTable from "@/components/admin/access-management/access-management-table"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { AssignUserRolePopover } from "@/components/admin/access-management/assign-role-popover"
 import { Badge } from "@/components/ui/badge"
-import { pages } from "next/dist/build/templates/app-page"
-
-export interface User {
-    about: string | null;
-    date_of_birth: string | null;
-    email: string;
-    first_name: string | null;
-    gender: string | null;
-    google_id: string | null;
-    id: string;
-    is_active: boolean;
-    is_superuser: boolean;
-    last_name: string | null;
-    parent_email: string | null;
-    phone_number: string | null;
-    roles: string[]; // assuming roles are strings like ['STAFF']
-    state: string;
-    stripe_customer_id: string | null;
-    stripe_subscription_status: string | null;
-}
-
+import { User } from "@/types/access-management"
 
 // Pagination state interface
 interface PaginationState {
@@ -45,7 +23,7 @@ interface PaginationState {
 
 export default function AccessManagementLayout() {
 
-    const [isLoading, setIsLoading] = useState(false)
+    const [isLoading, setIsLoading] = useState(true)
     const { data: session } = useSession();
     const [users, setUsers] = useState<User[]>([])
     const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
@@ -59,8 +37,6 @@ export default function AccessManagementLayout() {
         totalPages: 0,
     });
 
-
-
     // Define the columns for your university table
     const columns: ColumnDef<User, any>[] = [
         {
@@ -69,10 +45,7 @@ export default function AccessManagementLayout() {
             cell: ({ row }) => {
                 const { first_name, last_name } = row.original;
 
-                const hasFirstName = first_name && first_name.trim() !== "";
-                const hasLastName = last_name && last_name.trim() !== "";
-
-                const fullName = `${hasFirstName ? first_name : ""} ${hasLastName ? last_name : ""}`.trim();
+                const fullName = `${first_name ?? "Unnamed"} ${last_name ?? "User"}`.trim();
 
                 return (
                     <div className="font-medium cursor-pointer truncate max-w-[200px]">
@@ -197,8 +170,8 @@ export default function AccessManagementLayout() {
                 setIsLoading(false)
             }
         }
-        fetchUsers(pagination.pageIndex, pagination.pageSize)
         if (session?.user?.sub) {
+            fetchUsers(pagination.pageIndex, pagination.pageSize)
         }
     }, [session?.user?.sub, pagination.pageIndex, pagination.pageSize])
 
