@@ -42,7 +42,6 @@ export interface Program {
   duration: string | null;
   credits: number | null;
   cost_per_credit: CostPerCredit;
-  field: string;
 }
 
 // Athletic program

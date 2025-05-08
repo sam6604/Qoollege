@@ -20,7 +20,7 @@ import {
     // },
     {
       title: "Access Management",
-      href: "/access-management",
+      href: "/admin/access-management",
       icon: Lock
     },
     // {
