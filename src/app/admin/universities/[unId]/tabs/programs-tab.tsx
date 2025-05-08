@@ -55,7 +55,6 @@ interface EmptyProgram {
   title: string;
   designation: string;
   level: number;
-  field: string;
   duration: string | null;
   credits: number | null;
   cost_per_credit: {
@@ -69,7 +68,6 @@ const getEmptyProgram = (): EmptyProgram => ({
   title: "",
   designation: "",
   level: 1,
-  field: "",
   duration: null,
   credits: null,
   cost_per_credit: {
@@ -132,7 +130,6 @@ export default function ProgramsTab({
       title: program.title || "",
       designation: program.designation || "",
       level: program.level || 1,
-      field: program.field || "",
       duration: program.duration,
       credits: program.credits,
       cost_per_credit: {
@@ -156,7 +153,6 @@ export default function ProgramsTab({
     shouldNavigate = false
   ) => {
     try {
-      console.log("Directly saving to API:", updatedUniversity);
       const result = await universityService.updateUniversity(
         updatedUniversity.id,
         updatedUniversity
@@ -237,7 +233,7 @@ export default function ProgramsTab({
 
   // Add or update a program
   const addOrUpdateProgram = async () => {
-    if (!newProgram.title || !newProgram.field) return;
+    if (!newProgram.title) return;
 
     setIsSaving(true);
 
@@ -253,7 +249,6 @@ export default function ProgramsTab({
               title: newProgram.title,
               designation: newProgram.designation,
               level: newProgram.level,
-              field: newProgram.field,
               duration: newProgram.duration,
               credits: newProgram.credits,
               cost_per_credit: {
@@ -271,7 +266,6 @@ export default function ProgramsTab({
           title: newProgram.title,
           designation: newProgram.designation,
           level: newProgram.level,
-          field: newProgram.field,
           duration: newProgram.duration,
           credits: newProgram.credits,
           cost_per_credit: {
@@ -608,7 +602,7 @@ export default function ProgramsTab({
                   <Button
                     onClick={addOrUpdateProgram}
                     disabled={
-                      isSaving || !newProgram.title || !newProgram.field || !isFormDirty
+                      isSaving || !newProgram.title || !isFormDirty
                     }
                   >
                     {isSaving
