@@ -16,6 +16,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+
 interface workProps {
   userData: any; // Update this type based on your actual userData structure
 }
@@ -30,10 +32,9 @@ export default function Work({ userData }: workProps) {
   const [formData, setFormData] = useState({
     job_title: "",
     employer: "",
-    start_date: "",
-    end_date: "",
     job_description: "",
     currently_working: false,
+    years_of_experience: "",
   });
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [workToDelete, setWorkToDelete] = useState<string | null>(null)
@@ -44,10 +45,9 @@ export default function Work({ userData }: workProps) {
   const [originalFormData, setOriginalFormData] = useState({
     job_title: "",
     employer: "",
-    start_date: "",
-    end_date: "",
     job_description: "",
     currently_working: false,
+    years_of_experience: "",
   });
   // Add state to track if form data has been modified when editing
   const [isFormModified, setIsFormModified] = useState(false);
@@ -72,9 +72,8 @@ export default function Work({ userData }: workProps) {
             job_title: work.job_title,
             employer: work.employer,
             job_description: work.job_description,
-            start_date: work.start_date,
-            end_date: work.end_date,
             currently_working: work.currently_working,
+            years_of_experience: work.years_of_experience || "",
           }))
         );
       } catch (error: any) {
@@ -91,12 +90,7 @@ export default function Work({ userData }: workProps) {
   // Add useEffect to check form validity whenever form data changes
   useEffect(() => {
     // Check if required fields are filled
-    const requiredFields = ["job_title", "employer", "start_date", "job_description"]
-
-    // Add end_date to required fields if not currently working
-    if (!formData.currently_working) {
-      requiredFields.push("end_date")
-    }
+    const requiredFields = ["job_title", "employer", "job_description"]
 
     const allRequiredFieldsFilled = requiredFields.every(
       (field) =>
@@ -112,10 +106,9 @@ export default function Work({ userData }: workProps) {
       const isModified =
         formData.job_title !== originalFormData.job_title ||
         formData.employer !== originalFormData.employer ||
-        formData.start_date !== originalFormData.start_date ||
-        formData.end_date !== originalFormData.end_date ||
         formData.job_description !== originalFormData.job_description ||
-        formData.currently_working !== originalFormData.currently_working
+        formData.currently_working !== originalFormData.currently_working ||
+        formData.years_of_experience !== originalFormData.years_of_experience
 
       setIsFormModified(isModified)
     }
@@ -127,11 +120,6 @@ export default function Work({ userData }: workProps) {
       const singleWork = workSchema.shape.works.element.parse({
         id: editingId || crypto.randomUUID(),
         ...formData,
-        // Set end_date to null if currently working is true and end_date is empty
-        end_date:
-          formData.currently_working && !formData.end_date
-            ? null
-            : formData.end_date,
       });
       setErrors({});
       return singleWork;
@@ -180,24 +168,6 @@ export default function Work({ userData }: workProps) {
   };
 
   // Handle date changes
-  const handleDateChange = (field: "start_date" | "end_date") => (date: Date | undefined) => {
-    if (!date) {
-      setFormData((prev) => ({
-        ...prev,
-        [field]: field === "end_date" ? null : "", // Set end_date to null
-      }));
-      return;
-    }
-
-    setFormData((prev) => ({
-      ...prev,
-      [field]: format(date, "yyyy-MM-dd"),
-    }));
-
-    if (errors[field]) {
-      setErrors((prev) => ({ ...prev, [field]: "" }));
-    }
-  };
 
   // Handle add/update work
   const handleSave = async () => {
@@ -218,10 +188,6 @@ export default function Work({ userData }: workProps) {
       // Handle sending end_date as null if currently working
       const payload = {
         ...formData,
-        end_date:
-          formData.currently_working && !formData.end_date
-            ? null
-            : formData.end_date,
       };
 
       const response = await fetchWithAuth(url, {
@@ -252,10 +218,9 @@ export default function Work({ userData }: workProps) {
       setFormData({
         job_title: "",
         employer: "",
-        start_date: "",
-        end_date: "",
         job_description: "",
         currently_working: false,
+        years_of_experience: "",
       });
     } catch (error: any) {
       toast.error(error.message || "Something went wrong");
@@ -318,10 +283,9 @@ export default function Work({ userData }: workProps) {
     const newFormData = {
       job_title: work.job_title,
       employer: work.employer,
-      start_date: work.start_date,
-      end_date: work.end_date || "",
       job_description: work.job_description,
       currently_working: work.currently_working,
+      years_of_experience: work.years_of_experience
     }
 
     // Set form data with the work details
@@ -361,17 +325,9 @@ export default function Work({ userData }: workProps) {
                           {work.job_title} at {work.employer}
                         </p>
                         <p className="text-sm text-gray-500">
-                          {work.start_date
-                            ? format(
-                              new Date(work.start_date),
-                              "MMM dd, yyyy"
-                            )
-                            : "N/A"} to {work.end_date
-                              ? format(
-                                new Date(work.end_date),
-                                "MMM dd, yyyy"
-                              )
-                              : "Present"}
+                          {work.years_of_experience
+                            ? `${work.years_of_experience} of experience`
+                            : 'No experience'}
                         </p>
                         <p className="text-sm">{work.job_description}</p>
                       </div>
@@ -423,7 +379,7 @@ export default function Work({ userData }: workProps) {
                     </p>
                   )}
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                {/* <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
                     <DatePicker
@@ -459,7 +415,39 @@ export default function Work({ userData }: workProps) {
                       </p>
                     )}
                   </div>
+                </div> */}
+                {/* Years of Experience Field */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="years_of_experience">Years of Experience</Label>
+                    <Select
+                      value={formData.years_of_experience}
+                      onValueChange={(value) => {
+                        setFormData({ ...formData, years_of_experience: value })
+                        if (errors.years_of_experience) {
+                          setErrors((prev) => ({ ...prev, years_of_experience: "" }))
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select years of experience" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="< 1 year">{"< 1 year"}</SelectItem>
+                        <SelectItem value="1 year">1 year</SelectItem>
+                        <SelectItem value="2 years">2 years</SelectItem>
+                        <SelectItem value="3 years">3 years</SelectItem>
+                        <SelectItem value="4 years">4 years</SelectItem>
+                        <SelectItem value="5 years">5 years</SelectItem>
+                        <SelectItem value="> 5 years">{"> 5 years"}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.years_of_experience && (
+                      <p className="text-sm text-destructive mt-1">{errors.years_of_experience}</p>
+                    )}
+                  </div>
                 </div>
+
                 {/* Currently Working Checkbox */}
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -499,10 +487,9 @@ export default function Work({ userData }: workProps) {
                       setFormData({
                         job_title: "",
                         employer: "",
-                        start_date: "",
-                        end_date: "",
                         job_description: "",
                         currently_working: false,
+                        years_of_experience: "",
                       });
                     }}
                   >
