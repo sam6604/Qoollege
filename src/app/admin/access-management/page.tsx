@@ -155,7 +155,6 @@ export default function AccessManagementLayout() {
                 }
 
                 const result = await response.json()
-                console.log(result, "user grid access management api call")
                 
                 setUsers(result.data)
                 setPagination((prev) => ({
@@ -163,7 +162,6 @@ export default function AccessManagementLayout() {
                     totalCount: result.total_count,
                     totalPages: result.total_pages,
                   }));
-                  console.log(result.data)
 
             } catch (error) {
                 console.error("Error fetching users:", error)
