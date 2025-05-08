@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
@@ -21,8 +21,6 @@ import { fetchWithAuth } from "@/lib/api";
 import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog"
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
-
-
 
 // Define the University type based on the API response
 interface University {
@@ -80,9 +78,7 @@ interface StatusOption {
 export default function University() {
   const router = useRouter();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedUniversityId, setSelectedUniversityId] = useState<
-    string | null
-  >(null);
+  const [selectedUniversityId, setSelectedUniversityId] = useState<string | null>(null);
   const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -103,6 +99,7 @@ export default function University() {
   const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
+  const [rawStates, setRawStates] = useState<string[]>([])
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -121,14 +118,12 @@ export default function University() {
     [statusOptions]);
 
   const stateFilterString = useMemo(() =>
-    stateOptions.map(opt => opt.checked).join(","),
+    stateOptions.find(opt => opt.checked)?.value,
     [stateOptions]);
 
   const assigneeFilterString = useMemo(() =>
     assigneeOptions.find(opt => opt.checked)?.value,
     [assigneeOptions]);
-
-
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -150,12 +145,12 @@ export default function University() {
 
       // Add state parameters if any state filters are selected
       const selectedStates = getFilteredStateOptions()
-      if (selectedStates.length > 0) {
-        const stateParams = selectedStates.map((state) => state.value).join(",")
+      if (selectedStates) {
+        const stateParams = selectedStates.map(state => state.value).join(",");
         url += `&state=${encodeURIComponent(stateParams)}`
       }
-
-      // Add assignee parameters if any assignee filters are selected
+            
+      // // Add assignee parameters if any assignee filters are selected
       const selectedAssignees = getFilteredAssigneeOptions()
       if (selectedAssignees) {
         const assigneeParams = selectedAssignees.value
@@ -200,14 +195,6 @@ export default function University() {
 
       const uniqueStates = Array.from(new Set(transformedData.map(uni => uni.state || "")))
 
-      setStateOptions(uniqueStates.map(state => ({
-        value: state,
-        label: state,
-        checked: false,
-      })))
-
-
-
       // Count statuses for the filter
       const statusCounts = countStatuses(transformedData)
 
@@ -220,6 +207,8 @@ export default function University() {
       // )
 
       setUniversities(transformedData);
+      setRawStates(uniqueStates);
+      
       setPagination((prev) => ({
         ...prev,
         totalCount: total_count,
@@ -236,6 +225,21 @@ export default function University() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (rawStates.length === 0) return;
+  
+    setStateOptions(prev =>
+      rawStates.map(state => {
+        const existing = prev.find(opt => opt.value === state);
+        return {
+          value: state,
+          label: state,
+          checked: existing?.checked ?? false,
+        };
+      })
+    );
+  }, [rawStates]);
 
   // Count occurrences of each status
   const countStatuses = (data: TransformedUniversity[]) => {
@@ -330,7 +334,6 @@ export default function University() {
   }
 
   const handleEdit = (id: string) => {
-    console.log(`Editing university with ID: ${id}`);
     router.push(`/admin/universities/${id}`);
   };
 
@@ -341,7 +344,6 @@ export default function University() {
 
 
   const handleView = (id: string) => {
-    console.log(`Viewing university with ID: ${id}`)
     router.push(`/admin/universities/${id}?view=true`)
   }
 
@@ -403,7 +405,6 @@ export default function University() {
     toast.error("The university has been rejected.")
 
     // In a real implementation, you would make an API call here
-    console.log(`Rejecting university with ID: ${id}`)
   }
 
 
@@ -730,7 +731,6 @@ export default function University() {
           onClose={() => setIsDeleteDialogOpen(false)}
           onConfirm={() => {
             // Handle delete logic here
-            console.log(`Deleting university with ID: ${selectedUniversityId}`);
             setIsDeleteDialogOpen(false);
           }}
           title="Delete University"

@@ -119,8 +119,8 @@ export default function AdminUniversityTable<TData, TValue>({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2 w-full max-w-sm">
-          <div className="relative w-full">
+        <div className="flex space-x-2 w-full">
+          <div className="relative w-96">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search universities..."
@@ -186,49 +186,48 @@ export default function AdminUniversityTable<TData, TValue>({
             </Popover>
           </div>
           <div className="flex items-center gap-2">
-            {/* <Popover open={stateFilterOpen} onOpenChange={setStateFilterOpen}>
-                <PopoverTrigger asChild>
-                  <Button variant="outline" size="sm" className="h-8 gap-1">
-                    <MapPin className="h-3.5 w-3.5" />
-                    State
-                    {stateOptions.filter(opt => opt.checked).length > 0 && (
-                      <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                        {stateOptions.filter(opt => opt.checked).length}
-                      </span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-56 p-0" align="start">
-                  <div className="max-h-[200px] overflow-auto">
+            <Popover open={stateFilterOpen} onOpenChange={setStateFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <MapPin className="h-3.5 w-3.5" />
+                  State
+                  {stateOptions.filter(opt => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {stateOptions.filter(opt => opt.checked).length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto">
+                  <RadioGroup
+                    value={stateOptions.find(option => option.checked)?.value || ""}
+                    onValueChange={(value) => {
+                      stateOptions.forEach(option =>
+                        handleStateFilterChange(option.value, option.value === value)
+                      );
+                    }}
+                    className="max-h-[200px] overflow-auto p-2 space-y-2"
+                  >
                     {stateOptions.map((option) => (
-                      <div
-                        key={option.value}
-                        className="flex items-center justify-between px-3 py-2 hover:bg-muted cursor-pointer"
-                        onClick={() => handleStateFilterChange(option.value, !option.checked)}
-                      >
-                        <div className="flex items-center gap-2">
-                          <Checkbox
-                            checked={option.checked}
-                            onCheckedChange={(checked) => handleStateFilterChange(option.value, checked as boolean)}
-                            id={`state-${option.value}`}
-                          />
-                          <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
-                            {option.label}
-                          </label>
-                        </div>
-                        <span className="text-xs text-muted-foreground">{option.count}</span>
+                      <div key={option.value} className="flex items-center space-x-2">
+                        <RadioGroupItem value={option.value} id={`state-${option.value}`} />
+                        <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
+                          {option.label}
+                        </label>
                       </div>
                     ))}
+                  </RadioGroup>
+                </div>
+                {stateOptions.filter(opt => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStateFilters}>
+                      Clear filters
+                    </Button>
                   </div>
-                  {stateOptions.filter(opt => opt.checked).length > 0 && (
-                    <div className="p-2 border-t">
-                      <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStateFilters}>
-                        Clear filters
-                      </Button>
-                    </div>
-                  )}
-                </PopoverContent>
-              </Popover> */}
+                )}
+              </PopoverContent>
+            </Popover>
 
             <Popover open={assigneeFilterOpen} onOpenChange={setAssigneeFilterOpen}>
               <PopoverTrigger asChild>
@@ -275,7 +274,7 @@ export default function AdminUniversityTable<TData, TValue>({
           </div>
         </div>
 
-        <div className="text-sm text-muted-foreground">
+        <div className="text-xs text-muted-foreground w-40">
           {totalCount} universities found
         </div>
       </div>
