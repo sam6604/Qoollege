@@ -17,7 +17,7 @@ interface AssignUserRolePopoverProps {
 export function AssignUserRolePopover({ userName, userId, roles }: AssignUserRolePopoverProps) {
     const [open, setOpen] = useState(false);
     const [role, setRoles] = useState<string>("")
-    const user_roles = ["SUPER USER", "STAFF", "STUDENT"]
+    const user_roles = ["SUPERUSER", "STAFF", "STUDENT"]
     const availableRoles = user_roles.filter((r) => !roles.includes(r));
 
     const assignRole = async () => {
@@ -31,9 +31,8 @@ export function AssignUserRolePopover({ userName, userId, roles }: AssignUserRol
             }
             )
             const result = await response.json()
-            console.log(result)
         } catch (error) {
-            console.log(error)
+            console.error(error)
         }
     }
 
