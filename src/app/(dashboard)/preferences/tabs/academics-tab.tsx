@@ -206,34 +206,22 @@ export default function AcademicsTab({
     }
   }, [userPreferences, majorOptions]);
 
+  // Replace the updatePreferencesMutation with this updated version:
   const updatePreferencesMutation = useMutation({
     mutationFn: async (updatedMajors: string[]) => {
-      const updatedPreferences = {
-        academics: { major: updatedMajors },
-      };
-
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updatedPreferences),
-        }
-      );
-      const res = response.json();
-      console.log("Academics-tab.tsx: preference update", res);
-      if (!response.ok) {
-        throw new Error("Failed to update preferences");
-      }
-    },
-    onSuccess: (_, updatedMajors) => {
+      // Update the local state first
       setSelectedMajors(updatedMajors);
-    },
-    onError: () => {
-      toast.error("Failed to update preferences. Please try again.");
+
+      // Update the preferences in the component
+      updatePreferences("academics", "major", updatedMajors);
+
+      // Don't send the API request here - this will be handled by the saveCurrentTab function
+      // This mutation should only update the local state
+      return updatedMajors;
     },
   });
 
+  // Update the toggleMajor function to use the updated mutation
   const toggleMajor = (major: Major) => {
     const updatedMajors = selectedMajors.includes(major.value)
       ? selectedMajors.filter((m) => m !== major.value)
@@ -242,6 +230,7 @@ export default function AcademicsTab({
     updatePreferencesMutation.mutate(updatedMajors);
   };
 
+  // Update the addRecommendedMajor function to use the updated mutation
   const addRecommendedMajor = (majorName: string) => {
     // Find the major in the options list
     const major = majorOptions.find(

@@ -35,7 +35,7 @@ export interface CostPerCredit {
 
 // Academic program
 export interface Program {
-  id: string;
+  id: string | null;
   title: string;
   designation: string;
   level: number;
@@ -283,3 +283,10 @@ export interface UniversityResponse {
   athletics?: Athletic[] | null;
   extracurriculars?: Extracurricular[] | null;
 }
+
+export interface UniversityFieldSource {
+  university_id: string;
+  field: string;
+  id: string;
+  source: string[];
+};

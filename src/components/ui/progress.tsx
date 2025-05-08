@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils";
 
 interface CustomProgressProps
   extends React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> {
-  indicatorClassName: string;
+  indicatorClassName?: string;
 }
 const Progress = React.forwardRef<
   React.ElementRef<typeof ProgressPrimitive.Root>,
   CustomProgressProps
->(({ className, value, indicatorClassName, ...props }, ref) => (
+>(({ className, value, indicatorClassName = "bg-primary", ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
     className={cn(
