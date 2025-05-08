@@ -13,13 +13,17 @@ import toast from "react-hot-toast";
 import { fetchWithAuth } from "@/lib/api";
 import { type WorkData, workSchema } from "@/types/onboarding";
 
-import { Checkbox } from "@/components/ui/checkbox"
+import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-
-
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface WorkProps {
   onComplete: (data: WorkData) => void;
@@ -29,15 +33,14 @@ interface WorkProps {
   dateOfbirth: string;
 }
 
-export default function Work({ onComplete,
+export default function Work({
+  onComplete,
   onBack,
   data,
   isLoading,
-  dateOfbirth
+  dateOfbirth,
 }: WorkProps) {
-  const [works, setWorks] = useState<WorkData["works"]>(
-    data?.works || []
-  );
+  const [works, setWorks] = useState<WorkData["works"]>(data?.works || []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -64,7 +67,6 @@ export default function Work({ onComplete,
   });
   // Add state to track if form data has been modified when editing
   const [isFormModified, setIsFormModified] = useState(false);
-
 
   // Fetch all work experiences
   useEffect(() => {
@@ -98,19 +100,19 @@ export default function Work({ onComplete,
     fetchWorkExperience();
   }, []);
 
-
   // Add useEffect to check form validity whenever form data changes
   useEffect(() => {
     // Check if required fields are filled
-    const requiredFields = ["job_title", "employer", "job_description"]
+    const requiredFields = ["job_title", "employer", "job_description"];
 
     const allRequiredFieldsFilled = requiredFields.every(
       (field) =>
-        formData[field as keyof typeof formData] && formData[field as keyof typeof formData].toString().trim() !== "",
-    )
+        formData[field as keyof typeof formData] &&
+        formData[field as keyof typeof formData].toString().trim() !== ""
+    );
 
     // Update form validity state
-    setIsFormValid(allRequiredFieldsFilled)
+    setIsFormValid(allRequiredFieldsFilled);
 
     // Check if form data has been modified from original values when editing
     if (editingId) {
@@ -120,10 +122,10 @@ export default function Work({ onComplete,
         formData.employer !== originalFormData.employer ||
         formData.job_description !== originalFormData.job_description ||
         formData.currently_working !== originalFormData.currently_working ||
-        formData.years_of_experience !== originalFormData.years_of_experience
-      setIsFormModified(isModified)
+        formData.years_of_experience !== originalFormData.years_of_experience;
+      setIsFormModified(isModified);
     }
-  }, [formData, editingId, originalFormData])
+  }, [formData, editingId, originalFormData]);
 
   const validateForm = () => {
     try {
@@ -147,7 +149,6 @@ export default function Work({ onComplete,
       return null;
     }
   };
-
 
   const handleDelete = async (id: string) => {
     setLoading(true);
@@ -181,8 +182,6 @@ export default function Work({ onComplete,
   };
 
   // Handle date changes
-
-
 
   const handleSave = async () => {
     const validatedWork = validateForm();
@@ -250,24 +249,24 @@ export default function Work({ onComplete,
     setFormData({
       ...formData,
       currently_working: checked,
-    })
-  }
+    });
+  };
 
   const handleNext = () => {
     onComplete({ works: works });
   };
 
   const handleConfirmDelete = (id: string) => {
-    setWorkToDelete(id)
-    setConfirmDialogOpen(true)
-  }
+    setWorkToDelete(id);
+    setConfirmDialogOpen(true);
+  };
 
   const confirmDelete = () => {
     if (workToDelete) {
-      handleDelete(workToDelete)
-      setWorkToDelete(null)
+      handleDelete(workToDelete);
+      setWorkToDelete(null);
     }
-  }
+  };
   // Work skeleton
   const WorkSkeleton = () => (
     <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
@@ -304,8 +303,8 @@ export default function Work({ onComplete,
       employer: work.employer,
       job_description: work.job_description,
       currently_working: work.currently_working,
-      years_of_experience: work.years_of_experience
-    }
+      years_of_experience: work.years_of_experience,
+    };
 
     // Set form data with the work details
     setFormData(newFormData);
@@ -341,7 +340,6 @@ export default function Work({ onComplete,
                     key={work.id}
                     className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
                   >
-
                     <div className="flex items-start gap-4">
                       <div className="p-4 bg-main/10 rounded-lg flex items-center">
                         <BriefcaseBusiness className="size-7 text-primary" />
@@ -353,18 +351,26 @@ export default function Work({ onComplete,
                         <p className="text-sm text-gray-500">
                           {work.years_of_experience
                             ? `${work.years_of_experience} of experience`
-                            : 'No experience'}
+                            : "No experience"}
                         </p>
 
                         <p className="text-sm">{work.job_description}</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => handleEdit(work)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEdit(work)}
+                      >
                         <Edit className="h-4 w-4" />
                       </Button>
 
-                      <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(work.id)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleConfirmDelete(work.id)}
+                      >
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
@@ -377,7 +383,9 @@ export default function Work({ onComplete,
             {isAdding && (
               <div className="space-y-4 p-6 rounded-lg border">
                 <div>
-                  <Label htmlFor="job_title">Job Title <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="job_title">
+                    Job Title <span className="text-red-500">*</span>
+                  </Label>
                   <Input
                     id="job_title"
                     name="job_title"
@@ -391,21 +399,64 @@ export default function Work({ onComplete,
                     </p>
                   )}
                 </div>
-                <div>
-                  <Label htmlFor="employer">Employer <span className="text-red-500">*</span></Label>
-                  <Input
-                    id="employer"
-                    name="employer"
-                    value={formData.employer}
-                    onChange={handleChange}
-                    placeholder="Enter Employer"
-                  />
-                  {errors.employer && (
-                    <p className="text-sm text-destructive mt-1">
-                      {errors.employer}
-                    </p>
-                  )}
+                <div className="grid md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="employer">
+                      Employer <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="employer"
+                      name="employer"
+                      value={formData.employer}
+                      onChange={handleChange}
+                      placeholder="Enter Employer"
+                    />
+                    {errors.employer && (
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.employer}
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <Label htmlFor="years_of_experience">
+                      Years of Experience
+                    </Label>
+                    <Select
+                      value={formData.years_of_experience}
+                      onValueChange={(value) => {
+                        setFormData({
+                          ...formData,
+                          years_of_experience: value,
+                        });
+                        if (errors.years_of_experience) {
+                          setErrors((prev) => ({
+                            ...prev,
+                            years_of_experience: "",
+                          }));
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder="Select years of experience" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="< 1 year">{"< 1 year"}</SelectItem>
+                        <SelectItem value="1 year">1 year</SelectItem>
+                        <SelectItem value="2 years">2 years</SelectItem>
+                        <SelectItem value="3 years">3 years</SelectItem>
+                        <SelectItem value="4 years">4 years</SelectItem>
+                        <SelectItem value="5 years">5 years</SelectItem>
+                        <SelectItem value="> 5 years">{"> 5 years"}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {errors.years_of_experience && (
+                      <p className="text-sm text-destructive mt-1">
+                        {errors.years_of_experience}
+                      </p>
+                    )}
+                  </div>
                 </div>
+
                 {/* comment the start and end dates */}
                 {/* <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -447,36 +498,7 @@ export default function Work({ onComplete,
                   </div>
                 </div> */}
                 {/* Years of Experience Field */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="years_of_experience">Years of Experience</Label>
-                    <Select
-                      value={formData.years_of_experience}
-                      onValueChange={(value) => {
-                        setFormData({ ...formData, years_of_experience: value })
-                        if (errors.years_of_experience) {
-                          setErrors((prev) => ({ ...prev, years_of_experience: "" }))
-                        }
-                      }}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select years of experience" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="< 1 year">{"< 1 year"}</SelectItem>
-                        <SelectItem value="1 year">1 year</SelectItem>
-                        <SelectItem value="2 years">2 years</SelectItem>
-                        <SelectItem value="3 years">3 years</SelectItem>
-                        <SelectItem value="4 years">4 years</SelectItem>
-                        <SelectItem value="5 years">5 years</SelectItem>
-                        <SelectItem value="> 5 years">{"> 5 years"}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    {errors.years_of_experience && (
-                      <p className="text-sm text-destructive mt-1">{errors.years_of_experience}</p>
-                    )}
-                  </div>
-                </div>
+
                 {/* Currently Working Checkbox */}
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -492,7 +514,9 @@ export default function Work({ onComplete,
                   </Label>
                 </div>
                 <div>
-                  <Label htmlFor="job_description">Job Description <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="job_description">
+                    Job Description <span className="text-red-500">*</span>
+                  </Label>
                   <Textarea
                     id="job_description"
                     name="job_description"
@@ -526,18 +550,24 @@ export default function Work({ onComplete,
                   </Button>
                   <Button
                     className={
-                      (!loading && isFormValid && (!editingId || isFormModified))
+                      !loading && isFormValid && (!editingId || isFormModified)
                         ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
                         : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
                     }
-                    onClick={handleSave} disabled={loading || !isFormValid || (Boolean(editingId) && !isFormModified)}>
+                    onClick={handleSave}
+                    disabled={
+                      loading ||
+                      !isFormValid ||
+                      (Boolean(editingId) && !isFormModified)
+                    }
+                  >
                     {loading
                       ? editingId
                         ? "Updating..."
                         : "Adding..."
                       : editingId
-                        ? "Update Work"
-                        : "Submit Work"}
+                      ? "Update Work"
+                      : "Submit Work"}
                   </Button>
                 </div>
               </div>
@@ -549,7 +579,8 @@ export default function Work({ onComplete,
                 className="rounded-full w-full"
                 onClick={() => setIsAdding(true)}
               >
-                <Plus className="mr-2 h-4 w-4" /> Add {works.length > 0 ? "Another " : ""}Work
+                <Plus className="mr-2 h-4 w-4" /> Add{" "}
+                {works.length > 0 ? "Another " : ""}Work
               </Button>
             )}
           </div>
@@ -564,7 +595,6 @@ export default function Work({ onComplete,
           />
         </>
       )}
-
     </OnboardingCard>
   );
 }
