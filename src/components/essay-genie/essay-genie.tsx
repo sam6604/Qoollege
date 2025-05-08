@@ -10,8 +10,11 @@ import { GeneratingAnimation } from "./generating-animation"
 import { tryCatch } from "@/lib/try-catch"
 import { motion, AnimatePresence } from "framer-motion"
 import { fetchWithAuth } from "@/lib/api"
+import { ConsentScreen } from "./consent-screen"
+import { consentScreenConfig } from "@/lib/essay-genie"
+import { useRouter } from "next/navigation"
 
-type Step = "selection" | "thinking" | "questions" | "generating" | "drafts"
+type Step = "consent" | "selection" | "thinking" | "questions" | "generating" | "drafts"
 type DraftStatus = "PENDING" | "IN_PROGRESS" | "completed" | "FAILED"
 // Updated interface for the API response
 interface EssayWithSubmission {
@@ -276,7 +279,7 @@ const createEssaySubmission = async (essayId: string): Promise<string> => {
 }
 
 export default function EssayGenie() {
-  const [currentStep, setCurrentStep] = useState<Step>("selection")
+  const [currentStep, setCurrentStep] = useState<Step>("consent")
   const [selectedEssay, setSelectedEssay] = useState<Essay | null>(null)
   const [questions, setQuestions] = useState<Question[]>([])
   const [answers, setAnswers] = useState<Record<string, string>>({})
@@ -285,6 +288,16 @@ export default function EssayGenie() {
   const [submissionId, setSubmissionId] = useState<string>("")
   const [draftStatus, setDraftStatus] = useState<DraftStatus>("PENDING")
   const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(null)
+
+  const router = useRouter()
+
+  // Check if user has already given consent
+  useEffect(() => {
+    const hasConsented = localStorage.getItem("essayGenieConsent") === "true"
+    if (hasConsented) {
+      setCurrentStep("selection")
+    }
+  }, [])
 
   // Effect to handle polling for draft status
   useEffect(() => {
@@ -303,7 +316,20 @@ export default function EssayGenie() {
   } = useQuery({
     queryKey: ["essays"],
     queryFn: fetchEssays,
+    // Only fetch essays after consent is given
+    enabled: currentStep !== "consent",
   })
+
+  const handleConsent = () => {
+    // Store consent in localStorage
+    localStorage.setItem("essayGenieConsent", "true")
+    setCurrentStep("selection")
+  }
+
+  const handleDecline = () => {
+    // Redirect to home page or another page
+    router.push("/")
+  }
 
   const handleEssaySelect = async (essay: Essay) => {
     setSelectedEssay(essay)
@@ -444,6 +470,26 @@ export default function EssayGenie() {
   return (
     <div className="bg-white dark:bg-gray-950 rounded-lg shadow-sm border p-6">
       <AnimatePresence mode="wait">
+        {currentStep === "consent" && (
+          <motion.div
+            key="consent"
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            transition={{ duration: 0.3 }}
+          >
+            <ConsentScreen
+              title={consentScreenConfig.title}
+              description={consentScreenConfig.description}
+              consentItems={consentScreenConfig.consentItems}
+              primaryButtonText={consentScreenConfig.primaryButtonText}
+              secondaryButtonText={consentScreenConfig.secondaryButtonText}
+              onConsent={handleConsent}
+              onDecline={handleDecline}
+            />
+          </motion.div>
+        )}
+
         {currentStep === "selection" && (
           <motion.div
             key="selection"

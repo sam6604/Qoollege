@@ -1,10 +1,8 @@
-
-import { SignUpForm } from '@/components/auth/signup-form'
-import { AuthSlider } from '@/components/auth/slider'
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert"
-import { AlertCircle } from "lucide-react"
-
+import { SignUpForm } from "@/components/auth/signup-form";
+import { AuthSlider } from "@/components/auth/slider";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 
 export default function SignupPage() {
   return (
@@ -17,11 +15,13 @@ export default function SignupPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-blue-600" />
-                  <AlertTitle className="text-blue-700 font-medium">Limited Availability</AlertTitle>
+                  <AlertTitle className="text-blue-700 font-medium">
+                    Quick heads up!{" "}
+                  </AlertTitle>
                 </div>
                 <AlertDescription className="mt-1 text-blue-600">
-                  Currently, our system is only available for Florida State University students. We're working on
-                  expanding to more institutions soon.
+                  Currently, our portal is only available for students from the
+                  State of Florida.
                 </AlertDescription>
               </div>
             </Alert>
@@ -31,6 +31,5 @@ export default function SignupPage() {
         </ScrollArea>
       </main>
     </div>
-  )
+  );
 }
-

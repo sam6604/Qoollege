@@ -25,7 +25,9 @@ import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import { useUserStore } from "@/store/userStore";
+
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog"
+
 
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void;
@@ -55,46 +57,53 @@ export default function BasicInfo({
   >({});
   const [isFormValid, setIsFormValid] = React.useState(false);
 
-  const [showParentEmail, setShowParentEmail] = React.useState(false)
-  const [showConsentDialog, setShowConsentDialog] = React.useState(false)
+  const [showParentEmail, setShowParentEmail] = React.useState(false);
+  const [showConsentDialog, setShowConsentDialog] = React.useState(false);
 
   useEffect(() => {
     // Check if all required fields are filled
-    const requiredFields: (keyof BasicInfoData)[] = ["firstName", "lastName", "gender", "phoneNumber"]
+    const requiredFields: (keyof BasicInfoData)[] = [
+      "firstName",
+      "lastName",
+      "gender",
+      "phoneNumber",
+    ];
     // Add parentEmail to required fields if user is under 18
     if (showParentEmail) {
-      requiredFields.push("parentEmail")
+      requiredFields.push("parentEmail");
     }
-    const allRequiredFieldsFilled = requiredFields.every((field) => formData[field] && formData[field]?.trim() !== "")
+    const allRequiredFieldsFilled = requiredFields.every(
+      (field) => formData[field] && formData[field]?.trim() !== ""
+    );
 
     // Update form validity state
-    setIsFormValid(allRequiredFieldsFilled)
-  }, [formData, showParentEmail])
+    setIsFormValid(allRequiredFieldsFilled);
+  }, [formData, showParentEmail]);
 
   // Add this useEffect after the other useEffect for form validation
   useEffect(() => {
     // Show parent email field if it already exists in the data
     if (data.parentEmail && data.parentEmail.trim() !== "") {
-      setShowParentEmail(true)
+      setShowParentEmail(true);
     }
 
     // If date of birth exists, check age to determine if parent email should be shown
     if (data.dateOfBirth) {
-      const age = calculateAge(data.dateOfBirth)
+      const age = calculateAge(data.dateOfBirth);
       if (age < 18) {
-        setShowParentEmail(true)
+        setShowParentEmail(true);
       }
     }
-  }, [data.parentEmail, data.dateOfBirth])
+  }, [data.parentEmail, data.dateOfBirth]);
 
   const handleDialogOpenChange = (open: boolean) => {
     // Only allow closing the dialog through the confirm button
     // If trying to close the dialog (open = false), do nothing
     if (open === false) {
-      return
+      return;
     }
-    setShowConsentDialog(open)
-  }
+    setShowConsentDialog(open);
+  };
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -155,21 +164,21 @@ export default function BasicInfo({
 
   const handleDateChange = (date: Date | undefined) => {
     if (!date) {
-      setFormData((prev) => ({ ...prev, dateOfBirth: "" }))
-      setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
+      setFormData((prev) => ({ ...prev, dateOfBirth: "" }));
+      setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
       // Only hide parent email if there's no value in it
       if (!formData.parentEmail || formData.parentEmail.trim() === "") {
-        setShowParentEmail(false)
+        setShowParentEmail(false);
       }
-      return
+      return;
     }
 
     // Create a date string in YYYY-MM-DDT00:00:00.000Z format
     // This ensures the date is treated as UTC midnight and won't shift days
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const day = String(date.getDate()).padStart(2, "0")
-    const dateString = `${year}-${month}-${day}T00:00:00.000Z`
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const dateString = `${year}-${month}-${day}T00:00:00.000Z`;
 
     setFormData((prev) => ({
       ...prev,
@@ -186,12 +195,12 @@ export default function BasicInfo({
       setFormData((prev) => ({ ...prev, parentEmail: "" }));
       setShowParentEmail(false);
     }
-  }
+  };
 
   const handleConsentConfirm = () => {
-    setShowParentEmail(true)
-    setShowConsentDialog(false)
-  }
+    setShowParentEmail(true);
+    setShowConsentDialog(false);
+  };
 
   const handleConsentCancel = () => {
     // Reset the date of birth
@@ -205,9 +214,15 @@ export default function BasicInfo({
   const handleNext = async () => {
     try {
       // Check if parent email is required but not provided
-      if (showParentEmail && (!formData.parentEmail || formData.parentEmail.trim() === "")) {
-        setErrors((prev) => ({ ...prev, parentEmail: "Parent email is required for users under 18" }))
-        return
+      if (
+        showParentEmail &&
+        (!formData.parentEmail || formData.parentEmail.trim() === "")
+      ) {
+        setErrors((prev) => ({
+          ...prev,
+          parentEmail: "Parent email is required for users under 18",
+        }));
+        return;
       }
 
       // Create a copy of the form data for validation
@@ -336,7 +351,9 @@ export default function BasicInfo({
         <div className="space-y-4 mt-8">
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="firstName">First Name <span className="text-red-500">*</span></Label>
+              <Label htmlFor="firstName">
+                First Name <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="firstName"
                 name="firstName"
@@ -349,7 +366,9 @@ export default function BasicInfo({
               )}
             </div>
             <div>
-              <Label htmlFor="lastName">Last Name <span className="text-red-500">*</span></Label>
+              <Label htmlFor="lastName">
+                Last Name <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="lastName"
                 name="lastName"
@@ -364,12 +383,16 @@ export default function BasicInfo({
           </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="gender">Gender <span className="text-red-500">*</span></Label>
+              <Label htmlFor="gender">
+                Gender <span className="text-red-500">*</span>
+              </Label>
               <Select
                 onValueChange={handleSelectChange("gender")}
                 value={formData.gender}
               >
-                <SelectTrigger className={errors.gender ? "border-red-500" : ""}>
+                <SelectTrigger
+                  className={errors.gender ? "border-red-500" : ""}
+                >
                   <SelectValue placeholder="Select gender" />
                 </SelectTrigger>
                 <SelectContent>
@@ -397,8 +420,9 @@ export default function BasicInfo({
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>
-                        We need this information to confirm your age and determine
-                        whether we need parental or guardianship consent
+                        We need this information to confirm your age and
+                        determine whether we need parental or guardianship
+                        consent
                       </p>
                     </TooltipContent>
                   </Tooltip>
@@ -412,13 +436,17 @@ export default function BasicInfo({
                 endYear={getYear(new Date()) - 13}
               />
               {errors.dateOfBirth && (
-                <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth}</p>
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.dateOfBirth}
+                </p>
               )}
             </div>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="phoneNumber">Phone Number <span className="text-red-500">*</span></Label>
+              <Label htmlFor="phoneNumber">
+                Phone Number <span className="text-red-500">*</span>
+              </Label>
               <div className="flex">
                 <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
                   +1
@@ -428,17 +456,22 @@ export default function BasicInfo({
                   name="phoneNumber"
                   value={formData.phoneNumber}
                   onChange={handlePhoneChange}
-                  className={`rounded-l-none ${errors.phoneNumber ? "border-red-500" : ""
-                    }`}
+                  className={`rounded-l-none ${
+                    errors.phoneNumber ? "border-red-500" : ""
+                  }`}
                   placeholder="(123) 456-7890"
                 />
               </div>
               {errors.phoneNumber && (
-                <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.phoneNumber}
+                </p>
               )}
             </div>
             <div>
-              <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
+              <Label htmlFor="email">
+                Email <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="email"
                 name="email"
@@ -466,7 +499,11 @@ export default function BasicInfo({
                 onChange={handleEmailChange}
                 className={errors.parentEmail ? "border-red-500" : ""}
               />
-              {errors.parentEmail && <p className="text-sm text-red-500 mt-1">{errors.parentEmail}</p>}
+              {errors.parentEmail && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.parentEmail}
+                </p>
+              )}
             </div>
           )}
           <div>
@@ -489,11 +526,13 @@ export default function BasicInfo({
       {/* Age Consent Dialog */}
       <ParentConsentDialog
         open={showConsentDialog}
+
         onOpenChange={setShowConsentDialog}
         onConfirm={handleConsentConfirm}
         onCancel={handleConsentCancel}
         showCancelButton={false}
       />
+
     </>
   );
 }
