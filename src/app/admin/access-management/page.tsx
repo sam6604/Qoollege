@@ -37,6 +37,8 @@ export default function AccessManagementLayout() {
         totalPages: 0,
     });
 
+
+
     // Define the columns for your university table
     const columns: ColumnDef<User, any>[] = [
         {
