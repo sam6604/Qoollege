@@ -203,14 +203,6 @@ export default function University() {
         new Set(transformedData.map((uni) => uni.state || ""))
       );
 
-      setStateOptions(
-        uniqueStates.map((state) => ({
-          value: state,
-          label: state,
-          checked: false,
-        }))
-      );
-
       // Count statuses for the filter
       const statusCounts = countStatuses(transformedData);
 
