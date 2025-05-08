@@ -763,7 +763,6 @@ function Header({ user, onboarding = false }: HeaderProps) {
 
   const [roles, setRoles] = useState<string[]>([])
   useEffect(() => {
-    console.log(user)
     if (user?.roles) {
       setRoles(user?.roles)
     }
