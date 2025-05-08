@@ -524,21 +524,7 @@ export default function ProgramsTab({
                       </div>
                     )}
                   </div>
-
-                  {/* <div>
-                    <InputGroup
-                      label="Field"
-                      id="field"
-                      value={newProgram.field}
-                      onChange={(v) => handleInputChange("field", v)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Field" sources={boundGetSources(`academics.programs.${editingProgramId}.field`)} />
-                      </div>
-                    )}
-                  </div> */}
-
+                  
                   <div>
                     <InputGroup
                       label="Duration"

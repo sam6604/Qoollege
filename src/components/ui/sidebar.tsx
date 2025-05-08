@@ -760,13 +760,12 @@ interface HeaderProps {
 function Header({ user, onboarding = false }: HeaderProps) {
   const { state, isMobile } = useSidebar();
   const isExpanded = state === "expanded";
-  console.log(user, "user session")
 
   const [roles, setRoles] = useState<string[]>([])
   useEffect(() => {
     console.log(user)
     if (user?.roles) {
-      setRoles(user.roles)
+      setRoles(user?.roles)
     }
   }, [user])
 
