@@ -93,7 +93,7 @@ const signUpApi = async (
       if (
         response.status === 400 &&
         errorData.detail ===
-          "The user with this email already exists in the system"
+        "The user with this email already exists in the system"
       ) {
         throw new Error(
           "This email is already in use. Please try logging in, or resetting password if you forgot it."
@@ -195,7 +195,8 @@ export function SignUpForm() {
   const onSubmit = (data: FormData) => {
     // Check if user is under 18
     if (isUserUnder18(data.dateOfBirth)) {
-      setShowConsentDialog(true)
+      // Skip consent dialog and directly show parent email modal
+      setShowParentEmailModal(true)
       return // Stop here and don't submit yet
     } else {
       // User is 18+, proceed with signup
@@ -497,19 +498,6 @@ export function SignUpForm() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* Parent Consent Dialog */}
-      <ParentConsentDialog
-        open={showConsentDialog}
-        onOpenChange={setShowConsentDialog}
-        onConfirm={handleConsentConfirm}
-        onCancel={handleConsentCancel}
-        title="Age Verification"
-        description="We've detected that you are under 18 years old. To proceed, we need parental consent."
-        confirmText="I Have Permission"
-        // showCancelButton={true}
-        cancelText="Cancel"
-      />
     </>
   );
 }
