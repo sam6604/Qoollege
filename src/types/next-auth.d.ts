@@ -11,6 +11,8 @@ declare module "next-auth" {
       email: string;
       scid: string;
       isActive: boolean;
+      roles: string[];
+      stripeSubscriptionStatus: string | null;
     } & DefaultSession["user"];
     expires: string;
   }

@@ -618,7 +618,7 @@ const SidebarMenuAction = React.forwardRef<
         "peer-data-[size=lg]/menu-button:top-2.5",
         "group-data-[collapsible=icon]:hidden",
         showOnHover &&
-          "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground md:opacity-0",
+        "group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 data-[state=open]:opacity-100 peer-data-[active=true]/menu-button:text-sidebar-accent-foreground md:opacity-0",
         className
       )}
       {...props}
@@ -751,6 +751,7 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsPopover } from "../notifications/notifications-popover";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 interface HeaderProps {
   user: Session["user"];
@@ -759,6 +760,13 @@ interface HeaderProps {
 function Header({ user, onboarding = false }: HeaderProps) {
   const { state, isMobile } = useSidebar();
   const isExpanded = state === "expanded";
+
+  const [roles, setRoles] = useState<string[]>([])
+  useEffect(() => {
+    if (user?.roles) {
+      setRoles(user?.roles)
+    }
+  }, [user])
 
   return (
     <header
@@ -812,6 +820,14 @@ function Header({ user, onboarding = false }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
+            {!onboarding && (roles.includes('STAFF') || roles.includes('SUPER USER')) && (
+              <Link href={`/admin`}>
+                <DropdownMenuItem className="cursor-pointer">
+                  Admin
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </Link>
+            )}
             {!onboarding && (
               <Link href={`/settings`}>
                 {/* <DropdownMenuItem className="cursor-pointer">Profile</DropdownMenuItem> */}
@@ -821,6 +837,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
                 <DropdownMenuSeparator />
               </Link>
             )}
+            
             <DropdownMenuItem className="cursor-pointer" asChild>
               <form action={logout} className="w-full">
                 <button type="submit" className="w-full text-left">

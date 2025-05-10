@@ -42,10 +42,10 @@ async function getUniversity(
 async function getUniversitySources(
   universityId: string
 ) {
-
-  const response = await fetch(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university/${universityId}/sources`,
-    {
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/sources`,
+      {
       method: "GET"
     }
   )
@@ -53,13 +53,18 @@ async function getUniversitySources(
   if (!response.ok) {
     const errorText = await response.text(); // log the actual response
     console.error("API Error Response:", response.status, errorText);
-    throw new Error("Failed to fetch university sources data");
+    // throw new Error("Failed to fetch university sources data");
+    return []
   }
 
   const result = await response.json()
 
   return result
 
+  } catch (error) {
+    console.error("Error fetching university sources:", error);
+    return []
+  }
 }
 
 
@@ -110,12 +115,13 @@ export default async function University({
   const { unId } = await params;
 
   
+  
+  const session = await auth();
+  const token = session?.backendToken;
+
   const university = await getUniversity(unId);
   
   const universitySources = await getUniversitySources(unId)
-
-  const session = await auth();
-  const token = session?.backendToken;
   // const university = universities.map((university) => university)
 
   const universityData = {

@@ -17,33 +17,10 @@ export default async function RootLayout({
     redirect("/sign-in");
   }
 
-  const fetchUser = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-    {
-      method: "GET",
-    },
-    session.backendToken
-  );
-
-  if (!fetchUser.ok) {
-    return (
-      <>
-        Something went wrong. Please contact support or{" "}
-        <form action={logout} className="inline-block">
-          <button
-            type="submit"
-            className="w-full text-left inline-block underline text-blue-600"
-          >
-            Log out
-          </button>
-        </form>{" "}
-        and sign-in again.
-      </>
-    );
-  }
-  const user = await fetchUser.json();
-
-  if (!user.is_superuser && process.env.NODE_ENV !== "development") {
+  if (
+    !session.user.roles.includes("STAFF") &&
+    process.env.NODE_ENV !== "development"
+  ) {
     redirect("/");
   }
 
