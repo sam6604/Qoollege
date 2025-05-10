@@ -194,15 +194,7 @@ export default function AccessManagementLayout() {
 
     return (
         <Card className="shadow-sm">
-            <CardHeader className="pb-3">
-                <div className="flex justify-between items-center">
-                    <div>
-                        <CardTitle>Users Table</CardTitle>
-                        <CardDescription>Manage all users in the system.</CardDescription>
-                    </div>
-                </div>
-            </CardHeader>
-            <CardContent>
+            <CardContent className="mt-9">
                 <div className="space-y-4">
                     <AccessManagementTable
                         columns={columns}

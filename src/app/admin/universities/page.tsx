@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
@@ -78,9 +78,7 @@ interface StatusOption {
 export default function University() {
   const router = useRouter();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedUniversityId, setSelectedUniversityId] = useState<
-    string | null
-  >(null);
+  const [selectedUniversityId, setSelectedUniversityId] = useState<string | null>(null);
   const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -101,10 +99,12 @@ export default function University() {
   const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
+  const [rawStates, setRawStates] = useState<string[]>([])
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearchQuery = useDebounce(searchQuery, 500); // 500ms debounce
+  const debouncedSearchQuery = useDebounce(searchQuery, 100); // 500ms debounce
+  console.log(debouncedSearchQuery, "Debounced Search Query")
 
   // Pagination state
   const [pagination, setPagination] = useState<PaginationState>({
@@ -114,20 +114,17 @@ export default function University() {
     totalPages: 0,
   });
 
-  const statusFilterString = useMemo(
-    () => statusOptions.map((opt) => opt.checked).join(","),
-    [statusOptions]
-  );
+  const statusFilterString = useMemo(() =>
+    statusOptions.map(opt => opt.checked).join(","),
+    [statusOptions]);
 
-  const stateFilterString = useMemo(
-    () => stateOptions.map((opt) => opt.checked).join(","),
-    [stateOptions]
-  );
+  const stateFilterString = useMemo(() =>
+    stateOptions.find(opt => opt.checked)?.value,
+    [stateOptions]);
 
-  const assigneeFilterString = useMemo(
-    () => assigneeOptions.find((opt) => opt.checked)?.value,
-    [assigneeOptions]
-  );
+  const assigneeFilterString = useMemo(() =>
+    assigneeOptions.find(opt => opt.checked)?.value,
+    [assigneeOptions]);
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -207,14 +204,6 @@ export default function University() {
         new Set(transformedData.map((uni) => uni.state || ""))
       );
 
-      setStateOptions(
-        uniqueStates.map((state) => ({
-          value: state,
-          label: state,
-          checked: false,
-        }))
-      );
-
       // Count statuses for the filter
       const statusCounts = countStatuses(transformedData);
 
@@ -227,6 +216,8 @@ export default function University() {
       // )
 
       setUniversities(transformedData);
+      setRawStates(uniqueStates);
+
       setPagination((prev) => ({
         ...prev,
         totalCount: total_count,
@@ -243,6 +234,21 @@ export default function University() {
       setIsLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (rawStates.length === 0) return;
+
+    setStateOptions(prev =>
+      rawStates.map(state => {
+        const existing = prev.find(opt => opt.value === state);
+        return {
+          value: state,
+          label: state,
+          checked: existing?.checked ?? false,
+        };
+      })
+    );
+  }, [rawStates]);
 
   // Count occurrences of each status
   const countStatuses = (data: TransformedUniversity[]) => {
@@ -271,9 +277,8 @@ export default function University() {
         setAssigneeOptions(
           result.data.map((user: User) => ({
             value: user.id,
-            label: `${user.first_name || "Unnamed"} ${
-              user.last_name || "User"
-            }`,
+            label: `${user.first_name || "Unnamed"} ${user.last_name || "User"
+              }`,
             checked: user.id === session?.user?.sub,
           }))
         );
@@ -289,21 +294,22 @@ export default function University() {
     }
   }, [session?.user?.sub]);
 
+  // 1. Reset pagination only when searchQuery (non-debounced) changes
   // Effect for search changes
   useEffect(() => {
     // Reset to first page when search or status filter changes
-    if (debouncedSearchQuery !== searchQuery) {
+    if (debouncedSearchQuery === searchQuery) {
       setPagination((prev) => ({
         ...prev,
         pageIndex: 0,
       }));
+      fetchUniversities(
+        pagination.pageIndex,
+        pagination.pageSize,
+        debouncedSearchQuery
+      );  
     }
 
-    fetchUniversities(
-      pagination.pageIndex,
-      pagination.pageSize,
-      debouncedSearchQuery
-    );
   }, [
     pagination.pageIndex,
     pagination.pageSize,
@@ -362,7 +368,6 @@ export default function University() {
   };
 
   const handleEdit = (id: string) => {
-    console.log(`Editing university with ID: ${id}`);
     router.push(`/admin/universities/${id}`);
   };
 
@@ -372,9 +377,8 @@ export default function University() {
   };
 
   const handleView = (id: string) => {
-    console.log(`Viewing university with ID: ${id}`);
-    router.push(`/admin/universities/${id}?view=true`);
-  };
+    router.push(`/admin/universities/${id}?view=true`)
+  }
 
   // Handle status filter checkbox change
   const handleStatusFilterChange = (value: string, checked: boolean) => {
@@ -461,8 +465,8 @@ export default function University() {
     toast.error("The university has been rejected.");
 
     // In a real implementation, you would make an API call here
-    console.log(`Rejecting university with ID: ${id}`);
-  };
+  }
+
 
   // Get selected university IDs
   const getSelectedUniversityIds = (): string[] => {
@@ -604,12 +608,12 @@ export default function University() {
         >
           {row.original.updated_at
             ? new Date(row.original.updated_at).toLocaleString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
             : "N/A"}
         </div>
       ),
@@ -718,13 +722,6 @@ export default function University() {
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
         <div className="flex justify-between items-center">
-          <div>
-            <CardTitle>Universities</CardTitle>
-            <CardDescription>
-              Manage all universities in the system.
-            </CardDescription>
-          </div>
-
           {selectedCount > 0 && (
             <Button
               onClick={() => setIsAssignDialogOpen(true)}
@@ -822,7 +819,6 @@ export default function University() {
           onClose={() => setIsDeleteDialogOpen(false)}
           onConfirm={() => {
             // Handle delete logic here
-            console.log(`Deleting university with ID: ${selectedUniversityId}`);
             setIsDeleteDialogOpen(false);
           }}
           title="Delete University"
