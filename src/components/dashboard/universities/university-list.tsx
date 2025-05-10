@@ -269,7 +269,7 @@ export default function UniversityListWithComparison({
                 universityIds={comparedUniversities}
                 size="sm"
                 className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
-                disabled={comparedUniversities.length !== 3}
+                disabled={comparedUniversities.length > 3 || comparedUniversities.length === 1}
               />
             )}
           </div>

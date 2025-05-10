@@ -46,27 +46,26 @@ async function getUniversitySources(
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/sources`,
       {
-      method: "GET"
+        method: "GET"
+      }
+    )
+
+    if (!response.ok) {
+      const errorText = await response.text(); // log the actual response
+      console.error("API Error Response:", response.status, errorText);
+      // throw new Error("Failed to fetch university sources data");
+      return []
     }
-  )
 
-  if (!response.ok) {
-    const errorText = await response.text(); // log the actual response
-    console.error("API Error Response:", response.status, errorText);
-    // throw new Error("Failed to fetch university sources data");
-    return []
-  }
+    const result = await response.json()
 
-  const result = await response.json()
-
-  return result
+    return result
 
   } catch (error) {
     console.error("Error fetching university sources:", error);
     return []
   }
 }
-
 
 async function updateUniversites(
   universityId: string,
@@ -114,13 +113,13 @@ export default async function University({
 }) {
   const { unId } = await params;
 
-  
-  
+
+
   const session = await auth();
   const token = session?.backendToken;
 
   const university = await getUniversity(unId);
-  
+
   const universitySources = await getUniversitySources(unId)
   // const university = universities.map((university) => university)
 
@@ -199,10 +198,10 @@ export default async function University({
         </Link>
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
-      {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
-      {university.status?.toLowerCase() === "pending_approval" && (
-        <ApproveRejectButton universityId={university.id} />
-      )}
+        {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
+        {university.status?.toLowerCase() === "pending_approval" && (
+          <ApproveRejectButton universityId={university.id} />
+        )}
       </h1>
 
       <div className="">

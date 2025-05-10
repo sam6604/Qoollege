@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState, useEffect, useRef } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -115,7 +115,7 @@ export function UniversityComparisonModal({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <h2 className="text-lg sm:text-xl font-bold">University Comparison</h2>
+          <DialogTitle className="text-lg sm:text-xl font-bold">University Comparison</DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -140,9 +140,9 @@ export function UniversityComparisonModal({
                       gridTemplateColumns: `repeat(${universities.length}, 1fr)`,
                     }}
                   >
-                    {universities.map((university) => (
+                    {universities.map((university,index) => (
                       <UniversityComparisonCard
-                        key={university.un_id}
+                        key={`desktop-${index}`}
                         university={university}
                         isMobile={false}
                       />
@@ -189,7 +189,7 @@ export function UniversityComparisonModal({
                     >
                       {universities.map((university, index) => (
                         <UniversityComparisonCard
-                          key={university.un_id}
+                          key={`mobile-${index}`}
                           university={university}
                           isMobile={true}
                           index={index}
@@ -661,7 +661,7 @@ function UniversityComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores["75th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
+                        {cgpaScores["75th"] != null ? cgpaScores["75th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                   </div>

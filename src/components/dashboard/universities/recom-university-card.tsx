@@ -416,14 +416,14 @@ export function RecomUniversityCard({
           <Checkbox
             id={`compare-${university.id}`}
             checked={university.isCompared}
-            disabled={!university.isCompared && compareCount >= 2}
+            disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => onToggleCompare(university.id)}
             onClick={(e) => e.stopPropagation()}
           />
           <label
             htmlFor={`compare-${university.id}`}
             className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 2
+              !university.isCompared && compareCount >= 3 
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
             }`}
