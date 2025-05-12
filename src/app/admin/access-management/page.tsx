@@ -11,15 +11,7 @@ import { Button } from "@/components/ui/button"
 import AccessManagementTable from "@/components/admin/access-management/access-management-table"
 import { AssignUserRolePopover } from "@/components/admin/access-management/assign-role-popover"
 import { Badge } from "@/components/ui/badge"
-import { User } from "@/types/access-management"
-
-// Pagination state interface
-interface PaginationState {
-    pageIndex: number;
-    pageSize: number;
-    totalCount: number;
-    totalPages: number;
-}
+import { User, PaginationState } from "@/types/access-management"
 
 export default function AccessManagementLayout() {
 
@@ -36,8 +28,6 @@ export default function AccessManagementLayout() {
         totalCount: 0,
         totalPages: 0,
     });
-
-
 
     // Define the columns for your university table
     const columns: ColumnDef<User, any>[] = [

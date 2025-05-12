@@ -103,8 +103,7 @@ export default function University() {
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearchQuery = useDebounce(searchQuery, 100); // 500ms debounce
-  console.log(debouncedSearchQuery, "Debounced Search Query")
+  const debouncedSearchQuery = useDebounce(searchQuery, 500); // 500ms debounce
 
   // Pagination state
   const [pagination, setPagination] = useState<PaginationState>({
@@ -294,31 +293,31 @@ export default function University() {
     }
   }, [session?.user?.sub]);
 
-  // 1. Reset pagination only when searchQuery (non-debounced) changes
   // Effect for search changes
   useEffect(() => {
     // Reset to first page when search or status filter changes
-    if (debouncedSearchQuery === searchQuery) {
-      setPagination((prev) => ({
+    setPagination((prev) => {
+      if (prev.pageIndex === 0) return prev; // 🔐 Prevent unnecessary update
+      return {
         ...prev,
         pageIndex: 0,
-      }));
-      fetchUniversities(
-        pagination.pageIndex,
-        pagination.pageSize,
-        debouncedSearchQuery
-      );  
-    }
-
+      };
+    });
   }, [
-    pagination.pageIndex,
-    pagination.pageSize,
     debouncedSearchQuery,
-    statusFilterString,
-    searchQuery,
     stateFilterString,
+    statusFilterString,
     assigneeFilterString,
   ]);
+
+  useEffect(() => {
+    fetchUniversities(
+      pagination.pageIndex,
+      pagination.pageSize,
+      debouncedSearchQuery
+    );
+  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, stateFilterString, assigneeFilterString]);
+
 
   const handlePageChange = (newPage: number) => {
     setPagination((prev) => ({
