@@ -9,6 +9,8 @@ import { fetchWithAuth } from "@/lib/api"
 import { User } from "@/types/user"
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import DashboardSkeleton from "@/components/admin/dashboard/dashboard-skeleton"
+import toast from "react-hot-toast"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 type SummaryType = {
     total_scraped: number;
@@ -92,7 +94,7 @@ export default function DashboardPage() {
         async function getUsers() {
             try {
                 const response = await fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100`,
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100&role=STAFF`,
                     {
                         method: "GET",
                     },
@@ -126,9 +128,9 @@ export default function DashboardPage() {
 
                 const result = await response.json()
                 setSummary(result)
-                return result
             } catch (error) {
                 console.error("getSummary error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -154,6 +156,7 @@ export default function DashboardPage() {
                 setAssignmentHeatMap(result)
             } catch (error) {
                 console.error("getUserAssignmentTable error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -178,6 +181,7 @@ export default function DashboardPage() {
                 setUserAssignment(formatted)
             } catch (error) {
                 console.error("getAssignmentHeatMap error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -201,6 +205,7 @@ export default function DashboardPage() {
                 setStateMetrics(result)
             } catch (error) {
                 console.error("getStateMetrics error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -224,6 +229,7 @@ export default function DashboardPage() {
                 setDailyRunRate(result)
             } catch (error) {
                 console.error("getDailyRunRate error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -247,6 +253,7 @@ export default function DashboardPage() {
                 setDailyAverages(result)
             } catch (error) {
                 console.error("getDailyAverages error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -270,6 +277,7 @@ export default function DashboardPage() {
                 setPublishRate(result)
             } catch (error) {
                 console.error("getPublishRate error:", error);
+                toast.error(error || "Something went wrong");
             } finally {
                 setLoading(false)
             }
@@ -320,6 +328,7 @@ export default function DashboardPage() {
             }));
         } catch (error) {
             console.error("getValidatorDailyPublishRate error:", error);
+            toast.error(error || "Something went wrong");
         } finally {
             setLoading(false)
         }
@@ -626,58 +635,63 @@ export default function DashboardPage() {
                             <CardDescription>Individual validator performance over time</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Tabs
+
+                            <Select
                                 value={selectedUserId ?? ''}
                                 onValueChange={(userId) => {
-                                    setSelectedUserId(userId);
-                                    getValidatorDailyPublishRate(userId);
-                                }}
-                            >
-                                <ScrollArea className="w-full whitespace-nowrap">
-                                    <TabsList className="mb-4 flex w-max">
+                                    setSelectedUserId(userId)
+                                    getValidatorDailyPublishRate(userId)
+                                }}>
+                                <SelectTrigger className="w-full mb-4">
+                                    <SelectValue placeholder="Select staff member" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <ScrollArea className="h-48">
                                         {staffUsers.map((user: any) => (
-                                            <TabsTrigger key={user.id} value={user.id}>
+                                            <SelectItem key={user.id} value={user.id}>
                                                 {user.first_name || "Unnamed"}
-                                            </TabsTrigger>
+                                            </SelectItem>
                                         ))}
-                                    </TabsList>
-                                    <ScrollBar orientation="horizontal" />
-                                </ScrollArea>
+                                    </ScrollArea>
+                                </SelectContent>
+                            </Select>
 
-                                {selectedUserId && validatorRunRateData[selectedUserId] && (
-                                    Object.entries(validatorRunRateData[selectedUserId]).map(([validatorName, chartData]) => (
-                                        <TabsContent key={validatorName} value={selectedUserId}>
-                                            <div className="h-[250px]">
-                                                <ResponsiveContainer width="100%" height="100%">
-                                                    <LineChart data={chartData}>
-                                                        <CartesianGrid strokeDasharray="3 3" />
-                                                        <XAxis
-                                                            dataKey="date"
-                                                            tickFormatter={(value) =>
-                                                                new Date(value).toLocaleDateString("en-US", {
-                                                                    month: "short",
-                                                                    day: "numeric"
-                                                                })
-                                                            }
-                                                        />
-                                                        <YAxis />
-                                                        <Tooltip
-                                                            labelFormatter={(value) =>
-                                                                new Date(value).toLocaleDateString("en-US", {
-                                                                    year: "numeric",
-                                                                    month: "long",
-                                                                    day: "numeric"
-                                                                })
-                                                            }
-                                                        />
-                                                        <Line type="monotone" dataKey="published" stroke="#82ca9d" name="Published" />
-                                                    </LineChart>
-                                                </ResponsiveContainer>
-                                            </div>
-                                        </TabsContent>
-                                    ))
-                                )}
-                            </Tabs>
+                            {selectedUserId && validatorRunRateData[selectedUserId] && (
+                                Object.entries(validatorRunRateData[selectedUserId]).map(([validatorName, chartData]) => (
+                                    <div key={validatorName} className="h-[250px] mb-6">
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <LineChart data={chartData}>
+                                                <CartesianGrid strokeDasharray="3 3" />
+                                                <XAxis
+                                                    dataKey="date"
+                                                    tickFormatter={(value) =>
+                                                        new Date(value).toLocaleDateString("en-US", {
+                                                            month: "short",
+                                                            day: "numeric",
+                                                        })
+                                                    }
+                                                />
+                                                <YAxis />
+                                                <Tooltip
+                                                    labelFormatter={(value) =>
+                                                        new Date(value).toLocaleDateString("en-US", {
+                                                            year: "numeric",
+                                                            month: "long",
+                                                            day: "numeric",
+                                                        })
+                                                    }
+                                                />
+                                                <Line
+                                                    type="monotone"
+                                                    dataKey="published"
+                                                    stroke="#82ca9d"
+                                                    name="Published"
+                                                />
+                                            </LineChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                ))
+                            )}
                         </CardContent>
                     </Card>
                 </div>
