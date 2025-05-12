@@ -94,7 +94,7 @@ export default function DashboardPage() {
         async function getUsers() {
             try {
                 const response = await fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=100&role=STAFF`,
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STAFF&skip=0&limit=100`,
                     {
                         method: "GET",
                     },
