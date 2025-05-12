@@ -16,10 +16,6 @@ export default async function RootLayout({
     redirect("/sign-in");
   }
 
-  if (session.user.roles.includes("STAFF")) {
-    redirect("/admin");
-  }
-
   const fetchUser = await fetchWithAuth(
     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
     {

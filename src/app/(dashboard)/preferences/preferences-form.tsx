@@ -64,31 +64,31 @@ export default function PreferencesForm({
   const [activeTab, setActiveTab] = useState("geography");
   const [isSaving, setIsSaving] = useState(false);
   const [preferences, setPreferences] = useState<PreferencesState>({
-    geography: initialPreferences.geography || {
+    geography: initialPreferences?.geography || {
       state: "",
       urbanRural: "",
       localAmenities: [],
       campusSize: "",
     },
-    academics: initialPreferences.academics || {
+    academics: initialPreferences?.academics || {
       major: [],
     },
-    financialData: initialPreferences.financialData || {
+    financialData: initialPreferences?.financialData || {
       budget: null,
       scholarships: false,
     },
-    campusFacilities: initialPreferences.campusFacilities || {
+    campusFacilities: initialPreferences?.campusFacilities || {
       dormFacilities: false,
       cafeteria: false,
       library: false,
       commuteServices: false,
       labfacilities: [],
     },
-    demographic: initialPreferences.demographic ||
-      initialPreferences.Demographic || {
+    demographic: initialPreferences?.demographic ||
+      initialPreferences?.Demographic || {
         genderParticipation: "",
       },
-    athletics: initialPreferences.athletics || {
+    athletics: initialPreferences?.athletics || {
       collegiate: [],
     },
   });

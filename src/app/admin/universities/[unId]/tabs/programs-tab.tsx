@@ -55,7 +55,6 @@ interface EmptyProgram {
   title: string;
   designation: string;
   level: number;
-  field: string;
   duration: string | null;
   credits: number | null;
   cost_per_credit: {
@@ -69,7 +68,6 @@ const getEmptyProgram = (): EmptyProgram => ({
   title: "",
   designation: "",
   level: 1,
-  field: "",
   duration: null,
   credits: null,
   cost_per_credit: {
@@ -132,7 +130,6 @@ export default function ProgramsTab({
       title: program.title || "",
       designation: program.designation || "",
       level: program.level || 1,
-      field: program.field || "",
       duration: program.duration,
       credits: program.credits,
       cost_per_credit: {
@@ -156,7 +153,6 @@ export default function ProgramsTab({
     shouldNavigate = false
   ) => {
     try {
-      console.log("Directly saving to API:", updatedUniversity);
       const result = await universityService.updateUniversity(
         updatedUniversity.id,
         updatedUniversity
@@ -237,7 +233,7 @@ export default function ProgramsTab({
 
   // Add or update a program
   const addOrUpdateProgram = async () => {
-    if (!newProgram.title || !newProgram.field) return;
+    if (!newProgram.title) return;
 
     setIsSaving(true);
 
@@ -253,7 +249,6 @@ export default function ProgramsTab({
               title: newProgram.title,
               designation: newProgram.designation,
               level: newProgram.level,
-              field: newProgram.field,
               duration: newProgram.duration,
               credits: newProgram.credits,
               cost_per_credit: {
@@ -271,7 +266,6 @@ export default function ProgramsTab({
           title: newProgram.title,
           designation: newProgram.designation,
           level: newProgram.level,
-          field: newProgram.field,
           duration: newProgram.duration,
           credits: newProgram.credits,
           cost_per_credit: {
@@ -524,21 +518,7 @@ export default function ProgramsTab({
                       </div>
                     )}
                   </div>
-
-                  <div>
-                    <InputGroup
-                      label="Field"
-                      id="field"
-                      value={newProgram.field}
-                      onChange={(v) => handleInputChange("field", v)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Field" sources={boundGetSources(`academics.programs.${editingProgramId}.field`)} />
-                      </div>
-                    )}
-                  </div>
-
+                  
                   <div>
                     <InputGroup
                       label="Duration"
@@ -553,59 +533,63 @@ export default function ProgramsTab({
                     )}
                   </div>
 
-                  <div>
-                    <InputGroup
-                      label="Credits"
-                      id="credits"
-                      type="number"
-                      value={newProgram.credits?.toString() || ""}
-                      onChange={(v) =>
-                        handleInputChange("credits", v ? Number(v) : null)
-                      }
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} />
+                  <div className="md:col-span-2 mt-3">
+                    <div className="flex justify-between gap-4 w-full">
+                      <div className="flex-1">
+                        <InputGroup
+                          label="Credits"
+                          id="credits"
+                          type="number"
+                          value={newProgram.credits?.toString() || ""}
+                          onChange={(v) =>
+                            handleInputChange("credits", v ? Number(v) : null)
+                          }
+                        />
+                        {editingProgramId !== null && (
+                          <div className="flex justify-end">
+                            <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
 
-                  <div>
-                    <InputGroup
-                      label="In-State Cost Per Credit"
-                      id="cost-in-state"
-                      type="number"
-                      value={
-                        newProgram.cost_per_credit?.in_state?.toString() || ""
-                      }
-                      onChange={(v) => handleCostChange("in_state", v)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost_in_state`)} />
+                      <div className="flex-1">
+                        <InputGroup
+                          label="In-State Cost Per Credit"
+                          id="cost-in-state"
+                          type="number"
+                          value={
+                            newProgram.cost_per_credit?.in_state?.toString() || ""
+                          }
+                          onChange={(v) => handleCostChange("in_state", v)}
+                        />
+                        {editingProgramId !== null && (
+                          <div className="flex justify-end">
+                            <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost-in-state`)} />
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
 
-                  <div>
-                    <InputGroup
-                      label="Out-of-State Cost Per Credit"
-                      id="cost-out-of-state"
-                      type="number"
-                      value={
-                        newProgram.cost_per_credit?.out_of_state?.toString() || ""
-                      }
-                      onChange={(v) => handleCostChange("out_of_state", v)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.out_of_state`)} />
+                      <div className="flex-1">
+                        <InputGroup
+                          label="Out-of-State Cost Per Credit"
+                          id="cost-out-of-state"
+                          type="number"
+                          value={
+                            newProgram.cost_per_credit?.out_of_state?.toString() || ""
+                          }
+                          onChange={(v) => handleCostChange("out_of_state", v)}
+                        />
+                        {editingProgramId !== null && (
+                          <div className="flex justify-end">
+                            <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.out_of_state`)} />
+                          </div>
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex justify-end space-x-2 pt-2">
+                <div className="flex justify-end space-x-2 pt-5">
                   <Button
                     variant="outline"
                     onClick={() => {
@@ -618,7 +602,7 @@ export default function ProgramsTab({
                   <Button
                     onClick={addOrUpdateProgram}
                     disabled={
-                      isSaving || !newProgram.title || !newProgram.field || !isFormDirty
+                      isSaving || !newProgram.title || !isFormDirty
                     }
                   >
                     {isSaving

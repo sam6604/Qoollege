@@ -48,9 +48,9 @@ export function UniversityCard({
     if (!onToggleCompare) return;
 
     // If not already compared and already at limit, show toast
-    if (!university.isCompared && compareCount >= 2) {
+    if (!university.isCompared && compareCount >= 3) {
       toast.error(
-        "You can only compare two universities at a time. Please remove one to add another."
+        "You can only compare three universities at a time. Please remove one to add another."
       );
       return;
     }
@@ -154,7 +154,7 @@ export function UniversityCard({
           <Checkbox
             id={`compare-${university.id}`}
             checked={university.isCompared}
-            disabled={!university.isCompared && compareCount >= 2}
+            disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => handleCompareToggle()}
             onClick={(e) => e.stopPropagation()} // Prevent triggering card click
           />
@@ -162,7 +162,7 @@ export function UniversityCard({
           <label
             htmlFor={`compare-${university.id}`}
             className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 2
+              !university.isCompared && compareCount >= 3
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
             }`}

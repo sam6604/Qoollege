@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState, useEffect, useRef } from "react";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -111,11 +111,11 @@ export function UniversityComparisonModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[95vw] w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col">
+      <DialogContent className="max-w-[95vw] w-full lg:w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col">
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <h2 className="text-xl font-bold">University Comparison</h2>
+          <DialogTitle className="text-lg sm:text-xl font-bold">University Comparison</DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -124,7 +124,7 @@ export function UniversityComparisonModal({
 
           {/* Content */}
           <ScrollArea className="flex-1 overflow-auto">
-            <div className="p-4">
+            <div className="p-2 sm:p-4">
               {loading ? (
                 <div className="flex justify-center items-center h-64">
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
@@ -135,14 +135,14 @@ export function UniversityComparisonModal({
                 <>
                   {/* Desktop View - Grid Layout */}
                   <div
-                    className="hidden md:grid gap-4"
+                    className="hidden lg:grid gap-4"
                     style={{
                       gridTemplateColumns: `repeat(${universities.length}, 1fr)`,
                     }}
                   >
-                    {universities.map((university) => (
+                    {universities.map((university,index) => (
                       <UniversityComparisonCard
-                        key={university.un_id}
+                        key={`desktop-${index}`}
                         university={university}
                         isMobile={false}
                       />
@@ -189,7 +189,7 @@ export function UniversityComparisonModal({
                     >
                       {universities.map((university, index) => (
                         <UniversityComparisonCard
-                          key={university.un_id}
+                          key={`mobile-${index}`}
                           university={university}
                           isMobile={true}
                           index={index}
@@ -333,8 +333,8 @@ function UniversityComparisonCard({
               {city && state
                 ? `${city}, ${state}`
                 : address
-                ? address
-                : "Location not available"}
+                  ? address
+                  : "Location not available"}
             </span>
           </div>
         </div>
@@ -647,13 +647,13 @@ function UniversityComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                      {cgpaScores["25th"] != null ? cgpaScores["25th"].toFixed(2) : "Not available"}
+                        {cgpaScores["25th"] != null ? cgpaScores["25th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                     <div className="bg-green-100 dark:bg-green-900/30 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                      {cgpaScores["50th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
+                        {cgpaScores["50th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                     <div className="bg-green-50 dark:bg-green-900/20 p-2 rounded-lg">
@@ -661,7 +661,7 @@ function UniversityComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                      {cgpaScores["75th"] != null ? cgpaScores["50th"].toFixed(2) : "Not available"}
+                        {cgpaScores["75th"] != null ? cgpaScores["75th"].toFixed(2) : "Not available"}
                       </p>
                     </div>
                   </div>
@@ -737,44 +737,44 @@ function UniversityComparisonCard({
 
               {safeGet(() => university.academic?.application_methods, null) !==
                 null && (
-                <div className="space-y-2 mt-3">
-                  <p className="text-sm font-medium">Application Methods</p>
+                  <div className="space-y-2 mt-3">
+                    <p className="text-sm font-medium">Application Methods</p>
 
-                  {university.academic.application_methods.common_url && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">
-                        Common App
-                      </span>
-                      <a
-                        href={
-                          university.academic.application_methods.common_url
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-                      >
-                        Apply <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                  )}
+                    {university.academic.application_methods.common_url && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">
+                          Common App
+                        </span>
+                        <a
+                          href={
+                            university.academic.application_methods.common_url
+                          }
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                        >
+                          Apply <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
 
-                  {university.academic.application_methods.ins_url && (
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-muted-foreground">
-                        Institutional
-                      </span>
-                      <a
-                        href={university.academic.application_methods.ins_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-                      >
-                        Apply <ExternalLink className="h-3 w-3" />
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
+                    {university.academic.application_methods.ins_url && (
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm text-muted-foreground">
+                          Institutional
+                        </span>
+                        <a
+                          href={university.academic.application_methods.ins_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                        >
+                          Apply <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                )}
             </div>
           </div>
         </TabsContent>
@@ -827,21 +827,19 @@ function UniversityComparisonCard({
                     <div className="overflow-hidden h-2 mb-1 text-xs flex rounded bg-gray-200 mt-1">
                       <div
                         style={{
-                          width: `${
-                            (inStateTuition /
+                          width: `${(inStateTuition /
                               (inStateTuition + outStateTuition)) *
                             100
-                          }%`,
+                            }%`,
                         }}
                         className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
                       ></div>
                       <div
                         style={{
-                          width: `${
-                            (outStateTuition /
+                          width: `${(outStateTuition /
                               (inStateTuition + outStateTuition)) *
                             100
-                          }%`,
+                            }%`,
                         }}
                         className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
                       ></div>
@@ -904,7 +902,7 @@ function UniversityComparisonCard({
 
       <div className="mt-auto pt-4">
         <a
-          href={websiteUrl}
+          href={`https://${websiteUrl}`}
           target="_blank"
           rel="noopener noreferrer"
           className="block w-full"
