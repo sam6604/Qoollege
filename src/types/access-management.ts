@@ -16,3 +16,10 @@ export interface User {
     stripe_customer_id: string | null;
     stripe_subscription_status: string | null;
 }
+
+export interface PaginationState {
+    pageIndex: number;
+    pageSize: number;
+    totalCount: number;
+    totalPages: number;
+}

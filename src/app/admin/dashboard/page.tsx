@@ -3,51 +3,14 @@
 import { useEffect, useState } from "react"
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fetchWithAuth } from "@/lib/api"
 import { User } from "@/types/user"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import DashboardSkeleton from "@/components/admin/dashboard/dashboard-skeleton"
 import toast from "react-hot-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-
-type SummaryType = {
-    total_scraped: number;
-    total_assigned: number;
-    requested_for_approval: number;
-    published_universities: number;
-};
-
-type DailyRunRate = {
-    date: string;
-    published: number;
-    scraped: number
-}
-
-type StateMetrics = {
-    state: string
-    published: number;
-    total_scraped: number;
-}
-
-type DailyAverages = {
-    new_university_daily_avg: number;
-    published_university_daily_avg: number
-}
-
-type PublishRate = {
-    publish_rate: number;
-    status: string
-}
-
-type UserAssignment = {
-    validator: string;
-    assigned: number;
-    in_review: number;
-    published: number;
-}
-
+import { DailyAverages, DailyRunRate, PublishRate, StateMetrics, SummaryType, UserAssignment } from "@/types/admin-dashboard"
 
 export default function DashboardPage() {
     const [loading, setLoading] = useState(true)
@@ -72,7 +35,6 @@ export default function DashboardPage() {
     const [userAssignment, setUserAssignment] = useState<UserAssignment[]>([])
     const [assignmentHeatMap, setAssignmentHeatMap] = useState([])
     const [users, setUsers] = useState<User[]>([])
-    const staffUsers = users.filter((user: any) => user.roles?.includes('STAFF'));
 
     const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
     const [validatorRunRateData, setValidatorRunRateData] = useState<Record<string, any[]>>({});
@@ -335,12 +297,12 @@ export default function DashboardPage() {
     }
 
     useEffect(() => {
-        if (staffUsers.length > 0 && !selectedUserId) {
-            const firstUserId = staffUsers[0].id as string;
+        if (users.length > 0 && !selectedUserId) {
+            const firstUserId = users[0].id as string;
             setSelectedUserId(firstUserId);
             getValidatorDailyPublishRate(firstUserId); // trigger fetch too
         }
-    }, [staffUsers, selectedUserId]);
+    }, [users, selectedUserId]);
 
     if (loading) {
         return <DashboardSkeleton />
@@ -468,11 +430,6 @@ export default function DashboardPage() {
                         <CardContent>
                             <div className="text-2xl font-bold">{publishRate.publish_rate}%</div>
                             <p className="text-xs text-muted-foreground">(Avg published per day) / (Avg scraped per day) × 100%</p>
-                            <div className="mt-4">
-                                {/* <Badge variant={publishRate >= 70 ? "success" : publishRate >= 50 ? "warning" : "destructive"}>
-                  {publishRate >= 70 ? "Healthy" : publishRate >= 50 ? "Moderate" : "Needs Attention"}
-                </Badge> */}
-                            </div>
                         </CardContent>
                     </Card>
                 </div>
@@ -490,7 +447,6 @@ export default function DashboardPage() {
                                     <TableRow>
                                         <TableHead className="w-[180px]">Validator</TableHead>
                                         <TableHead className="text-right">Assigned</TableHead>
-                                        <TableHead className="text-right">In Review</TableHead>
                                         <TableHead className="text-right">Published</TableHead>
                                     </TableRow>
                                 </TableHeader>
@@ -501,9 +457,8 @@ export default function DashboardPage() {
                                     <TableBody>
                                         {userAssignment.map((item, index) => (
                                             <TableRow key={`${item.validator}-${index}`}>
-                                                <TableCell className="font-medium">{item.validator}</TableCell>
+                                                <TableCell className="font-medium w-[180px]">{item.validator}</TableCell>
                                                 <TableCell className="text-right">{item.assigned}</TableCell>
-                                                <TableCell className="text-right">{item.in_review}</TableCell>
                                                 <TableCell className="text-right">{item.published}</TableCell>
                                             </TableRow>
                                         ))}
@@ -535,6 +490,7 @@ export default function DashboardPage() {
                                 </div>
                             </Table> */}
                         </CardContent>
+
                     </Card>
                     <Card className="col-span-1">
                         <CardHeader>
@@ -647,7 +603,7 @@ export default function DashboardPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <ScrollArea className="h-48">
-                                        {staffUsers.map((user: any) => (
+                                        {users.map((user: any) => (
                                             <SelectItem key={user.id} value={user.id}>
                                                 {user.first_name || "Unnamed"}
                                             </SelectItem>
