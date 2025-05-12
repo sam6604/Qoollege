@@ -47,7 +47,7 @@ export async function login(formData: FormData): Promise<LoginResult> {
         email,
         password,
         redirect: true,
-        redirectTo: "/",
+        redirectTo: "/?login=true",
       });
 
       // If we reach here, it means the redirect didn't happen
