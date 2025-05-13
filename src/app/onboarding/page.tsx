@@ -27,9 +27,9 @@ export default async function OnboardingPage() {
   const basicDetails = await response.json();
 
   if (
-    basicDetails.state === "completed" ||
-    basicDetails.is_superuser ||
-    !session.user.roles.includes("STAFF")
+    basicDetails.state === "completed"
+    // basicDetails.is_superuser ||
+    // session.user.roles.includes("STAFF")
   ) {
     redirect("/");
   }
