@@ -78,7 +78,7 @@ const signUpApi = async (
           last_name: data.lastName,
           date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
           // Send date in 'YYYY-MM-DD' format
-          parent_email: data.parentEmail || "",
+          parent_email: data.parentEmail || null,
         }),
       }
     );
