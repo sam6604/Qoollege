@@ -14,7 +14,7 @@ export default async function OnboardingPage() {
 
   const response = await fetchWithAuth(
     // `https://webhook.site/0c75b8f1-b8d7-4b58-a9aa-706d3616eb64`,
-     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
     {
       method: "GET",
     },
@@ -26,7 +26,11 @@ export default async function OnboardingPage() {
   }
   const basicDetails = await response.json();
 
-  if (basicDetails.state === "completed" || basicDetails.is_superuser) {
+  if (
+    basicDetails.state === "completed" ||
+    basicDetails.is_superuser ||
+    !session.user.roles.includes("STAFF")
+  ) {
     redirect("/");
   }
   // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.

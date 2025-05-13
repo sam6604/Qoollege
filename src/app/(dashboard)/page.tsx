@@ -43,8 +43,7 @@ export default async function HomePage({
   if (!session) {
     redirect("/sign-in");
   }
-  console.log(sParams);
-  if (sParams.login === "true" && !session.user.roles.includes("STAFF")) {
+  if (sParams.login === "true" && session.user.roles.includes("STAFF")) {
     redirect("/admin");
   }
 
