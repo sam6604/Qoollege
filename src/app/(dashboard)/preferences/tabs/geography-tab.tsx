@@ -134,6 +134,7 @@ export default function GeographyTab({
         }
 
         const amenities: string[] = await response.json();
+        
 
         return amenities
           .map((amenity) => ({

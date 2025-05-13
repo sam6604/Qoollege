@@ -71,11 +71,18 @@ async function getPreferences(): Promise<PreferencesData> {
 // Update the PreferencesPage component to handle the data correctly:
 export default async function PreferencesPage() {
   const preferences = await getPreferences();
-
-  // Determine if preferences is a string that needs parsing
-  const prefs =
-    typeof preferences === "string" ? JSON.parse(preferences) : preferences;
-
+  let prefs;
+  if (preferences === null || preferences === undefined) {
+    prefs = fallbackData;
+  } else {
+    try {
+      // @ts-ignore
+      prefs = JSON.parse(preferences);
+    } catch (error) {
+      prefs = fallbackData;
+    }
+    // prefs = JSON.parse(preferences);
+  }
   return (
     <main className="container mx-auto mt-4">
       <div className="z-10 pt-4 px-4 transition-all duration-200 ease-linear">

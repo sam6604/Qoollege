@@ -47,9 +47,30 @@ export default function DashboardPage() {
                 assigned: totalAssigned,
                 published: Math.floor(totalAssigned * 0.6) // dummy value or real if available
             };
-        });
-
+        })
+            .filter((entry: any) =>
+                (entry.assigned && entry.assigned > 0) ||
+                (entry.published && entry.published > 0)
+            );
     };
+
+    const formatValidatorDailyRunRate = (rawData: any[]) => {
+        return rawData
+            .map((entry: any) => {
+                // Map each daily count to a date + published object
+                const dailyData = entry.daily.map((count: number, index: number) => ({
+                    date: new Date(Date.now() - (14 - index) * 86400000).toISOString(),
+                    published: count,
+                }));
+
+                return {
+                    validator: entry.validator,
+                    data: dailyData,
+                };
+            })
+            .filter(Boolean); // remove nulls
+    };
+
 
 
     useEffect(() => {
@@ -115,7 +136,7 @@ export default function DashboardPage() {
                 }
 
                 const result = await response.json()
-                setAssignmentHeatMap(result)
+                setUserAssignment(result)
             } catch (error) {
                 console.error("getUserAssignmentTable error:", error);
                 toast.error(error || "Something went wrong");
@@ -140,7 +161,7 @@ export default function DashboardPage() {
 
                 const result = await response.json();
                 const formatted = formatHeatmapData(result)
-                setUserAssignment(formatted)
+                setAssignmentHeatMap(formatted)
             } catch (error) {
                 console.error("getAssignmentHeatMap error:", error);
                 toast.error(error || "Something went wrong");
@@ -270,20 +291,13 @@ export default function DashboardPage() {
             }
 
             const result = await response.json();
-            const transformed = result.map((entry: any) => {
-                return {
-                    validator: entry.validator,
-                    data: entry.daily.map((count: number, index: number) => ({
-                        date: new Date(Date.now() - (14 - index) * 86400000).toISOString(), // last 15 days
-                        published: count
-                    }))
-                };
-            });
+            const transformed = formatValidatorDailyRunRate(result);
 
             const dataMap: Record<string, any[]> = {};
             transformed.forEach((item: any) => {
                 dataMap[item.validator] = item.data;
             });
+
             setValidatorRunRateData((prev: any) => ({
                 ...prev,
                 [userId]: dataMap,
@@ -455,13 +469,17 @@ export default function DashboardPage() {
                             <ScrollArea className="h-64">
                                 <Table>
                                     <TableBody>
-                                        {userAssignment.map((item, index) => (
-                                            <TableRow key={`${item.validator}-${index}`}>
-                                                <TableCell className="font-medium w-[180px]">{item.validator}</TableCell>
-                                                <TableCell className="text-right">{item.assigned}</TableCell>
-                                                <TableCell className="text-right">{item.published}</TableCell>
-                                            </TableRow>
-                                        ))}
+                                        {userAssignment.map((item, index) => {
+                                            if (!item.assigned && !item.published) return null;
+
+                                            return (
+                                                <TableRow key={`${item.validator}-${index}`}>
+                                                    <TableCell className="font-medium w-[180px]">{item.validator}</TableCell>
+                                                    <TableCell className="text-right">{item.assigned}</TableCell>
+                                                    <TableCell className="text-right">{item.published}</TableCell>
+                                                </TableRow>
+                                            );
+                                        })}
                                     </TableBody>
                                 </Table>
                             </ScrollArea>
@@ -591,7 +609,6 @@ export default function DashboardPage() {
                             <CardDescription>Individual validator performance over time</CardDescription>
                         </CardHeader>
                         <CardContent>
-
                             <Select
                                 value={selectedUserId ?? ''}
                                 onValueChange={(userId) => {
@@ -603,11 +620,12 @@ export default function DashboardPage() {
                                 </SelectTrigger>
                                 <SelectContent>
                                     <ScrollArea className="h-48">
-                                        {users.map((user: any) => (
-                                            <SelectItem key={user.id} value={user.id}>
-                                                {user.first_name || "Unnamed"}
-                                            </SelectItem>
-                                        ))}
+                                        {users
+                                            .map((user: any) =>
+                                                    <SelectItem key={user.id} value={user.id}>
+                                                        {user.first_name || "Unnamed"}
+                                                    </SelectItem>
+                                            )}
                                     </ScrollArea>
                                 </SelectContent>
                             </Select>
