@@ -342,6 +342,20 @@ export default function EducationContent({ userData }: educationProps) {
   };
   
   const validateGraduationYear = () => {
+    // If currently studying, don't validate graduation year
+    if (formData.currentlyStudying && !formData.graduationYear) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        graduationYear: "",
+      }))
+      return true
+    }
+
+    // If graduation year is empty and currently studying, it's valid
+    if (formData.currentlyStudying && formData.graduationYear === "") {
+      return true
+    }
+
     const graduationYear = parseInt(formData.graduationYear, 10);
     const birthYear = new Date(userData.date_of_birth).getFullYear()+10;
     const currentYear = new Date().getFullYear()+3;
@@ -382,7 +396,7 @@ export default function EducationContent({ userData }: educationProps) {
     try {
       const educationData = {
         highschool_id: formData.school?.id,
-        graduation_year: formData.graduationYear,
+        graduation_year: formData.currentlyStudying && !formData.graduationYear ? null : formData.graduationYear,
         cgpa: formData.gpa,
         currently_studying: formData.currentlyStudying,
         act: formData.act,
@@ -543,7 +557,7 @@ export default function EducationContent({ userData }: educationProps) {
                       <div>
                         <p className="font-medium text-xs sm:text-sm">Graduation Year</p>
                         <p className="text-xs sm:text-sm text-muted-foreground">
-                          {education.graduationYear ? format(new Date(education.graduationYear), "yyyy") : "N/A"}
+                        {education.graduationYear && education.graduationYear !== "null" ? education.graduationYear : "N/A"}
                         </p>
                       </div>
                       <div>

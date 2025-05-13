@@ -1,7 +1,7 @@
 "use client";
 
 import React, { use, useEffect } from "react";
-import { getYear } from "date-fns";
+import { getYear, differenceInYears } from "date-fns";
 import OnboardingCard from "@/components/onboarding/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,6 +26,9 @@ import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import { useUserStore } from "@/store/userStore";
 
+import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog"
+
+
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void;
   onBack: () => void;
@@ -46,35 +49,93 @@ export default function BasicInfo({
     dateOfBirth: data.dateOfBirth || "",
     phoneNumber: data.phoneNumber || "",
     email: data.email || "",
-    // parentEmail: data.parentEmail || "",
+    parentEmail: data.parentEmail || "",
     aboutMe: data.aboutMe || "",
   });
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof BasicInfoData, string>>
   >({});
   const [isFormValid, setIsFormValid] = React.useState(false);
+
+  const [showParentEmail, setShowParentEmail] = React.useState(false);
+  const [showConsentDialog, setShowConsentDialog] = React.useState(false);
+
   useEffect(() => {
     // Check if all required fields are filled
-    const requiredFields: (keyof BasicInfoData)[] = ["firstName", "lastName", "gender", "phoneNumber"]
-
-    const allRequiredFieldsFilled = requiredFields.every((field) => formData[field] && formData[field]?.trim() !== "")
+    const requiredFields: (keyof BasicInfoData)[] = [
+      "firstName",
+      "lastName",
+      "gender",
+      "phoneNumber",
+    ];
+    // Add parentEmail to required fields if user is under 18
+    if (showParentEmail) {
+      requiredFields.push("parentEmail");
+    }
+    const allRequiredFieldsFilled = requiredFields.every(
+      (field) => formData[field] && formData[field]?.trim() !== ""
+    );
 
     // Update form validity state
-    setIsFormValid(allRequiredFieldsFilled)
-  }, [formData])
+    setIsFormValid(allRequiredFieldsFilled);
+  }, [formData, showParentEmail]);
 
+  // Add this useEffect after the other useEffect for form validation
+  useEffect(() => {
+    // Show parent email field if it already exists in the data
+    if (data.parentEmail && data.parentEmail.trim() !== "") {
+      setShowParentEmail(true);
+    }
+
+    // If date of birth exists, check age to determine if parent email should be shown
+    if (data.dateOfBirth) {
+      const age = calculateAge(data.dateOfBirth);
+      if (age < 18) {
+        setShowParentEmail(true);
+      }
+    }
+  }, [data.parentEmail, data.dateOfBirth]);
+
+  const handleDialogOpenChange = (open: boolean) => {
+    // Only allow closing the dialog through the confirm button
+    // If trying to close the dialog (open = false), do nothing
+    if (open === false) {
+      return;
+    }
+    setShowConsentDialog(open);
+  };
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-  
+
     // Allow only alphabets and limit the length to 64 characters
     if (/^[A-Za-z]*$/.test(value) && value.length <= 64) {
       setFormData((prev) => ({ ...prev, [name]: value }));
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
-  
+
+  const handleEmailChange = (
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+  ) => {
+    const { name, value } = e.target;
+
+    // Allowed characters in email
+    const allowedEmailCharacters = /^[a-zA-Z0-9@._+-]*$/;
+
+    // Max email length (customizable)
+    const maxEmailLength = 100;
+
+    // Reject invalid input
+    if (!allowedEmailCharacters.test(value) || value.length > maxEmailLength) {
+      return;
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => ({ ...prev, [name]: undefined }));
+  };
+
   const handleTAChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -95,30 +156,85 @@ export default function BasicInfo({
     setErrors((prev) => ({ ...prev, phoneNumber: undefined }));
   };
 
+  const calculateAge = (birthDate: string): number => {
+    const today = new Date();
+    const birth = new Date(birthDate);
+    return differenceInYears(today, birth);
+  };
+
   const handleDateChange = (date: Date | undefined) => {
     if (!date) {
-      setFormData((prev) => ({ ...prev, dateOfBirth: "" }))
-      setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
-      return
+      setFormData((prev) => ({ ...prev, dateOfBirth: "" }));
+      setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
+      // Only hide parent email if there's no value in it
+      if (!formData.parentEmail || formData.parentEmail.trim() === "") {
+        setShowParentEmail(false);
+      }
+      return;
     }
 
     // Create a date string in YYYY-MM-DDT00:00:00.000Z format
     // This ensures the date is treated as UTC midnight and won't shift days
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const day = String(date.getDate()).padStart(2, "0")
-    const dateString = `${year}-${month}-${day}T00:00:00.000Z`
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const dateString = `${year}-${month}-${day}T00:00:00.000Z`;
 
     setFormData((prev) => ({
       ...prev,
       dateOfBirth: dateString,
-    }))
-    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }))
-  }
+    }));
+    setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
+    // Check if user is under 18
+    // Check if user is under 18
+    const age = calculateAge(dateString);
+    if (age < 18) {
+      setShowConsentDialog(true);
+    } else {
+      // If user is 18+, clear parent email and hide the field
+      setFormData((prev) => ({ ...prev, parentEmail: "" }));
+      setShowParentEmail(false);
+    }
+  };
+
+  const handleConsentConfirm = () => {
+    setShowParentEmail(true);
+    setShowConsentDialog(false);
+  };
+
+  const handleConsentCancel = () => {
+    // Reset the date of birth
+    setFormData((prev) => ({ ...prev, dateOfBirth: "" }));
+    setShowConsentDialog(false);
+    // Clear parent email and hide the field
+    setFormData((prev) => ({ ...prev, parentEmail: "" }));
+    setShowParentEmail(false);
+  };
 
   const handleNext = async () => {
     try {
-      const validatedData = basicInfoSchema.safeParse(formData);
+      // Check if parent email is required but not provided
+      if (
+        showParentEmail &&
+        (!formData.parentEmail || formData.parentEmail.trim() === "")
+      ) {
+        setErrors((prev) => ({
+          ...prev,
+          parentEmail: "Parent email is required for users under 18",
+        }));
+        return;
+      }
+
+      // Create a copy of the form data for validation
+      const dataToValidate = { ...formData }
+
+      // If parent email field is not shown, set it to null to bypass email validation
+      if (!showParentEmail) {
+        dataToValidate.parentEmail = ""
+      }
+
+      const validatedData = basicInfoSchema.safeParse(dataToValidate)
+      
       if (!validatedData.success) {
         // toast.error(validatedData.error)
         toast.error(validatedData.error.issues[0].message);
@@ -135,6 +251,7 @@ export default function BasicInfo({
         gender: validatedData.data.gender,
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
+        parent_email: showParentEmail ? validatedData.data.parentEmail : null,
       };
 
       // console.log("Request Data:", JSON.stringify(requestData, null, 2))
@@ -221,166 +338,201 @@ export default function BasicInfo({
   // const userAge = formData.dateOfBirth ? calculateAge(formData.dateOfBirth) : 0
 
   return (
-    <OnboardingCard
-      heading="Basic Information"
-      subHeading="We need some of your information."
-      onNext={handleNext}
-      // onBack={onBack}
-      firstStep
-      isLoading={isLoading}
-      disabled={!isFormValid}
-    >
-      <div className="space-y-4 mt-8">
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="firstName">First Name <span className="text-red-500">*</span></Label>
-            <Input
-              id="firstName"
-              name="firstName"
-              value={formData.firstName}
-              onChange={handleChange}
-              className={errors.firstName ? "border-red-500" : ""}
-            />
-            {errors.firstName && (
-              <p className="text-sm text-red-500 mt-1">{errors.firstName}</p>
-            )}
-          </div>
-          <div>
-            <Label htmlFor="lastName">Last Name <span className="text-red-500">*</span></Label>
-            <Input
-              id="lastName"
-              name="lastName"
-              value={formData.lastName}
-              onChange={handleChange}
-              className={errors.lastName ? "border-red-500" : ""}
-            />
-            {errors.lastName && (
-              <p className="text-sm text-red-500 mt-1">{errors.lastName}</p>
-            )}
-          </div>
-        </div>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="gender">Gender <span className="text-red-500">*</span></Label>
-            <Select
-              onValueChange={handleSelectChange("gender")}
-              value={formData.gender}
-            >
-              <SelectTrigger className={errors.gender ? "border-red-500" : ""}>
-                <SelectValue placeholder="Select gender" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="non-binary">
-                  Non-Binary / Prefer not to say
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.gender && (
-              <p className="text-sm text-red-500 mt-1">{errors.gender}</p>
-            )}
-          </div>
-          <div>
-            <Label
-              htmlFor="dateOfBirth"
-              className="flex items-center gap-3 mt-1"
-            >
-              Date of Birth
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger>
-                    <InfoIcon className="h-4 w-4" />
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    <p>
-                      We need this information to confirm your age and determine
-                      whether we need parental or guardianship consent
-                    </p>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            </Label>
-            <DatePicker
-              className="mt-1"
-              selectedDate={memoizedDate}
-              setDateFn={handleDateChange}
-              startYear={getYear(new Date()) - 100}
-              endYear={getYear(new Date()) - 13}
-            />
-            {errors.dateOfBirth && (
-              <p className="text-sm text-red-500 mt-1">{errors.dateOfBirth}</p>
-            )}
-          </div>
-        </div>
-        <div className="grid md:grid-cols-2 gap-4">
-          <div>
-            <Label htmlFor="phoneNumber">Phone Number <span className="text-red-500">*</span></Label>
-            <div className="flex">
-              <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
-                +1
-              </span>
+    <>
+      <OnboardingCard
+        heading="Basic Information"
+        subHeading="We need some of your information."
+        onNext={handleNext}
+        // onBack={onBack}
+        firstStep
+        isLoading={isLoading}
+        disabled={!isFormValid}
+      >
+        <div className="space-y-4 mt-8">
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="firstName">
+                First Name <span className="text-red-500">*</span>
+              </Label>
               <Input
-                id="phoneNumber"
-                name="phoneNumber"
-                value={formData.phoneNumber}
-                onChange={handlePhoneChange}
-                className={`rounded-l-none ${
-                  errors.phoneNumber ? "border-red-500" : ""
-                }`}
-                placeholder="(123) 456-7890"
+                id="firstName"
+                name="firstName"
+                value={formData.firstName}
+                onChange={handleChange}
+                className={errors.firstName ? "border-red-500" : ""}
               />
+              {errors.firstName && (
+                <p className="text-sm text-red-500 mt-1">{errors.firstName}</p>
+              )}
             </div>
-            {errors.phoneNumber && (
-              <p className="text-sm text-red-500 mt-1">{errors.phoneNumber}</p>
-            )}
+            <div>
+              <Label htmlFor="lastName">
+                Last Name <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="lastName"
+                name="lastName"
+                value={formData.lastName}
+                onChange={handleChange}
+                className={errors.lastName ? "border-red-500" : ""}
+              />
+              {errors.lastName && (
+                <p className="text-sm text-red-500 mt-1">{errors.lastName}</p>
+              )}
+            </div>
           </div>
-          <div>
-            <Label htmlFor="email">Email <span className="text-red-500">*</span></Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              disabled
-              className={errors.email ? "border-red-500" : ""}
-            />
-            {errors.email && (
-              <p className="text-sm text-red-500 mt-1">{errors.email}</p>
-            )}
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="gender">
+                Gender <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                onValueChange={handleSelectChange("gender")}
+                value={formData.gender}
+              >
+                <SelectTrigger
+                  className={errors.gender ? "border-red-500" : ""}
+                >
+                  <SelectValue placeholder="Select gender" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="non-binary">
+                    Non-Binary / Prefer not to say
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.gender && (
+                <p className="text-sm text-red-500 mt-1">{errors.gender}</p>
+              )}
+            </div>
+            <div>
+              <Label
+                htmlFor="dateOfBirth"
+                className="flex items-center gap-3 mt-1"
+              >
+                Date of Birth
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="h-4 w-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>
+                        We need this information to confirm your age and
+                        determine whether we need parental or guardianship
+                        consent
+                      </p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </Label>
+              <DatePicker
+                className="mt-1"
+                selectedDate={memoizedDate}
+                setDateFn={handleDateChange}
+                startYear={getYear(new Date()) - 100}
+                endYear={getYear(new Date()) - 13}
+              />
+              {errors.dateOfBirth && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.dateOfBirth}
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-        {/* { (
-          <div>
-            <Label htmlFor="parentEmail">Parent's Email</Label>
-            <Input
-              id="parentEmail"
-              name="parentEmail"
-              type="email"
-              value={formData.parentEmail}
-              onChange={handleChange}
-              className={errors.parentEmail ? "border-red-500" : ""}
-            />
-            {errors.parentEmail && <p className="text-sm text-red-500 mt-1">{errors.parentEmail}</p>}
+          <div className="grid md:grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="phoneNumber">
+                Phone Number <span className="text-red-500">*</span>
+              </Label>
+              <div className="flex">
+                <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
+                  +1
+                </span>
+                <Input
+                  id="phoneNumber"
+                  name="phoneNumber"
+                  value={formData.phoneNumber}
+                  onChange={handlePhoneChange}
+                  className={`rounded-l-none ${
+                    errors.phoneNumber ? "border-red-500" : ""
+                  }`}
+                  placeholder="(123) 456-7890"
+                />
+              </div>
+              {errors.phoneNumber && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.phoneNumber}
+                </p>
+              )}
+            </div>
+            <div>
+              <Label htmlFor="email">
+                Email <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                disabled
+                className={errors.email ? "border-red-500" : ""}
+              />
+              {errors.email && (
+                <p className="text-sm text-red-500 mt-1">{errors.email}</p>
+              )}
+            </div>
           </div>
-        )} */}
-        <div>
-          <Label htmlFor="aboutMe">About Me</Label>
-          <Textarea
-            id="aboutMe"
-            name="aboutMe"
-            value={formData.aboutMe}
-            onChange={handleTAChange}
-            rows={4}
-            className={errors.aboutMe ? "border-red-500" : ""}
-            maxLength={200}
-          />
-          {errors.aboutMe && (
-            <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>
+          {showParentEmail && (
+            <div>
+              <Label htmlFor="parentEmail">
+                Parent's Email <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="parentEmail"
+                name="parentEmail"
+                type="email"
+                value={formData.parentEmail || ""}
+                onChange={handleEmailChange}
+                className={errors.parentEmail ? "border-red-500" : ""}
+              />
+              {errors.parentEmail && (
+                <p className="text-sm text-red-500 mt-1">
+                  {errors.parentEmail}
+                </p>
+              )}
+            </div>
           )}
+          <div>
+            <Label htmlFor="aboutMe">About Me</Label>
+            <Textarea
+              id="aboutMe"
+              name="aboutMe"
+              value={formData.aboutMe}
+              onChange={handleTAChange}
+              rows={4}
+              className={errors.aboutMe ? "border-red-500" : ""}
+              maxLength={200}
+            />
+            {errors.aboutMe && (
+              <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>
+            )}
+          </div>
         </div>
-      </div>
-    </OnboardingCard>
+      </OnboardingCard>
+      {/* Age Consent Dialog */}
+      <ParentConsentDialog
+        open={showConsentDialog}
+
+        onOpenChange={setShowConsentDialog}
+        onConfirm={handleConsentConfirm}
+        onCancel={handleConsentCancel}
+        showCancelButton={false}
+      />
+
+    </>
   );
 }

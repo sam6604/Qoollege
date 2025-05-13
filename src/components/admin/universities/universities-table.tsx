@@ -9,6 +9,8 @@ import {
   getSortedRowModel,
   type ColumnFiltersState,
   getFilteredRowModel,
+  type RowSelectionState,
+  type OnChangeFn,
 } from "@tanstack/react-table";
 import {
   Table,
@@ -20,7 +22,18 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Filter, Check, X, MapPin, UserRound } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
+// Status option interface
+interface StatusOption {
+  value: string
+  label: string
+  checked: boolean
+}
 
 interface AdminUniversityTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -28,7 +41,31 @@ interface AdminUniversityTableProps<TData, TValue> {
   onSearch?: (value: string) => void;
   searchValue?: string;
   totalCount?: number;
+  // New props for status filter
+  stateOptions: StatusOption[]
+  handleStateFilterChange: (value: string, checked: boolean) => void
+  clearStateFilters: () => void
+  assigneeOptions: StatusOption[]
+  handleAssigneeFilterChange: (value: string, checked: boolean) => void
+  clearAssigneeFilters: () => void
+  assigneeFilterOpen: boolean
+  setAssigneeFilterOpen: (open: boolean) => void
+  stateFilterOpen: boolean
+  setStateFilterOpen: (open: boolean) => void
+  statusOptions: StatusOption[]
+  statusFilterOpen: boolean
+  setStatusFilterOpen: (open: boolean) => void
+  statusFilterSearch: string
+  setStatusFilterSearch: (search: string) => void
+  handleStatusFilterChange: (value: string, checked: boolean) => void
+  clearStatusFilters: () => void
+  getFilteredStatusOptions: () => StatusOption[]
+  activeFiltersCount: number
+  rowSelection: RowSelectionState
+  setRowSelection: OnChangeFn<RowSelectionState>
 }
+
+
 
 export default function AdminUniversityTable<TData, TValue>({
   columns,
@@ -36,8 +73,29 @@ export default function AdminUniversityTable<TData, TValue>({
   onSearch,
   searchValue,
   totalCount = 0,
+  stateOptions,
+  handleStateFilterChange,
+  clearStateFilters,
+  assigneeOptions,
+  statusOptions,
+  handleAssigneeFilterChange,
+  clearAssigneeFilters,
+  statusFilterOpen,
+  setStatusFilterOpen,
+  stateFilterOpen,
+  setStateFilterOpen,
+  assigneeFilterOpen,
+  setAssigneeFilterOpen,
+  statusFilterSearch,
+  setStatusFilterSearch,
+  handleStatusFilterChange,
+  clearStatusFilters,
+  getFilteredStatusOptions,
+  activeFiltersCount,
+  rowSelection,
+  setRowSelection,
 }: AdminUniversityTableProps<TData, TValue>) {
-  const [sorting, setSorting] = useState<SortingState>([]);
+  const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
   const table = useReactTable({
@@ -51,15 +109,18 @@ export default function AdminUniversityTable<TData, TValue>({
     state: {
       sorting,
       columnFilters,
+      rowSelection,
     },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
     // Remove pagination from the table since we're handling it at the server level
   });
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <div className="flex items-center space-x-2 w-full max-w-sm">
-          <div className="relative w-full">
+        <div className="flex space-x-2 w-full">
+          <div className="relative w-96">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search universities..."
@@ -68,8 +129,152 @@ export default function AdminUniversityTable<TData, TValue>({
               className="w-full pl-9 pr-4"
             />
           </div>
+          {/* Status filter popover - moved from page.tsx */}
+          <div className="flex items-center gap-2">
+            <Popover open={statusFilterOpen} onOpenChange={setStatusFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <Filter className="h-3.5 w-3.5" />
+                  Status
+                  {activeFiltersCount > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {activeFiltersCount}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="p-2">
+                  <Input
+                    placeholder="Status"
+                    value={statusFilterSearch}
+                    onChange={(e) => setStatusFilterSearch(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                </div>
+                <div className="max-h-[200px] overflow-auto">
+                  {getFilteredStatusOptions().map((option) => (
+                    <div
+                      key={option.value}
+                      className="flex items-center justify-between px-3 py-2 hover:bg-muted cursor-pointer"
+                      onClick={() => handleStatusFilterChange(option.value, !option.checked)}
+                    >
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          checked={option.checked}
+                          onCheckedChange={(checked) => handleStatusFilterChange(option.value, checked as boolean)}
+                          id={`status-${option.value}`}
+                        />
+                        <div className="flex items-center gap-1.5">
+
+                          <label htmlFor={`status-${option.value}`} className="text-sm cursor-pointer">
+                            {option.label}
+                          </label>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {activeFiltersCount > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStatusFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
+          <div className="flex items-center gap-2">
+            <Popover open={stateFilterOpen} onOpenChange={setStateFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <MapPin className="h-3.5 w-3.5" />
+                  State
+                  {stateOptions.filter(opt => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {stateOptions.filter(opt => opt.checked).length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto">
+                  <RadioGroup
+                    value={stateOptions.find(option => option.checked)?.value || ""}
+                    onValueChange={(value) => {
+                      stateOptions.forEach(option =>
+                        handleStateFilterChange(option.value, option.value === value)
+                      );
+                    }}
+                    className="max-h-[200px] overflow-auto p-2 space-y-2"
+                  >
+                    {stateOptions.map((option) => (
+                      <div key={option.value} className="flex items-center space-x-2">
+                        <RadioGroupItem value={option.value} id={`state-${option.value}`} />
+                        <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
+                          {option.label}
+                        </label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+                {stateOptions.filter(opt => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStateFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+
+            <Popover open={assigneeFilterOpen} onOpenChange={setAssigneeFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <UserRound className="h-3.5 w-3.5" />
+                  Assignee
+                  {assigneeOptions.filter(opt => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {assigneeOptions.filter(opt => opt.checked).length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto">
+                  <RadioGroup
+                    value={assigneeOptions.find(option => option.checked)?.value || ""}
+                    onValueChange={(value) => {
+                      assigneeOptions.forEach(option =>
+                        handleAssigneeFilterChange(option.value, option.value === value)
+                      );
+                    }}
+                    className="max-h-[200px] overflow-auto p-2 space-y-2"
+                  >
+                    {assigneeOptions.map((option) => (
+                      <div key={option.value} className="flex items-center space-x-2">
+                        <RadioGroupItem value={option.value} id={`assignee-${option.value}`} />
+                        <label htmlFor={`assignee-${option.value}`} className="text-sm cursor-pointer">
+                          {option.label}
+                        </label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+                {assigneeOptions.filter(opt => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearAssigneeFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
         </div>
-        <div className="text-sm text-muted-foreground">
+
+        <div className="text-xs text-muted-foreground w-40">
           {totalCount} universities found
         </div>
       </div>
@@ -106,18 +311,16 @@ export default function AdminUniversityTable<TData, TValue>({
                             {header.column.getCanSort() && (
                               <div className="flex flex-col">
                                 <ChevronUp
-                                  className={`h-3 w-3 ${
-                                    header.column.getIsSorted() === "asc"
-                                      ? "text-primary"
-                                      : "text-muted-foreground/30"
-                                  }`}
+                                  className={`h-3 w-3 ${header.column.getIsSorted() === "asc"
+                                    ? "text-primary"
+                                    : "text-muted-foreground/30"
+                                    }`}
                                 />
                                 <ChevronDown
-                                  className={`h-3 w-3 -mt-1 ${
-                                    header.column.getIsSorted() === "desc"
-                                      ? "text-primary"
-                                      : "text-muted-foreground/30"
-                                  }`}
+                                  className={`h-3 w-3 -mt-1 ${header.column.getIsSorted() === "desc"
+                                    ? "text-primary"
+                                    : "text-muted-foreground/30"
+                                    }`}
                                 />
                               </div>
                             )}
@@ -135,9 +338,8 @@ export default function AdminUniversityTable<TData, TValue>({
                   <TableRow
                     key={row.id}
                     data-state={row.getIsSelected() && "selected"}
-                    className={`hover:bg-muted/50 ${
-                      index % 2 === 0 ? "bg-white" : "bg-muted/20"
-                    }`}
+                    className={`hover:bg-muted/50 ${index % 2 === 0 ? "bg-white" : "bg-muted/20"
+                      }`}
                   >
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
@@ -162,7 +364,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    No results found.
+                    No results found. You may not have any universities assigned. Please clear the filter and try again.
                   </TableCell>
                 </TableRow>
               )}
@@ -177,16 +379,17 @@ export default function AdminUniversityTable<TData, TValue>({
 // Helper function to determine column widths
 function getColumnWidth(columnId: string): string {
   switch (columnId) {
-    case "id":
-      return "15%";
+    // case "id":
+    //   return "10%";
     case "name":
-      return "35%";
+    case "Status":
+      return "30%";
     case "contact.phone":
     case "Phone No":
-      return "20%";
+      return "15%";
     case "contact.email":
     case "Email":
-      return "20%";
+      return "15%";
     case "actions":
       return "10%";
     default:

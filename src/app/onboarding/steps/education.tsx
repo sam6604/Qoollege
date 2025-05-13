@@ -379,15 +379,29 @@ export default function Education({
   };
   
   const validateGraduationYear = () => {
+    // If currently studying, don't validate graduation year
+    if (formData.currentlyStudying && !formData.graduationYear) {
+      setErrors((prevErrors) => ({
+        ...prevErrors,
+        graduationYear: "",
+      }))
+      return true
+    }
+
+    // If graduation year is empty and currently studying, it's valid
+    if (formData.currentlyStudying && formData.graduationYear === "") {
+      return true
+    }
+
     const graduationYear = parseInt(formData.graduationYear, 10);
     const birthYear = new Date(dateOfbirth).getFullYear()+10;
     const currentYear = new Date().getFullYear()+3;
     // Validate if graduation year is after birth year
-    if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
+    if (!isNaN(graduationYear) && graduationYear <= birthYear) {
       
       setErrors((prevErrors) => ({
         ...prevErrors,
-        graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,
+        graduationYear: `Graduation year must be greater than ${birthYear}`,
       }));
       return false;
     } else {
@@ -420,7 +434,7 @@ export default function Education({
     try {
       const educationData = {
         highschool_id: formData.school?.id,
-        graduation_year: formData.graduationYear,
+        graduation_year: formData.currentlyStudying && !formData.graduationYear ? null : formData.graduationYear,
         cgpa: formData.gpa,
         currently_studying: formData.currentlyStudying,
         act: formData.act,
@@ -527,9 +541,13 @@ export default function Education({
 // Add this useEffect to check form validity whenever form data changes
 useEffect(() => {
   // Check if required fields are filled
-  const requiredFields = formData.currentlyStudying
-    ? ["school"] // If currently studying, only school is required
-    : ["school", "graduationYear", "gpa"] // Otherwise, these fields are required
+  const requiredFields = ["school"] // School is always required
+
+  // Add graduation year to required fields only if not currently studying
+  if (!formData.currentlyStudying) {
+    requiredFields.push("graduationYear")
+    requiredFields.push("gpa") // GPA is required if not currently studying
+  }
 
   const allRequiredFieldsFilled = requiredFields.every((field) => {
     if (field === "school") return formData.school !== null
@@ -649,7 +667,7 @@ useEffect(() => {
                       <div>
                         <p className="font-medium text-xs sm:text-sm">Graduation Year</p>
                         <p className="text-xs sm:text-sm text-muted-foreground">
-                          {education.graduationYear ? format(new Date(education.graduationYear), "yyyy") : "N/A"}
+                          {education.graduationYear && education.graduationYear !== "null" ? education.graduationYear : "N/A"}
                         </p>
                       </div>
                       <div>
@@ -813,7 +831,11 @@ useEffect(() => {
                   <div>
                     <Label htmlFor="Graduation Year">
                       {formData.currentlyStudying
-                        ? "Graduation Year (Tentative)"
+                        ? (
+                          <>
+                            Graduation Year (Tentative)
+                          </>
+                        )
                         : (
                           <>
                             Graduation Year <span className="text-red-500">*</span>
@@ -872,7 +894,11 @@ useEffect(() => {
                       <Label htmlFor="act">
                         {formData.currentlyStudying
                           ? "Current ACT (if known)"
-                          : "ACT"}
+                          : (
+                            <>
+                              ACT <span className="text-red-500">*</span>
+                            </>
+                          )}
                       </Label>
                       <Input
                         id="act"
@@ -894,7 +920,11 @@ useEffect(() => {
                       <Label htmlFor="sat">
                         {formData.currentlyStudying
                           ? "Current SAT (if known)"
-                          : "SAT"}
+                          : (
+                            <>
+                              SAT <span className="text-red-500">*</span>
+                            </>
+                          )}
                       </Label>
                       <Input
                         id="sat"

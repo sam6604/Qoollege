@@ -33,15 +33,22 @@ async function getRecommendations(
   }
 }
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
   const session = await auth();
+  const sParams = await searchParams;
   if (!session) {
     redirect("/sign-in");
   }
+  console.log(sParams);
+  if (sParams.login === "true" && !session.user.roles.includes("STAFF")) {
+    redirect("/admin");
+  }
 
   const recommendationsData = await getRecommendations(session.backendToken);
-
-  console.log(recommendationsData);
 
   // Handle different recommendation states
   if (!recommendationsData) {

@@ -16,6 +16,7 @@ export interface UniversityRecommendation {
     budget_match: boolean;
     location_match: boolean;
     user_athletic_score: number;
+    programs: string[];
   };
   recommendation_id: string;
   university_id: string;
@@ -78,5 +79,6 @@ export interface UniversityRecommendation {
       };
     };
   };
+
   isCompared?: boolean; // Client-side state
 }

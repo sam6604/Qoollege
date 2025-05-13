@@ -35,6 +35,7 @@ import { baseSchema, FormData } from "@/types/auth";
 import { login } from "@/app/(auth)/actions/auth-actions";
 import OAuthButtons from "./oauth-buttons";
 import toast from "react-hot-toast";
+import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog"
 
 // API call for signup
 // const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
@@ -50,6 +51,21 @@ const signUpApi = async (
   data: FormData
 ): Promise<{ success: boolean } | any> => {
   try {
+    console.log("API payload:", {
+
+      email: data.email,
+
+      password: data.password,
+
+      first_name: data.firstName,
+
+      last_name: data.lastName,
+
+      date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
+
+      parent_email: data.parentEmail || null,
+
+    })
     const response = await fetch(
       process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/signup",
       {
@@ -64,6 +80,7 @@ const signUpApi = async (
           last_name: data.lastName,
           date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
           // Send date in 'YYYY-MM-DD' format
+          parent_email: data.parentEmail || "",
         }),
       }
     );
@@ -76,7 +93,7 @@ const signUpApi = async (
       if (
         response.status === 400 &&
         errorData.detail ===
-          "The user with this email already exists in the system"
+        "The user with this email already exists in the system"
       ) {
         throw new Error(
           "This email is already in use. Please try logging in, or resetting password if you forgot it."
@@ -111,6 +128,7 @@ export function SignUpForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [showParentEmailModal, setShowParentEmailModal] = useState(false);
   const [parentEmailInput, setParentEmailInput] = useState("");
+  const [showConsentDialog, setShowConsentDialog] = useState(false)
   const router = useRouter();
 
   const form = useForm<FormData>({
@@ -161,42 +179,66 @@ export function SignUpForm() {
     return age < 16;
   };
 
+  const isUserUnder18 = (date: Date | null) => {
+    if (!date) return false
+    const today = new Date()
+    const birthDate = new Date(date)
+    let age = today.getFullYear() - birthDate.getFullYear()
+    const m = today.getMonth() - birthDate.getMonth()
+    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+      age--
+    }
+    return age < 18
+  }
+
+
   const onSubmit = (data: FormData) => {
-    // if (isUserUnder16(data.dateOfBirth)) {
-    //   setShowParentEmailModal(true);
-    //   return; // Stop here and don't submit yet
-    // } else {
-    //   signUpMutation.mutate(data);
-    // }
-    signUpMutation.mutate(data);
+    // Check if user is under 18
+    if (isUserUnder18(data.dateOfBirth)) {
+      // Skip consent dialog and directly show parent email modal
+      setShowParentEmailModal(true)
+      return // Stop here and don't submit yet
+    } else {
+      // User is 18+, proceed with signup
+      signUpMutation.mutate(data)
+    }
   };
 
   const handleParentEmailSubmit = () => {
     if (!parentEmailInput) {
-      toast({
-        title: "Error",
-        description: "Parent's email is required",
-        variant: "destructive",
-      });
-      return;
+      toast.error("Parent's email is required")
+      return
     }
 
     if (parentEmailInput === getValues("email")) {
-      toast({
-        title: "Error",
-        description: "Your parent's email can't be the same as yours.",
-        variant: "destructive",
-      });
-      return;
+      toast.error("Your parent's email can't be the same as yours.")
+      return
     }
 
-    const formData = {
-      ...getValues(),
-      parentEmail: parentEmailInput,
-    };
+    // Validate email format
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/
+    if (!emailRegex.test(parentEmailInput)) {
+      toast.error("Please enter a valid email address for your parent")
+      return
+    }
 
+    // Update the form value first
+    setValue("parentEmail", parentEmailInput)
+    const formData = getValues()
+    console.log("Submitting with parent email:", formData.parentEmail)
     setShowParentEmailModal(false);
     signUpMutation.mutate(formData);
+  };
+
+  const handleConsentConfirm = () => {
+    setShowConsentDialog(false)
+
+    // After consent is given, collect parent email for all users under 18
+    setShowParentEmailModal(true)
+  };
+
+  const handleConsentCancel = () => {
+    setShowConsentDialog(false)
   };
 
   return (
@@ -420,23 +462,18 @@ export function SignUpForm() {
         </CardFooter>
       </Card>
 
-      <Dialog
-        open={showParentEmailModal}
-        onOpenChange={setShowParentEmailModal}
-      >
+      {/* Parent Email Modal */}
+      <Dialog open={showParentEmailModal} onOpenChange={setShowParentEmailModal}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Parent's Email Needed</DialogTitle>
             <DialogDescription className="pt-2 md:pt-0">
-              It looks like you're under 16. Please add your parent's email to
-              continue.
+              It looks like you're under 18. Please add your parent's email to continue.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
-                Parent's Email
-              </label>
+              <label className="text-sm font-medium text-muted-foreground">Parent's Email</label>
               <Input
                 type="email"
                 placeholder="Enter parent's email"
@@ -449,21 +486,14 @@ export function SignUpForm() {
             <Button
               variant="outline"
               onClick={() => {
-                setShowParentEmailModal(false);
-                setParentEmailInput(""); // Reset the input when closing
+                setShowParentEmailModal(false)
+                setParentEmailInput("") // Reset the input when closing
               }}
             >
               Go Back
             </Button>
-            <Button
-              onClick={handleParentEmailSubmit}
-              disabled={signUpMutation.isPending}
-            >
-              {signUpMutation.isPending ? (
-                <Loader className="w-4 h-4" />
-              ) : (
-                "Proceed"
-              )}
+            <Button onClick={handleParentEmailSubmit} disabled={signUpMutation.isPending}>
+              {signUpMutation.isPending ? <Loader className="w-4 h-4" /> : "Proceed"}
             </Button>
           </DialogFooter>
         </DialogContent>

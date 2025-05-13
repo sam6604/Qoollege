@@ -4,8 +4,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Confetti } from "@/components/ui/confetti";
-import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
 
 export default function Congratulations() {
   const router = useRouter();
@@ -13,17 +11,18 @@ export default function Congratulations() {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          router.replace("/");
-        }
-        return prev - 1;
-      });
+      setCountdown((prev) => prev - 1);
     }, 1000);
 
     return () => clearInterval(timer);
   }, []);
+
+  // Add a separate useEffect for the navigation
+  useEffect(() => {
+    if (countdown <= 0) {
+      router.replace("/");
+    }
+  }, [countdown, router]);
 
   return (
     <div className="flex flex-col items-center justify-center h-full w-full min-h-[50vh] ">

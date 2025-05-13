@@ -28,19 +28,19 @@ export const basicInfoSchema = z
     dateOfBirth: z.string().min(1, "Date of birth is required"),
     phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
     email: z.string().email("Invalid email address"),
-    // parentEmail: z.union([z.literal(""), z.string().email()]),
+    parentEmail: z.string().optional(),
     aboutMe: z.string().optional(),
   })
   .refine(
     (data) => {
       const age = calculateAge(data.dateOfBirth);
-      if (age < 13) {
+      if (age < 12) {
         return false;
       }
       return true;
     },
     {
-      message: "Date of birth must be at least 13 years old",
+      message: "Date of birth must be at least 12 years old",
       path: ["dateOfBirth"],
     }
   );
@@ -88,7 +88,7 @@ export const educationSchema = z.object({
           // website: z.string().optional(),
         }),
         currentlyStudying: z.boolean(),
-         graduationYear: z.string().min(1, "Please enter a graduation year."),//.refine(
+         graduationYear: z.string().min(0).nullable(),//.refine(
         //   (value) => {
         //     if (!/^\d{4}$/.test(value)) {
         //       return false
@@ -141,6 +141,30 @@ export const educationSchema = z.object({
           path: ["school"],
         }
       )
+      .refine(
+        (data) => {
+          if (!data.currentlyStudying && !data.act) {
+            return false;
+          }
+          return true;
+        },
+        {
+          message: "ACT is required if education is completed",
+          path: ["act"],
+        }
+      )
+      .refine(
+        (data) => {
+          if (!data.currentlyStudying && !data.sat) {
+            return false;
+          }
+          return true;
+        },
+        {
+          message: "SAT is required if education is completed",
+          path: ["sat"],
+        }
+      )
   ),
   // .min(1, "At least one education record is required"),
 });
@@ -160,36 +184,11 @@ export const workSchema = z.object({
       job_title: z.string().min(1, "Job title is required"),
       employer: z.string().min(1, "Employer name is required"),
       job_description: z.string().min(1, "Job description is required"),
-      start_date: z.string().min(1, "Start date is required"),
-      end_date: z.string().optional().nullable(),
+      // start_date: z.string().min(1, "Start date is required"),
+      // end_date: z.string().optional().nullable(),
       currently_working: z.boolean(),
-    })
-    .refine(
-      (data) => {
-        if (!data.currently_working && !data.end_date) {
-          return false;
-        }
-        return true;
-      },
-      {
-        message: "End date is required if not currently studying",
-        path: ["end_date"],
-      }
-    )
-    .refine(
-      (data) => {
-        if (data.start_date && data.end_date) {
-          const startDate = new Date(data.start_date);
-          const endDate = new Date(data.end_date);
-          return startDate <= endDate;
-        }
-        return true;
-      },
-      {
-        message: "End date must be after start date",
-        path: ["end_date"],
-      }
-    )
+      years_of_experience : z.string().optional().nullable()
+    })   
   ),
   // .min(1, "At least one work experience record is required"),
 });

@@ -48,15 +48,23 @@ export function UniversityCard({
     if (!onToggleCompare) return;
 
     // If not already compared and already at limit, show toast
-    if (!university.isCompared && compareCount >= 2) {
+    if (!university.isCompared && compareCount >= 3) {
       toast.error(
-        "You can only compare two universities at a time. Please remove one to add another."
+        "You can only compare three universities at a time. Please remove one to add another."
       );
       return;
     }
 
     onToggleCompare(university.id);
   };
+
+  function sanitizeUrl(url?: string) {
+    if (!url) return null;
+    if (url.startsWith("//")) return "https:" + url;
+    return url;
+  }
+
+  const logoUrl = sanitizeUrl(university.logo_url);
 
   return (
     <div
@@ -67,9 +75,9 @@ export function UniversityCard({
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
-            {!logoError && university.logo_url ? (
+            {!logoError && university.logo_url && logoUrl ? (
               <Image
-                src={university.logo_url || "/placeholder.svg"}
+                src={logoUrl}
                 alt={university.name}
                 fill
                 className="object-contain"
@@ -146,7 +154,7 @@ export function UniversityCard({
           <Checkbox
             id={`compare-${university.id}`}
             checked={university.isCompared}
-            disabled={!university.isCompared && compareCount >= 2}
+            disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => handleCompareToggle()}
             onClick={(e) => e.stopPropagation()} // Prevent triggering card click
           />
@@ -154,7 +162,7 @@ export function UniversityCard({
           <label
             htmlFor={`compare-${university.id}`}
             className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 2
+              !university.isCompared && compareCount >= 3
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
             }`}

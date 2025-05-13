@@ -1,15 +1,9 @@
 import {
   BarChart2,
   Building2,
-  GitCompare,
   MessageSquare,
-  HelpCircle,
   Settings,
-  Bell,
-  Link2,
   CogIcon,
-  CreditCard,
-  CreditCardIcon,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -30,7 +24,7 @@ export const navigationItems: NavItem[] = [
   //   icon: GitCompare,
   // },
   {
-    title: "Chatbot",
+    title: "Ollie",
     href: "/chatbot",
     icon: MessageSquare,
   },

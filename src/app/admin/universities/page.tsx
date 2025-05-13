@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Edit, Loader2 } from "lucide-react";
+import { Loader2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { ConfirmationDialog } from "@/components/admin/universities/confirmation-dialog";
 import {
@@ -15,16 +15,26 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { useDebounce } from "@/hooks/use-debounce";
+import { Checkbox } from "@/components/ui/checkbox";
+import { toast } from "react-hot-toast";
+import { fetchWithAuth } from "@/lib/api";
+import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog";
+import { User } from "@/types/user";
+import { useSession } from "next-auth/react";
 
 // Define the University type based on the API response
 interface University {
   id: string;
-  unid: string;
   name: string;
+  state: string;
   contact_phone: string;
   contact_email: string;
   created_at: string;
   updated_at: string | null;
+  status: string;
+  created_by: string | null;
+  assigned_to: string | null;
+  approved_by: string | null;
 }
 
 // Define the API response structure
@@ -38,14 +48,17 @@ interface ApiResponse {
 // Define the transformed University type that matches your table structure
 interface TransformedUniversity {
   id: string;
-  unid: string;
   name: string;
+  state: string;
   contact: {
     phone: string;
     email: string;
   };
   created_at: string;
   updated_at: string | null;
+  status: string;
+  created_by: string | null;
+  assigned_to: string | null;
 }
 
 // Pagination state interface
@@ -55,16 +68,38 @@ interface PaginationState {
   totalCount: number;
   totalPages: number;
 }
+// Status option interface
+interface StatusOption {
+  value: string;
+  label: string;
+  checked: boolean;
+}
 
 export default function University() {
   const router = useRouter();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedUniversityId, setSelectedUniversityId] = useState<
-    string | null
-  >(null);
+  const [selectedUniversityId, setSelectedUniversityId] = useState<string | null>(null);
   const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [statusFilterOpen, setStatusFilterOpen] = useState(false);
+  const [stateFilterOpen, setStateFilterOpen] = useState(false);
+  const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
+  const [statusFilterSearch, setStatusFilterSearch] = useState("");
+  // Row selection state
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  // Status filter state
+  const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
+    { value: "draft", label: "Draft", checked: false },
+    { value: "pending_approval", label: "Approval Pending", checked: false },
+    { value: "published", label: "Published", checked: false },
+    { value: "rejected", label: "Rejected", checked: false },
+  ]);
+  const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
+  const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
+  const { data: session } = useSession();
+  const [rawStates, setRawStates] = useState<string[]>([])
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,6 +112,18 @@ export default function University() {
     totalCount: 0,
     totalPages: 0,
   });
+
+  const statusFilterString = useMemo(() =>
+    statusOptions.map(opt => opt.checked).join(","),
+    [statusOptions]);
+
+  const stateFilterString = useMemo(() =>
+    stateOptions.find(opt => opt.checked)?.value,
+    [stateOptions]);
+
+  const assigneeFilterString = useMemo(() =>
+    assigneeOptions.find(opt => opt.checked)?.value,
+    [assigneeOptions]);
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -96,7 +143,34 @@ export default function University() {
         url += `&university_name=${encodeURIComponent(search.trim())}`;
       }
 
-      const response = await fetch(url);
+      // Add state parameters if any state filters are selected
+      const selectedStates = getFilteredStateOptions();
+      if (selectedStates.length > 0) {
+        const stateParams = selectedStates
+          .map((state) => state.value)
+          .join(",");
+        url += `&state=${encodeURIComponent(stateParams)}`;
+      }
+
+      // Add assignee parameters if any assignee filters are selected
+      const selectedAssignees = getFilteredAssigneeOptions();
+      if (selectedAssignees) {
+        const assigneeParams = selectedAssignees.value;
+        url += `&assigned_to=${encodeURIComponent(assigneeParams)}`;
+      }
+      // Add status parameters if any status filters are selected
+      const selectedStatuses = statusOptions
+        .filter((option) => option.checked)
+        .map((option) => option.value);
+      if (selectedStatuses.length > 0) {
+        // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
+        const statusParams = selectedStatuses
+          .map((status) => status.toUpperCase())
+          .join(",");
+        url += `&status=${encodeURIComponent(statusParams)}`;
+      }
+
+      const response = await fetchWithAuth(url);
 
       if (!response.ok) {
         throw new Error(`Error fetching universities: ${response.status}`);
@@ -110,23 +184,46 @@ export default function University() {
       const transformedData: TransformedUniversity[] = results.map(
         (university) => ({
           id: university.id,
-          unid: university.unid,
+
           name: university.name,
+          state: university.state,
           contact: {
             phone: university.contact_phone,
             email: university.contact_email,
           },
           created_at: university.created_at,
           updated_at: university.updated_at,
+          status: university.status ? university.status.toLowerCase() : "draft",
+          created_by: university.created_by,
+          assigned_to: university.assigned_to,
         })
       );
 
+      const uniqueStates = Array.from(
+        new Set(transformedData.map((uni) => uni.state || ""))
+      );
+
+      // Count statuses for the filter
+      const statusCounts = countStatuses(transformedData);
+
+      // Update status options with counts
+      // setStatusOptions((prev) =>
+      //   prev.map((option) => ({
+      //     ...option,
+      //     count: statusCounts[option.value] || 0,
+      //   })),
+      // )
+
       setUniversities(transformedData);
+      setRawStates(uniqueStates);
+
       setPagination((prev) => ({
         ...prev,
         totalCount: total_count,
         totalPages: total_pages,
       }));
+
+      setRowSelection({});
     } catch (err) {
       console.error("Failed to fetch universities:", err);
       setError(
@@ -137,22 +234,90 @@ export default function University() {
     }
   };
 
+  useEffect(() => {
+    if (rawStates.length === 0) return;
+
+    setStateOptions(prev =>
+      rawStates.map(state => {
+        const existing = prev.find(opt => opt.value === state);
+        return {
+          value: state,
+          label: state,
+          checked: existing?.checked ?? false,
+        };
+      })
+    );
+  }, [rawStates]);
+
+  // Count occurrences of each status
+  const countStatuses = (data: TransformedUniversity[]) => {
+    return data.reduce((acc, uni) => {
+      acc[uni.status] = (acc[uni.status] || 0) + 1;
+      return acc;
+    }, {} as Record<string, number>);
+  };
+
+  useEffect(() => {
+    const fetchUsers = async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?skip=0&limit=100&role=STAFF`,
+          {
+            method: "GET",
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch users");
+        }
+
+        const result = await response.json();
+        setAssigneeOptions(
+          result.data.map((user: User) => ({
+            value: user.id,
+            label: `${user.first_name || "Unnamed"} ${user.last_name || "User"
+              }`,
+            checked: user.id === session?.user?.sub,
+          }))
+        );
+      } catch (error) {
+        console.error("Error fetching users:", error);
+        toast.error("Failed to load users. Please try again.");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    if (session?.user?.sub) {
+      fetchUsers();
+    }
+  }, [session?.user?.sub]);
+
   // Effect for search changes
   useEffect(() => {
-    // Reset to first page when search changes
-    if (debouncedSearchQuery !== searchQuery) {
-      setPagination((prev) => ({
+    // Reset to first page when search or status filter changes
+    setPagination((prev) => {
+      if (prev.pageIndex === 0) return prev; // 🔐 Prevent unnecessary update
+      return {
         ...prev,
         pageIndex: 0,
-      }));
-    }
+      };
+    });
+  }, [
+    debouncedSearchQuery,
+    stateFilterString,
+    statusFilterString,
+    assigneeFilterString,
+  ]);
 
+  useEffect(() => {
     fetchUniversities(
       pagination.pageIndex,
       pagination.pageSize,
       debouncedSearchQuery
     );
-  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery]);
+  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, stateFilterString, assigneeFilterString]);
+
 
   const handlePageChange = (newPage: number) => {
     setPagination((prev) => ({
@@ -165,8 +330,43 @@ export default function University() {
     setSearchQuery(value);
   };
 
+  const handleStateFilterChange = (value: string, checked: boolean) => {
+    setStateOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+
+  const handleAssigneeFilterChange = (value: string, checked: boolean) => {
+    setAssigneeOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+
+  const clearStateFilters = () => {
+    setStateOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
+  const clearAssigneeFilters = () => {
+    setAssigneeOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
+  const getFilteredStateOptions = () => {
+    return stateOptions.filter((option) => option.checked);
+  };
+
+  const getFilteredAssigneeOptions = () => {
+    return assigneeOptions.find((option) => option.checked);
+  };
+
   const handleEdit = (id: string) => {
-    console.log(`Editing university with ID: ${id}`);
     router.push(`/admin/universities/${id}`);
   };
 
@@ -175,65 +375,312 @@ export default function University() {
     setIsDeleteDialogOpen(true);
   };
 
+  const handleView = (id: string) => {
+    router.push(`/admin/universities/${id}?view=true`)
+  }
+
+  // Handle status filter checkbox change
+  const handleStatusFilterChange = (value: string, checked: boolean) => {
+    setStatusOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+
+  // Clear all status filters
+  const clearStatusFilters = () => {
+    setStatusOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
+  // Get filtered status options based on search
+  const getFilteredStatusOptions = () => {
+    if (!statusFilterSearch) return statusOptions;
+
+    return statusOptions.filter((option) =>
+      option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
+    );
+  };
+
+  // Function to handle approving a university
+  const handleApprove = async (id: string) => {
+    try {
+      // Make the API call to approve the university
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/approve`,
+        {
+          method: "POST",
+          body: JSON.stringify([id]), // Send the ID as an array as required by the API
+        }
+      );
+
+      if (!response.ok) {
+        const errorData = await response.text();
+        console.error("Error approving university:", errorData);
+        throw new Error("Failed to approve university");
+      }
+
+      // Parse the response
+      const result = await response.json();
+
+      // Update the university status in the local state
+      setUniversities((prev) =>
+        prev.map((uni) =>
+          uni.id === id ? { ...uni, status: "Published" } : uni
+        )
+      );
+
+      // Show success toast with the message from the API or a default message
+      toast.success(
+        result.message || "The university has been Published successfully."
+      );
+
+      // Refresh the data to get the updated status
+      fetchUniversities(
+        pagination.pageIndex,
+        pagination.pageSize,
+        debouncedSearchQuery
+      );
+    } catch (error) {
+      console.error("Error approving university:", error);
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Failed to approve university. Please try again."
+      );
+    }
+  };
+
+  // Function to handle rejecting a university
+  const handleReject = (id: string) => {
+    // Update the university status in the local state
+    setUniversities((prev) =>
+      prev.map((uni) => (uni.id === id ? { ...uni, status: "rejected" } : uni))
+    );
+
+    // Show error toast with the correct implementation
+    toast.error("The university has been rejected.");
+
+    // In a real implementation, you would make an API call here
+  }
+
+
+  // Get selected university IDs
+  const getSelectedUniversityIds = (): string[] => {
+    return Object.keys(rowSelection)
+      .map((index) => {
+        const university = universities[Number.parseInt(index)];
+        return university.id;
+      })
+      .filter(Boolean);
+  };
+
+  // Handle assign success
+  const handleAssignSuccess = () => {
+    // Refresh the data to get the updated assignments
+    fetchUniversities(
+      pagination.pageIndex,
+      pagination.pageSize,
+      debouncedSearchQuery
+    );
+  };
+
   // Define the columns for your university table
   const columns: ColumnDef<TransformedUniversity, any>[] = [
     {
-      accessorKey: "id",
-      header: "ID",
-      cell: ({ row }) => (
-        <div
-          className="font-medium text-xs text-muted-foreground truncate max-w-[150px]"
-          title={row.original.id}
-        >
-          {row.original.id}
-        </div>
+      id: "select",
+      header: ({ table }) => (
+        <Checkbox
+          checked={
+            table.getIsAllPageRowsSelected() ||
+            (table.getIsSomePageRowsSelected() && "indeterminate")
+          }
+          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+          aria-label="Select all"
+        />
       ),
+      cell: ({ row }) => (
+        <Checkbox
+          checked={row.getIsSelected()}
+          onCheckedChange={(value) => row.toggleSelected(!!value)}
+          aria-label="Select row"
+        />
+      ),
+      enableSorting: false,
     },
+    // {
+    //   accessorKey: "id",
+    //   header: "ID",
+    //   cell: ({ row }) => (
+    //     <div
+    //       className="font-medium text-xs text-muted-foreground truncate max-w-[50px]"
+    //       title={row.original.id}
+    //     >
+    //       {row.original.id}
+    //     </div>
+    //   ),
+    // },
     {
       accessorKey: "name",
       header: "University Name",
-      cell: ({ row }) => <div className="font-medium">{row.original.name}</div>,
-    },
-    {
-      header: "Phone No",
-      accessorFn: (row) => row.contact.phone,
-      cell: ({ row }) => (
-        <div className="text-muted-foreground">
-          {row.original.contact.phone}
-        </div>
-      ),
-    },
-    {
-      header: "Email",
-      accessorFn: (row) => row.contact.email,
       cell: ({ row }) => (
         <div
-          className="text-muted-foreground truncate max-w-[200px]"
-          title={row.original.contact.email}
+          className="font-medium cursor-pointer truncate max-w-[200px]"
+          onClick={() => handleEdit(row.original.id)}
         >
-          {row.original.contact.email}
+          {row.original.name}
         </div>
       ),
     },
     {
-      accessorKey: "actions",
-      header: "Actions",
+      header: "State",
+      accessorFn: (row) => row.state,
+      cell: ({ row }) => (
+        <div className="text-muted-foreground truncate max-w-[100px]">
+          {row.original.state}
+        </div>
+      ),
+    },
+
+    {
+      accessorKey: "status",
+      header: "Status",
       cell: ({ row }) => {
+        const status = row.original.status;
+        const createdAt = row.original.created_at;
+        const updatedAt = row.original.updated_at;
+
+        const displayStatus =
+          status?.toUpperCase() === "DRAFT" && createdAt && updatedAt
+            ? "In Progress"
+            : status.charAt(0).toUpperCase() + status.slice(1);
+        let statusClass = "";
+
+        // Apply different styling based on status
+        switch (status) {
+          case "draft":
+            statusClass = "bg-gray-100 text-gray-800";
+            break;
+          case "pending_approval":
+            statusClass = "bg-yellow-100 text-yellow-800";
+            break;
+          case "published":
+            statusClass = "bg-green-100 text-green-800";
+            break;
+          case "rejected":
+            statusClass = "bg-red-100 text-red-800";
+            break;
+          default:
+            statusClass = "bg-gray-100 text-gray-800";
+        }
+
         return (
-          <div className="flex items-center justify-center">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => handleEdit(row.original.unid)}
-              className="h-8 w-8 p-0 rounded-full"
-            >
-              <span className="sr-only">Edit</span>
-              <Edit className="h-4 w-4" />
-            </Button>
+          <div
+            className={`px-2 py-1 rounded-sm text-xs font-medium inline-block ${statusClass}`}
+          >
+            {displayStatus.split("_").join(" ")}
           </div>
         );
       },
     },
+    // {
+    //   header: "Email",
+    //   accessorFn: (row) => row.contact.email,
+    //   cell: ({ row }) => (
+    //     <div
+    //       className="text-muted-foreground truncate max-w-[120px]"
+    //       title={row.original.contact.email}
+    //     >
+    //       {row.original.contact.email}
+    //     </div>
+    //   ),
+    // },
+    {
+      accessorKey: "updated_at",
+      header: "Updated At",
+      cell: ({ row }) => (
+        <div
+          className="text-muted-foreground truncate max-w-[120px]"
+          title={row.original.updated_at || ""}
+        >
+          {row.original.updated_at
+            ? new Date(row.original.updated_at).toLocaleString("en-GB", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+            : "N/A"}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "assigned_to",
+      header: "Assigned To",
+      cell: ({ row }) => (
+        <div
+          className="text-muted-foreground truncate max-w-[120px]"
+          title={row.original.assigned_to || ""}
+        >
+          {row.original.assigned_to || "Unassigned"}
+        </div>
+      ),
+    },
+    // {
+    //   accessorKey: "actions",
+    //   header: "Actions",
+    //   cell: ({ row }) => {
+    //     const university = row.original
+    //     const isApproved = university.status === "published"
+    //     const isPendingApproval = university.status === "pending_approval"
+    //     return (
+    //       <div className="flex items-center justify-center">
+    //         <DropdownMenu>
+    //           <DropdownMenuTrigger asChild>
+    //             <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
+    //               <span className="sr-only">Open menu</span>
+    //               <MoreHorizontal className="h-4 w-4" />
+    //             </Button>
+    //           </DropdownMenuTrigger>
+    //           <DropdownMenuContent align="end">
+    //             {isApproved ? (
+    //               <DropdownMenuItem onClick={() => handleView(university.id)}>
+    //                 <span>View</span>
+    //               </DropdownMenuItem>
+    //             ) : (
+    //               <DropdownMenuItem onClick={() => handleEdit(university.id)}>
+
+    //                 <span>Edit</span>
+    //               </DropdownMenuItem>
+    //             )}
+
+    //             { isPendingApproval && (
+    //               <>
+    //                 <DropdownMenuSeparator />
+    //                 <DropdownMenuItem onClick={() => handleApprove(university.id)} >
+
+    //                   <span>Approve</span>
+    //                 </DropdownMenuItem>
+    //                 <DropdownMenuItem onClick={() => handleReject(university.id)} >
+
+    //                   <span>Reject</span>
+    //                 </DropdownMenuItem>
+    //               </>
+    //             )}
+
+    //             <DropdownMenuSeparator />
+    //             <DropdownMenuItem onClick={() => openDeleteDialog(university.id)} className="text-red-600">
+    //               <span>Delete</span>
+    //             </DropdownMenuItem>
+    //           </DropdownMenuContent>
+    //         </DropdownMenu>
+    //       </div>
+    //     );
+    //   },
+    // },
   ];
 
   // Loading state for initial load
@@ -265,14 +712,26 @@ export default function University() {
       </div>
     );
   }
+  // Count active filters
+  const activeFiltersCount = statusOptions.filter((opt) => opt.checked).length;
+  // Count selected rows
+  const selectedCount = Object.keys(rowSelection).length;
 
   return (
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
-        <CardTitle>Universities</CardTitle>
-        <CardDescription>
-          Manage all universities in the system.
-        </CardDescription>
+        <div className="flex justify-between items-center">
+          {selectedCount > 0 && (
+            <Button
+              onClick={() => setIsAssignDialogOpen(true)}
+              className="flex items-center gap-2"
+            >
+              <Users className="h-4 w-4" />
+              Assign {selectedCount}{" "}
+              {selectedCount === 1 ? "University" : "Universities"}
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent>
         <div className="space-y-4">
@@ -282,6 +741,29 @@ export default function University() {
             onSearch={handleSearch}
             searchValue={searchQuery}
             totalCount={pagination.totalCount}
+            // Pass status filter props to the table component
+            statusOptions={statusOptions}
+            stateOptions={stateOptions}
+            assigneeOptions={assigneeOptions}
+            handleStateFilterChange={handleStateFilterChange}
+            clearStateFilters={clearStateFilters}
+            handleAssigneeFilterChange={handleAssigneeFilterChange}
+            clearAssigneeFilters={clearAssigneeFilters}
+            stateFilterOpen={stateFilterOpen}
+            setStateFilterOpen={setStateFilterOpen}
+            assigneeFilterOpen={assigneeFilterOpen}
+            setAssigneeFilterOpen={setAssigneeFilterOpen}
+            statusFilterOpen={statusFilterOpen}
+            setStatusFilterOpen={setStatusFilterOpen}
+            statusFilterSearch={statusFilterSearch}
+            setStatusFilterSearch={setStatusFilterSearch}
+            handleStatusFilterChange={handleStatusFilterChange}
+            clearStatusFilters={clearStatusFilters}
+            getFilteredStatusOptions={getFilteredStatusOptions}
+            activeFiltersCount={activeFiltersCount}
+            // Pass row selection props
+            rowSelection={rowSelection}
+            setRowSelection={setRowSelection}
           />
 
           {/* Server-side pagination controls */}
@@ -336,11 +818,20 @@ export default function University() {
           onClose={() => setIsDeleteDialogOpen(false)}
           onConfirm={() => {
             // Handle delete logic here
-            console.log(`Deleting university with ID: ${selectedUniversityId}`);
             setIsDeleteDialogOpen(false);
           }}
           title="Delete University"
           description="Are you sure you want to delete this university? This action cannot be undone."
+        />
+      )}
+
+      {/* Assign User Dialog */}
+      {isAssignDialogOpen && (
+        <AssignUserDialog
+          isOpen={isAssignDialogOpen}
+          onClose={() => setIsAssignDialogOpen(false)}
+          selectedUniversities={getSelectedUniversityIds()}
+          onAssignSuccess={handleAssignSuccess}
         />
       )}
     </Card>

@@ -7,6 +7,10 @@ import type {
 import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import UniversityStoreUpdater from "./university-store-updater"
+import ApprovalButton from "@/components/admin/universities/approval-button";
+import { auth } from "@/auth";
+import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 
 async function getUniversity(
   universityId: string
@@ -26,11 +30,40 @@ async function getUniversity(
       throw new Error("Failed to fetch university data");
     }
 
+
     return response.json();
   } catch (error) {
     console.error("Error fetching preferences:", error);
     // Return empty preferences if fetch fails
     return {} as UniversityResponse;
+  }
+}
+
+async function getUniversitySources(
+  universityId: string
+) {
+  try {
+    const response = await fetch(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/sources`,
+      {
+        method: "GET"
+      }
+    )
+
+    if (!response.ok) {
+      const errorText = await response.text(); // log the actual response
+      console.error("API Error Response:", response.status, errorText);
+      // throw new Error("Failed to fetch university sources data");
+      return []
+    }
+
+    const result = await response.json()
+
+    return result
+
+  } catch (error) {
+    console.error("Error fetching university sources:", error);
+    return []
   }
 }
 
@@ -80,10 +113,15 @@ export default async function University({
 }) {
   const { unId } = await params;
 
+
+
+  const session = await auth();
+  const token = session?.backendToken;
+
   const university = await getUniversity(unId);
 
+  const universitySources = await getUniversitySources(unId)
   // const university = universities.map((university) => university)
-  // console.log("Initial college data:", university);
 
   const universityData = {
     id: university.id,
@@ -144,16 +182,30 @@ export default async function University({
     extracurriculars: university.extracurriculars || [],
   } as University;
 
+  const universitySourceData = universitySources
   return (
     <main className="container mx-auto mt-4">
-      <h1 className="font-bold text-2xl px-4 flex items-center gap-2">
+      {/* Client component to update the store */}
+      <UniversityStoreUpdater
+        universityId={unId}
+        universityName={university.name || ""}
+        universityStatus={university.status || ""}
+      />
+
+      <h1 className="font-bold text-2xl px-4 flex items-center gap-2 pt-4">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
         <div> Editing {university.name}</div>
+        {/* Request for Approval Button */}
+        {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
+        {university.status?.toLowerCase() === "pending_approval" && (
+          <ApproveRejectButton universityId={university.id} />
+        )}
       </h1>
+
       <div className="">
-        <UniversityFormWrapper university={universityData} />
+        <UniversityFormWrapper university={universityData} universitySourceData={universitySourceData} />
       </div>
     </main>
   );

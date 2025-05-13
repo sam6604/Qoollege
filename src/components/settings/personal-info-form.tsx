@@ -4,7 +4,7 @@ import React from "react"
 import { PersonalInfoSchema, PersonalInfo } from "@/types/settings";
 import { useState, useEffect } from "react"
 import { Info } from "lucide-react"
-import { format, getYear } from "date-fns"
+import { format, getYear, differenceInYears } from "date-fns"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -31,11 +31,15 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
     gender: initialData?.gender || "",
     about: initialData?.about || "",
     profilePicture: initialData?.profilePicture || "",
+    parent_email: initialData?.parent_email || "",
   })
 
   const [errors, setErrors] = useState<Partial<Record<keyof PersonalInfo, string>>>({})
   const [checkData, setCheckData] = useState<PersonalInfo>(data)
   const [isLoading, setIsLoading] = useState(true)
+  const [showParentEmail, setShowParentEmail] = useState(false)
+  // Add a state to track if the user has manually changed their DOB to 18+
+  const [userIs18Plus, setUserIs18Plus] = useState(false)
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "")
@@ -43,6 +47,12 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
     return numericValue.length === 10
       ? numericValue.replace(/(\d{3})(\d{3})(\d{4})/, (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`)
       : numericValue
+  }
+
+  const calculateAge = (birthDate: string): number => {
+    const today = new Date()
+    const birth = new Date(birthDate)
+    return differenceInYears(today, birth)
   }
 
   useEffect(() => {
@@ -56,10 +66,18 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
           gender: initialData?.gender || "",
           about: initialData?.about || "",
           profilePicture: initialData?.profilePicture || "",
+          parent_email: initialData?.parent_email || "",
         }
 
         setData(formattedData)
         setCheckData(formattedData)
+
+        // Check initial age
+        if (initialData?.date_of_birth) {
+          const age = calculateAge(initialData.date_of_birth)
+          setUserIs18Plus(age >= 18)
+        }
+
       } catch (error) {
         console.error("Error fetching user data:", error)
         toast.error("An unexpected error occurred.")
@@ -69,14 +87,42 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
     }
 
     fetchUserData()
-  }, [])
+  }, [initialData])
 
   const [isModified, setIsModified] = useState(false)
   useEffect(() => {
     setIsModified(JSON.stringify(data) !== JSON.stringify(checkData))
   }, [data, checkData])
 
+  useEffect(() => {
+    // If user has manually set their age to 18+, don't show parent email
+    if (userIs18Plus) {
+      setShowParentEmail(false)
+      return
+    }
+
+    // Show parent email field if it already exists in the data and user is not 18+
+    if (initialData?.parent_email && initialData.parent_email.trim() !== "" && !userIs18Plus) {
+      setShowParentEmail(true)
+    }
+
+    // If date of birth exists, check age to determine if parent email should be shown
+    if (data.date_of_birth && !userIs18Plus) {
+      const age = calculateAge(data.date_of_birth)
+      if (age < 18) {
+        setShowParentEmail(true)
+      }
+    }
+  }, [initialData?.parent_email, data.date_of_birth, userIs18Plus])
+
   const validateForm = () => {
+
+    // Check if parent email is required but not provided
+    if (showParentEmail && (!data.parent_email || data.parent_email.trim() === "")) {
+      setErrors((prev) => ({ ...prev, parent_email: "Parent email is required for users under 18" }))
+      return false
+    }
+
     const result = PersonalInfoSchema.safeParse(data) 
   
     if (!result.success) {
@@ -109,6 +155,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
       gender: data.gender || "",
       phone_number: data.phone_number.replace(/\D/g, "") || "",
       about: data.about || "",
+      parent_email: showParentEmail ? data.parent_email || "" : null,
     };
   
     try {
@@ -250,45 +297,68 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
 
                 {/* Date of Birth Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-medium text-[#18181B]">Date of Birth <span className="text-red-500">*</span></h3>
-                      <HoverCard>
-                        <HoverCardTrigger>
-                          <Info className="h-4 w-4 text-[#71717A]" />
-                        </HoverCardTrigger>
-                        <HoverCardContent className="w-80">
-                          <div className="space-y-2">
-                            <h4 className="text-sm font-semibold">Why do we need your DOB?</h4>
-                            <p className="text-sm text-muted-foreground">
-                              We need this information to confirm your age and determine whether we need parental or
-                              guardianship consent
-                            </p>
-                          </div>
-                        </HoverCardContent>
-                      </HoverCard>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-medium text-[#18181B]">
+                          Date of Birth <span className="text-red-500">*</span>
+                        </h3>
+                        <HoverCard>
+                          <HoverCardTrigger>
+                            <Info className="h-4 w-4 text-[#71717A]" />
+                          </HoverCardTrigger>
+                          <HoverCardContent className="w-80">
+                            <div className="space-y-2">
+                              <h4 className="text-sm font-semibold">Why do we need your DOB?</h4>
+                              <p className="text-sm text-muted-foreground">
+                                We need this information to confirm your age and determine whether we need parental or
+                                guardianship consent
+                              </p>
+                            </div>
+                          </HoverCardContent>
+                        </HoverCard>
+                      </div>
+                      <p className="mt-1 text-sm text-[#71717A]">Edit your DOB here</p>
                     </div>
-                    <p className="mt-1 text-sm text-[#71717A]">Edit your DOB here</p>
-                  </div>
 
-                  <div className="md:col-span-2">
-                    {renderSkeletonOrContent(
-                      <DatePicker
-                      className="rounded-md"
-                        selectedDate={data.date_of_birth.length === 0 ? null : new Date(data.date_of_birth)}
-                        setDateFn={(date) =>
-                          setData({
-                            ...data,
-                            date_of_birth: format(date, "yyyy-MM-dd"),
-                          })
-                        }
-                        startYear={getYear(new Date()) - 100}
-                        endYear={getYear(new Date()) - 13}
-                      />,
-                    )}
-                    {errors.date_of_birth && <p className="text-red-500 text-sm">{errors.date_of_birth}</p>}
+                    <div className="md:col-span-2">
+                      {renderSkeletonOrContent(
+                        <DatePicker
+                          className="rounded-md"
+                          selectedDate={data.date_of_birth.length === 0 ? null : new Date(data.date_of_birth)}
+                          setDateFn={(date) => {
+                            if (!date) return
+
+                            const formattedDate = format(date, "yyyy-MM-dd")
+
+                            // Check if user is under 18
+                            const age = calculateAge(formattedDate)
+
+                            if (age < 18) {
+                              // If under 18, show parent email field
+                              setUserIs18Plus(false)
+                              setShowParentEmail(true)
+                              setData({
+                                ...data,
+                                date_of_birth: formattedDate,
+                              })
+                            } else {
+                              // If 18+, clear parent email and hide the field
+                              setUserIs18Plus(true)
+                              setShowParentEmail(false)
+                              setData({
+                                ...data,
+                                date_of_birth: formattedDate,
+                                parent_email: "", // Clear parent email
+                              })
+                            }
+                          }}
+                          startYear={getYear(new Date()) - 100}
+                          endYear={getYear(new Date()) - 13}
+                        />,
+                      )}
+                      {errors.date_of_birth && <p className="text-red-500 text-sm">{errors.date_of_birth}</p>}
+                    </div>
                   </div>
-                </div>
 
                 {/* Gender Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
@@ -313,6 +383,46 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                     {errors.gender && <p className="text-red-500 text-sm">{errors.gender}</p>}
                   </div>
                 </div>
+
+                {/* Parent Email Section */}
+                {showParentEmail && (
+                    <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
+                      <div>
+                        <h3 className="text-sm font-medium text-[#18181B]">
+                          Parent's Email <span className="text-red-500">*</span>
+                        </h3>
+                        <p className="mt-1 text-sm text-[#71717A]">Required for users under 18</p>
+                      </div>
+
+                      <div className="md:col-span-2">
+                        {renderSkeletonOrContent(
+                          <Input
+                            id="parentEmail"
+                            type="email"
+                            value={data.parent_email || ""}
+                            onChange={(e) => {
+                              // Allowed characters in email
+                              const allowedEmailCharacters = /^[a-zA-Z0-9@._+-]*$/
+                              const value = e.target.value
+
+                              // Max email length
+                              const maxEmailLength = 100
+
+                              // Reject invalid input
+                              if (!allowedEmailCharacters.test(value) || value.length > maxEmailLength) {
+                                return
+                              }
+
+                              setData({ ...data, parent_email: value })
+                            }}
+                            placeholder="Enter parent's email address"
+                            className="mt-2"
+                          />,
+                        )}
+                        {errors.parent_email && <p className="text-red-500 text-sm mt-1">{errors.parent_email}</p>}
+                      </div>
+                    </div>
+                  )}
 
                 {/* About Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">

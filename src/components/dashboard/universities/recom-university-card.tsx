@@ -7,7 +7,6 @@ import { useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import {
   Collapsible,
@@ -27,10 +26,10 @@ import {
   BarChart3,
   Award,
   Lightbulb,
+  Bookmark,
 } from "lucide-react";
 import type { UniversityRecommendation } from "@/types/recommendation";
 import toast from "react-hot-toast";
-import { cn } from "@/lib/utils";
 
 interface RecomUniversityCardProps {
   university: UniversityRecommendation;
@@ -358,6 +357,31 @@ export function RecomUniversityCard({
                 </div>
               )}
 
+              {/* Programs */}
+              {safeGet(
+                () => university.extra_data.programs?.length > 0,
+                false
+              ) && (
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Bookmark className="h-4 w-4 text-blue-600" />
+                    Available Programs
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {safeGet(() => university.extra_data.programs, []).map(
+                      (program, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {program}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
+
               {/* Suggestions */}
               {safeGet(
                 () => university.extra_data.suggest.length > 0,
@@ -392,14 +416,14 @@ export function RecomUniversityCard({
           <Checkbox
             id={`compare-${university.id}`}
             checked={university.isCompared}
-            disabled={!university.isCompared && compareCount >= 2}
+            disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => onToggleCompare(university.id)}
             onClick={(e) => e.stopPropagation()}
           />
           <label
             htmlFor={`compare-${university.id}`}
             className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 2
+              !university.isCompared && compareCount >= 3 
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
             }`}

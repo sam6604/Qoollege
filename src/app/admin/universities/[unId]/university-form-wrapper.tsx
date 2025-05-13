@@ -3,26 +3,27 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import UniversityForm from "./university-form";
-import type { University } from "@/types/admin-universtiy";
+import type { University, UniversityFieldSource } from "@/types/admin-universtiy";
 import { universityService } from "@/lib/api/university-service";
 
 export default function UniversityFormWrapper({
   university,
+  universitySourceData,
 }: {
   university: University;
+  universitySourceData: UniversityFieldSource[]
 }) {
   const queryClient = useQueryClient();
 
   // Create a mutation for updating university data
   const updateUniversityMutation = useMutation({
     mutationFn: (data: University) => {
-      console.log("Sending data to API:", data);
-      return universityService.updateUniversity(data.unid, data);
+      return universityService.updateUniversity(data.id, data);
     },
     onSuccess: (data) => {
       // Invalidate and refetch the university data
       queryClient.invalidateQueries({
-        queryKey: ["university", university.unid],
+        queryKey: ["university", university.id],
       });
       toast.success("University data saved successfully!");
       return true;
@@ -47,7 +48,6 @@ export default function UniversityFormWrapper({
 
   const handleSaveUniversity = async (data: University) => {
     try {
-      console.log("Saving university data:", data);
       await updateUniversityMutation.mutateAsync(data);
       return true;
     } catch (error) {
@@ -61,6 +61,7 @@ export default function UniversityFormWrapper({
       onUniversityChange={handleUniversityChange}
       onSaveUniversity={handleSaveUniversity}
       isSaving={updateUniversityMutation.isPending}
+      universitySourceData={universitySourceData}
     />
   );
 }
