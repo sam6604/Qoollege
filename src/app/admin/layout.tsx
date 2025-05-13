@@ -2,8 +2,7 @@ import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { fetchWithAuth } from "@/lib/api";
-import { logout } from "../(auth)/actions/auth-actions";
+
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 
 export default async function RootLayout({
