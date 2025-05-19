@@ -60,7 +60,7 @@ export default function DetailsTab({
                                     </div>
                                 </div>
 
-                {/* <div className="grid gap-2">
+                                {/* <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="description">Description</Label>
                                     <Textarea
                                         id="description"
@@ -140,12 +140,17 @@ export default function DetailsTab({
                                             +1
                                         </span>
                                         <Input
+                                            type="tel"
+                                            inputMode="numeric"
+                                            pattern="[0-9]*"
                                             id="phone"
                                             name="phone"
                                             className={`text-sm h-8 rounded-l-none`}
                                             value={university.contact_phone || ""}
                                             onChange={(e) => {
-                                                updateUniversityData("contact_phone", e.target.value)
+                                                // Only allow digits
+                                                const numericValue = e.target.value.replace(/\D/g, "");
+                                                updateUniversityData("contact_phone", numericValue);
                                             }}
                                             placeholder="(123) 456-7890"
                                         />
@@ -162,7 +167,7 @@ export default function DetailsTab({
                     </CardContent>
                 </Card>
 
-        {/* <Card className="w-[27%]">
+                {/* <Card className="w-[27%]">
                 </Card> */}
 
                 <Card className="w-[50%]">
@@ -198,7 +203,7 @@ export default function DetailsTab({
                                 )}
                             </div>
                             <div className="flex justify-end">
-                                <SourcesPopover field="Media" sources={boundGetSources("university.logo_url")}/>
+                                <SourcesPopover field="Media" sources={boundGetSources("university.logo_url")} />
                             </div>
 
                             <div className="grid gap-3">
@@ -219,68 +224,68 @@ export default function DetailsTab({
                                 </div>
                             </div>
 
-              {university.banner_image_url && (
-                <img
-                  src={university.banner_image_url.toString()}
-                  alt="University Banner"
-                  className="mt-4 w-full object-contain"
-                  width={100}
-                  height={50}
-                  onError={(e) => {
-                    e.currentTarget.src = ""; // Clear image
-                    e.currentTarget.alt = "Invalid URL";
-                  }}
-                />
-              )}
+                            {university.banner_image_url && (
+                                <img
+                                    src={university.banner_image_url.toString()}
+                                    alt="University Banner"
+                                    className="mt-4 w-full object-contain"
+                                    width={100}
+                                    height={50}
+                                    onError={(e) => {
+                                        e.currentTarget.src = ""; // Clear image
+                                        e.currentTarget.alt = "Invalid URL";
+                                    }}
+                                />
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
             </div>
-          </CardContent>
-        </Card>
-      </div>
 
-      <div className="flex justify-end">
-        <Button onClick={onSave} disabled={!hasChanges || isSaving}>
-          {isSaving ? "Saving..." : "Save & Continue"}
-        </Button>
-      </div>
-    </div>
-  );
+            <div className="flex justify-end">
+                <Button onClick={onSave} disabled={!hasChanges || isSaving}>
+                    {isSaving ? "Saving..." : "Save & Continue"}
+                </Button>
+            </div>
+        </div>
+    );
 }
 
 // Reusable input group component
 function InputGroup({
-  label,
-  id,
-  value,
-  onChange,
-  type = "text",
+    label,
+    id,
+    value,
+    onChange,
+    type = "text",
 }: {
-  label: string;
-  id: string;
-  value: string | number | null | undefined;
-  onChange: (val: string) => void;
-  type?: string;
+    label: string;
+    id: string;
+    value: string | number | null | undefined;
+    onChange: (val: string) => void;
+    type?: string;
 }) {
-  return (
-    <div className="grid gap-2">
-      <Label className="text-xs" htmlFor={id}>
-        {label}
-      </Label>
-      <Input
-        id={id}
-        className="text-xs h-8"
-        type={type}
-        value={value?.toString() || ""}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={`Enter ${label.toLowerCase()}`}
-      />
-    </div>
-  );
+    return (
+        <div className="grid gap-2">
+            <Label className="text-xs" htmlFor={id}>
+                {label}
+            </Label>
+            <Input
+                id={id}
+                className="text-xs h-8"
+                type={type}
+                value={value?.toString() || ""}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder={`Enter ${label.toLowerCase()}`}
+            />
+        </div>
+    );
 }
 
 function ensureUrlProtocol(url: string) {
-  if (url.match(/^https?:\/\//i)) {
-    return url;
-  }
-  return `https://${url}`;
+    if (url.match(/^https?:\/\//i)) {
+        return url;
+    }
+    return `https://${url}`;
 }
 
