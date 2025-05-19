@@ -10,6 +10,7 @@ import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/autoplay";
 import Link from "next/link";
+import Image from "next/image";
 
 const slides = [
   // {
@@ -66,7 +67,7 @@ export function HeroSlider() {
                 </Link>
               </div>
               <div className="sm:absolute right-0 top-1/2 sm:-translate-y-1/2 justify-self-start">
-                <img
+                <Image
                   src={slide.image}
                   alt="Graduation"
                   className="size-60 sm:size-68 lg:h-[300px] lg:w-[300px] object-contain"
