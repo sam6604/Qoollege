@@ -518,7 +518,7 @@ export default function ProgramsTab({
                       </div>
                     )}
                   </div>
-                  
+
                   <div>
                     <InputGroup
                       label="Duration"
@@ -602,7 +602,7 @@ export default function ProgramsTab({
                   <Button
                     onClick={addOrUpdateProgram}
                     disabled={
-                      isSaving || !newProgram.title || !isFormDirty
+                      isSaving || !newProgram.title || !newProgram.designation || !newProgram.cost_per_credit.in_state || !newProgram.cost_per_credit.out_of_state || !newProgram.credits || !newProgram.duration || !newProgram.level || !isFormDirty
                     }
                   >
                     {isSaving

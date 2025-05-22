@@ -93,7 +93,7 @@ export default function DetailsTab({
                                     </div>
                                 </div>
 
-                                {/* <div className="grid gap-2">
+                                                {/* <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="description">Description</Label>
                                     <Textarea
                                         id="description"
@@ -279,6 +279,37 @@ export default function DetailsTab({
                     {isSaving ? "Saving..." : "Save & Continue"}
                 </Button>
             </div>
+        </div>
+    );
+}
+
+// Reusable input group component
+function InputGroup({
+    label,
+    id,
+    value,
+    onChange,
+    type = "text",
+}: {
+    label: string;
+    id: string;
+    value: string | number | null | undefined;
+    onChange: (val: string) => void;
+    type?: string;
+}) {
+    return (
+        <div className="grid gap-2">
+            <Label className="text-xs" htmlFor={id}>
+                {label}
+            </Label>
+            <Input
+                id={id}
+                className="text-xs h-8"
+                type={type}
+                value={value?.toString() || ""}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder={`Enter ${label.toLowerCase()}`}
+            />
         </div>
     );
 }

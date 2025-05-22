@@ -12,6 +12,7 @@ import AccessManagementTable from "@/components/admin/access-management/access-m
 import { AssignUserRolePopover } from "@/components/admin/access-management/assign-role-popover"
 import { Badge } from "@/components/ui/badge"
 import { User, PaginationState } from "@/types/access-management"
+import { useDebounce } from "@/hooks/use-debounce"
 
 export default function AccessManagementLayout() {
 
@@ -20,6 +21,8 @@ export default function AccessManagementLayout() {
     const [users, setUsers] = useState<User[]>([])
     const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({})
     const [error, setError] = useState<string | null>(null)
+    const [searchQuery, setSearchQuery] = useState("");
+    const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
     // Pagination state
     const [pagination, setPagination] = useState<PaginationState>({
@@ -28,6 +31,10 @@ export default function AccessManagementLayout() {
         totalCount: 0,
         totalPages: 0,
     });
+
+    const handleSearch = (value: string) => {
+        setSearchQuery(value.toLowerCase());
+    };
 
     // Define the columns for your university table
     const columns: ColumnDef<User, any>[] = [
@@ -128,31 +135,36 @@ export default function AccessManagementLayout() {
         const fetchUsers = async (
             pageIndex: number,
             pageSize: number,
+            search?: string
         ) => {
             setIsLoading(true)
             setError(null);
             try {
                 const skip = pageIndex * pageSize;
-                const response = await fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=${skip}&limit=${pageSize}`,
-                    {
-                        method: "GET",
-                    },
-                )
+
+                let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=${skip}&limit=${pageSize}`;
+
+                // Add search parameter if it exists
+                if (search && search.trim()) {
+                    url += `&first_name=${encodeURIComponent(search.trim())}`;
+                }
+                console.log("Fetching users from URL:", url); // Debugging line
+
+                const response = await fetchWithAuth(url)
 
                 if (!response.ok) {
                     throw new Error("Failed to fetch users")
                 }
 
                 const result = await response.json()
-                
+
                 setUsers(result.data)
                 setPagination((prev) => ({
                     ...prev,
                     totalCount: result.total_count,
                     totalPages: result.total_pages,
-                  }));
-
+                }));
+                setRowSelection({});
             } catch (error) {
                 console.error("Error fetching users:", error)
                 toast.error("Failed to load users. Please try again.")
@@ -161,9 +173,22 @@ export default function AccessManagementLayout() {
             }
         }
         if (session?.user?.sub) {
-            fetchUsers(pagination.pageIndex, pagination.pageSize)
+            fetchUsers(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery)
         }
-    }, [session?.user?.sub, pagination.pageIndex, pagination.pageSize])
+    }, [session?.user?.sub, pagination.pageIndex, pagination.pageSize, debouncedSearchQuery])
+
+    useEffect(() => {
+        // Reset to first page when search or status filter changes
+        setPagination((prev) => {
+          if (prev.pageIndex === 0) return prev; // 🔐 Prevent unnecessary update
+          return {
+            ...prev,
+            pageIndex: 0,
+          };
+        });
+      }, [
+        debouncedSearchQuery,
+      ]);
 
     const handlePageChange = (newPage: number) => {
         setPagination((prev) => ({
@@ -173,7 +198,7 @@ export default function AccessManagementLayout() {
     };
 
     // Loading state for initial load
-    if (isLoading && pagination.pageIndex === 0) {
+    if (isLoading && pagination.pageIndex === 0 && !debouncedSearchQuery) {
         return (
             <div className="flex justify-center items-center h-64">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -188,6 +213,8 @@ export default function AccessManagementLayout() {
                 <div className="space-y-4">
                     <AccessManagementTable
                         columns={columns}
+                        onSearch={handleSearch}
+                        searchValue={searchQuery}
                         data={users}
                         totalCount={pagination.totalCount}
                         rowSelection={rowSelection}

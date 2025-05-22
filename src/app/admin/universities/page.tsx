@@ -327,7 +327,7 @@ export default function University() {
   };
 
   const handleSearch = (value: string) => {
-    setSearchQuery(value);
+    setSearchQuery(value.toLowerCase());
   };
 
   const handleStateFilterChange = (value: string, checked: boolean) => {
