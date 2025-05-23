@@ -24,6 +24,7 @@ import toast from "react-hot-toast";
 import Loader from "../ui/loader";
 
 import { type LucideIcon } from "lucide-react";
+import Image from "next/image";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -61,7 +62,7 @@ export function AdminSidebar() {
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
-          <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" />
+          <Image width={150} height={39} src="/logo.svg" alt="Logo" className="p-2" />
         </Link>
       </SidebarHeader>
       <SidebarContent>

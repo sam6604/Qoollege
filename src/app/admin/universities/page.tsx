@@ -720,7 +720,7 @@ export default function University() {
   return (
     <Card className="shadow-sm">
       <CardHeader className="pb-3">
-        <div className="flex justify-between items-center">
+        <div className="flex justify-end items-center">
           {selectedCount > 0 && (
             <Button
               onClick={() => setIsAssignDialogOpen(true)}
