@@ -1,16 +1,15 @@
-import Image from 'next/image'
+import Image from "next/image";
 
 export function Logo() {
   return (
     <div className="mx-auto">
       <Image
-        src="/logo.svg"
+        src="/qoollege.png"
         alt="Qoollege"
         width={185}
         height={185}
         priority
       />
     </div>
-  )
+  );
 }
-
