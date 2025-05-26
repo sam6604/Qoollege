@@ -15,7 +15,7 @@ export async function login(formData: FormData): Promise<LoginResult> {
 
   if (action === "google" || action === "apple") {
     try {
-      await signIn(action, { redirectTo: "/" });
+      await signIn(action, { redirectTo: "/?login=true" });
       // This line won't be reached if signIn redirects successfully
       return { success: true };
     } catch (error) {

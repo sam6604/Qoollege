@@ -194,7 +194,7 @@ export default function AcademicsTab({
 
       setHasSelChanges(hasMajorChanged);
     }
-  }, [selectedMajors, hasInitialLoad]);
+  }, [selectedMajors, userPreferences, hasInitialLoad]);
 
   useEffect(() => {
     if (userPreferences && majorOptions.length > 0) {

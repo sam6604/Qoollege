@@ -456,57 +456,39 @@ export default function DashboardPage() {
                             <CardDescription>Track who's owning what and how back-logged they are</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead className="w-[180px]">Validator</TableHead>
-                                        <TableHead className="text-right">Assigned</TableHead>
-                                        <TableHead className="text-right">Published</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                            </Table>
+                            {userAssignment.length === 0 ? (
+                                <div className="text-center text-muted-foreground">No data available</div>
+                            ) : (
+                                <>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="w-[180px]">Validator</TableHead>
+                                                <TableHead className="text-right">Assigned</TableHead>
+                                                <TableHead className="text-right">Published</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                    </Table>
 
-                            <ScrollArea className="h-64">
-                                <Table>
-                                    <TableBody>
-                                        {userAssignment.map((item, index) => {
-                                            if (!item.assigned && !item.published) return null;
+                                    <ScrollArea className="h-64">
+                                        <Table>
+                                            <TableBody>
+                                                {userAssignment.map((item, index) => {
+                                                    if (!item.assigned && !item.published) return null;
 
-                                            return (
-                                                <TableRow key={`${item.validator}-${index}`}>
-                                                    <TableCell className="font-medium w-[180px]">{item.validator}</TableCell>
-                                                    <TableCell className="text-right">{item.assigned}</TableCell>
-                                                    <TableCell className="text-right">{item.published}</TableCell>
-                                                </TableRow>
-                                            );
-                                        })}
-                                    </TableBody>
-                                </Table>
-                            </ScrollArea>
-                            {/* <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Validator</TableHead>
-                                        <TableHead className="text-right">Assigned</TableHead>
-                                        <TableHead className="text-right">In Review</TableHead>
-                                        <TableHead className="text-right">Published</TableHead>
-                                    </TableRow>
-                                </TableHeader>
-                                <div className="relative w-full">
-                                    <TableBody className="w-full">
-                                        <ScrollArea className="w-full max-h-64 overflow-y-auto">
-                                            {userAssignment.map((item, index) => (
-                                                <TableRow key={`${item.validator}-${index}`}>
-                                                    <TableCell className="font-medium">{item.validator}</TableCell>
-                                                    <TableCell className="text-right">{item.assigned}</TableCell>
-                                                    <TableCell className="text-right">{item.in_review}</TableCell>
-                                                    <TableCell className="text-right">{item.published}</TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </ScrollArea>
-                                    </TableBody>
-                                </div>
-                            </Table> */}
+                                                    return (
+                                                        <TableRow key={`${item.validator}-${index}`}>
+                                                            <TableCell className="font-medium w-[180px]">{item.validator}</TableCell>
+                                                            <TableCell className="text-right">{item.assigned}</TableCell>
+                                                            <TableCell className="text-right">{item.published}</TableCell>
+                                                        </TableRow>
+                                                    );
+                                                })}
+                                            </TableBody>
+                                        </Table>
+                                    </ScrollArea>
+                                </>
+                            )}
                         </CardContent>
 
                     </Card>
@@ -516,22 +498,26 @@ export default function DashboardPage() {
                             <CardDescription>Assigned per User per Day</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div className="h-[300px]">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart
-                                        data={assignmentHeatMap}
-                                        layout="vertical"
-                                        margin={{ top: 20, right: 20, left: 0, bottom: 5 }}
-                                    >
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis type="number" />
-                                        <YAxis width={110} dataKey="validator" type="category" tick={{ fontSize: 12, fill: '#333' }} />
-                                        <Tooltip />
-                                        <Bar dataKey="assigned" fill="#8884d8" name="Assigned" />
-                                        <Bar dataKey="published" fill="#82ca9d" name="Published" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
+                            {assignmentHeatMap.length === 0 ? (
+                                <div className="text-center text-muted-foreground">No data available</div>
+                            ) : (
+                                <div className="h-[300px]">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart
+                                            data={assignmentHeatMap}
+                                            layout="vertical"
+                                            margin={{ top: 20, right: 20, left: 0, bottom: 5 }}
+                                        >
+                                            <CartesianGrid strokeDasharray="3 3" />
+                                            <XAxis type="number" />
+                                            <YAxis width={110} dataKey="validator" type="category" tick={{ fontSize: 12, fill: '#333' }} />
+                                            <Tooltip />
+                                            <Bar dataKey="assigned" fill="#8884d8" name="Assigned" />
+                                            <Bar dataKey="published" fill="#82ca9d" name="Published" />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>
@@ -622,9 +608,9 @@ export default function DashboardPage() {
                                     <ScrollArea className="h-48">
                                         {users
                                             .map((user: any) =>
-                                                    <SelectItem key={user.id} value={user.id}>
-                                                        {user.first_name || "Unnamed"}
-                                                    </SelectItem>
+                                                <SelectItem key={user.id} value={user.id}>
+                                                    {user.first_name || "Unnamed"}
+                                                </SelectItem>
                                             )}
                                     </ScrollArea>
                                 </SelectContent>

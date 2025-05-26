@@ -113,8 +113,14 @@ export default async function University({
 }) {
   const { unId } = await params;
 
-
-
+  const formatPhoneNumber = (phone: string) => {
+    let numericValue = phone.replace(/\D/g, "")
+    numericValue = numericValue.slice(0, 10)
+    return numericValue.length === 10
+      ? numericValue.replace(/(\d{3})(\d{3})(\d{4})/, (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`)
+      : numericValue
+  }
+  
   const session = await auth();
   const token = session?.backendToken;
 
@@ -133,7 +139,7 @@ export default async function University({
     website: university.website,
     logo_url: university.media?.logo_url,
     banner_image_url: university.media?.banner_image_url,
-    contact_phone: university.contact?.phone,
+    contact_phone: university.contact?.phone ? formatPhoneNumber(university.contact.phone) : null,
     contact_email: university.contact?.email,
     city: university.location?.city,
     state: university.location?.state,

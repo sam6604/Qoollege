@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCardIcon, LogOut } from "lucide-react";
+import { CreditCardIcon, LogOut, Users2 } from "lucide-react";
 import {
   Sidebar,
   SidebarHeader,
@@ -24,6 +24,7 @@ import toast from "react-hot-toast";
 import Loader from "../ui/loader";
 
 import { type LucideIcon } from "lucide-react";
+import Image from "next/image";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -54,19 +55,31 @@ function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
   );
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  isSuperAdmin = false,
+}: {
+  isSuperAdmin?: boolean;
+}) {
   const pathname = usePathname();
 
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
-          <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" />
+          <Image
+            width={150}
+            height={39}
+            src="/qoollege.png"
+            alt="Logo"
+            className="p-2"
+          />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
+          <SidebarGroupLabel className="uppercase">
+            Admin Panel
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {adminNavigationItems.map((item) => (
@@ -78,6 +91,15 @@ export function AdminSidebar() {
                   isActive={pathname === item.href}
                 />
               ))}
+
+              {!isSuperAdmin && (
+                <NavItem
+                  href="/admin/access-management"
+                  icon={Users2}
+                  title="Access Management"
+                  isActive={pathname === "/admin/access-management"}
+                />
+              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
