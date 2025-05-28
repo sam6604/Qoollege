@@ -84,12 +84,15 @@ export default function DashboardPage() {
                 )
 
                 if (!response.ok) {
+                    const errorData = await response.text()
+                    console.error("Error loading users:", errorData)
                     throw new Error("Failed to fetch users")
                 }
 
                 const result = await response.json()
                 setUsers(result.data)
             } catch (error) {
+                toast.error(error || "Something went wrong")
                 console.error("getUsers Error", error)
             }
         }

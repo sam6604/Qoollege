@@ -28,7 +28,6 @@ export default async function OnboardingPage() {
 
   if (
     basicDetails.state === "completed"
-    // basicDetails.is_superuser ||
     // session.user.roles.includes("STAFF")
   ) {
     redirect("/");
