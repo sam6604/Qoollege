@@ -186,6 +186,8 @@ export default async function University({
     programs: university.programs || [],
     athletics: university.athletics || [],
     extracurriculars: university.extracurriculars || [],
+    cost_per_credit_in_state: university.cost_per_credit_in_state || null, // frontend demo for cost per credit
+    cost_per_credit_out_of_state: university.cost_per_credit_in_state || null,
   } as University;
 
   const universitySourceData = universitySources
@@ -204,7 +206,9 @@ export default async function University({
         </Link>
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
-        {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
+        {(university.status?.toLowerCase() === "draft" || university.status?.toLowerCase() === "rejected") && (
+          <ApprovalButton universityId={university.id} />
+        )}
         {university.status?.toLowerCase() === "pending_approval" && (
           <ApproveRejectButton universityId={university.id} />
         )}
