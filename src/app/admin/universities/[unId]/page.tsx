@@ -186,8 +186,8 @@ export default async function University({
     programs: university.programs || [],
     athletics: university.athletics || [],
     extracurriculars: university.extracurriculars || [],
-    cost_per_credit_in_state: university.cost_per_credit_in_state || null, // frontend demo for cost per credit
-    cost_per_credit_out_of_state: university.cost_per_credit_in_state || null,
+    cost_per_credit_in_state: university.academics?.cost_per_credit?.in_state || null,
+    cost_per_credit_out_of_state: university.academics?.cost_per_credit?.out_of_state || null,
   } as University;
 
   const universitySourceData = universitySources

@@ -42,7 +42,6 @@ export interface Program {
   level: number;
   duration: string | null;
   credits: number | null;
-  // cost_per_credit: CostPerCredit;
 }
 
 // Athletic program
@@ -217,10 +216,11 @@ interface Deadline {
 interface Academics {
   ownership?: string | null;
   tuition?: Tuition | null;
-  application_methods?: ApplicationMethods | null;
+  application_methods?: ApplicationMethods | null;  
   deadline?: Deadline | null;
   admission_rate?: number | null;
   graduation_rate?: number | null;
+  cost_per_credit?: CostPerCredit | null;
 }
 
 interface SAT {
@@ -284,8 +284,6 @@ export interface UniversityResponse {
   programs?: Program[] | null;
   athletics?: Athletic[] | null;
   extracurriculars?: Extracurricular[] | null;
-  cost_per_credit_in_state: number | null; //frontend for cost per credit
-  cost_per_credit_out_of_state: number | null;
 }
 
 export interface UniversityFieldSource {
