@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
+import { DayMonthPicker } from "@/components/ui/day-month-picker";
 
 interface AcademicsTabProps {
   university: University;
@@ -314,11 +315,9 @@ export default function AcademicsTab({
                   <Label className="text-xs" htmlFor="early-action">
                     Early Action Deadline
                   </Label>
-                  <DatePicker
-                    selectedDate={parseDate(university.early_action_deadline)}
-                    setDateFn={handleDateChange("early_action_deadline")}
-                    startYear={new Date().getFullYear() - 1}
-                    endYear={new Date().getFullYear() + 5}
+                  <DayMonthPicker
+                    date={parseDate(university.early_action_deadline) ?? undefined}
+                    onChange={handleDateChange("early_action_deadline")}
                   />
                   <div className="flex justify-end">
                     <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.early_action_deadline")} />
@@ -329,11 +328,9 @@ export default function AcademicsTab({
                   <Label className="text-xs" htmlFor="regular">
                     Regular Deadline
                   </Label>
-                  <DatePicker
-                    selectedDate={parseDate(university.regular_deadline)}
-                    setDateFn={handleDateChange("regular_deadline")}
-                    startYear={new Date().getFullYear() - 1}
-                    endYear={new Date().getFullYear() + 5}
+                  <DayMonthPicker
+                    date={parseDate(university.regular_deadline) ?? undefined}
+                    onChange={handleDateChange("regular_deadline")}
                   />
                   <div className="flex justify-end">
                     <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.regular_deadline")} />

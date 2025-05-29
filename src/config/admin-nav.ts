@@ -18,11 +18,11 @@ export const adminNavigationItems: NavItem[] = [
     href: "/admin/universities",
     icon: Building2,
   },
-  {
-    title: "Access Management",
-    href: "/admin/access-management",
-    icon: Lock
-  },
+  // {
+  //   title: "Access Management",
+  //   href: "/admin/access-management",
+  //   icon: Lock
+  // },
   // Uncomment these if you want to add them back
   // {
   //   title: "Compare",

@@ -81,7 +81,7 @@ export default function AccessManagementLayout() {
             id: "roles",
             header: "Roles",
             cell: ({ row }) => {
-                const { is_superuser, roles } = row.original
+                const { roles } = row.original
                 return (
                     <div className="text-muted-foreground flex flex-wrap items-center">
                         {[...new Set(roles || [])].map((role, index) => (
@@ -89,11 +89,6 @@ export default function AccessManagementLayout() {
                                 <Badge>{role}</Badge>
                             </div>
                         ))}
-                        {is_superuser && (
-                            <div className="mr-1 mb-1">
-                                <Badge>SUPER USER</Badge>
-                            </div>
-                        )}
                     </div>
                 )
             },
@@ -118,11 +113,10 @@ export default function AccessManagementLayout() {
                 const fullName = `${first_name ?? ""} ${last_name ?? ""}`.trim();
                 const assignedRoles: string[] = [
                     ...(Array.isArray(row.original.roles) ? row.original.roles : []),
-                    ...(row.original.is_superuser ? ["SUPERUSER"] : [])
                 ];
                 return (
                     <div className="text-muted-foreground truncate" >
-                        <AssignUserRolePopover userName={fullName} userId={row.original.id as string} roles={assignedRoles} />
+                        <AssignUserRolePopover userName={fullName} userId={row.original.id as string} roles={assignedRoles} onRoleUpdate={handleRoleUpdate} />
                     </div >
 
                 )
@@ -131,64 +125,69 @@ export default function AccessManagementLayout() {
         },
     ];
 
-    useEffect(() => {
-        const fetchUsers = async (
-            pageIndex: number,
-            pageSize: number,
-            search?: string
-        ) => {
-            setIsLoading(true)
-            setError(null);
-            try {
-                const skip = pageIndex * pageSize;
+    const fetchUsers = async (
+        pageIndex: number,
+        pageSize: number,
+        search?: string
+    ) => {
+        setIsLoading(true)
+        setError(null);
+        try {
+            const skip = pageIndex * pageSize;
 
-                let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=${skip}&limit=${pageSize}`;
+            let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=${skip}&limit=${pageSize}`;
 
-                // Add search parameter if it exists
-                if (search && search.trim()) {
-                    url += `&first_name=${encodeURIComponent(search.trim())}`;
-                }
-                console.log("Fetching users from URL:", url); // Debugging line
-
-                const response = await fetchWithAuth(url)
-
-                if (!response.ok) {
-                    throw new Error("Failed to fetch users")
-                }
-
-                const result = await response.json()
-
-                setUsers(result.data)
-                setPagination((prev) => ({
-                    ...prev,
-                    totalCount: result.total_count,
-                    totalPages: result.total_pages,
-                }));
-                setRowSelection({});
-            } catch (error) {
-                console.error("Error fetching users:", error)
-                toast.error("Failed to load users. Please try again.")
-            } finally {
-                setIsLoading(false)
+            // Add search parameter if it exists
+            if (search && search.trim()) {
+                url += `&first_name=${encodeURIComponent(search.trim())}`;
             }
+
+            const response = await fetchWithAuth(url)
+
+            if (!response.ok) {
+                throw new Error("Failed to fetch users")
+            }
+
+            const result = await response.json()
+
+            setUsers(result.data)
+            setPagination((prev) => ({
+                ...prev,
+                totalCount: result.total_count,
+                totalPages: result.total_pages,
+            }));
+            setRowSelection({});
+            // toast.success("Users loaded successfully!")
+        } catch (error) {
+            console.error("Error fetching users:", error)
+            toast.error("Failed to load users. Please try again.")
+        } finally {
+            setIsLoading(false)
         }
+    }
+
+    useEffect(() => {
         if (session?.user?.sub) {
             fetchUsers(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery)
         }
     }, [session?.user?.sub, pagination.pageIndex, pagination.pageSize, debouncedSearchQuery])
 
+    function handleRoleUpdate() {
+        fetchUsers(pagination.pageIndex, pagination.pageSize, debouncedSearchQuery);
+    }
+
     useEffect(() => {
         // Reset to first page when search or status filter changes
         setPagination((prev) => {
-          if (prev.pageIndex === 0) return prev; // 🔐 Prevent unnecessary update
-          return {
-            ...prev,
-            pageIndex: 0,
-          };
+            if (prev.pageIndex === 0) return prev; // 🔐 Prevent unnecessary update
+            return {
+                ...prev,
+                pageIndex: 0,
+            };
         });
-      }, [
+    }, [
         debouncedSearchQuery,
-      ]);
+    ]);
 
     const handlePageChange = (newPage: number) => {
         setPagination((prev) => ({
