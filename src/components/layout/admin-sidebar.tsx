@@ -18,10 +18,6 @@ import {
 } from "@/components/ui/sidebar";
 import { adminNavigationItems } from "@/config/admin-nav";
 import { useSession } from "next-auth/react";
-import { useState } from "react";
-import { createCustomerPortalSession } from "@/app/actions/stripe-actions";
-import toast from "react-hot-toast";
-import Loader from "../ui/loader";
 
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
@@ -36,6 +32,7 @@ interface NavItemProps {
 
 function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
 
   const handleClick = () => {
     if (isMobile) {
@@ -43,9 +40,14 @@ function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
     }
   };
 
+  // Improved active route check
+  const isActiveRoute =
+    pathname === href ||
+    (href !== "/" && pathname.startsWith(href + "/"));
+
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive}>
+      <SidebarMenuButton asChild isActive={isActiveRoute}>
         <Link href={href} onClick={handleClick}>
           <Icon className="h-4 w-4" />
           <span>{title}</span>
@@ -55,12 +57,12 @@ function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
   );
 }
 
-export function AdminSidebar({
-  isSuperAdmin = false,
-}: {
-  isSuperAdmin?: boolean;
-}) {
+export function AdminSidebar() {
   const pathname = usePathname();
+  const { data: session } = useSession();
+
+  // console.log("Admin Sidebar Session:", session);
+  // const roles = session?.user.roles
 
   return (
     <Sidebar>
@@ -88,18 +90,19 @@ export function AdminSidebar({
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                  isActive={pathname === item.href}
+                  isActive={false} // Active state handled inside NavItem
                 />
               ))}
-
-              {!isSuperAdmin && (
-                <NavItem
-                  href="/admin/access-management"
-                  icon={Users2}
-                  title="Access Management"
-                  isActive={pathname === "/admin/access-management"}
-                />
-              )}
+              {/* {
+                session?.user. && ( */}
+                  <NavItem
+                    href="/admin/access-management"
+                    icon={Users2}
+                    title="Access Management"
+                    isActive={pathname === "/admin/access-management"}
+                  />
+                {/* )
+              } */}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

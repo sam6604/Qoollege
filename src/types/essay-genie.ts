@@ -1,0 +1,72 @@
+export interface University {
+    id: string;
+    name: string;
+    state: string;
+    contact_phone: string;
+    contact_email: string;
+    created_at: string;
+    updated_at: string | null;
+    status: string;
+    created_by: string | null;
+    assigned_to: string | null;
+    approved_by: string | null;
+}
+
+export interface ApiResponse {
+    count: number;
+    total_count: number;
+    total_pages: number;
+    results: University[];
+}
+
+export interface TransformedUniversity {
+    id: string;
+    name: string;
+    state: string;
+    contact: {
+        phone: string;
+        email: string;
+    };
+    created_at: string;
+    updated_at: string | null;
+    status: string;
+    created_by: string | null;
+    assigned_to: string | null;
+}
+
+export interface essayPiq {
+    id: number;
+    universityId: string;
+    programId: string;
+    question: string;
+    wordLimit: number;
+}
+
+export interface Ucqs {
+    id: string;
+    question: string;
+    answer: string
+}
+
+export interface PiqDrafts {
+    id: string;
+    content: string;
+}
+
+export interface PiqDetails {
+    submission_id: string;
+    main_piq_question: string;
+    ucqs: Ucqs[];
+    piq_drafts: PiqDrafts[]
+}
+
+
+export interface UniversityProgramStats {
+    university_id: string;
+    university_name: string;
+    program_id: string;
+    program_name: string;
+    total_piq_submissions: number;
+    total_ucqs_generated: number;
+    total_ucqs_answered: number;
+  }

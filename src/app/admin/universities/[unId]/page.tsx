@@ -16,7 +16,6 @@ async function getUniversity(
   universityId: string
 ): Promise<UniversityResponse> {
   try {
-    console.log("UNID", universityId);
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`,
       {

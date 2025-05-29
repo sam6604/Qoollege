@@ -31,11 +31,11 @@ interface NavItemProps {
   href: string;
   icon: LucideIcon;
   title: string;
-  isActive: boolean;
 }
 
-function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
+function NavItem({ href, icon: Icon, title }: NavItemProps) {
   const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
 
   const handleClick = () => {
     if (isMobile) {
@@ -43,9 +43,11 @@ function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
     }
   };
 
+  const isActiveRoute = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActive}>
+      <SidebarMenuButton asChild isActive={isActiveRoute}>
         <Link href={href} onClick={handleClick}>
           <Icon className="h-4 w-4" />
           <span>{title}</span>
@@ -100,8 +102,6 @@ function BillingMenuItem() {
 }
 
 export function AppSidebar() {
-  const pathname = usePathname();
-
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
@@ -127,7 +127,7 @@ export function AppSidebar() {
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                  isActive={pathname === item.href}
+                  // activeMatch={(item as any).activeMatch}
                 />
               ))}
             </SidebarMenu>
@@ -143,7 +143,7 @@ export function AppSidebar() {
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                  isActive={pathname === item.href}
+                  // activeMatch={(item as any).activeMatch}
                 />
               ))}
               <BillingMenuItem />
