@@ -528,7 +528,7 @@ export default function CampusLifeTab({
                 </div>
                 <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 p-2">
-                    {localAthletics.map((sport: Athletic) => (
+                    {localAthletics.sort((a, b) => a.title.localeCompare(b.title)).map((sport: Athletic) => (
                       <div
                         key={sport.id}
                         className="flex justify-between items-center gap-2 p-1 rounded"
@@ -746,7 +746,7 @@ export default function CampusLifeTab({
                 </div>
                 <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 p-2">
-                    {localExtracurriculars.map(
+                    {localExtracurriculars.sort((a, b) => a.title.localeCompare(b.title)).map(
                       (curricular: Extracurricular) => (
                         <div
                           key={curricular.id}

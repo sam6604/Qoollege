@@ -42,7 +42,6 @@ export interface Program {
   level: number;
   duration: string | null;
   credits: number | null;
-  cost_per_credit: CostPerCredit;
 }
 
 // Athletic program
@@ -91,6 +90,8 @@ export interface University {
   ownership: string;
   tuition_in_state: number;
   tuition_out_of_state: number;
+  cost_per_credit_in_state: number | null; //frontend for cost per credit
+  cost_per_credit_out_of_state: number | null;
   common_app_url: string;
   institution_url: string;
   admission_rate: number | null;
@@ -215,10 +216,11 @@ interface Deadline {
 interface Academics {
   ownership?: string | null;
   tuition?: Tuition | null;
-  application_methods?: ApplicationMethods | null;
+  application_methods?: ApplicationMethods | null;  
   deadline?: Deadline | null;
   admission_rate?: number | null;
   graduation_rate?: number | null;
+  cost_per_credit?: CostPerCredit | null;
 }
 
 interface SAT {
