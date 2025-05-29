@@ -820,7 +820,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {!onboarding && (roles.includes('STAFF') || roles.includes('SUPER USER')) && (
+            {!onboarding && (roles.includes('STAFF') || roles.includes('SUPERUSER')) && (
               <Link href={`/admin`}>
                 <DropdownMenuItem className="cursor-pointer">
                   Admin

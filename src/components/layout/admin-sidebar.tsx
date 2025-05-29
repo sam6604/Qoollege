@@ -61,7 +61,7 @@ export function AdminSidebar({
   isSuperAdmin?: boolean;
 }) {
   const pathname = usePathname();
-
+  console.log(isSuperAdmin);
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">

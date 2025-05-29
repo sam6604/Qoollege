@@ -260,6 +260,8 @@ export default function Finalize({ onComplete, onBack }: any) {
                     <Image
                       src={`/placeholder.svg?height=150&width=200`}
                       alt="University"
+                      width={200}
+                      height={150}
                       className="w-full h-full object-cover"
                     />
                     {/* Blur overlay */}

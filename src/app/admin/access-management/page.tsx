@@ -81,7 +81,7 @@ export default function AccessManagementLayout() {
             id: "roles",
             header: "Roles",
             cell: ({ row }) => {
-                const { is_superuser, roles } = row.original
+                const { roles } = row.original
                 return (
                     <div className="text-muted-foreground flex flex-wrap items-center">
                         {[...new Set(roles || [])].map((role, index) => (
@@ -89,11 +89,6 @@ export default function AccessManagementLayout() {
                                 <Badge>{role}</Badge>
                             </div>
                         ))}
-                        {is_superuser && (
-                            <div className="mr-1 mb-1">
-                                <Badge>SUPER USER</Badge>
-                            </div>
-                        )}
                     </div>
                 )
             },
@@ -118,7 +113,6 @@ export default function AccessManagementLayout() {
                 const fullName = `${first_name ?? ""} ${last_name ?? ""}`.trim();
                 const assignedRoles: string[] = [
                     ...(Array.isArray(row.original.roles) ? row.original.roles : []),
-                    ...(row.original.is_superuser ? ["SUPERUSER"] : [])
                 ];
                 return (
                     <div className="text-muted-foreground truncate" >
