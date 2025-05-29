@@ -300,6 +300,57 @@ export default function AcademicsTab({
                     <SourcesPopover field="Graduation Rate" sources={boundGetSources("academics.graduation_rate")} />
                   </div>
                 </div>
+                <div className="flex gap-4">
+                  <div className="flex-1 grid gap-2">
+                    <Label className="text-xs" htmlFor="in-state-cost-per-credit">
+                      In-State Cost Per Credit ($)
+                    </Label>
+                    <Input
+                      id="in-state-cost-per-credit"
+                      className="text-xs h-8"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={university.cost_per_credit_in_state?.toString() || ""}
+                      onChange={(e) => {
+                        const value = e.target.value === "" ? null : Number.parseFloat(e.target.value)
+                        updateUniversityData("cost_per_credit_in_state", value)
+                      }}
+                      placeholder="Enter in-state cost per credit"
+                    />
+                    <div className="flex justify-end">
+                      <SourcesPopover
+                        field="Cost Per Credit"
+                        sources={boundGetSources("academics.cost_per_credit_in_state")}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex-1 grid gap-2">
+                    <Label className="text-xs" htmlFor="out-of-state-cost-per-credit">
+                      Out-of-State Cost Per Credit ($)
+                    </Label>
+                    <Input
+                      id="out-of-state-cost-per-credit"
+                      className="text-xs h-8"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={university.cost_per_credit_out_of_state?.toString() || ""}
+                      onChange={(e) => {
+                        const value = e.target.value === "" ? null : Number.parseFloat(e.target.value)
+                        updateUniversityData("cost_per_credit_out_of_state", value)
+                      }}
+                      placeholder="Enter out-of-state cost per credit"
+                    />
+                    <div className="flex justify-end">
+                      <SourcesPopover
+                        field="Cost Per Credit"
+                        sources={boundGetSources("academics.cost_per_credit_out_of_state")}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </CardContent>

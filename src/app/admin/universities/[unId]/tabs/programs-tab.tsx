@@ -57,10 +57,6 @@ interface EmptyProgram {
   level: number;
   duration: string | null;
   credits: number | null;
-  cost_per_credit: {
-    in_state: number | null;
-    out_of_state: number | null;
-  };
 }
 
 // Default empty program generator
@@ -70,10 +66,6 @@ const getEmptyProgram = (): EmptyProgram => ({
   level: 1,
   duration: null,
   credits: null,
-  cost_per_credit: {
-    in_state: null,
-    out_of_state: null,
-  },
 });
 
 export default function ProgramsTab({
@@ -132,10 +124,6 @@ export default function ProgramsTab({
       level: program.level || 1,
       duration: program.duration,
       credits: program.credits,
-      cost_per_credit: {
-        in_state: program.cost_per_credit?.in_state || null,
-        out_of_state: program.cost_per_credit?.out_of_state || null,
-      },
     });
     setEditingProgramId(program.id);
     setShowAddForm(true);
@@ -251,11 +239,6 @@ export default function ProgramsTab({
               level: newProgram.level,
               duration: newProgram.duration,
               credits: newProgram.credits,
-              cost_per_credit: {
-                in_state: newProgram.cost_per_credit?.in_state ?? null,
-                out_of_state:
-                  newProgram.cost_per_credit?.out_of_state ?? null,
-              },
             }
             : program
         );
@@ -268,10 +251,6 @@ export default function ProgramsTab({
           level: newProgram.level,
           duration: newProgram.duration,
           credits: newProgram.credits,
-          cost_per_credit: {
-            in_state: newProgram.cost_per_credit?.in_state ?? null,
-            out_of_state: newProgram.cost_per_credit?.out_of_state ?? null,
-          },
         };
         updatedPrograms = [...localPrograms, programToAdd];
       }
@@ -328,21 +307,6 @@ export default function ProgramsTab({
     setIsFormDirty(true);
   };
 
-  // Handle changes to cost per credit fields
-  const handleCostChange = (
-    field: keyof EmptyProgram["cost_per_credit"],
-    value: string
-  ) => {
-    const numValue = value === "" ? null : Number(value);
-
-    setNewProgram((prev) => ({
-      ...prev,
-      cost_per_credit: {
-        ...prev.cost_per_credit,
-        [field]: numValue,
-      },
-    }));
-  };
 
   // Save all changes (used by the Save & Continue button)
   const handleSaveAll = async () => {
@@ -390,7 +354,7 @@ export default function ProgramsTab({
             </div>
             <ScrollArea className="h-96 w-full mt-2 rounded-md border pb-4">
               <div className="flex flex-col gap-2 p-2">
-                {localPrograms.map((program) => (
+                {localPrograms.sort((a, b) => a.title.localeCompare(b.title)).map((program) => (
                   <div
                     key={program.id}
                     className="flex justify-between items-center gap-2 p-1 rounded"
@@ -535,7 +499,7 @@ export default function ProgramsTab({
 
                   <div className="md:col-span-2 mt-3">
                     <div className="flex justify-between gap-4 w-full">
-                      <div className="flex-1">
+                      <div className="w-1/2">
                         <InputGroup
                           label="Credits"
                           id="credits"
@@ -548,40 +512,6 @@ export default function ProgramsTab({
                         {editingProgramId !== null && (
                           <div className="flex justify-end">
                             <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex-1">
-                        <InputGroup
-                          label="In-State Cost Per Credit"
-                          id="cost-in-state"
-                          type="number"
-                          value={
-                            newProgram.cost_per_credit?.in_state?.toString() || ""
-                          }
-                          onChange={(v) => handleCostChange("in_state", v)}
-                        />
-                        {editingProgramId !== null && (
-                          <div className="flex justify-end">
-                            <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.cost-in-state`)} />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex-1">
-                        <InputGroup
-                          label="Out-of-State Cost Per Credit"
-                          id="cost-out-of-state"
-                          type="number"
-                          value={
-                            newProgram.cost_per_credit?.out_of_state?.toString() || ""
-                          }
-                          onChange={(v) => handleCostChange("out_of_state", v)}
-                        />
-                        {editingProgramId !== null && (
-                          <div className="flex justify-end">
-                            <SourcesPopover field="Program Cost Per Credit" sources={boundGetSources(`academics.programs.${editingProgramId}.cost_per_credit.out_of_state`)} />
                           </div>
                         )}
                       </div>
@@ -602,7 +532,7 @@ export default function ProgramsTab({
                   <Button
                     onClick={addOrUpdateProgram}
                     disabled={
-                      isSaving || !newProgram.title || !newProgram.designation || !newProgram.cost_per_credit.in_state || !newProgram.cost_per_credit.out_of_state || !newProgram.credits || !newProgram.duration || !newProgram.level || !isFormDirty
+                      isSaving || !newProgram.title || !newProgram.designation || !newProgram.credits || !newProgram.duration || !newProgram.level || !isFormDirty
                     }
                   >
                     {isSaving

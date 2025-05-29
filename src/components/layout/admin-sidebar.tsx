@@ -56,7 +56,11 @@ function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
   );
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({
+  isSuperAdmin = false,
+}: {
+  isSuperAdmin?: boolean;
+}) {
   const pathname = usePathname();
   const { data: session } = useSession();
 
@@ -67,12 +71,20 @@ export function AdminSidebar() {
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
-          <Image width={150} height={39} src="/logo.svg" alt="Logo" className="p-2" />
+          <Image
+            width={150}
+            height={39}
+            src="/qoollege.png"
+            alt="Logo"
+            className="p-2"
+          />
         </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
+          <SidebarGroupLabel className="uppercase">
+            Admin Panel
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {adminNavigationItems.map((item) => (

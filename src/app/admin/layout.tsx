@@ -36,7 +36,7 @@ export default async function RootLayout({
       token_type: "Bearer",
       }} />   */}
       <Header user={session.user} />
-      <AdminSidebar />
+      <AdminSidebar isSuperAdmin={session.user.roles.includes("SUPERUSER")} />
       <SidebarInset>
         <main className="mt-10 p-2 md:px-4 md:py-2">{children}</main>
       </SidebarInset>

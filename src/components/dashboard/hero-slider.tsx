@@ -70,7 +70,9 @@ export function HeroSlider() {
                 <Image
                   src={slide.image}
                   alt="Graduation"
-                  className="size-60 sm:size-68 lg:h-[300px] lg:w-[300px] object-contain"
+                  width={300}
+                  height={300}
+                  className="size-60 sm:size-68 object-contain"
                 />
               </div>
             </div>
