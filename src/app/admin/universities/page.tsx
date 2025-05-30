@@ -21,8 +21,8 @@ import { fetchWithAuth } from "@/lib/api";
 import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog";
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
+// import { ApiResponse, TransformedUniversity } from "@/types/essay-genie"
 
-// Define the University type based on the API response
 interface University {
   id: string;
   name: string;
@@ -45,7 +45,6 @@ interface ApiResponse {
   results: University[];
 }
 
-// Define the transformed University type that matches your table structure
 interface TransformedUniversity {
   id: string;
   name: string;

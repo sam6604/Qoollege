@@ -46,9 +46,6 @@ export default function AccessManagementTable<TData>({
         // Remove pagination from the table since we're handling it at the server level
     });
 
-    console.log('Columns:', columns);
-console.log('Rows:', table.getRowModel().rows);
-
     return (
         <div className="space-y-4">
                 <div className="relative w-96">
