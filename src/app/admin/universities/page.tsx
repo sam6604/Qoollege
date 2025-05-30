@@ -82,6 +82,8 @@ export default function University() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
+  const [programsFilterOpen, setProgramsFilterOpen] = useState(false);
+  const [athleticsFilterOpen, setAthleticsFilterOpen] = useState(false);
   const [stateFilterOpen, setStateFilterOpen] = useState(false);
   const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
@@ -99,6 +101,14 @@ export default function University() {
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
   const [rawStates, setRawStates] = useState<string[]>([])
+  const [programsOptions, setProgramsOptions] = useState([
+    { value: "has_programs", label: "Has Programs", checked: false },
+    { value: "has_no_programs", label: "Has No Programs", checked: false },
+  ])
+  const [athleticsOptions, setAthleticsOptions] = useState([
+    { value: "has_athletics", label: "Has Athletics", checked: false },
+    { value: "has_no_athletics", label: "Has No Athletics", checked: false },
+  ])
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -123,6 +133,14 @@ export default function University() {
   const assigneeFilterString = useMemo(() =>
     assigneeOptions.find(opt => opt.checked)?.value,
     [assigneeOptions]);
+
+  const programsFilterString = useMemo(() =>
+    programsOptions.find(opt => opt.checked)?.value,
+    [programsOptions]);
+
+  const athleticsFilterString = useMemo(() =>
+    athleticsOptions.find(opt => opt.checked)?.value,
+    [athleticsOptions]);
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -167,6 +185,29 @@ export default function University() {
           .map((status) => status.toUpperCase())
           .join(",");
         url += `&status=${encodeURIComponent(statusParams)}`;
+      }
+
+      const selectedPrograms = getFilteredProgramsOptions();
+      if (selectedPrograms.length > 0) {
+        const selectedValues = selectedPrograms.map((item) => item.value);
+        if (selectedValues.includes("has_programs")) {
+          url += `&has_programs=true`
+        } else if (selectedValues.includes("has_no_programs")) {
+          url += `&has_programs=false`
+        }
+        console.log(url, "pro url")
+      }
+
+      const selectedAthletics = getFilteredAthleticsOptions()
+      if (selectedAthletics.length > 0) {
+        const selectedValues = selectedAthletics.map((item) => item.value);
+        // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
+        if (selectedValues.includes("has_athletics")) {
+          url += `&has_athletics=true`
+        } else if (selectedValues.includes("has_no_athletics")) {
+          url += `&has_athletics=false`
+        }
+        console.log(url, "athe url")
       }
 
       const response = await fetchWithAuth(url);
@@ -307,6 +348,8 @@ export default function University() {
     stateFilterString,
     statusFilterString,
     assigneeFilterString,
+    programsFilterString,
+    athleticsFilterString
   ]);
 
   useEffect(() => {
@@ -315,7 +358,7 @@ export default function University() {
       pagination.pageSize,
       debouncedSearchQuery
     );
-  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, stateFilterString, assigneeFilterString]);
+  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, stateFilterString, assigneeFilterString, programsFilterString, athleticsFilterString]);
 
 
   const handlePageChange = (newPage: number) => {
@@ -345,6 +388,21 @@ export default function University() {
     );
   };
 
+  const handleProgramsFilterChange = (value: string, checked: boolean) => {
+    setProgramsOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+  const handleAthleticsFilterChange = (value: string, checked: boolean) => {
+    setAthleticsOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+
   const clearStateFilters = () => {
     setStateOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
@@ -357,12 +415,31 @@ export default function University() {
     );
   };
 
+  const clearProgramsFilters = () => {
+    setProgramsOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
+  const clearAthleticsFilters = () => {
+    setAthleticsOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
   const getFilteredStateOptions = () => {
     return stateOptions.filter((option) => option.checked);
   };
 
   const getFilteredAssigneeOptions = () => {
     return assigneeOptions.find((option) => option.checked);
+  };
+
+  const getFilteredProgramsOptions = () => {
+    return programsOptions.filter((option) => option.checked);
+  };
+  const getFilteredAthleticsOptions = () => {
+    return athleticsOptions.filter((option) => option.checked);
   };
 
   const handleEdit = (id: string) => {
@@ -402,6 +479,7 @@ export default function University() {
       option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
     );
   };
+
 
   // Function to handle approving a university
   const handleApprove = async (id: string) => {
@@ -742,6 +820,8 @@ export default function University() {
             totalCount={pagination.totalCount}
             // Pass status filter props to the table component
             statusOptions={statusOptions}
+            programsOptions={programsOptions}
+            athleticsOptions={athleticsOptions}
             stateOptions={stateOptions}
             assigneeOptions={assigneeOptions}
             handleStateFilterChange={handleStateFilterChange}
@@ -753,11 +833,19 @@ export default function University() {
             assigneeFilterOpen={assigneeFilterOpen}
             setAssigneeFilterOpen={setAssigneeFilterOpen}
             statusFilterOpen={statusFilterOpen}
+            programsFilterOpen={programsFilterOpen}
+            athleticsFilterOpen={athleticsFilterOpen}
             setStatusFilterOpen={setStatusFilterOpen}
+            setProgramsFilterOpen={setProgramsFilterOpen}
+            setAthleticsFilterOpen={setAthleticsFilterOpen}
             statusFilterSearch={statusFilterSearch}
             setStatusFilterSearch={setStatusFilterSearch}
             handleStatusFilterChange={handleStatusFilterChange}
+            handleProgramsFilterChange={handleProgramsFilterChange}
+            handleAthleticsFilterChange={handleAthleticsFilterChange}
             clearStatusFilters={clearStatusFilters}
+            clearProgramsFilters={clearProgramsFilters}
+            clearAthleticsFilters={clearAthleticsFilters}
             getFilteredStatusOptions={getFilteredStatusOptions}
             activeFiltersCount={activeFiltersCount}
             // Pass row selection props
