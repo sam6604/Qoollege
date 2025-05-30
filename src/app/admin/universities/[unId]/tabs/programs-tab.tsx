@@ -50,6 +50,28 @@ interface ProgramsTabProps {
   isSaving: boolean;
 }
 
+// Level to designation mapping
+const LEVEL_DESIGNATION_MAPPING = {
+  1: "Undergraduate Certificate or Diploma",
+  2: "Associate's Degree",
+  3: "Bachelor's Degree",
+  4: "Post-baccalaureate Certificate",
+  5: "Master's Degree",
+  6: "Doctoral Degree",
+  7: "First Professional Degree",
+  8: "Graduate/Professional Certificate",
+} as const
+
+// Reverse mapping for designation to level
+const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).reduce(
+  (acc, [level, designation]) => {
+    acc[designation] = Number(level)
+    return acc
+  },
+  {} as Record<string, number>,
+)
+
+
 // Define the structure for an empty program
 interface EmptyProgram {
   title: string;
@@ -307,6 +329,16 @@ export default function ProgramsTab({
     setIsFormDirty(true);
   };
 
+  // Handle designation change and automatically update level
+  const handleDesignationChange = (designation: string) => {
+    const level = DESIGNATION_LEVEL_MAPPING[designation] || 1
+    setNewProgram((prev) => ({
+      ...prev,
+      designation,
+      level,
+    }))
+    setIsFormDirty(true)
+  }
 
   // Save all changes (used by the Save & Continue button)
   const handleSaveAll = async () => {
@@ -422,9 +454,7 @@ export default function ProgramsTab({
             <Card className="w-[70%]">
               <CardContent className="pt-4 space-y-4">
                 <h3 className="text-md font-medium">
-                  {editingProgramId !== null
-                    ? "Edit Program"
-                    : "Add New Program"}
+                  {editingProgramId !== null ? "Edit Program" : "Add New Program"}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -436,21 +466,36 @@ export default function ProgramsTab({
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
-                        <SourcesPopover field="Program Title" sources={boundGetSources(`academics.programs.${editingProgramId}.title`)} />
+                        <SourcesPopover
+                          field="Program Title"
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.title`)}
+                        />
                       </div>
                     )}
                   </div>
 
-                  <div>
-                    <InputGroup
-                      label="Designation"
-                      id="designation"
-                      value={newProgram.designation}
-                      onChange={(v) => handleInputChange("designation", v)}
-                    />
+                  <div className="grid gap-2">
+                    <Label className="text-xs" htmlFor="designation">
+                      Designation
+                    </Label>
+                    <Select value={newProgram.designation} onValueChange={handleDesignationChange}>
+                      <SelectTrigger className="text-xs h-8" id="designation">
+                        <SelectValue placeholder="Select program designation" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Object.values(LEVEL_DESIGNATION_MAPPING).map((designation) => (
+                          <SelectItem key={designation} value={designation}>
+                            {designation}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
-                        <SourcesPopover field="Program Designation" sources={boundGetSources(`academics.programs.${editingProgramId}.designation`)} />
+                        <SourcesPopover
+                          field="Program Designation"
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.designation`)}
+                        />
                       </div>
                     )}
                   </div>
@@ -459,26 +504,19 @@ export default function ProgramsTab({
                     <Label className="text-xs" htmlFor="level">
                       Level
                     </Label>
-                    <Select
-                      value={String(newProgram.level)}
-                      onValueChange={(v) =>
-                        handleInputChange("level", Number(v))
-                      }
-                    >
-                      <SelectTrigger className="text-xs h-8" id="level">
-                        <SelectValue placeholder="Select program level" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map((level) => (
-                          <SelectItem key={level} value={String(level)}>
-                            {level}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Input
+                      id="level"
+                      className="text-xs h-8 bg-muted"
+                      value={newProgram.level}
+                      disabled
+                      placeholder="Auto-filled based on designation"
+                    />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
-                        <SourcesPopover field="Program Level" sources={boundGetSources(`academics.programs.${editingProgramId}.level`)} />
+                        <SourcesPopover
+                          field="Program Level"
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.level`)}
+                        />
                       </div>
                     )}
                   </div>
@@ -492,7 +530,10 @@ export default function ProgramsTab({
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
-                        <SourcesPopover field="Program Duration" sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)} />
+                        <SourcesPopover
+                          field="Program Duration"
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)}
+                        />
                       </div>
                     )}
                   </div>
@@ -505,13 +546,14 @@ export default function ProgramsTab({
                           id="credits"
                           type="number"
                           value={newProgram.credits?.toString() || ""}
-                          onChange={(v) =>
-                            handleInputChange("credits", v ? Number(v) : null)
-                          }
+                          onChange={(v) => handleInputChange("credits", v ? Number(v) : null)}
                         />
                         {editingProgramId !== null && (
                           <div className="flex justify-end">
-                            <SourcesPopover field="Program Credits" sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)} />
+                            <SourcesPopover
+                              field="Program Credits"
+                              sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)}
+                            />
                           </div>
                         )}
                       </div>
@@ -523,8 +565,8 @@ export default function ProgramsTab({
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setShowAddForm(false);
-                      setEditingProgramId(null);
+                      setShowAddForm(false)
+                      setEditingProgramId(null)
                     }}
                   >
                     Cancel
@@ -532,14 +574,16 @@ export default function ProgramsTab({
                   <Button
                     onClick={addOrUpdateProgram}
                     disabled={
-                      isSaving || !newProgram.title || !newProgram.designation || !newProgram.credits || !newProgram.duration || !newProgram.level || !isFormDirty
+                      isSaving ||
+                      !newProgram.title ||
+                      !newProgram.designation ||
+                      !newProgram.credits ||
+                      !newProgram.duration ||
+                      !newProgram.level ||
+                      !isFormDirty
                     }
                   >
-                    {isSaving
-                      ? "Saving..."
-                      : editingProgramId !== null
-                        ? "Update Program"
-                        : "Add Program"}
+                    {isSaving ? "Saving..." : editingProgramId !== null ? "Update Program" : "Add Program"}
                   </Button>
                 </div>
               </CardContent>
