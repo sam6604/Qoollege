@@ -10,7 +10,7 @@ import { fetchWithAuth } from "@/lib/api"
 import { Loader2 } from "lucide-react"
 import toast from "react-hot-toast"
 import { useQuery } from "@tanstack/react-query"
-import { Ucqs, PiqDetails } from "@/types/essay-genie"
+import { Ucqs, PiqDetails, PiqDrafts } from "@/types/essay-genie"
 import Markdown from "react-markdown"
 import remarkGfm from 'remark-gfm';
 import Image from "next/image"
@@ -21,7 +21,7 @@ export default function EssayGenerator() {
     const [isGenerateEnabled, setIsGenerateEnabled] = useState(false)
     const params = useParams()
     const piqId = params["piq-id"]
-    const [drafts, setDrafts] = useState<string[]>([])
+    const [drafts, setDrafts] = useState<PiqDrafts[]>([])
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState<string | null>(null)
     const [initialAnswers, setInitialAnswers] = useState<string[]>([])
@@ -60,10 +60,9 @@ export default function EssayGenerator() {
             const initialAnswers = piqDetails.ucqs.map((ucq: Ucqs) => ucq.answer || '');
             setAnswers(initialAnswers);
             setInitialAnswers(initialAnswers);
-
             if (piqDetails.piq_drafts && Array.isArray(piqDetails.piq_drafts)) {
-                const draftContents = piqDetails.piq_drafts.map((d) => d.content);
-                setDrafts(draftContents);
+                const draftContents = piqDetails.piq_drafts.map((d) => ({ ...d, content: d.content }));
+                setDrafts(draftContents as PiqDrafts[]);
             } else {
                 setDrafts([]);
             }
@@ -122,7 +121,7 @@ export default function EssayGenerator() {
                 {
                     method: 'POST',
                     body: JSON.stringify({
-                        submission_id: piqDetails?.submission_id,
+                        submission_id: piqDetails.submission_id,
                         answers: formattedAnswers
                     })
                 }
@@ -156,7 +155,7 @@ export default function EssayGenerator() {
     };
 
 
-    const markdownText = "# Navigating a Challenging Transition\n\nDuring a challenging transition, I grappled with specific emotions and thought processes, including uncertainty and frustration. The experience required me to find ways to manage these feelings and move forward.\n\nHere's how I approached the situation:\n\n*   **Self-Reflection:** I engaged in self-reflection to better understand my emotions and reactions.\n*   **Mentorship:** I sought support and guidance from close mentors.\n*   **Structured Approach:** I focused on structuring my approach toward solutions, rather than dwelling on setbacks.\n\nThis experience taught me that my preferred method of problem-solving combines analytical thinking with emotional resilience. I learned the importance of self-awareness and the power of seeking support during challenging times. This reinforced my ability to adapt and find solutions in times of great uncertainty."
+    const markdownText = "## Draft 1: Focused Narrative\n\nMy biggest challenge came when I decided to build a home automation system on a tight $18,000 budget. I was driven by my interest in computer engineering, but this constraint was a huge hurdle. I couldn't just buy expensive parts; I had to be resourceful. I spent weeks researching microcontrollers, sensors, and communication protocols, always comparing costs and performance. I learned to troubleshoot circuit diagrams, a skill completely new to me. I wrote efficient code for ESP32 boards, figuring out how to make them do what I needed. \n\nThen came the hands-on work. I salvaged components from old electronics, carefully repurposing relays and wires. It was slow, painstaking work, but every successful connection was a victory. I joined an online community focused on budget automation, where I could ask questions and get help. This helped me understand new concepts. The positive outcome was a fully functional, open-source system. The system was able to control lighting, temperature, and security. This experience showed me the power of perseverance and the satisfaction of creating something from nothing. It taught me to be resourceful, to break down complex problems, and to never give up when faced with a challenge."
 
     return (
         <>
@@ -244,7 +243,7 @@ export default function EssayGenerator() {
                                             <div className="text-red-500 p-6">Error: {error}</div>
                                         ) : drafts.length > 0 ? (
                                             // Map over generated drafts to create content panels
-                                            drafts.map((draft, index) => (
+                                            drafts.map((draft: any, index: any) => (
                                                 <TabsContent
                                                     key={`draft-content-${index}`}
                                                     value={`draft-${index}`}
@@ -335,7 +334,7 @@ export default function EssayGenerator() {
 
                                                         }}
                                                     >
-                                                        {markdownText}
+                                                        {draft.content}
                                                     </Markdown>
                                                 </TabsContent>
                                             ))

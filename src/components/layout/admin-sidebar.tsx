@@ -2,12 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCardIcon, LogOut, Users2 } from "lucide-react";
+import { Lock } from "lucide-react";
 import {
   Sidebar,
   SidebarHeader,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -61,9 +60,6 @@ export function AdminSidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
 
-  // console.log("Admin Sidebar Session:", session);
-  // const roles = session?.user.roles
-
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
@@ -84,25 +80,21 @@ export function AdminSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {adminNavigationItems.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  icon={item.icon}
-                  title={item.title}
-                  isActive={false} // Active state handled inside NavItem
-                />
-              ))}
-              {/* {
-                session?.user. && ( */}
+              {adminNavigationItems.map((item) => {
+                if (item.href === "/admin/access-management" && !session?.user.roles.includes("SUPERUSER")) {
+                  return null;
+                }
+
+                return (
                   <NavItem
-                    href="/admin/access-management"
-                    icon={Users2}
-                    title="Access Management"
-                    isActive={pathname === "/admin/access-management"}
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                    isActive={false}
                   />
-                {/* )
-              } */}
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

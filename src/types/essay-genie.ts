@@ -40,6 +40,7 @@ export interface essayPiq {
     programId: string;
     question: string;
     wordLimit: number;
+    ucq_generated: boolean;
 }
 
 export interface Ucqs {

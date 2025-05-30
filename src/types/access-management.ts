@@ -7,7 +7,6 @@ export interface User {
     google_id: string | null;
     id: string;
     is_active: boolean;
-    is_superuser: boolean;
     last_name: string | null;
     parent_email: string | null;
     phone_number: string | null;
