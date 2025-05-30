@@ -188,7 +188,7 @@ export default function University() {
       }
 
       const selectedPrograms = getFilteredProgramsOptions();
-      if(selectedPrograms.length > 0) {
+      if (selectedPrograms.length > 0) {
         const selectedValues = selectedPrograms.map((item) => item.value);
         if (selectedValues.includes("has_programs")) {
           url += `&has_programs=true`
@@ -847,8 +847,6 @@ export default function University() {
             clearProgramsFilters={clearProgramsFilters}
             clearAthleticsFilters={clearAthleticsFilters}
             getFilteredStatusOptions={getFilteredStatusOptions}
-            getFilteredProgramsOptions={getFilteredProgramsOptions}
-            getFilteredAthleticsOptions={getFilteredAthleticsOptions}
             activeFiltersCount={activeFiltersCount}
             // Pass row selection props
             rowSelection={rowSelection}

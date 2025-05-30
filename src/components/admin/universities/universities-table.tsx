@@ -52,7 +52,7 @@ interface AdminUniversityTableProps<TData, TValue> {
   setAssigneeFilterOpen: (open: boolean) => void
   stateFilterOpen: boolean
   setStateFilterOpen: (open: boolean) => void
-  programsOption: StatusOption[]
+  programsOptions: StatusOption[]
   programsFilterOpen: boolean
   setProgramsFilterOpen: (open: boolean) => void
   handleProgramsFilterChange: (value: string, checked: boolean) => void
@@ -75,8 +75,6 @@ interface AdminUniversityTableProps<TData, TValue> {
   setRowSelection: OnChangeFn<RowSelectionState>
 }
 
-
-
 export default function AdminUniversityTable<TData, TValue>({
   columns,
   data,
@@ -89,7 +87,7 @@ export default function AdminUniversityTable<TData, TValue>({
   assigneeOptions,
   statusOptions,
   athleticsOptions,
-  programsOption,
+  programsOptions,
   handleAssigneeFilterChange,
   clearAssigneeFilters,
   statusFilterOpen,
@@ -299,9 +297,9 @@ export default function AdminUniversityTable<TData, TValue>({
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <GraduationCap className="h-3.5 w-3.5" />
                   Programs
-                  {programsOption.filter(opt => opt.checked).length > 0 && (
+                  {programsOptions.filter(opt => opt.checked).length > 0 && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {programsOption.filter(opt => opt.checked).length}
+                      {programsOptions.filter(opt => opt.checked).length}
                     </span>
                   )}
                 </Button>
@@ -309,15 +307,15 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverContent className="w-56 p-0" align="start">
                 <div className="max-h-[200px] overflow-auto">
                   <RadioGroup
-                    value={programsOption.find(option => option.checked)?.value || ""}
+                    value={programsOptions.find(option => option.checked)?.value || ""}
                     onValueChange={(value) => {
-                      programsOption.forEach(option =>
+                      programsOptions.forEach(option =>
                         handleProgramsFilterChange(option.value, option.value === value)
                       );
                     }}
                     className="max-h-[200px] overflow-auto p-2 space-y-2"
                   >
-                    {programsOption.map((option) => (
+                    {programsOptions.map((option) => (
                       <div key={option.value} className="flex items-center space-x-2">
                         <RadioGroupItem value={option.value} id={`state-${option.value}`} />
                         <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
@@ -327,7 +325,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     ))}
                   </RadioGroup>
                 </div>
-                {programsOption.filter(opt => opt.checked).length > 0 && (
+                {programsOptions.filter(opt => opt.checked).length > 0 && (
                   <div className="p-2 border-t">
                     <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearProgramsFilters}>
                       Clear filters
