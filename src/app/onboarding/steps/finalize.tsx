@@ -232,7 +232,7 @@ export default function Finalize({ onComplete, onBack }: any) {
               </AlertTitle>
               <AlertDescription className="text-green-700">
                 Thank you for your subscription. Redirecting you to your
-                personalized recommendations...
+                dashboard...
               </AlertDescription>
             </Alert>
           )}
