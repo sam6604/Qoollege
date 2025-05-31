@@ -16,7 +16,6 @@ async function getUniversity(
   universityId: string
 ): Promise<UniversityResponse> {
   try {
-    console.log("UNID", universityId);
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`,
       {
@@ -113,8 +112,14 @@ export default async function University({
 }) {
   const { unId } = await params;
 
-
-
+  const formatPhoneNumber = (phone: string) => {
+    let numericValue = phone.replace(/\D/g, "")
+    numericValue = numericValue.slice(0, 10)
+    return numericValue.length === 10
+      ? numericValue.replace(/(\d{3})(\d{3})(\d{4})/, (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`)
+      : numericValue
+  }
+  
   const session = await auth();
   const token = session?.backendToken;
 
@@ -133,7 +138,7 @@ export default async function University({
     website: university.website,
     logo_url: university.media?.logo_url,
     banner_image_url: university.media?.banner_image_url,
-    contact_phone: university.contact?.phone,
+    contact_phone: university.contact?.phone ? formatPhoneNumber(university.contact.phone) : null,
     contact_email: university.contact?.email,
     city: university.location?.city,
     state: university.location?.state,
@@ -180,6 +185,8 @@ export default async function University({
     programs: university.programs || [],
     athletics: university.athletics || [],
     extracurriculars: university.extracurriculars || [],
+    cost_per_credit_in_state: university.academics?.cost_per_credit?.in_state || null,
+    cost_per_credit_out_of_state: university.academics?.cost_per_credit?.out_of_state || null,
   } as University;
 
   const universitySourceData = universitySources
@@ -198,7 +205,9 @@ export default async function University({
         </Link>
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
-        {university.status?.toLowerCase() === "draft" && <ApprovalButton universityId={university.id} />}
+        {(university.status?.toLowerCase() === "draft" || university.status?.toLowerCase() === "rejected") && (
+          <ApprovalButton universityId={university.id} />
+        )}
         {university.status?.toLowerCase() === "pending_approval" && (
           <ApproveRejectButton universityId={university.id} />
         )}

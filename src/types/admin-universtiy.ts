@@ -1,3 +1,4 @@
+import { z } from "zod";
 export interface AcademicInfo {
   ownership: string;
   tuition: {
@@ -41,7 +42,6 @@ export interface Program {
   level: number;
   duration: string | null;
   credits: number | null;
-  cost_per_credit: CostPerCredit;
 }
 
 // Athletic program
@@ -90,6 +90,8 @@ export interface University {
   ownership: string;
   tuition_in_state: number;
   tuition_out_of_state: number;
+  cost_per_credit_in_state: number | null; //frontend for cost per credit
+  cost_per_credit_out_of_state: number | null;
   common_app_url: string;
   institution_url: string;
   admission_rate: number | null;
@@ -214,10 +216,11 @@ interface Deadline {
 interface Academics {
   ownership?: string | null;
   tuition?: Tuition | null;
-  application_methods?: ApplicationMethods | null;
+  application_methods?: ApplicationMethods | null;  
   deadline?: Deadline | null;
   admission_rate?: number | null;
   graduation_rate?: number | null;
+  cost_per_credit?: CostPerCredit | null;
 }
 
 interface SAT {
@@ -288,4 +291,118 @@ export interface UniversityFieldSource {
   field: string;
   id: string;
   source: string[];
-};
+}
+
+export const UniversityDetailsSchema = z.object({
+  name: z
+    .string()
+    .min(1, "University name is required")
+    .max(100, "University name must be less than 100 characters")
+    .regex(
+      /^[a-zA-Z0-9\s\-&.,()]+$/,
+      "University name can only contain letters, numbers, spaces, and basic punctuation"
+    ),
+
+  website: z
+    .string()
+    .url("Invalid website URL")
+    .max(200, "Website URL must be less than 200 characters")
+    .optional()
+    .nullable(),
+
+  contact_email: z.union([
+    z.literal(""),
+    z.string().email("Invalid email format"),
+  ]),
+  // .regex(/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/, "Invalid email format"),
+
+  contact_phone: z
+    .string()
+    .min(10, "Phone number must be at least 10 digits")
+    // .regex(/^\(\d{3}\) \d{3}-\d{4}$/, "Contact phone number must be in format (123) 456-7890")
+    .optional()
+    .nullable(),
+});
+
+export const satScoresSchema = z
+  .object({
+    min: z
+      .number()
+      .min(400, "Min SAT must be at least 400")
+      .max(1600, "Max is 1600")
+      .nullable(),
+    max: z
+      .number()
+      .min(400, "Max SAT must be at least 400")
+      .max(1600, "Max is 1600")
+      .nullable(),
+    avg: z
+      .number()
+      .min(400, "Avg SAT must be at least 400")
+      .max(1600, "Max is 1600")
+      .nullable(),
+    perc25: z
+      .number()
+      .min(400, "25th percentile must be at least 400")
+      .max(1600, "Max is 1600")
+      .nullable(),
+    perc50: z
+      .number()
+      .min(400, "50th percentile must be at least 400")
+      .max(1600, "Max is 1600")
+      .nullable(),
+    perc75: z
+      .number()
+      .min(400, "75th percentile must be at least 400")
+      .max(1600, "Max is 1600")
+      .nullable(),
+  })
+  .refine(
+    (data) => {
+      // Example: min should not be greater than max
+      if (data.min && data.max && data.min > data.max) return false;
+      return true;
+    },
+    { message: "SAT min cannot be greater than max", path: ["min"] }
+  );
+
+export const actScoresSchema = z
+  .object({
+    min: z
+      .number()
+      .min(1, "Min ACT must be at least 1")
+      .max(36, "Max is 36")
+      .nullable(),
+    max: z
+      .number()
+      .min(1, "Max ACT must be at least 1")
+      .max(36, "Max is 36")
+      .nullable(),
+    avg: z
+      .number()
+      .min(1, "Avg ACT must be at least 1")
+      .max(36, "Max is 36")
+      .nullable(),
+    perc25: z
+      .number()
+      .min(1, "25th percentile must be at least 1")
+      .max(36, "Max is 36")
+      .nullable(),
+    perc50: z
+      .number()
+      .min(1, "50th percentile must be at least 1")
+      .max(36, "Max is 36")
+      .nullable(),
+    perc75: z
+      .number()
+      .min(1, "75th percentile must be at least 1")
+      .max(36, "Max is 36")
+      .nullable(),
+  })
+  .refine(
+    (data) => {
+      if (data.min && data.max && data.min > data.max) return false;
+      return true;
+    },
+    { message: "ACT min cannot be greater than max", path: ["min"] }
+  );

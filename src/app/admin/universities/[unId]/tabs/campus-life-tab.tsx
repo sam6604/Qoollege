@@ -43,6 +43,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import AthleticsTab from "@/app/(dashboard)/preferences/tabs/athletics-tab";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+
 
 interface CampusLifeTabProps {
   university: University;
@@ -68,6 +70,28 @@ const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
   type: "",
 });
 
+// Group athletics by gender, excluding non-meaningful values
+const groupAthletics = (athletics: Athletic[]) => {
+  const groups: { [key: string]: Athletic[] } = {}
+  const ungrouped: Athletic[] = []
+
+  athletics.forEach((athletic) => {
+    const gender = athletic.gender?.toLowerCase();
+
+    // Check if gender is meaningful (not null, empty, "no", "null", etc.)
+    if (!gender || gender === "null" || gender === "no" || gender === "none" || gender === "" || gender === "n/a") {
+      ungrouped.push(athletic);
+    } else {
+      if (!groups[athletic.gender]) {
+        groups[athletic.gender] = []
+      }
+      groups[athletic.gender].push(athletic);
+    }
+  });
+
+  return { groups, ungrouped }
+}
+
 export default function CampusLifeTab({
   university,
   universitySourceData,
@@ -83,6 +107,7 @@ export default function CampusLifeTab({
   const [localAthletics, setLocalAthletics] = useState<Athletic[]>(
     Array.isArray(university.athletics) ? [...university.athletics] : []
   );
+  console.log('this is campus tab: ',university.athletics);
   const [localExtracurriculars, setLocalExtracurriculars] = useState<
     Extracurricular[]
   >(
@@ -144,7 +169,6 @@ export default function CampusLifeTab({
     shouldNavigate = false
   ) => {
     try {
-      console.log("Directly saving to API:", updatedUniversity);
       const result = await universityService.updateUniversity(
         updatedUniversity.id,
         updatedUniversity
@@ -526,68 +550,153 @@ export default function CampusLifeTab({
                     <Plus className="h-3 w-3" />
                   </Button>
                 </div>
-                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
-                  <div className="flex flex-col gap-2 p-2">
-                    {localAthletics.map((sport: Athletic) => (
-                      <div
-                        key={sport.id}
-                        className="flex justify-between items-center gap-2 p-1 rounded"
-                      >
-                        <Tooltip delayDuration={300}>
-                          <TooltipTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              className="flex-1 w-14 text-xs justify-start truncate"
-                            >
-                              <span className="truncate w-full text-left">
-                                {sport.title}
-                              </span>
-                            </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p className="text-xs">{sport.title}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                        <div className="flex gap-1">
-                          <Tooltip delayDuration={300}>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 shrink-0"
-                                onClick={() => loadSportForEdit(sport)}
-                              >
-                                <Pencil className="h-3 w-3" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="text-xs">Edit athletic</p>
-                            </TooltipContent>
-                          </Tooltip>
-                          <Tooltip delayDuration={300}>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
-                                onClick={() => handleDeleteAthletic(sport)}
-                              >
-                                <Trash2 className="h-3 w-3" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p className="text-xs">Delete athletic</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                      </div>
-                    ))}
-                    {localAthletics.length === 0 && (
-                      <div className="py-4 text-center text-sm text-muted-foreground">
-                        No athletic programs added yet. Click the + button to
-                        add one.
-                      </div>
-                    )}
+                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4"> 
+                  <div className="flex flex-col gap-2 px-2">
+                    {(() => {
+                      const { groups, ungrouped } = groupAthletics(
+                        localAthletics.sort((a, b) => a.title.localeCompare(b.title)),
+                      )
+                      const hasGroups = Object.keys(groups).length > 0
+                      const hasUngrouped = ungrouped.length > 0
+
+                      return (
+                        <>
+                          <Accordion type="multiple" className="w-full">
+                            {Object.entries(groups).map(([gender, athletics]) => (
+                              <AccordionItem key={gender} value={gender}>
+                                <AccordionTrigger className="text-xs py-2">
+                                  {gender} ({athletics.length})
+                                </AccordionTrigger>
+                                <AccordionContent>
+                                  <div className="flex flex-col gap-1 pl-2">
+                                    {athletics.map((sport: Athletic) => (
+                                      <div
+                                        key={sport.id}
+                                        className="flex justify-between items-center gap-2 p-1 rounded"
+                                      >
+                                        <Tooltip delayDuration={300}>
+                                          <TooltipTrigger asChild>
+                                            <Button
+                                              variant="ghost"
+                                              className="flex-1 w-14 text-xs justify-start truncate"
+                                            >
+                                              <span className="truncate w-full text-left">{sport.title}</span>
+                                            </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent>
+                                            <p className="text-xs">{sport.title}</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                        <div className="flex gap-1">
+                                          <Tooltip delayDuration={300}>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6 shrink-0"
+                                                onClick={() => loadSportForEdit(sport)}
+                                              >
+                                                <Pencil className="h-3 w-3" />
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p className="text-xs">Edit athletic</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                          <Tooltip delayDuration={300}>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                                                onClick={() => handleDeleteAthletic(sport)}
+                                              >
+                                                <Trash2 className="h-3 w-3" />
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p className="text-xs">Delete athletic</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            ))}
+
+                            {hasUngrouped && (
+                              <AccordionItem value="other">
+                                <AccordionTrigger className="text-xs py-2">Other ({ungrouped.length})</AccordionTrigger>
+                                <AccordionContent>
+                                  <div className="flex flex-col gap-1 pl-2">
+                                    {ungrouped.map((sport: Athletic) => (
+                                      <div
+                                        key={sport.id}
+                                        className="flex justify-between items-center gap-2 p-1 rounded"
+                                      >
+                                        <Tooltip delayDuration={300}>
+                                          <TooltipTrigger asChild>
+                                            <Button
+                                              variant="ghost"
+                                              className="flex-1 w-14 text-xs justify-start truncate"
+                                            >
+                                              <span className="truncate w-full text-left">{sport.title}</span>
+                                            </Button>
+                                          </TooltipTrigger>
+                                          <TooltipContent>
+                                            <p className="text-xs">{sport.title}</p>
+                                          </TooltipContent>
+                                        </Tooltip>
+                                        <div className="flex gap-1">
+                                          <Tooltip delayDuration={300}>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6 shrink-0"
+                                                onClick={() => loadSportForEdit(sport)}
+                                              >
+                                                <Pencil className="h-3 w-3" />
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p className="text-xs">Edit athletic</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                          <Tooltip delayDuration={300}>
+                                            <TooltipTrigger asChild>
+                                              <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                                                onClick={() => handleDeleteAthletic(sport)}
+                                              >
+                                                <Trash2 className="h-3 w-3" />
+                                              </Button>
+                                            </TooltipTrigger>
+                                            <TooltipContent>
+                                              <p className="text-xs">Delete athletic</p>
+                                            </TooltipContent>
+                                          </Tooltip>
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </AccordionContent>
+                              </AccordionItem>
+                            )}
+                          </Accordion>
+
+                          {localAthletics.length === 0 && (
+                            <div className="py-4 text-center text-sm text-muted-foreground">
+                              No athletic programs added yet. Click the + button to add one.
+                            </div>
+                          )}
+                        </>
+                      )
+                    })()}
                   </div>
                 </ScrollArea>
               </div>
@@ -746,7 +855,7 @@ export default function CampusLifeTab({
                 </div>
                 <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 p-2">
-                    {localExtracurriculars.map(
+                    {localExtracurriculars.sort((a, b) => a.title.localeCompare(b.title)).map(
                       (curricular: Extracurricular) => (
                         <div
                           key={curricular.id}

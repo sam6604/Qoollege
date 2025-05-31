@@ -127,6 +127,8 @@ export default function UniversityForm({
     programs: universityData.programs || [],
     athletics: universityData.athletics || [],
     extracurriculars: universityData.extracurriculars || [],
+    cost_per_credit_in_state: universityData.cost_per_credit_in_state || null,
+    cost_per_credit_out_of_state: universityData.cost_per_credit_out_of_state || null,
   });
 
   // Track the original state to detect changes
@@ -323,7 +325,9 @@ export default function UniversityForm({
                     hasChanges("regular_deadline") ||
                     hasChanges("transfer_deadline") ||
                     hasChanges("admission_rate") ||
-                    hasChanges("graduation_rate")
+                    hasChanges("graduation_rate") ||
+                    hasChanges("cost_per_credit_in_state") ||
+                    hasChanges("cost_per_credit_out_of_state")
                   }
                   isSaving={isSaving}
                 />

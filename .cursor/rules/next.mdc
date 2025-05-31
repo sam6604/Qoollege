@@ -1,0 +1,9 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+Framework: Next.js 15 - App router
+UI & CSS: Tailwind with shadcn UI components as far as possible
+
+Error handling: Use try-catch implementation from the @/lib/try-catch.ts.
