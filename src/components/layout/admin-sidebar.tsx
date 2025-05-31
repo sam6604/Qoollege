@@ -80,8 +80,8 @@ export function AdminSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {adminNavigationItems.map((item) => {
-                if (item.href === "/admin/access-management" && !session?.user.roles.includes("SUPERUSER")) {
+              {session?.user && adminNavigationItems.map((item) => {
+                if (item.href === "/admin/access-management" && !session?.user?.roles?.includes("SUPERUSER")) {
                   return null;
                 }
 

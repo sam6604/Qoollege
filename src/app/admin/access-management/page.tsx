@@ -139,7 +139,7 @@ export default function AccessManagementLayout() {
 
             // Add search parameter if it exists
             if (search && search.trim()) {
-                url += `&first_name=${encodeURIComponent(search.trim())}`;
+                url += `&name=${encodeURIComponent(search.trim())}`;
             }
 
             const response = await fetchWithAuth(url)
