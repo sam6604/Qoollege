@@ -215,7 +215,7 @@ export default function EssayPIQPage() {
           </CardContent>
         </Card>
         <TutorialPopover
-          targetRef={addQuestionButtonRef}
+          targetRef={addQuestionButtonRef as React.RefObject<HTMLButtonElement>}
           storageKey="essayGenie_addQuestionTutorialShown"
           title="Missing a Question?"
           description={
