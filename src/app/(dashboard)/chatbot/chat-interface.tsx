@@ -63,7 +63,7 @@ export default function ChatInterface({
     return [
       {
         id: "1",
-        content: `Hello ${session?.user.firstName}! It's your friendly educational mentor! 😄 How can I help you today?`,
+        content: `Hello ${session?.user.firstName}! It's your friendly educational mentor Ollie! 😄 How can I help you today?`,
         sender: "bot",
         timestamp: new Date(),
       },
@@ -281,14 +281,14 @@ export default function ChatInterface({
         }}
       />
       {/* Fixed Header */}
-      <div className="flex items-center justify-between border-b px-6 py-4">
-        <h2 className="text-lg font-medium">Chat Assistant</h2>
+      {/* <div className="flex items-center justify-between border-b px-6 py-4">
+        <h2 className="text-lg font-medium">Ollie Chat</h2>
         <div className="flex items-center gap-2">
           <span className="text-sm text-gray-500">
             {totalMonthlyMessages} / {monthlyMessageLimit} messages
           </span>
         </div>
-      </div>
+      </div> */}
 
       {/* Rate Limit Alert */}
       {isLimitExceeded && (
@@ -337,7 +337,7 @@ export default function ChatInterface({
               }`}
             >
               <span className="text-sm text-[#71717A]">
-                {message.sender === "bot" ? "Assistant" : "Me"}
+                {message.sender === "bot" ? "Ollie" : "Me"}
               </span>
               <span className="text-sm text-[#71717A]">
                 {format(message.timestamp, "HH:mm")}

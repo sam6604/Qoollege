@@ -1,261 +1,243 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-    DialogDescription,
-    DialogFooter,
-} from "@/components/ui/dialog"
-import { Loader2, Plus } from "lucide-react"
-import { fetchWithAuth } from "@/lib/api"
-import { useRouter } from "next/navigation"
-import { useParams } from "next/navigation"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { essayPiq } from "@/types/essay-genie"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useEffect, useState, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, ArrowLeft, BookOpen } from "lucide-react";
+import { fetchWithAuth } from "@/lib/api";
+import { tryCatch } from "@/lib/try-catch";
+import type { essayPiq } from "@/types/essay-genie";
+import LoadingAnimation from "@/components/essay-genie/loading-animation";
+import AddPIQDialog from "@/components/essay-genie/add-piq-dialog";
+import toast from "react-hot-toast";
+import TutorialPopover from "@/components/essay-genie/tutorial-popover";
 
-export default function EssayPIQ() {
-    const [open, setOpen] = useState(false)
-    const [newQuestion, setNewQuestion] = useState("")
-    const [newWordCount, setNewWordCount] = useState(250)
-    const [isLoading, setIsLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const [essayPiq, setEssayPiq] = useState<essayPiq[]>([])
-    const router = useRouter()
-    const params = useParams()
-    const uniId = params["uni-id"]
-    const programId = params["program-id"]
-    const [universityName, setUniversityName] = useState("")
-    const [programName, setProgramName] = useState("")
+export default function EssayPIQPage() {
+  const [essayPiq, setEssayPiq] = useState<essayPiq[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [universityName, setUniversityName] = useState("");
+  const [programName, setProgramName] = useState("");
+  const [showAddDialog, setShowAddDialog] = useState(false);
+  const addQuestionButtonRef = useRef<HTMLButtonElement>(null);
 
-    useEffect(() => {
-        if (!localStorage.getItem("essay_genie_terms_acceptance")) {
-            router.push("/essay-genie")
+  const router = useRouter();
+  const params = useParams();
+  const uniId = params["uni-id"];
+  const programId = params["program-id"];
+
+  useEffect(() => {
+    if (!localStorage.getItem("essay_genie_terms_acceptance")) {
+      router.push("/essay-genie");
+    }
+  }, [router]);
+
+  const generatePIQ = async () => {
+    setIsLoading(true);
+
+    const { data, error } = await tryCatch(
+      fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/piq`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            university_id: uniId,
+            program_id: programId,
+          }),
         }
-    }, [router])
+      )
+    );
 
-    const generatePIQ = async () => {
-        setIsLoading(true);
-        setError(null);
-        try {
-            const response = await fetchWithAuth(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/piq`,
-                {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        university_id: uniId,
-                        program_id: programId
-                    })
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Failed to start essay generation');
-            }
-
-            const data = await response.json();
-
-            const essayQuestions = data.piq_objects.map((question: any) => {
-                return {
-                    id: question.id,
-                    universityId: question.university_id,
-                    programId: question.program_id,
-                    question: question.question,
-                    wordLimit: question.word_limit,
-                    ucq_generated: question.ucq_generated
-                }
-            })
-
-            setEssayPiq(essayQuestions);
-            setUniversityName(data.university_name)
-            setProgramName(data.program_name)
-        } catch (err) {
-            console.error('Error starting essay generation:', err);
-            setError(err instanceof Error ? err.message : 'An error occurred');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    useEffect(() => {
-        generatePIQ()
-    }, [uniId, programId])
-
-
-    const createNewPIQ = async () => {
-        setOpen(true)
-        try {
-            const response = await fetchWithAuth(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/add_piq`,
-                {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        university_id: uniId,
-                        program_id: programId,
-                        question: newQuestion,
-                        word_limit: newWordCount
-                    })
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Failed to add new PIQ');
-            }
-
-            const data = await response.json();
-
-            generatePIQ()
-        } catch (error) {
-            console.error('Error starting essay generation:', error);
-        } finally {
-            setOpen(false)
-        }
+    if (error) {
+      console.error("Error starting essay generation:", error);
+      toast.error("Failed to load essays. Please try again.");
+      setIsLoading(false);
+      return;
     }
 
-    if (isLoading && essayPiq.length === 0) {
-        return (
-            <div className="flex items-center justify-center h-screen">
-                <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                <span className="ml-2 text-gray-600">Loading...</span>
-            </div>
-        )
+    const result = await data.json();
+
+    const essayQuestions = result.piq_objects.map((question: any) => ({
+      id: question.id,
+      universityId: question.university_id,
+      programId: question.program_id,
+      question: question.question,
+      wordLimit: question.word_limit,
+      ucq_generated: question.ucq_generated,
+    }));
+
+    setEssayPiq(essayQuestions);
+    setUniversityName(result.university_name);
+    setProgramName(result.program_name);
+    setIsLoading(false);
+  };
+
+  useEffect(() => {
+    generatePIQ();
+  }, [uniId, programId]);
+
+  const handleAddPIQ = async (question: string, wordLimit: number) => {
+    const { data, error } = await tryCatch(
+      fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/add_piq`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            university_id: uniId,
+            program_id: programId,
+            question,
+            word_limit: wordLimit,
+          }),
+        }
+      )
+    );
+
+    if (error) {
+      console.error("Error adding new PIQ:", error);
+      toast.error("Failed to add question. Please try again.");
+      return;
     }
 
+    toast.success("Question added successfully!");
+    generatePIQ();
+  };
+
+  if (isLoading) {
     return (
-        <Card>
-            <CardContent>
-                <main className="container mx-auto py-10">
-                    <div className="w-full px-4 mx-auto mb-5 font-semibold text-md flex justify-between">
-                        <div>
-                            <h1 className="mb-2 text-2xl font-bold">{universityName}</h1>
-                            <h2 className="text-sm font-medium">{programName}</h2>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+        <LoadingAnimation size="lg" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <div className="container mx-auto py-8 px-4">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-4">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => router.push("/essay-genie")}
+              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Dashboard
+            </Button>
+          </div>
+        </div>
+
+        {/* University & Program Info */}
+        <Card className="mb-8 shadow-lg border bg-white">
+          <CardContent className="pt-6">
+            <div className="text-center">
+              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                {universityName}
+              </h1>
+              <p className="text-lg text-gray-600">{programName}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* PIQ List */}
+        <Card className="shadow-lg border bg-white">
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-blue-600" />
+                Personal Insight Questions
+              </CardTitle>
+              <Button
+                ref={addQuestionButtonRef}
+                onClick={() => setShowAddDialog(true)}
+                className="flex items-center gap-2 bg-primary text-primary-foreground hover:bg-"
+              >
+                <Plus className="h-4 w-4" />
+                Add Question
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {essayPiq.length === 0 ? (
+              <div className="text-center py-12">
+                <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  No questions available
+                </h3>
+                <p className="text-gray-600 mb-4">
+                  Get started by adding your first question
+                </p>
+                <Button
+                  onClick={() => setShowAddDialog(true)}
+                  className="bg-primary text-primary-foreground hover:bg- flex items-center gap-2"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Question
+                </Button>
+              </div>
+            ) : (
+              <div className="grid gap-4">
+                {essayPiq.map((piq, index) => (
+                  <Card
+                    key={piq.id}
+                    className="border-2 hover:border-blue-200 transition-colors cursor-pointer group"
+                  >
+                    <CardContent className="p-6">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center gap-3 mb-3">
+                            <span className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full text-sm font-semibold">
+                              {index + 1}
+                            </span>
+                          </div>
+                          <p className="text-gray-800 leading-relaxed mb-4 line-clamp-3">
+                            {piq.question}
+                          </p>
+                          <div className="text-sm text-gray-500">
+                            Word limit: {piq.wordLimit} words
+                          </div>
                         </div>
                         <Button
-                            disabled={isLoading}
-                            className="disabled:opacity-50 disabled:cursor-not-allowed"
-                            onClick={() => router.push(`/essay-genie`)}
+                          onClick={() =>
+                            router.push(`/essay-genie/piq/${piq.id}`)
+                          }
+                          className="ml-4 bg-primary text-primary-foreground hover:bg- group-hover:scale-105 transition-transform"
                         >
-                            Change University/Program
+                          {piq.ucq_generated ? "Continue" : "Start"}
                         </Button>
-                    </div>
-                    <div className="w-full mx-auto border border-gray-200 rounded-md overflow-hidden">
-                        <Card>
-                            <CardHeader>
-                                <div className="flex justify-between items-center">
-                                    <CardTitle>Personal Insight Questions</CardTitle>
-                                    <Button onClick={() => setOpen(true)} className="gap-2">
-                                        <Plus className="h-4 w-4" />
-                                        Add New Question
-                                    </Button>
-                                </div>
-                            </CardHeader>
-                            <CardContent>
-                                {error && <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded mb-4">{error}</div>}
-
-                                <div className="rounded-md border">
-                                    <Table>
-                                        <TableHeader>
-                                            <TableRow>
-                                                <TableHead className="w-[100px]">Sr. No</TableHead>
-                                                <TableHead>Question</TableHead>
-                                                <TableHead className="w-[100px]">Source</TableHead>
-                                                <TableHead className="w-[100px] text-right">Actions</TableHead>
-                                            </TableRow>
-                                        </TableHeader>
-                                        <TableBody>
-                                            {isLoading && essayPiq.length === 0 ? (
-                                                <TableRow>
-                                                    <TableCell colSpan={5} className="h-32 text-center">
-                                                        <div className="flex items-center justify-center">
-                                                            <Loader2 className="h-6 w-6 animate-spin text-primary mr-2" />
-                                                            Loading questions...
-                                                        </div>
-                                                    </TableCell>
-                                                </TableRow>
-                                            ) : essayPiq.length === 0 ? (
-                                                <TableRow>
-                                                    <TableCell colSpan={5} className="h-32 text-center text-gray-500">
-                                                        No questions available. Click "Add New Question" to get started.
-                                                    </TableCell>
-                                                </TableRow>
-                                            ) : (
-                                                essayPiq.map((piq, index) => (
-                                                    <TableRow key={piq.id} className="hover:bg-gray-50">
-                                                        <TableCell className="font-medium">{index + 1}</TableCell>
-                                                        <TableCell className="max-w-md">
-                                                            <p className="line-clamp-3 text-sm leading-relaxed">{piq.question}</p>
-                                                        </TableCell>
-                                                        <TableCell>
-                                                            <span
-                                                                className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${piq.ucq_generated ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"
-                                                                    }`}
-                                                            >
-                                                                {piq.ucq_generated ? "Yes" : "No"}
-                                                            </span>
-                                                        </TableCell>
-                                                        <TableCell className="text-right">
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                onClick={() => router.push(`/essay-genie/piq/${piq.id}`)}
-                                                                className="text-primary"
-                                                            >
-                                                                Continue
-                                                            </Button>
-                                                        </TableCell>
-                                                    </TableRow>
-                                                ))
-                                            )}
-                                        </TableBody>
-                                    </Table>
-                                </div>
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Centered Dialog */}
-                    <Dialog open={open} onOpenChange={setOpen}>
-                        <DialogContent className="sm:max-w-[50%]">
-                            <DialogHeader>
-                                <DialogTitle>Add New Question</DialogTitle>
-                                <DialogDescription>Enter the question details below.</DialogDescription>
-                            </DialogHeader>
-                            <div className="grid gap-4 py-4">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="question">Question</Label>
-                                    <Textarea
-                                        id="question"
-                                        placeholder="Enter your question here"
-                                        value={newQuestion}
-                                        onChange={(e) => setNewQuestion(e.target.value)}
-                                        className="resize-none"
-                                    />
-                                </div>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="wordLimit">Word Limit</Label>
-                                    <Input
-                                        id="wordLimit"
-                                        type="number"
-                                        value={newWordCount}
-                                        onChange={(e) => setNewWordCount(Number.parseInt(e.target.value) || 0)}
-                                        min={1}
-                                    />
-                                </div>
-                            </div>
-                            <DialogFooter>
-                                <Button onClick={() => createNewPIQ()}>Submit</Button>
-                            </DialogFooter>
-                        </DialogContent>
-                    </Dialog>
-                </main>
-            </CardContent>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </CardContent>
         </Card>
-    )
+        <TutorialPopover
+          targetRef={addQuestionButtonRef}
+          storageKey="essayGenie_addQuestionTutorialShown"
+          title="Missing a Question?"
+          description={
+            <>
+              <p>
+                Our Genie has a set of common questions ready for many
+                universities.
+              </p>
+              <p className="mt-2">
+                If you don&apos;t see a specific question asked by your
+                university, click the &quot;Add Question&quot; button to include
+                it!
+              </p>
+            </>
+          }
+        />
+        <AddPIQDialog
+          open={showAddDialog}
+          onOpenChange={setShowAddDialog}
+          onSubmit={handleAddPIQ}
+        />
+      </div>
+    </div>
+  );
 }

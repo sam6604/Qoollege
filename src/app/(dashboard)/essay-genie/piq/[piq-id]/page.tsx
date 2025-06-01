@@ -1,356 +1,301 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Textarea } from "@/components/ui/textarea"
-import { Button } from "@/components/ui/button"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import { useParams, useRouter } from "next/navigation"
-import { fetchWithAuth } from "@/lib/api"
-import { Loader2 } from "lucide-react"
-import toast from "react-hot-toast"
-import { useQuery } from "@tanstack/react-query"
-import { Ucqs, PiqDetails, PiqDrafts } from "@/types/essay-genie"
-import Markdown from "react-markdown"
-import remarkGfm from 'remark-gfm';
-import Image from "next/image"
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { ArrowLeft, Sparkles, FileText } from "lucide-react";
+import { fetchWithAuth } from "@/lib/api";
+import { tryCatch } from "@/lib/try-catch";
+import { useQuery } from "@tanstack/react-query";
+import type { Ucqs, PiqDetails, PiqDrafts } from "@/types/essay-genie";
+import LoadingAnimation, {
+  SubmissionLoadingAnimation,
+} from "@/components/essay-genie/loading-animation";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import toast from "react-hot-toast";
 
-export default function EssayGenerator() {
-    const [answers, setAnswers] = useState(["", "", ""])
-    const [activeTab, setActiveTab] = useState("draft-0")
-    const [isGenerateEnabled, setIsGenerateEnabled] = useState(false)
-    const params = useParams()
-    const piqId = params["piq-id"]
-    const [drafts, setDrafts] = useState<PiqDrafts[]>([])
-    const [isLoading, setIsLoading] = useState(false)
-    const [error, setError] = useState<string | null>(null)
-    const [initialAnswers, setInitialAnswers] = useState<string[]>([])
-    const router = useRouter()
+export default function EssayGeneratorPage() {
+  const [answers, setAnswers] = useState<string[]>([]);
+  const [activeTab, setActiveTab] = useState("draft-0");
+  const [drafts, setDrafts] = useState<PiqDrafts[]>([]);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [initialAnswers, setInitialAnswers] = useState<string[]>([]);
+  const [isGenerateEnabled, setIsGenerateEnabled] = useState(false);
 
-    useEffect(() => {
-        if (!localStorage.getItem("essay_genie_terms_acceptance")) {
-            router.push("/essay-genie")
-        }
-    }, [router]);
+  const params = useParams();
+  const router = useRouter();
+  const piqId = params["piq-id"];
 
-    const { data: piqDetails, isLoading: isPiqLoading } = useQuery<PiqDetails>({
-        queryKey: ['piqDetails', piqId],
-        queryFn: async () => {
-            if (!piqId) return;
-            const response = await fetchWithAuth(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/generate_ucq`,
-                {
-                    method: 'POST',
-                    body: JSON.stringify({ piq_id: piqId })
-                }
-            );
+  useEffect(() => {
+    if (!localStorage.getItem("essay_genie_terms_acceptance")) {
+      router.push("/essay-genie");
+    }
+  }, [router]);
 
-            if (!response.ok) {
-                throw new Error('Failed to fetch PIQ details');
-            }
+  const { data: piqDetails, isLoading: isPiqLoading } = useQuery<PiqDetails>({
+    queryKey: ["piqDetails", piqId],
+    queryFn: async () => {
+      if (!piqId) return;
 
-            const data = await response.json();
-            return data;
-        }
-    });
+      const { data, error } = await tryCatch(
+        fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/generate_ucq`,
+          {
+            method: "POST",
+            body: JSON.stringify({ piq_id: piqId }),
+          }
+        )
+      );
 
-    // Handle the data when it changes
-    useEffect(() => {
-        if (piqDetails?.ucqs) {
-            const initialAnswers = piqDetails.ucqs.map((ucq: Ucqs) => ucq.answer || '');
-            setAnswers(initialAnswers);
-            setInitialAnswers(initialAnswers);
-            if (piqDetails.piq_drafts && Array.isArray(piqDetails.piq_drafts)) {
-                const draftContents = piqDetails.piq_drafts.map((d) => ({ ...d, content: d.content }));
-                setDrafts(draftContents as PiqDrafts[]);
-            } else {
-                setDrafts([]);
-            }
-        }
-    }, [piqDetails]);
+      if (error) {
+        throw new Error("Failed to fetch PIQ details");
+      }
 
-    // // Handle errors
-    useEffect(() => {
-        if (!isPiqLoading && !piqDetails) {
-            toast.error('Failed to fetch PIQ details. Please try again.');
-        }
-    }, [isPiqLoading, piqDetails]);
+      return await data.json();
+    },
+  });
 
-    const mainPiqQuestion = piqDetails?.main_piq_question
-    const subQuestions = piqDetails?.ucqs
+  // Handle data when it changes
+  useEffect(() => {
+    if (piqDetails?.ucqs) {
+      const initialAnswers = piqDetails.ucqs.map(
+        (ucq: Ucqs) => ucq.answer || ""
+      );
+      setAnswers(initialAnswers);
+      setInitialAnswers(initialAnswers);
 
-    // Ensure answers state size matches subQuestions when piqDetails loads
-    useEffect(() => {
-        if (subQuestions && answers.length !== subQuestions.length) {
-            setAnswers(Array(subQuestions.length).fill(''));
-        }
-    }, [subQuestions, answers.length]);
+      if (piqDetails.piq_drafts && Array.isArray(piqDetails.piq_drafts)) {
+        setDrafts(piqDetails.piq_drafts as PiqDrafts[]);
+      } else {
+        setDrafts([]);
+      }
+    }
+  }, [piqDetails]);
 
-    // Check if all questions have answers to enable the Generate button
-    useEffect(() => {
-        const allQuestionsAnswered = subQuestions ? answers.every((a) => a.trim().length > 0) : false;
-        const hasChanged = answers.some((a, i) => a.trim() !== (initialAnswers[i]?.trim() || ''));
-        setIsGenerateEnabled(allQuestionsAnswered && hasChanged);
-    }, [answers, subQuestions, initialAnswers])
+  // Check if generation should be enabled
+  useEffect(() => {
+    if (!piqDetails?.ucqs) return;
 
-    // Handle answer changes
-    const handleAnswerChange = (index: number, value: string) => {
-        const newAnswers = [...answers]
-        newAnswers[index] = value
-        setAnswers(newAnswers)
+    const allQuestionsAnswered = answers.every((a) => a.trim().length > 0);
+    const hasChanged = answers.some(
+      (a, i) => a.trim() !== (initialAnswers[i]?.trim() || "")
+    );
+    setIsGenerateEnabled(allQuestionsAnswered && hasChanged);
+  }, [answers, piqDetails?.ucqs, initialAnswers]);
+
+  const handleAnswerChange = (index: number, value: string) => {
+    const newAnswers = [...answers];
+    newAnswers[index] = value;
+    setAnswers(newAnswers);
+  };
+
+  const handleGenerate = async () => {
+    if (!piqDetails?.ucqs) {
+      toast.error("Error: PIQ details not loaded.");
+      return;
     }
 
-    const handleGenerate = async () => {
-        if (!piqDetails || !subQuestions) {
-            console.error("PIQ details or sub questions not loaded yet.");
-            toast.error("Error: PIQ details not loaded.");
-            return;
+    const formattedAnswers = piqDetails.ucqs.map(
+      (question: Ucqs, index: number) => ({
+        question_id: question.id,
+        answer: answers[index],
+      })
+    );
+
+    setIsGenerating(true);
+
+    const { data, error } = await tryCatch(
+      fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/submit_answers_and_generate_drafts`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            submission_id: piqDetails.submission_id,
+            answers: formattedAnswers,
+          }),
         }
-        // Create the array of answer objects in the format the API expects
-        const formattedAnswers = subQuestions.map((question: Ucqs, index: number) => ({
-            question_id: question.id,
-            answer: answers[index]
-        }));
+      )
+    );
 
-        setIsLoading(true);
-        setError(null);
+    if (error) {
+      console.error("Error generating essay:", error);
+      toast.error("Failed to generate essay. Please try again.");
+      setIsGenerating(false);
+      return;
+    }
 
-        try {
-            const response = await fetchWithAuth(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/submit_answers_and_generate_drafts`,
-                {
-                    method: 'POST',
-                    body: JSON.stringify({
-                        submission_id: piqDetails.submission_id,
-                        answers: formattedAnswers
-                    })
-                }
-            );
+    const result = await data.json();
 
-            const result = await response.json();
+    if (result && Array.isArray(result.drafts)) {
+      setDrafts(
+        result.drafts.map((draft: PiqDrafts, index: number) => ({
+          id: index,
+          content: draft,
+        }))
+      );
+      setActiveTab("draft-0");
+      toast.success(result.message || "Drafts generated successfully!");
+    } else {
+      toast.error("Unexpected response format for drafts.");
+    }
 
-            // Set the generated drafts state
-            if (result && Array.isArray(result.drafts)) {
-                setDrafts(result.drafts);
-                setActiveTab("draft-0");
+    setIsGenerating(false);
+  };
 
-                // Show success toast with the message from the response
-                if (result.message) {
-                    toast.success(result.message);
-                } else {
-                    toast.success("Drafts generated successfully!");
-                }
-
-            } else {
-                const unexpectedError = "Unexpected response format for drafts.";
-                setError(unexpectedError);
-                toast.error(unexpectedError);
-            }
-        } catch (error: unknown) {
-            console.error('Error generating essay:', error);
-            toast.error('Failed to generate essay. Please try again later.');
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-
-    const markdownText = "## Draft 1: Focused Narrative\n\nMy biggest challenge came when I decided to build a home automation system on a tight $18,000 budget. I was driven by my interest in computer engineering, but this constraint was a huge hurdle. I couldn't just buy expensive parts; I had to be resourceful. I spent weeks researching microcontrollers, sensors, and communication protocols, always comparing costs and performance. I learned to troubleshoot circuit diagrams, a skill completely new to me. I wrote efficient code for ESP32 boards, figuring out how to make them do what I needed. \n\nThen came the hands-on work. I salvaged components from old electronics, carefully repurposing relays and wires. It was slow, painstaking work, but every successful connection was a victory. I joined an online community focused on budget automation, where I could ask questions and get help. This helped me understand new concepts. The positive outcome was a fully functional, open-source system. The system was able to control lighting, temperature, and security. This experience showed me the power of perseverance and the satisfaction of creating something from nothing. It taught me to be resourceful, to break down complex problems, and to never give up when faced with a challenge."
-
+  if (isPiqLoading) {
     return (
-        <>
-            {
-                isPiqLoading && !piqDetails ? (
-                    <div className="flex items-center justify-center h-screen">
-                        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-                        <span className="ml-2 text-gray-600">Loading...</span>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+        <LoadingAnimation size="lg" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <div className="container mx-auto py-8 px-4">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-8">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.back()}
+            className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back
+          </Button>
+        </div>
+
+        <div className="grid lg:grid-cols-2 gap-8">
+          {/* Questions Side */}
+          <Card className="shadow-lg border bg-white">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5 text-blue-600" />
+                Personal Insight Question
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Main PIQ Question */}
+              <div className="p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                <p className="text-gray-800 leading-relaxed">
+                  <span className="font-semibold text-blue-900">PIQ: </span>
+                  {piqDetails?.main_piq_question}
+                </p>
+              </div>
+
+              {/* Sub Questions */}
+              <ScrollArea className="h-[400px]">
+                <div className="space-y-6 pr-4">
+                  {piqDetails?.ucqs?.map((question: Ucqs, index: number) => (
+                    <div key={question.id} className="space-y-3">
+                      <h3 className="font-medium text-gray-800 leading-relaxed">
+                        <span className="text-blue-600 font-semibold">
+                          {index + 1}.{" "}
+                        </span>
+                        {question.question}
+                      </h3>
+                      <Textarea
+                        placeholder="Share your thoughts here..."
+                        value={answers[index] || ""}
+                        onChange={(e) =>
+                          handleAnswerChange(index, e.target.value)
+                        }
+                        className="min-h-[120px] resize-none border-2 focus:border-blue-500 transition-colors"
+                      />
                     </div>
-                ) : (
-                    <div className="container mx-auto pt-7">
-                        <div className="flex flex-col md:flex-row gap-8">
-                            {/* Left side - Questions */}
-                            <div className="w-full md:w-1/2 flex flex-col p-6 py-0 bg-white border-r border-gray-100">
-                                {/* Main PIQ Question */}
-                                <div className="mb-5">
-                                    <p className="text-base leading-relaxed text-gray-800 border-b border-gray-100 pb-3">
-                                        <span className="font-semibold text-gray-900">PIQ: </span>
-                                        {mainPiqQuestion}
-                                    </p>
-                                </div>
+                  ))}
+                </div>
+              </ScrollArea>
 
-                                {/* Scrollable questions area */}
-                                <div className="flex-1">
-                                    {isLoading && !subQuestions && !error ? (
-                                        <div className="flex justify-center items-center h-full">
-                                            <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                                            <span className="ml-2 text-gray-600">Loading questions...</span>
-                                        </div>
-                                    ) : error && !subQuestions ? (
-                                        <div className="text-red-500 p-6">Error loading questions: {error}</div>
-                                    ) : (
-                                        <ScrollArea className="h-[440px]">
-                                            <div className="pr-4 space-y-6">
-                                                {subQuestions?.map((question: Ucqs, index: number) => (
-                                                    <div key={question.id} className="space-y-3">
-                                                        <h3 className="font-medium text-base text-gray-800 leading-relaxed">
-                                                            <span className="text-gray-900 font-semibold">{`${index + 1}) `}</span>
-                                                            {question.question}
-                                                        </h3>
-                                                        <Textarea
-                                                            placeholder="Type your answer here..."
-                                                            value={answers[index] || ''} // Use || '' to handle potential undefined
-                                                            onChange={(e) => handleAnswerChange(index, e.target.value)}
-                                                            className="min-h-[120px] w-[99%] ml-1 resize-none border-gray-200  text-gray-700 placeholder:text-gray-400"
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </ScrollArea>
-                                    )}
-                                </div>
+              {/* Generate Button */}
+              <div className="flex justify-end pt-4 border-t">
+                <Button
+                  onClick={handleGenerate}
+                  disabled={!isGenerateEnabled || isGenerating}
+                  className="px-8 py-3 bg-primary text-primary-foreground hover:bg- transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
+                >
+                  {isGenerating ? (
+                    <div className="flex items-center gap-2">
+                      <span>Generating...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="h-5 w-5" />
+                      <span>Generate Drafts</span>
+                    </div>
+                  )}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
 
-                                {/* Generate button - fixed at bottom */}
-                                <div className="flex justify-end pt-6 mt-4 border-t border-gray-100">
-                                    <Button
-                                        onClick={() => handleGenerate()}
-                                        disabled={!isGenerateEnabled || isPiqLoading} // Disable button while loading
-                                        className="bg-primary text-white px-8 py-2 rounded-full font-medium transition-colors duration-200 disabled:bg-gray-300 disabled:cursor-not-allowed"
-                                    >
-                                        {isPiqLoading ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : null}
-                                        Generate
-                                    </Button>
-                                </div>
-                            </div>
+          {/* Drafts Side */}
+          <Card className="shadow-lg border bg-white">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-purple-600" />
+                Generated Drafts
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {isGenerating ? (
+                <div className="flex items-center justify-center h-[500px]">
+                  <SubmissionLoadingAnimation size="lg" />
+                </div>
+              ) : drafts.length > 0 ? (
+                <Tabs
+                  value={activeTab}
+                  onValueChange={setActiveTab}
+                  className="h-[500px] flex flex-col"
+                >
+                  <TabsList className="grid grid-cols-3 mb-4">
+                    {drafts.map((_, index) => (
+                      <TabsTrigger key={index} value={`draft-${index}`}>
+                        Draft {index + 1}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
 
-                            {/* Right side - Drafts */}
-                            <div className="w-full md:w-1/2 h-[620px]">
-                                <Tabs defaultValue="draft-0" value={activeTab} onValueChange={setActiveTab} className="h-full flex flex-col">
-                                    <TabsList className="grid grid-cols-3 mb-2">
-                                        {/* Map over drafts or a placeholder array to create tabs */}
-                                        {[...Array(Math.max(3, drafts.length))].map((_, index) => (
-                                            <TabsTrigger key={`draft-tab-${index}`} value={`draft-${index}`}>
-                                                Draft {index + 1}
-                                            </TabsTrigger>
-                                        ))}
-                                    </TabsList>
-                                    <ScrollArea className="rounded-md h-[600px]">
-                                        {isLoading && drafts.length === 0 ? (
-                                            <div className="flex justify-center items-center h-full">
-                                                <Loader2 className="h-8 w-8 animate-spin text-blue-500" />
-                                                <span className="ml-2 text-gray-600">Generating drafts...</span>
-                                            </div>
-                                        ) : error ? (
-                                            <div className="text-red-500 p-6">Error: {error}</div>
-                                        ) : drafts.length > 0 ? (
-                                            // Map over generated drafts to create content panels
-                                            drafts.map((draft: any, index: any) => (
-                                                <TabsContent
-                                                    key={`draft-content-${index}`}
-                                                    value={`draft-${index}`}
-                                                    className="bg-gray-100 p-6 rounded-md flex-1 text-medium whitespace-pre-line mt-0"
-                                                >
-                                                    <Markdown
-                                                        remarkPlugins={[remarkGfm]}
-                                                        components={{
-                                                            h1: ({ ...props }) => (
-                                                                <h1 className="text-xl font-bold text-black" {...props} />
-                                                            ),
-                                                            h2: ({ ...props }) => (
-                                                                <h2 className="text-xl font-bold" {...props} />
-                                                            ),
-                                                            h3: ({ ...props }) => (
-                                                                <h3 className="text-xl font-semibold" {...props} />
-                                                            ),
-                                                            h4: ({ ...props }) => (
-                                                                <h4 className="text-lg font-semibold" {...props} />
-                                                            ),
-                                                            h5: ({ ...props }) => (
-                                                                <h5 className="text-base font-semibold" {...props} />
-                                                            ),
-                                                            // Paragraphs and text
-                                                            p: ({ ...props }) => (
-                                                                <p className="text-muted-foreground text-justify leading-relaxed" {...props} />
-                                                            ),
-                                                            strong: ({ ...props }) => (
-                                                                <strong className="font-bold" {...props} />
-                                                            ),
-                                                            em: ({ ...props }) => (
-                                                                <em className="italic" {...props} />
-                                                            ),
-                                                            // Lists
-                                                            ul: ({ ...props }) => (
-                                                                <ul className="list-disc pl-6 mb-3 marker:text-primary" {...props} />
-                                                            ),
-                                                            ol: ({ ...props }) => (
-                                                                <ol className="list-decimal pl-6 mb-3 marker:text-primary" {...props} />
-                                                            ),
-                                                            li: ({ ...props }) => (
-                                                                <li className="pl-2 leading-relaxed text-muted-foreground" {...props} />
-                                                            ),
-                                                            // Links
-                                                            a: ({ ...props }) => (
-                                                                <a
-                                                                    className="text-primary underline transition-colors break-words"
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    {...props}
-                                                                />
-                                                            ),
-                                                            // Images
-                                                            img: ({ node, ...props }) => {
-                                                                const { src, alt } = props;
-                                                                return (
-                                                                    <Image
-                                                                        src={src || ''}
-                                                                        alt={alt || 'Blog image'}
-                                                                        width={800}
-                                                                        height={400}
-                                                                        className="w-full h-auto object-cover rounded-lg mx-auto"
-                                                                    />
-                                                                );
-                                                            },
-
-                                                            // Blockquotes
-                                                            blockquote: ({ ...props }) => (
-                                                                <blockquote
-                                                                    className="border-l-4 border-primary pl-4 italic my-4 text-gray-700"
-                                                                    {...props}
-                                                                />
-                                                            ),
-                                                            // Tables
-                                                            table: ({ ...props }) => (
-                                                                <div className="overflow-x-auto mb-6">
-                                                                    <table className="min-w-full border-collapse" {...props} />
-                                                                </div>
-                                                            ),
-                                                            th: ({ ...props }) => (
-                                                                <th className="border border-gray-300 px-4 py-2 bg-gray-100 font-semibold" {...props} />
-                                                            ),
-                                                            td: ({ ...props }) => (
-                                                                <td className="border border-gray-300 px-4 py-2" {...props} />
-                                                            ),
-                                                            // Horizontal rule
-                                                            hr: () => <hr className="my-8 border-t border-gray-300" />,
-
-                                                        }}
-                                                    >
-                                                        {draft.content}
-                                                    </Markdown>
-                                                </TabsContent>
-                                            ))
-                                        ) : (
-                                            <div className="flex justify-center items-center h-full">
-                                                <span className="ml-2 text-gray-600">Generate drafts to see them here. </span>
-                                            </div>
-                                        )}
-                                    </ScrollArea>
-                                </Tabs>
-                            </div>
+                  <ScrollArea className="flex-1">
+                    {drafts.map((draft, index) => (
+                      <TabsContent
+                        key={index}
+                        value={`draft-${index}`}
+                        className="mt-0 h-full"
+                      >
+                        <div className="prose prose-sm max-w-none p-4 bg-gray-50 rounded-lg">
+                          <Markdown remarkPlugins={[remarkGfm]}>
+                            {draft.content}
+                          </Markdown>
                         </div>
-                    </div >
-                )
-            }
-        </>
-    )
-
+                      </TabsContent>
+                    ))}
+                  </ScrollArea>
+                </Tabs>
+              ) : (
+                <div className="flex items-center justify-center h-[500px] text-center">
+                  <div>
+                    <Sparkles className="h-12 w-12 text-gray-400 mx-auto mb-4" />
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">
+                      Ready to create magic?
+                    </h3>
+                    <p className="text-gray-600">
+                      Answer the questions and generate your personalized essay
+                      drafts.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
 }

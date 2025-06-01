@@ -1,455 +1,165 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Search } from "lucide-react";
+import { Sparkles, BookOpen, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { cn } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchWithAuth } from "@/lib/api";
-import { useDebounce } from "@/hooks/use-debounce";
 import { useRouter } from "next/navigation";
-import { Card, CardContent } from "@/components/ui/card";
-import TermsAndConditions from "@/components/essay-genie/terms&conditions";
-import Loader from "@/components/ui/loader";
-import {
-  ApiResponse,
-  TransformedUniversity,
-  UniversityProgramStats,
-} from "@/types/essay-genie";
-import { ColumnDef } from "@tanstack/react-table";
+import { tryCatch } from "@/lib/try-catch";
 import toast from "react-hot-toast";
-import EssayGenieDashboardTable from "@/components/essay-genie/essay-genie-dashboard";
+import UniversityProgramSelector from "@/components/essay-genie/university-program-select";
+import EssayGenieDashboard from "@/components/essay-genie/dashboard";
+import TermsAndConditions from "@/components/essay-genie/terms-and-conditions";
+import LoadingAnimation from "@/components/essay-genie/loading-animation";
+import type { UniversityProgramStats } from "@/types/essay-genie";
 
-export default function EssayGenie() {
+export default function EssayGeniePage() {
   const [selectedUniversity, setSelectedUniversity] = useState<{
     id: string;
     name: string;
   } | null>(null);
+
   const [selectedProgram, setSelectedProgram] = useState<{
     id: string;
     name: string;
     designation: string;
   } | null>(null);
-  const [openUniversity, setOpenUniversity] = useState(false);
-  const [openProgram, setOpenProgram] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const debouncedSearchQuery = useDebounce(searchQuery, 500); // 500ms debounce
-  const [programs, setPrograms] = useState<any[]>([]); // Adjust type as needed
+
+  const [isStarting, setIsStarting] = useState(false);
   const [universityProgramStats, setUniversityProgramStats] = useState<
     UniversityProgramStats[]
   >([]);
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
   const router = useRouter();
 
-  const fetchUniversities = async (search?: string) => {
-    setError(null);
-
-    try {
-      let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=0&limit=50`;
-
-      // Add search parameter if it exists
-      if (search && search.trim()) {
-        url += `&university_name=${encodeURIComponent(search.trim())}`;
-      }
-
-      const response = await fetchWithAuth(url);
-
-      if (!response.ok) {
-        throw new Error(`Error fetching universities: ${response.status}`);
-      }
-
-      // Parse the response data with the new structure
-      const responseData: ApiResponse = await response.json();
-      const { results } = responseData;
-
-      // Transform the data to match your table structure
-      const transformedData: TransformedUniversity[] = results.map(
-        (university) => ({
-          id: university.id,
-
-          name: university.name,
-          state: university.state,
-          contact: {
-            phone: university.contact_phone,
-            email: university.contact_email,
-          },
-          created_at: university.created_at,
-          updated_at: university.updated_at,
-          status: university.status ? university.status.toLowerCase() : "draft",
-          created_by: university.created_by,
-          assigned_to: university.assigned_to,
-        })
-      );
-
-      setUniversities(transformedData);
-    } catch (err) {
-      console.error("Failed to fetch universities:", err);
-      setError(
-        err instanceof Error ? err.message : "An unknown error occurred"
-      );
-      toast.error("Failed to fetch universities. Please try again later.");
-    }
-  };
-
-  const fetchPrograms = async (universityId: any) => {
-    setError(null);
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`
-      );
-
-      if (!response.ok) {
-        throw new Error(`Error fetching programs: ${response.status}`);
-      }
-
-      const data = await response.json();
-      // Process the data as needed
-      setPrograms(data.programs || []); // Adjust based on your API response structure
-    } catch (err) {
-      console.error("Failed to fetch programs:", err);
-      setError(
-        err instanceof Error ? err.message : "An unknown error occurred"
-      );
-    }
-  };
-
+  // Check terms acceptance
   useEffect(() => {
-    fetchUniversities(debouncedSearchQuery);
-  }, [debouncedSearchQuery]);
-
-  useEffect(() => {
-    if (selectedUniversity) {
-      fetchPrograms(selectedUniversity.id);
-    }
-  }, [selectedUniversity]);
-
-  const handleUniversitySelect = (university: { id: string; name: string }) => {
-    setSelectedUniversity(university);
-    setSelectedProgram(null);
-    setOpenUniversity(false);
-  };
-
-  const handleProgramSelect = (program: {
-    id: string;
-    name: string;
-    designation: string;
-  }) => {
-    setSelectedProgram(program);
-    setOpenProgram(false);
-  };
-
-  const handleStart = async () => {
-    if (!selectedUniversity || !selectedProgram) return;
-
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      router.replace(
-        `/essay-genie/${selectedUniversity.id}/${selectedProgram.id}`
-      );
-    } catch (err) {
-      console.error("Error starting essay generation:", err);
-      setError(err instanceof Error ? err.message : "An error occurred");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const columns: ColumnDef<UniversityProgramStats, any>[] = [
-    {
-      accessorKey: "university_name",
-      header: "University Name",
-      cell: ({ row }) => {
-        const { university_name } = row.original;
-
-        return (
-          <div
-            onClick={() =>
-              router.push(
-                `/essay-genie/${row.original.university_id}/${row.original.program_id}`
-              )
-            }
-            title={row.original.university_name}
-            className="font-medium cursor-pointer truncate max-w-[200px]"
-          >
-            {university_name}
-          </div>
-        );
-      },
-    },
-    {
-      accessorKey: "program_name",
-      header: "Program",
-      accessorFn: (row) => row.program_name,
-      cell: ({ row }) => (
-        <div
-          className="text-muted-foreground truncate max-w-[200px]"
-          title={row.original.program_name}
-        >
-          {row.original.program_name}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "total_piq_submissions",
-      header: "PIQs Submitted",
-      accessorFn: (row) => row.total_piq_submissions,
-      cell: ({ row }) => (
-        <div
-          className="text-muted-foreground truncate max-w-[120px]"
-          title={row.original.total_piq_submissions.toString()}
-        >
-          {row.original.total_piq_submissions.toString() || "0"}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "total_ucqs_generated",
-      header: "UCQs Generated",
-      accessorFn: (row) => row.total_ucqs_generated,
-      cell: ({ row }) => (
-        <div
-          className="text-muted-foreground truncate max-w-[120px]"
-          title={row.original.total_ucqs_generated.toString()}
-        >
-          {row.original.total_ucqs_generated.toString() || "0"}
-        </div>
-      ),
-    },
-    {
-      accessorKey: "total_ucqs_answered",
-      header: "UCQs Answered",
-      accessorFn: (row) => row.total_ucqs_answered,
-      cell: ({ row }) => (
-        <div
-          className="text-muted-foreground truncate max-w-[120px]"
-          title={row.original.total_ucqs_answered.toString()}
-        >
-          {row.original.total_ucqs_answered.toString() || "0"}
-        </div>
-      ),
-    },
-  ];
-
-  const fetchUniversityProgramStats = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/overview`,
-        {
-          method: "GET",
-        }
-      );
-      const result = await response.json();
-
-      if (!response.ok) {
-        console.log("Error fetching university program stats:", result);
+    if (typeof window !== "undefined") {
+      if (!localStorage.getItem("essay_genie_terms_acceptance")) {
+        // Will be handled by TermsAndConditions component
         return;
       }
-
-      setUniversityProgramStats(result);
-      setIsLoading(false);
-
-      // toast.success(<span className="text-sm">University program stats fetched successfully</span>);
-    } catch (error) {
-      console.error("Error fetching university program stats:", error);
-      toast.error(
-        <span className="text-sm">
-          An error occurred while fetching university program stats
-        </span>
-      );
-      setIsLoading(false);
-    } finally {
-      setIsLoading(false);
     }
+  }, []);
+
+  const fetchUniversityProgramStats = async () => {
+    setIsLoadingStats(true);
+
+    const { data, error } = await tryCatch(
+      fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/overview`
+      )
+    );
+
+    if (error) {
+      console.error("Error fetching university program stats:", error);
+      toast.error("Failed to load your essay history");
+      setIsLoadingStats(false);
+      return;
+    }
+
+    const result = await data.json();
+    setUniversityProgramStats(result);
+    setIsLoadingStats(false);
   };
 
   useEffect(() => {
     fetchUniversityProgramStats();
   }, []);
 
-  if (typeof window !== "undefined") {
-    if (!localStorage.getItem("essay_genie_terms_acceptance")) {
-      return <TermsAndConditions />;
-    }
-  }
+  const handleStart = async () => {
+    if (!selectedUniversity || !selectedProgram) return;
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen">
-        <Loader2 className="h-12 w-12 animate-spin text-primary" />
-        <span className="ml-2 text-gray-600">Loading...</span>
-      </div>
-    );
+    setIsStarting(true);
+
+    // Add a small delay for better UX
+    setTimeout(() => {
+      router.push(
+        `/essay-genie/${selectedUniversity.id}/${selectedProgram.id}`
+      );
+    }, 1000);
+  };
+
+  // Show terms if not accepted
+  if (
+    typeof window !== "undefined" &&
+    !localStorage.getItem("essay_genie_terms_acceptance")
+  ) {
+    return <TermsAndConditions />;
   }
 
   return (
-    <Card>
-      <CardContent>
-        <main className="container mx-auto py-10">
-          <div className="flex flex-col items-center justify-center md:flex-row md:space-x-4">
-            {/* University Dropdown */}
-            <div className="mb-4 w-full md:mb-0 md:w-2/3">
-              <Popover
-                open={openUniversity}
-                onOpenChange={(open) => {
-                  setOpenUniversity(open);
-                  if (!open && !selectedUniversity) setSearchQuery("");
-                }}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={openUniversity}
-                    className="w-full justify-between"
-                  >
-                    <span className="truncate max-w-[25rem]">
-                      {selectedUniversity
-                        ? selectedUniversity.name
-                        : "University"}
-                    </span>
-                    <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-
-                <PopoverContent className="w-full p-0">
-                  <Command>
-                    <CommandInput
-                      placeholder="Search university..."
-                      value={searchQuery}
-                      onValueChange={(val) => setSearchQuery(val)}
-                    />
-                    <CommandList>
-                      <CommandEmpty className="w-full p-3">
-                        <div className="flex gap-2">
-                          <span>Loading Universities</span>
-                          <Loader className="size-4" />
-                        </div>
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {universities.map((university) => (
-                          <CommandItem
-                            key={university.id}
-                            value={university.name}
-                            onSelect={() => {
-                              handleUniversitySelect({
-                                id: university.id,
-                                name: university.name,
-                              });
-                            }}
-                          >
-                            {university.name}
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+    <div className="min-h-screen bg-slate-50">
+      <div className="container mx-auto py-8 px-4">
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-3 mb-4">
+            <div className="p-3 bg-primary rounded-full">
+              <Sparkles className="h-8 w-8 text-white" />
             </div>
+            <h1 className="text-4xl font-bold text-primary">Essay Genie</h1>
+          </div>
+          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+            Transform your college application essays with AI-powered guidance.
+            Select your university and program to get started.
+          </p>
+        </div>
 
-            {/* Program Dropdown */}
-            <div className="mb-4 w-full md:mb-0 md:w-2/3">
-              <Popover open={openProgram} onOpenChange={setOpenProgram}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={openProgram}
-                    className={cn(
-                      "w-full justify-between",
-                      !selectedUniversity && "cursor-not-allowed opacity-50"
-                    )}
-                    disabled={!selectedUniversity}
-                  >
-                    <span className="truncate max-w-[25rem]">
-                      {selectedProgram
-                        ? `${selectedProgram.name} (${selectedProgram.designation})`
-                        : "Program"}
-                    </span>
-                    <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-full p-0">
-                  <Command>
-                    <CommandInput placeholder="Search program..." />
-                    <CommandList>
-                      <CommandEmpty className="w-full p-3">
-                        <div className="flex gap-2">
-                          <span>Loading Programs</span>
-                          <Loader className="size-4" />
-                        </div>
-                      </CommandEmpty>
-                      <CommandGroup>
-                        {programs
-                          .filter(
-                            (program) =>
-                              program.id !== undefined && program.id !== null
-                          )
-                          .map((program, idx) => (
-                            <CommandItem
-                              key={`${program.id}-${idx}`}
-                              value={String(program.id)}
-                              onSelect={() =>
-                                handleProgramSelect({
-                                  id: program.id,
-                                  name: program.title,
-                                  designation: program.designation,
-                                })
-                              }
-                            >
-                              {program.title} ({program.designation})
-                            </CommandItem>
-                          ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
+        {/* University & Program Selection */}
+        <Card className="mb-8 shadow-lg border bg-white">
+          <CardHeader className="text-center pb-4">
+            <CardTitle className="flex items-center justify-center gap-2 text-xl">
+              <Target className="h-5 w-5 text-blue-600" />
+              Choose Your Target
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <UniversityProgramSelector
+              selectedUniversity={selectedUniversity}
+              selectedProgram={selectedProgram}
+              onUniversitySelect={setSelectedUniversity}
+              onProgramSelect={setSelectedProgram}
+            />
 
-            {/* Start Button */}
-            <div className="w-full md:w-1/3">
+            <div className="flex justify-center mt-6">
               <Button
-                className="w-full"
-                disabled={!selectedUniversity || !selectedProgram || isLoading}
                 onClick={handleStart}
+                disabled={!selectedUniversity || !selectedProgram || isStarting}
+                className="px-8 py-3 text-lg font-semibold bg-primary text-primary-foreground hover:bg- transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
               >
-                {isLoading ? (
+                {isStarting ? (
                   <div className="flex items-center gap-2">
-                    <span>Starting</span>
-                    <Loader className="size-4" />
+                    <LoadingAnimation size="sm" />
+                    <span>Starting your journey...</span>
                   </div>
                 ) : (
-                  "Start"
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-5 w-5" />
+                    <span>Start Writing</span>
+                  </div>
                 )}
               </Button>
             </div>
-          </div>
-        </main>
-        <div className="space-y-4 border-t border-gray-200 pt-5">
-          <EssayGenieDashboardTable
-            columns={columns}
-            data={universityProgramStats}
-          />
-        </div>
-      </CardContent>
-    </Card>
+          </CardContent>
+        </Card>
+
+        {/* Dashboard */}
+        <Card className="mb-8 shadow-lg border bg-white">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-blue-600" />
+              Your Essay Journey
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EssayGenieDashboard
+              data={universityProgramStats}
+              isLoading={isLoadingStats}
+            />
+          </CardContent>
+        </Card>
+      </div>
+    </div>
   );
 }
