@@ -29,6 +29,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useSession } from "next-auth/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import Image from "next/image";
 
 // Initialize Stripe
 const stripePromise = loadStripe(
@@ -256,9 +257,11 @@ export default function Finalize({ onComplete, onBack }: any) {
               {[1, 2, 3].map((i) => (
                 <div key={i} className="relative rounded-lg overflow-hidden">
                   <div className="aspect-[16/9] md:aspect-[4/3] bg-gray-200 relative">
-                    <img
+                    <Image
                       src={`/placeholder.svg?height=150&width=200`}
                       alt="University"
+                      width={200}
+                      height={150}
                       className="w-full h-full object-cover"
                     />
                     {/* Blur overlay */}

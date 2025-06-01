@@ -18,6 +18,7 @@ import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
+import { DayMonthPicker } from "@/components/ui/day-month-picker";
 
 interface AcademicsTabProps {
   university: University;
@@ -299,6 +300,57 @@ export default function AcademicsTab({
                     <SourcesPopover field="Graduation Rate" sources={boundGetSources("academics.graduation_rate")} />
                   </div>
                 </div>
+                <div className="flex gap-4">
+                  <div className="flex-1 grid gap-2">
+                    <Label className="text-xs" htmlFor="in-state-cost-per-credit">
+                      In-State Cost Per Credit ($)
+                    </Label>
+                    <Input
+                      id="in-state-cost-per-credit"
+                      className="text-xs h-8"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={university.cost_per_credit_in_state?.toString() || ""}
+                      onChange={(e) => {
+                        const value = e.target.value === "" ? null : Number.parseFloat(e.target.value)
+                        updateUniversityData("cost_per_credit_in_state", value)
+                      }}
+                      placeholder="Enter in-state cost per credit"
+                    />
+                    <div className="flex justify-end">
+                      <SourcesPopover
+                        field="Cost Per Credit"
+                        sources={boundGetSources("academics.cost_per_credit_in_state")}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex-1 grid gap-2">
+                    <Label className="text-xs" htmlFor="out-of-state-cost-per-credit">
+                      Out-of-State Cost Per Credit ($)
+                    </Label>
+                    <Input
+                      id="out-of-state-cost-per-credit"
+                      className="text-xs h-8"
+                      type="number"
+                      min="0"
+                      step="1"
+                      value={university.cost_per_credit_out_of_state?.toString() || ""}
+                      onChange={(e) => {
+                        const value = e.target.value === "" ? null : Number.parseFloat(e.target.value)
+                        updateUniversityData("cost_per_credit_out_of_state", value)
+                      }}
+                      placeholder="Enter out-of-state cost per credit"
+                    />
+                    <div className="flex justify-end">
+                      <SourcesPopover
+                        field="Cost Per Credit"
+                        sources={boundGetSources("academics.cost_per_credit_out_of_state")}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </CardContent>
@@ -314,11 +366,9 @@ export default function AcademicsTab({
                   <Label className="text-xs" htmlFor="early-action">
                     Early Action Deadline
                   </Label>
-                  <DatePicker
-                    selectedDate={parseDate(university.early_action_deadline)}
-                    setDateFn={handleDateChange("early_action_deadline")}
-                    startYear={new Date().getFullYear() - 1}
-                    endYear={new Date().getFullYear() + 5}
+                  <DayMonthPicker
+                    date={parseDate(university.early_action_deadline) ?? undefined}
+                    onChange={handleDateChange("early_action_deadline")}
                   />
                   <div className="flex justify-end">
                     <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.early_action_deadline")} />
@@ -329,11 +379,9 @@ export default function AcademicsTab({
                   <Label className="text-xs" htmlFor="regular">
                     Regular Deadline
                   </Label>
-                  <DatePicker
-                    selectedDate={parseDate(university.regular_deadline)}
-                    setDateFn={handleDateChange("regular_deadline")}
-                    startYear={new Date().getFullYear() - 1}
-                    endYear={new Date().getFullYear() + 5}
+                  <DayMonthPicker
+                    date={parseDate(university.regular_deadline) ?? undefined}
+                    onChange={handleDateChange("regular_deadline")}
                   />
                   <div className="flex justify-end">
                     <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.regular_deadline")} />

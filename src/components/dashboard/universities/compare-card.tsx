@@ -4,6 +4,7 @@ import type { UniversityFilterResult } from "@/types/university";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
+import Image from "next/image";
 
 interface UniversityCardProps {
   university: UniversityFilterResult;
@@ -56,14 +57,14 @@ export function UniversityCard({
 
   return (
     <div
-      className="rounded-lg border bg-card p-6 block hover:bg-muted/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
+      className="rounded-lg border bg-card p-6 hover:bg-muted/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
       onClick={handleCardClick}
     >
       {/* Card content */}
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg flex-shrink-0">
-            <img
+            <Image
               src={university.logo_url || "/placeholder.svg"}
               alt={university.name}
               className="h-full w-full object-contain"

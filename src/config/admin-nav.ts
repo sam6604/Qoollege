@@ -1,9 +1,4 @@
-import {
-  Lock,
-  List,
-  LayoutDashboard,
-  Building2
-} from "lucide-react";
+import { Lock, List, LayoutDashboard, Building2 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 // Main navigation items
@@ -11,7 +6,7 @@ export const adminNavigationItems: NavItem[] = [
   {
     title: "Dashboard",
     href: "/admin/dashboard",
-    icon: LayoutDashboard
+    icon: LayoutDashboard,
   },
   {
     title: "Universities",

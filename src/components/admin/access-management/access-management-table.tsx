@@ -1,13 +1,16 @@
 "use client"
 
+import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ColumnDef, ColumnFiltersState, flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, SortingState, useReactTable } from "@tanstack/react-table";
-import { ChevronUp, ChevronDown } from "lucide-react";
+import { ChevronUp, ChevronDown, Search } from "lucide-react";
 import { useState } from "react";
 
 export interface UsersTableProps<TData> {
     columns: ColumnDef<TData, any>[];
     data: TData[];
+    onSearch?: (value: string) => void;
+    searchValue?: string;
     totalCount: number;
     rowSelection: Record<string, boolean>;
     setRowSelection: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
@@ -16,6 +19,8 @@ export interface UsersTableProps<TData> {
 export default function AccessManagementTable<TData>({
     columns,
     data,
+    onSearch,
+    searchValue,
     totalCount,
     rowSelection,
     setRowSelection
@@ -40,8 +45,18 @@ export default function AccessManagementTable<TData>({
         onRowSelectionChange: setRowSelection,
         // Remove pagination from the table since we're handling it at the server level
     });
+
     return (
         <div className="space-y-4">
+                <div className="relative w-96">
+                    <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                    <Input
+                        placeholder="Search users..."
+                        value={searchValue || ""}
+                        onChange={(event) => onSearch?.(event.target.value)}
+                        className="w-full pl-9 pr-4"
+                    />
+                </div>
             <div className="rounded-md border overflow-hidden">
                 <div className="overflow-x-auto">
                     <Table>
@@ -124,7 +139,7 @@ export default function AccessManagementTable<TData>({
                             ) : (
                                 <TableRow>
                                     <TableCell
-                                        colSpan={columns.length}
+                                        colSpan={columns?.length ?? 1}
                                         className="h-24 text-center"
                                     >
                                         No results found.
@@ -141,18 +156,18 @@ export default function AccessManagementTable<TData>({
 
 function getColumnWidth(columnId: string): string {
     switch (columnId) {
-      case "first_name":
-      case "last_name":
-      case "name":
-        return "30%";
-      case "email":
-      case "parent_email":
-        return "20%";
-      case "is_active":
-        return "10%"
-      case "is_superuser":
-        return "30%";
-      default:
-        return "auto";
+        case "first_name":
+        case "last_name":
+        case "name":
+            return "30%";
+        case "email":
+        case "parent_email":
+            return "20%";
+        case "is_active":
+            return "10%"
+        case "is_superuser":
+            return "30%";
+        default:
+            return "auto";
     }
-  }  
+}  
