@@ -21,44 +21,7 @@ import { fetchWithAuth } from "@/lib/api";
 import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog";
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
-// import { ApiResponse, TransformedUniversity } from "@/types/essay-genie"
-
-interface University {
-  id: string;
-  name: string;
-  state: string;
-  contact_phone: string;
-  contact_email: string;
-  created_at: string;
-  updated_at: string | null;
-  status: string;
-  created_by: string | null;
-  assigned_to: string | null;
-  approved_by: string | null;
-}
-
-// Define the API response structure
-interface ApiResponse {
-  count: number;
-  total_count: number;
-  total_pages: number;
-  results: University[];
-}
-
-interface TransformedUniversity {
-  id: string;
-  name: string;
-  state: string;
-  contact: {
-    phone: string;
-    email: string;
-  };
-  created_at: string;
-  updated_at: string | null;
-  status: string;
-  created_by: string | null;
-  assigned_to: string | null;
-}
+import { ApiResponse, TransformedUniversity } from "@/types/essay-genie"
 
 // Pagination state interface
 interface PaginationState {

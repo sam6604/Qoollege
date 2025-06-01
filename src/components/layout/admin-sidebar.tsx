@@ -56,11 +56,7 @@ function NavItem({ href, icon: Icon, title, isActive }: NavItemProps) {
   );
 }
 
-export function AdminSidebar({
-  isSuperAdmin = false,
-}: {
-  isSuperAdmin?: boolean;
-}) {
+export function AdminSidebar() {
   const pathname = usePathname();
   const { data: session } = useSession();
 

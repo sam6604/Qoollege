@@ -36,7 +36,8 @@ const TABS = [
   // { id: "activities", label: "Extra Activities" },
 ];
 
-{/*const AVAILABLE_SKILLS = [
+{
+  /*const AVAILABLE_SKILLS = [
   "Freelancing",
   "Graphic Design",
   "Arts",
@@ -121,18 +122,19 @@ const TABS = [
   "Meditation Coaching",
   "Tattoo Art",
   "Sculpting"
-];*/}
+];*/
+}
 
 export default function ResumeUpload({ userData }: ResumeUploadProps) {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [currentlyStudying, setCurrentlyStudying] = useState(false)
+  const [currentlyStudying, setCurrentlyStudying] = useState(false);
 
   const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
   const ALLOWED_TYPES = [
-    'application/pdf',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    "application/pdf",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ];
 
   const validateFile = (file: File) => {
@@ -193,7 +195,7 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
       };
 
       setFiles([newFile]);
-      toast.success("Your resume has been uploaded.")
+      toast.success("Your resume has been uploaded.");
     }
   };
 
@@ -210,7 +212,7 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
   };
 
   const downloadFile = (url: string, fileName: string) => {
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
     link.download = fileName;
     document.body.appendChild(link);
@@ -227,15 +229,18 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
   const removeSkill = (skill: string) => {
     setSelectedSkills(selectedSkills.filter((s) => s !== skill));
   };
-  {/*
+  {
+    /*
   const filteredSkills = AVAILABLE_SKILLS.filter(
     (skill) =>
       !selectedSkills.includes(skill) &&
       skill.toLowerCase().includes(searchQuery.toLowerCase())
   );
   const displaySkills = filteredSkills.length > 0 ? filteredSkills : ["No results were found"];
-*/}
-  {/*const renderResumeContent = () => (
+*/
+  }
+  {
+    /*const renderResumeContent = () => (
     <div className="border rounded-lg p-4 sm:p-6" onDrop={handleDrop} onDragOver={handleDragOver}>
       {files.length > 0 ? (
         <div className="space-y-3">
@@ -277,7 +282,7 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
           <input type="file" id="file-upload" className="hidden" accept=".pdf,.docx" onChange={handleFileUpload} multiple />
           <label
             htmlFor="file-upload"
-            className="cursor-pointer inline-flex items-center gap-2 text-sm text-primary hover:text-primary/90"
+            className="cursor-pointer inline-flex items-center gap-2 text-sm text-primary hover:text-"
           >
             <UploadIcon className="h-5 w-5" />
             <span>Upload New</span>
@@ -298,7 +303,7 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
           />
           <label
             htmlFor="file-upload-new"
-            className="cursor-pointer inline-flex items-center gap-2 text-sm text-primary hover:text-primary/90"
+            className="cursor-pointer inline-flex items-center gap-2 text-sm text-primary hover:text-"
           >
             <UploadIcon className="h-4 w-4" />
             <span>Upload New</span>
@@ -306,7 +311,8 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
         </div>
       )}
     </div>
-  );*/}
+  );*/
+  }
 
   // const [loading, setLoading] = useState(false);
   // // const [loading, setLoading] = useState(false);
@@ -455,7 +461,7 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
   //     </div>
   //   </>
   // );
-  
+
   return (
     <div className="w-full max-w-7xl">
       <div className="mb-6">
@@ -475,13 +481,13 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
 
           <div className="mt-6">
             <TabsContent value="education">
-              <EducationContent userData={userData}/>
+              <EducationContent userData={userData} />
             </TabsContent>
             <TabsContent value="interests">
               <PreferencesContent />
             </TabsContent>
             <TabsContent value="work">
-              <Work userData={userData}/>
+              <Work userData={userData} />
             </TabsContent>
           </div>
         </Tabs>
@@ -494,4 +500,3 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
     </div>
   );
 }
-

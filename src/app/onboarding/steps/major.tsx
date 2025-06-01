@@ -504,7 +504,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 </p>
                 <Button
                   onClick={getAIRecommendations}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground"
+                  className="bg-primary hover:bg- text-primary-foreground"
                   disabled={isLoadingRecommendations}
                 >
                   <Sparkles className="mr-2 h-4 w-4" />
