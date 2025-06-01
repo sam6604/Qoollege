@@ -43,7 +43,7 @@ export default async function RootLayout({
   const user = await fetchUser.json();
 
   if (
-    !session.user.roles.some(role => ["STAFF", "SUPERUSER"].includes(role)) &&
+    !session.user.roles.some((role) => ["STAFF", "SUPERUSER"].includes(role)) &&
     user.state !== "completed"
   ) {
     redirect("/onboarding");
@@ -51,7 +51,7 @@ export default async function RootLayout({
 
   if (
     process.env.NODE_ENV !== "development" &&
-    !session.user.roles.includes("STAFF") &&
+    !session.user.roles.some((role) => ["STAFF", "SUPERUSER"].includes(role)) &&
     user.stripe_subscription_status !== "active"
   ) {
     const response = await fetchWithAuth(
