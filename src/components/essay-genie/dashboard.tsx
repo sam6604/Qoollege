@@ -42,10 +42,6 @@ export default function EssayGenieDashboard({
     );
   }
 
-  {
-    data.length;
-  }
-
   if (filteredData.length === 0 && !isLoading) {
     return (
       <div className="text-center py-12">
