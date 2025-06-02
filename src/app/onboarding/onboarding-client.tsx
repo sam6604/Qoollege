@@ -35,6 +35,7 @@ import type { User } from "@/types/user";
 import Congratulations from "./steps/congratulations";
 import { useUserStore } from "@/store/userStore";
 import Finalize from "./steps/finalize";
+import posthog from "posthog-js";
 
 interface OnboardingClientProps {
   user: Session["user"];
@@ -177,6 +178,10 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
             throw new Error("Failed to update user state");
           }
 
+          posthog.capture("onboarding_step_completed", {
+            step: nextStep,
+          });
+
           setCurrentStep(nextStep);
 
           const url = new URL(window.location.href);
@@ -275,7 +280,13 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
           />
         );
       case work:
-        return <Work {...props} data={{ works: stepData?.works || [] }} dateOfbirth={basicDetails?.date_of_birth!}/>;
+        return (
+          <Work
+            {...props}
+            data={{ works: stepData?.works || [] }}
+            dateOfbirth={basicDetails?.date_of_birth!}
+          />
+        );
 
       case interests:
         return <Interest {...props} />;
