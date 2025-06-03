@@ -60,64 +60,202 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     data: userPreferences,
     isLoading: isFetchingPreferences,
     isError: preferencesError,
+    error: preferencesErrorDetails,
   } = useQuery({
     queryKey: ["userPreferences"],
     queryFn: async () => {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch user preferences");
+      let response;
+      
+      try {
+        response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
+        );
+      } catch (fetchError) {
+        console.error("Network error fetching user preferences:", fetchError);
+        toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+        throw fetchError; // Still throw for React Query state management
       }
-
+  
+      if (!response.ok) {
+        const status = response.status;
+        console.error(`HTTP error fetching user preferences: ${status}`);
+  
+        let userMessage;
+        switch (status) {
+          case 401:
+            userMessage = "Your session has expired. Please sign in again.";
+            break;
+          case 403:
+            userMessage = "You don't have permission to access your preferences.";
+            break;
+          case 404:
+            // 404 might be normal for new users with no preferences
+            console.log("No user preferences found - returning empty array");
+            return [];
+          case 429:
+            userMessage = "Too many requests. Please wait a moment and try again.";
+            break;
+          case 500:
+            userMessage = "Server error while loading your preferences. Please try again.";
+            break;
+          case 502:
+          case 503:
+          case 504:
+            userMessage = "Service temporarily unavailable. Please try again in a few minutes.";
+            break;
+          default:
+            userMessage = "Failed to load your preferences. Please try again.";
+        }
+  
+        toast.error(userMessage);
+        throw new Error(userMessage);
+      }
+  
       const rawData = await response.json();
-      const parsedData =
-        typeof rawData === "string" ? JSON.parse(rawData) : rawData;
-
+      const parsedData = typeof rawData === "string" ? JSON.parse(rawData) : rawData;
+  
+      // Validate data structure and return safe default
+      if (!parsedData || typeof parsedData !== "object") {
+        console.warn("Invalid preferences data format:", parsedData);
+        toast.error("Received invalid preferences data. Please refresh the page.");
+        return [];
+      }
+  
       return parsedData?.academics?.major || [];
     },
+    retry: (failureCount, error) => {
+      // Don't retry on auth errors or client errors (4xx)
+      if (error.message.includes("session has expired") || 
+          error.message.includes("permission")) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    
   });
-
-  const { data: majorOptions = [], isLoading: isFetchingMajors } = useQuery({
+  
+  const { 
+    data: majorOptions = [], 
+    isLoading: isFetchingMajors,
+    isError: majorsError,
+    error: majorsErrorDetails 
+  } = useQuery({
     queryKey: ["majors"],
     queryFn: async () => {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch major options");
+      let response;
+      
+      try {
+        response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`
+        );
+      } catch (fetchError) {
+        console.error("Network error fetching major options:", fetchError);
+        toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+        throw fetchError;
       }
-
+  
+      if (!response.ok) {
+        const status = response.status;
+        console.error(`HTTP error fetching major options: ${status}`);
+  
+        let userMessage;
+        switch (status) {
+          case 401:
+            userMessage = "Your session has expired. Please sign in again.";
+            break;
+          case 403:
+            userMessage = "You don't have permission to access major options.";
+            break;
+          case 404:
+            userMessage = "Major options not found. Please contact support.";
+            break;
+          case 429:
+            userMessage = "Too many requests. Please wait a moment and try again.";
+            break;
+          case 500:
+            userMessage = "Server error while loading major options. Please try again.";
+            break;
+          case 502:
+          case 503:
+          case 504:
+            userMessage = "Service temporarily unavailable. Please try again in a few minutes.";
+            break;
+          default:
+            userMessage = "Failed to load major options. Please try again.";
+        }
+  
+        toast.error(userMessage);
+        throw new Error(userMessage);
+      }
+  
       const themes = await response.json();
-      setThemesData(themes || []);
-
+      
+      // Validate themes data structure
+      if (!Array.isArray(themes)) {
+        console.error("Invalid themes data format:", themes);
+        toast.error("Received invalid major options data. Please refresh the page.");
+        throw new Error("Invalid data format");
+      }
+  
+      setThemesData(themes);
+  
       // Extract all majors from the themes and flatten them into a single array
-      const majors = (themes || [])
-        .flatMap((theme: any) =>
-          (theme.common_titles || []).map((major: any) => ({
-            value: major.toLowerCase().replace(/\s+/g, "-"),
-            label: major,
-            theme: theme.theme || "Uncategorized",
-            description: theme.description || "",
+      const majors = themes
+        .flatMap((theme: any) => {
+          if (!theme || typeof theme !== "object") {
+            console.warn("Invalid theme object:", theme);
+            return [];
+          }
+          
+          const commonTitles = Array.isArray(theme.common_titles) ? theme.common_titles : [];
+          
+          return commonTitles.map((major: any) => ({
+            value: String(major || "").toLowerCase().replace(/\s+/g, "-"),
+            label: String(major || "Unknown Major"),
+            theme: String(theme.theme || "Uncategorized"),
+            description: String(theme.description || ""),
             themeObj: theme,
-          }))
-        )
+          }));
+        })
+        .filter(major => major.label !== "Unknown Major")
         .sort((a: any, b: any) => a.label.localeCompare(b.label));
-
+  
       // Add theme names as majors with a prefix to avoid key conflicts
-      const themeAsMajors = (themes || []).map((theme: any) => ({
-        value: `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`,
-        label: theme.theme,
-        theme: theme.theme,
-        description: theme.description || "",
-        themeObj: theme,
-      }));
-
+      const themeAsMajors = themes
+        .filter((theme: any) => theme && typeof theme === "object" && theme.theme)
+        .map((theme: any) => ({
+          value: `theme-${String(theme.theme || "").toLowerCase().replace(/\s+/g, "-")}`,
+          label: String(theme.theme || "Unknown Theme"),
+          theme: String(theme.theme || "Unknown Theme"),
+          description: String(theme.description || ""),
+          themeObj: theme,
+        }))
+        .filter(theme => theme.label !== "Unknown Theme");
+  
       return [...majors, ...themeAsMajors];
     },
+    retry: (failureCount, error) => {
+      if (error.message.includes("session has expired") || 
+          error.message.includes("permission")) {
+        return false;
+      }
+      return failureCount < 3;
+    },
+    retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
+    
   });
+  
+  // Optional: You can also handle errors in your component JSX
+  if (preferencesError) {
+    // You could show a custom error UI here instead of just relying on toasts
+    console.log("Preferences failed to load:", preferencesErrorDetails);
+  }
+  
+  if (majorsError) {
+    // You could show a custom error UI here instead of just relying on toasts
+    console.log("Majors failed to load:", majorsErrorDetails);
+  }
 
   useEffect(() => {
     if (userPreferences && majorOptions.length > 0) {
@@ -154,7 +292,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       setSelectedMajors(updatedMajors);
     },
     onError: () => {
-      toast.error("Failed to update preferences. Please try again.");
+      toast.error("Failed to update preferences. Please contact support & try again.");
     },
   });
 
@@ -197,7 +335,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       setActiveTab("recommended");
       toast.success("AI has suggested majors based on your profile!");
     } catch (error) {
-      toast.error("Failed to get recommendations. Please try again.");
+      toast.error("Failed to get recommendations. Please contact support & try again.");
       console.error(error);
     } finally {
       setIsLoadingRecommendations(false);

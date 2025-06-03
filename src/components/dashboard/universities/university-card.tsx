@@ -74,7 +74,7 @@ export function UniversityCard({
       {/* Card content */}
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
-          <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
+          {/* <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
             {!logoError && university.logo_url && logoUrl ? (
               <Image
                 src={logoUrl}
@@ -88,7 +88,7 @@ export function UniversityCard({
                 <GraduationCap className="h-5 w-5 text-muted-foreground" />
               </div>
             )}
-          </div>
+          </div> */}
           <div>
             <h3 className="font-medium line-clamp-1">{university.name}</h3>
             <p className="text-sm text-muted-foreground line-clamp-1">

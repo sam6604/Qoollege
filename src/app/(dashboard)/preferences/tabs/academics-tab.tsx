@@ -86,7 +86,7 @@ export default function AcademicsTab({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to fetch user preferences");
+        toast.error("Failed to fetch user preferences");
       }
 
       const rawData = await response.json();
@@ -107,7 +107,7 @@ export default function AcademicsTab({
           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`
         );
         if (!response.ok) {
-          throw new Error("Failed to fetch themes");
+          toast.error("Failed to fetch themes");
         }
         const themesData = await response.json();
         console.log("Academics-tab.tsx: themes-major fetch", themesData);
@@ -141,7 +141,7 @@ export default function AcademicsTab({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to fetch major options");
+        toast.error("Failed to fetch major options");
       }
 
       const majors: string[] = await response.json();
@@ -256,7 +256,7 @@ export default function AcademicsTab({
       console.log("Academics-tab.tsx: major suggestion", res);
 
       if (!response.ok) {
-        throw new Error("Failed to get major recommendations");
+        toast.error("Failed to get major recommendations");
       }
 
       const data = await response.json();

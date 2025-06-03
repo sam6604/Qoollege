@@ -79,69 +79,179 @@ export default function EducationContent({ userData }: educationProps) {
   useEffect(() => {
     const fetchEducations = async () => {
       try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`,
-          {
-            method: "GET",
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch education details");
+        let response;
+        
+        try {
+          response = await fetchWithAuth(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`,
+            {
+              method: "GET",
+            }
+          );
+        } catch (fetchError) {
+          console.error("Network error fetching education details:", fetchError);
+          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          return;
         }
-
+    
+        if (!response.ok) {
+          const status = response.status;
+          console.error(`HTTP error fetching education details: ${status}`);
+    
+          let errorMessage;
+          
+          switch (status) {
+            case 401:
+              toast.error("Your session has expired. Please sign in again.");
+              break;
+            case 403:
+              toast.error("You don't have permission to access your education details.");
+              break;
+            case 404:
+              toast.error("Education records not found.");
+              // Continue with empty data
+              setLoading(false);
+              setEducations([]);
+              setIsAdding(true);
+              return;
+            case 429:
+              toast.error("Too many requests. Please wait a moment and try again.");
+              break;
+            case 500:
+              toast.error("Server error while loading your education details. Please try again.");
+              break;
+            case 502:
+            case 503:
+            case 504:
+              toast.error("Service temporarily unavailable. Please try again in a few minutes.");
+              break;
+            default:
+              toast.error("Failed to load your education details. Please try again.");
+          }
+          setLoading(false);
+          return;
+        }
+    
         const result = await response.json();
+        
+        // Check if result has the expected structure
+        if (!result || !result.data || !Array.isArray(result.data)) {
+          console.error("Invalid education data format:", result);
+          toast.error("Received invalid education data. Please refresh the page.");
+          setLoading(false);
+          return;
+        }
+    
+        setLoading(false);
         setEducations(
           result.data.map((education: any) => ({
             id: education.id,
             school: {
-              id: education.highschool.id,
-              name: education.highschool.name,
+              id: education.highschool?.id || null,
+              name: education.highschool?.name || "Unknown School",
             },
-            graduationYear: String(education.graduation_year),
+            graduationYear: String(education.graduation_year || ""),
             gpa: education.cgpa !== null ? Number(education.cgpa) : null,
-            currentlyStudying: education.currently_studying,
+            currentlyStudying: education.currently_studying || false,
             act: education.act !== null ? Number(education.act) : null,
             sat: education.sat !== null ? Number(education.sat) : null
           }))
         );
-
+    
         // If no educations, open the form directly
         if (result.data.length === 0) {
           setIsAdding(true);
         }
       } catch (error: any) {
-        console.error("Error fetching education details:", error);
-        toast.error(
-          error.message ||
-          "Something went wrong while fetching education details"
-        );
-      } finally {
+        console.error("Unexpected error fetching education details:", error);
+        
+        // Check if it's a network error
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+        } else {
+          toast.error("An unexpected error occurred while loading your education details. Please try again.");
+        }
+        
         setLoading(false);
       }
     };
-
+    
     const fetchHighschools = async () => {
       try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`,
-          {
-            method: "GET",
-          }
-        );
-
-        if (!response.ok) {
-          throw new Error("Failed to fetch highschools");
+        let response;
+        
+        try {
+          response = await fetchWithAuth(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`,
+            {
+              method: "GET",
+            }
+          );
+        } catch (fetchError) {
+          console.error("Network error fetching highschools:", fetchError);
+          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          setSchools([]);
+          return;
         }
-
+    
+        if (!response.ok) {
+          const status = response.status;
+          console.error(`HTTP error fetching highschools: ${status}`);
+    
+          let errorMessage;
+          
+          switch (status) {
+            case 401:
+              toast.error("Your session has expired. Please sign in again.");
+              break;
+            case 403:
+              toast.error("You don't have permission to access the schools list.");
+              break;
+            case 404:
+              toast.error("School list not found. Please contact support.");
+              break;
+            case 429:
+              toast.error("Too many requests. Please wait a moment and try again.");
+              break;
+            case 500:
+              toast.error("Server error while loading schools. Please try again.");
+              break;
+            case 502:
+            case 503:
+            case 504:
+              toast.error("Service temporarily unavailable. Please try again in a few minutes.");
+              break;
+            default:
+              toast.error("Failed to load schools list. Please try again.");
+          }
+    
+          
+          setSchools([]);
+          return;
+        }
+    
         const result = await response.json();
-        setSchools(Array.isArray(result) ? result : []);
+        
+        // Check if result has the expected structure
+        if (!Array.isArray(result)) {
+          console.error("Invalid highschools data format:", result);
+          toast.error("Received invalid schools data. Please refresh the page.");
+          setSchools([]);
+          return;
+        }
+    
+        setSchools(result);
       } catch (error: any) {
-        console.error("Error fetching highschools:", error);
-        toast.error(
-          error.message || "Something went wrong while fetching highschools"
-        );
-        setSchools([]); // Set to empty array if there's an error
+        console.error("Unexpected error fetching highschools:", error);
+        
+        // Check if it's a network error
+        if (error instanceof TypeError && error.message.includes("fetch")) {
+          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+        } else {
+          toast.error("An unexpected error occurred while loading schools. Please try again.");
+        }
+        
+        setSchools([]);
       }
     };
 
@@ -778,7 +888,11 @@ export default function EducationContent({ userData }: educationProps) {
                       <Label htmlFor="act">
                         {formData.currentlyStudying
                           ? "Current ACT (if known)"
-                          : "ACT"}
+                          : (
+                            <>
+                              ACT <span className="text-red-500">*</span>
+                            </>
+                          )}
                       </Label>
                       <Input
                         id="act"
@@ -800,7 +914,11 @@ export default function EducationContent({ userData }: educationProps) {
                       <Label htmlFor="sat">
                         {formData.currentlyStudying
                           ? "Current SAT (if known)"
-                          : "SAT"}
+                          : (
+                            <>
+                              SAT <span className="text-red-500">*</span>
+                            </>
+                          )}
                       </Label>
                       <Input
                         id="sat"

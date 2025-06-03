@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
+import toast from 'react-hot-toast';
 
 interface StateSelectProps {
   preferences: {
@@ -130,7 +131,7 @@ export default function GeographyTab({
         );
 
         if (!response.ok) {
-          throw new Error("Failed to fetch local amenities");
+          toast.error("Failed to fetch local amenities");
         }
 
         const amenities: string[] = await response.json();
