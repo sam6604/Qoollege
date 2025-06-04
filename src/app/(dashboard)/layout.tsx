@@ -43,6 +43,12 @@ export default async function RootLayout({
   const user = await fetchUser.json();
 
   if (
+    session.user.roles.includes("COUNSELOR") 
+  ) {
+    redirect("/counselor");
+  }
+  
+  if (
     !user.is_superuser &&
     !session.user.roles.includes("STAFF") &&
     user.state !== "completed"

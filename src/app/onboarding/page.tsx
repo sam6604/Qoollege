@@ -58,6 +58,11 @@ export default async function OnboardingPage() {
   if (!session) {
     redirect("/sign-in");
   }
+  if (
+    session.user.roles.includes("COUNSELOR") 
+  ) {
+    redirect("/counselor");
+  }
 
   let response;
   try {

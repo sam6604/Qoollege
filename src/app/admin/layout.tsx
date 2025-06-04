@@ -17,6 +17,12 @@ export default async function RootLayout({
   }
 
   if (
+    session.user.roles.includes("COUNSELOR") 
+  ) {
+    redirect("/counselor");
+  }
+  
+  if (
     !session.user.roles.includes("STAFF") &&
     process.env.NODE_ENV !== "development"
   ) {
