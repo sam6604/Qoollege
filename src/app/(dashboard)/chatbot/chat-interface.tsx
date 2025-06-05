@@ -303,7 +303,7 @@ export default function ChatInterface({
       )}
 
       {/* Message Usage Progress Bar */}
-      <div className="px-6 py-2">
+      {/* <div className="px-6 py-2">
         <Progress
           indicatorClassName="bg-blue-500"
           value={limitPercentage}
@@ -321,7 +321,7 @@ export default function ChatInterface({
           {monthlyMessageLimit - totalMonthlyMessages} messages remaining this
           month
         </p>
-      </div>
+      </div> */}
 
       {/* Scrollable Messages Container */}
       <div

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -166,8 +166,9 @@ export default function UniversityProgramSelector({
               <CommandList>
                 <CommandEmpty>
                   {isLoadingUniversities ? (
-                    <div className="flex items-center justify-center gap-2 py-4">
-                      <LoadingAnimation size="sm" />
+                    <div className="flex items-center justify-center py-4">
+                      {/* <LoadingAnimation size="sm" /> */}
+                      <Loader2 className="h-4 w-4 text-primary animate-spin mr-2" />
                       <span>Searching universities...</span>
                     </div>
                   ) : (
@@ -229,7 +230,7 @@ export default function UniversityProgramSelector({
                 <CommandEmpty>
                   {isLoadingPrograms ? (
                     <div className="flex items-center justify-center gap-2 py-4">
-                      <LoadingAnimation size="sm" />
+                      <Loader2 className="h-4 w-4 text-primary animate-spin mr-2" />
                       <span>Loading programs...</span>
                     </div>
                   ) : (
