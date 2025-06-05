@@ -136,6 +136,35 @@ export default function UniversityProfile({
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
 
+
+  // Helper function to ensure URL has proper protocol
+const ensureUrlProtocol = (url: string) => {
+  if (!url) return url;
+  
+  // Check if the URL already has a protocol
+  if (url.match(/^https?:\/\//i)) {
+    return url;
+  }
+  
+  // Add https:// by default
+  return `https://${url}`;
+};
+
+const isValidUrl = (urlString: string) => {
+  if (!urlString) return false;
+  
+  try {
+    // Handle relative URLs that start with /
+    if (urlString.startsWith('/')) return true;
+    
+    // For absolute URLs, check if they're valid
+    new URL(urlString);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
       {/* Back Button */}
@@ -152,7 +181,7 @@ export default function UniversityProfile({
       {/* Hero Section */}
       <div className="relative rounded-2xl overflow-hidden mb-8">
         {/* Banner Photo */}
-        {!bannerPhotoError && bannerUrl ? (
+        {!bannerPhotoError && bannerUrl && isValidUrl(bannerUrl)? (
           <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
             <Image
               src={bannerUrl || "/placeholder.svg"}
@@ -169,7 +198,7 @@ export default function UniversityProfile({
 
         {/* University Logo */}
         <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
-          {!logoError && logoUrl ? (
+          {!logoError && logoUrl && isValidUrl(logoUrl)? (
             <div className="relative w-full h-full">
               <Image
                 src={logoUrl || "/placeholder.svg"}
@@ -221,7 +250,7 @@ export default function UniversityProfile({
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             {websiteUrl && (
-              <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
+              <Link href={ensureUrlProtocol(websiteUrl)} target="_blank" rel="noopener noreferrer">
                 <Button className="flex items-center gap-2">
                   Visit Website <ExternalLink className="w-4 h-4" />
                 </Button>
