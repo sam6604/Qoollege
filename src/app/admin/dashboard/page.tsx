@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fetchWithAuth } from "@/lib/api"
@@ -11,6 +11,13 @@ import DashboardSkeleton from "@/components/admin/dashboard/dashboard-skeleton"
 import toast from "react-hot-toast"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DailyAverages, DailyRunRate, PublishRate, StateMetrics, SummaryType, UserAssignment } from "@/types/admin-dashboard"
+import { Calendar } from "@/components/ui/calendar"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { format } from "date-fns"
+import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
+import { CalendarIcon } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 
 export default function DashboardPage() {
     const [loading, setLoading] = useState(true)
@@ -38,6 +45,93 @@ export default function DashboardPage() {
 
     const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
     const [validatorRunRateData, setValidatorRunRateData] = useState<Record<string, any[]>>({});
+
+
+    const leaderboardData = {
+        "2025-06-04": [
+            { name: "Alex", score: 1480, rank: 1 },
+            { name: "Jamie", score: 1450, rank: 2 },
+            { name: "Taylor", score: 1420, rank: 3 },
+            { name: "Jordan", score: 1390, rank: 4 },
+            { name: "Casey", score: 1370, rank: 5 },
+            { name: "Riley", score: 1350, rank: 6 },
+            { name: "Morgan", score: 1330, rank: 7 },
+            { name: "Quinn", score: 1310, rank: 8 },
+            { name: "Avery", score: 1290, rank: 9 },
+            { name: "Drew", score: 1270, rank: 10 },
+        ],
+        "2025-06-03": [
+            { name: "Jamie", score: 1460, rank: 1 },
+            { name: "Alex", score: 1440, rank: 2 },
+            { name: "Casey", score: 1430, rank: 3 },
+            { name: "Taylor", score: 1410, rank: 4 },
+            { name: "Jordan", score: 1380, rank: 5 },
+            { name: "Quinn", score: 1360, rank: 6 },
+            { name: "Riley", score: 1340, rank: 7 },
+            { name: "Morgan", score: 1320, rank: 8 },
+            { name: "Drew", score: 1300, rank: 9 },
+            { name: "Avery", score: 1280, rank: 10 },
+        ],
+        "2025-06-02": [
+            { name: "Casey", score: 1470, rank: 1 },
+            { name: "Jamie", score: 1440, rank: 2 },
+            { name: "Taylor", score: 1430, rank: 3 },
+            { name: "Alex", score: 1420, rank: 4 },
+            { name: "Quinn", score: 1400, rank: 5 },
+            { name: "Jordan", score: 1370, rank: 6 },
+            { name: "Riley", score: 1330, rank: 7 },
+            { name: "Drew", score: 1320, rank: 8 },
+            { name: "Morgan", score: 1310, rank: 9 },
+            { name: "Avery", score: 1270, rank: 10 },
+        ],
+        "2025-06-01": [
+            { name: "Taylor", score: 1450, rank: 1 },
+            { name: "Casey", score: 1440, rank: 2 },
+            { name: "Jamie", score: 1430, rank: 3 },
+            { name: "Quinn", score: 1410, rank: 4 },
+            { name: "Alex", score: 1390, rank: 5 },
+            { name: "Jordan", score: 1360, rank: 6 },
+            { name: "Drew", score: 1340, rank: 7 },
+            { name: "Riley", score: 1320, rank: 8 },
+            { name: "Morgan", score: 1300, rank: 9 },
+            { name: "Avery", score: 1260, rank: 10 },
+        ],
+    }
+
+    const CustomTooltip = ({ active, payload }: any) => {
+        if (active && payload && payload.length) {
+            return (
+                <div className="bg-white p-3 border rounded-md shadow-md">
+                    <p className="font-medium">{`${payload[0].payload.name}`}</p>
+                    <p className="text-sm text-gray-600">{`Score: ${payload[0].value}`}</p>
+                    <p className="text-sm text-gray-600">{`Rank: #${payload[0].payload.rank}`}</p>
+                </div>
+            )
+        }
+        return null
+    }
+
+    const today = new Date()
+    const todayFormatted = format(today, "yyyy-MM-dd")
+
+    const availableDates = Object.keys(leaderboardData).sort().reverse()
+    const defaultDate = availableDates.includes(todayFormatted) ? todayFormatted : availableDates[0]
+
+    const [date, setDate] = useState<Date | undefined>(new Date(defaultDate))
+
+    const getDataForDate = (selectedDate: Date | undefined) => {
+        if (!selectedDate) return []
+        const dateKey = format(selectedDate, "yyyy-MM-dd")
+        return leaderboardData[dateKey as keyof typeof leaderboardData] || []
+    }
+
+    const currentData = getDataForDate(date).sort((a, b) => b.score - a.score)
+
+    // Check if we have data for the selected date
+    const hasDataForDate = date ? Object.keys(leaderboardData).includes(format(date, "yyyy-MM-dd")) : false
+
+    // Get available dates as Date objects for the calendar
+    const availableDatesAsObjects = availableDates.map((dateStr) => new Date(dateStr))
 
     const formatHeatmapData = (rawData: any) => {
         return rawData.map((entry: any) => {
@@ -573,6 +667,7 @@ export default function DashboardPage() {
                                             tickFormatter={(value) =>
                                                 new Date(value).toLocaleDateString("en-US", { month: "short", day: "numeric" })
                                             }
+                                            angle={-45} textAnchor="end" height={60} tick={{ fontSize: 12 }}
                                         />
                                         <YAxis />
                                         <Tooltip
@@ -591,7 +686,6 @@ export default function DashboardPage() {
 
                 {/* 4. Daily Run-Rate */}
                 <div className="grid gap-4 md:grid-cols-2">
-
                     <Card className="col-span-1">
                         <CardHeader>
                             <CardTitle>Validator Daily Publish Rate</CardTitle>
@@ -633,6 +727,10 @@ export default function DashboardPage() {
                                                             day: "numeric",
                                                         })
                                                     }
+                                                    angle={-45}
+                                                    textAnchor="end"
+                                                    height={60}
+                                                    tick={{ fontSize: 12 }}
                                                 />
                                                 <YAxis />
                                                 <Tooltip
@@ -654,6 +752,63 @@ export default function DashboardPage() {
                                         </ResponsiveContainer>
                                     </div>
                                 ))
+                            )}
+                        </CardContent>
+                    </Card>
+                    <Card className="col-span-1">
+                        <CardHeader className="flex flex-row items-center justify-between">
+                            <div className="flex flex-col">
+                                <CardTitle className="text-xl font-bold">SAT Leaderboard</CardTitle>
+                                <CardDescription>Top SAT Coach scores by date</CardDescription>
+                            </div>
+                            <div className="flex items-center space-x-2">
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant="outline"
+                                            className={cn("w-[240px] justify-start text-left font-normal", !date && "text-muted-foreground")}
+                                        >
+                                            <CalendarIcon className="mr-2 h-4 w-4" />
+                                            {date ? format(date, "PPP") : <span>Pick a date</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
+                                    </PopoverContent>
+                                </Popover>
+                                {!hasDataForDate && date && (
+                                    <Badge variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-300">
+                                        No data available for selected date
+                                    </Badge>
+                                )}
+                            </div>
+                        </CardHeader>
+                        <CardContent>
+                            {currentData.length > 0 ? (
+                                <div className="h-[500px] w-full">
+                                    <ResponsiveContainer width="100%" height="100%">
+                                        <BarChart data={currentData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                                            <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} tick={{ fontSize: 12 }} />
+                                            <YAxis
+                                                domain={[1200, 1600]}
+                                                label={{
+                                                    value: "SAT Score",
+                                                    angle: -90,
+                                                    position: "insideLeft",
+                                                    style: { textAnchor: "middle" },
+                                                }}
+                                            />
+                                            <Tooltip content={<CustomTooltip />} />
+                                            <Legend />
+                                            <Bar dataKey="score" name="SAT Score" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={30} />
+                                        </BarChart>
+                                    </ResponsiveContainer>
+                                </div>
+                            ) : (
+                                <div className="flex justify-center items-center h-[500px]">
+                                    <p className="text-gray-500">No leaderboard data available for the selected date.</p>
+                                </div>
                             )}
                         </CardContent>
                     </Card>

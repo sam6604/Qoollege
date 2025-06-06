@@ -5,6 +5,7 @@ import {
   Settings,
   CogIcon,
   WandSparkles,
+  Brain,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -34,6 +35,11 @@ export const navigationItems: NavItem[] = [
     href: "/essay-genie",
     // activeMatch: "/essay-genie",
     icon: WandSparkles,
+  },
+  {
+    title: "SAT Coach",
+    href: "/sat-coach",
+    icon: Brain,
   }
   // {
   //   title: "Help Center",
