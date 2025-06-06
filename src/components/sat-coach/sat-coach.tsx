@@ -117,9 +117,8 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
             // }
 
             const { data: response, error: fetchError } = await tryCatch(
-                fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt`, {
+                fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/`, {
                     method: "POST",
-                    headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                         question_id: SATQuestions?.id,
                         selected_options: Array.from(
