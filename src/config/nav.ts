@@ -4,6 +4,7 @@ import {
   MessageSquare,
   Settings,
   CogIcon,
+  WandSparkles,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -28,6 +29,12 @@ export const navigationItems: NavItem[] = [
     href: "/chatbot",
     icon: MessageSquare,
   },
+  {
+    title: "Essay Genie",
+    href: "/essay-genie",
+    // activeMatch: "/essay-genie",
+    icon: WandSparkles,
+  }
   // {
   //   title: "Help Center",
   //   href: "/help",

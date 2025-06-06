@@ -122,30 +122,30 @@ export default function GeographyTab({
   isSaving,
 }: GeographyTabProps) {
   // Fetch local amenities using React Query
-  const { data: localAmenitiesOptions = [], isLoading: isFetchingAmenities } =
-    useQuery({
-      queryKey: ["localAmenities"],
-      queryFn: async () => {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/localAmenities`
-        );
+  // const { data: localAmenitiesOptions = [], isLoading: isFetchingAmenities } =
+  //   useQuery({
+  //     queryKey: ["localAmenities"],
+  //     queryFn: async () => {
+  //       const response = await fetch(
+  //         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/localAmenities`
+  //       );
 
-        if (!response.ok) {
-          toast.error("Failed to fetch local amenities");
-        }
+  //       if (!response.ok) {
+  //         throw new Error("Failed to fetch local amenities");
+  //       }
 
-        const amenities: string[] = await response.json();
+  //       const amenities: string[] = await response.json();
         
 
-        return amenities
-          .map((amenity) => ({
-            value: amenity.toLowerCase().replace(/\s+/g, "-"),
-            label: amenity,
-          }))
-          .sort((a, b) => a.label.localeCompare(b.label));
-      },
-      // enabled: false,
-    });
+  //       return amenities
+  //         .map((amenity) => ({
+  //           value: amenity.toLowerCase().replace(/\s+/g, "-"),
+  //           label: amenity,
+  //         }))
+  //         .sort((a, b) => a.label.localeCompare(b.label));
+  //     },
+  //     // enabled: false,
+  //   });
 
     const [open, setOpen] = React.useState(false)
 

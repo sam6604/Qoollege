@@ -169,7 +169,6 @@ export default function CampusLifeTab({
     shouldNavigate = false
   ) => {
     try {
-      console.log("Directly saving to API:", updatedUniversity);
       const result = await universityService.updateUniversity(
         updatedUniversity.id,
         updatedUniversity

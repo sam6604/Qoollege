@@ -1,7 +1,6 @@
 export interface User {
   email?: string;
   is_active?: boolean;
-  is_superuser?: boolean;
   first_name?: string;
   last_name?: string;
   google_id?: string | null;

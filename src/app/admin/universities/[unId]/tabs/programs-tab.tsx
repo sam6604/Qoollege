@@ -13,7 +13,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import type { University, Program, UniversityFieldSource } from "@/types/admin-universtiy";
+import type {
+  University,
+  Program,
+  UniversityFieldSource,
+} from "@/types/admin-universtiy";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Tooltip,
@@ -37,10 +41,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import { useRouter } from "next/navigation";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface ProgramsTabProps {
   university: University;
-  universitySourceData: UniversityFieldSource[]
+  universitySourceData: UniversityFieldSource[];
   updateUniversityArrayData: <K extends keyof University>(
     section: K,
     value: any
@@ -60,17 +65,15 @@ const LEVEL_DESIGNATION_MAPPING = {
   6: "Doctoral Degree",
   7: "First Professional Degree",
   8: "Graduate/Professional Certificate",
-} as const
+} as const;
 
 // Reverse mapping for designation to level
-const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).reduce(
-  (acc, [level, designation]) => {
-    acc[designation] = Number(level)
-    return acc
-  },
-  {} as Record<string, number>,
-)
-
+const DESIGNATION_LEVEL_MAPPING = Object.entries(
+  LEVEL_DESIGNATION_MAPPING
+).reduce((acc, [level, designation]) => {
+  acc[designation] = Number(level);
+  return acc;
+}, {} as Record<string, number>);
 
 // Define the structure for an empty program
 interface EmptyProgram {
@@ -119,7 +122,8 @@ export default function ProgramsTab({
   const [isSaving, setIsSaving] = useState(false);
   const [isFormDirty, setIsFormDirty] = useState(false);
 
-  const boundGetSources = (field: string) => getSources(field, universitySourceData);
+  const boundGetSources = (field: string) =>
+    getSources(field, universitySourceData);
 
   // Sync local university with parent university when it changes
   useEffect(() => {
@@ -255,13 +259,13 @@ export default function ProgramsTab({
         updatedPrograms = localPrograms.map((program) =>
           program.id === editingProgramId
             ? {
-              ...program,
-              title: newProgram.title,
-              designation: newProgram.designation,
-              level: newProgram.level,
-              duration: newProgram.duration,
-              credits: newProgram.credits,
-            }
+                ...program,
+                title: newProgram.title,
+                designation: newProgram.designation,
+                level: newProgram.level,
+                duration: newProgram.duration,
+                credits: newProgram.credits,
+              }
             : program
         );
       } else {
@@ -331,14 +335,14 @@ export default function ProgramsTab({
 
   // Handle designation change and automatically update level
   const handleDesignationChange = (designation: string) => {
-    const level = DESIGNATION_LEVEL_MAPPING[designation] || 1
+    const level = DESIGNATION_LEVEL_MAPPING[designation] || 1;
     setNewProgram((prev) => ({
       ...prev,
       designation,
       level,
-    }))
-    setIsFormDirty(true)
-  }
+    }));
+    setIsFormDirty(true);
+  };
 
   // Save all changes (used by the Save & Continue button)
   const handleSaveAll = async () => {
@@ -386,60 +390,62 @@ export default function ProgramsTab({
             </div>
             <ScrollArea className="h-96 w-full mt-2 rounded-md border pb-4">
               <div className="flex flex-col gap-2 p-2">
-                {localPrograms.sort((a, b) => a.title.localeCompare(b.title)).map((program) => (
-                  <div
-                    key={program.id}
-                    className="flex justify-between items-center gap-2 p-1 rounded"
-                  >
-                    <Tooltip delayDuration={300}>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          className="flex-1 w-14 text-xs justify-start truncate"
-                        >
-                          <span className="truncate w-full text-left">
-                            {program.title}
-                          </span>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p className="text-xs">{program.title}</p>
-                      </TooltipContent>
-                    </Tooltip>
-                    <div className="flex gap-1">
+                {localPrograms
+                  .sort((a, b) => a.title.localeCompare(b.title))
+                  .map((program) => (
+                    <div
+                      key={program.id}
+                      className="flex justify-between items-center gap-2 p-1 rounded"
+                    >
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
                           <Button
                             variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 shrink-0"
-                            onClick={() => loadProgramForEdit(program)}
+                            className="flex-1 w-14 text-xs justify-start truncate"
                           >
-                            <Pencil className="h-3 w-3" />
+                            <span className="truncate w-full text-left">
+                              {program.title}
+                            </span>
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p className="text-xs">Edit program</p>
+                          <p className="text-xs">{program.title}</p>
                         </TooltipContent>
                       </Tooltip>
-                      <Tooltip delayDuration={300}>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
-                            onClick={() => handleDeleteProgram(program)}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p className="text-xs">Delete program</p>
-                        </TooltipContent>
-                      </Tooltip>
+                      <div className="flex gap-1">
+                        <Tooltip delayDuration={300}>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 shrink-0"
+                              onClick={() => loadProgramForEdit(program)}
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="text-xs">Edit program</p>
+                          </TooltipContent>
+                        </Tooltip>
+                        <Tooltip delayDuration={300}>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                              onClick={() => handleDeleteProgram(program)}
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p className="text-xs">Delete program</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
                 {localPrograms.length === 0 && (
                   <div className="py-4 text-center text-sm text-muted-foreground">
                     No programs added yet. Click the + button to add one.
@@ -454,7 +460,9 @@ export default function ProgramsTab({
             <Card className="w-[70%]">
               <CardContent className="pt-4 space-y-4">
                 <h3 className="text-md font-medium">
-                  {editingProgramId !== null ? "Edit Program" : "Add New Program"}
+                  {editingProgramId !== null
+                    ? "Edit Program"
+                    : "Add New Program"}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -468,7 +476,9 @@ export default function ProgramsTab({
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Title"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.title`)}
+                          sources={boundGetSources(
+                            `academics.programs.${editingProgramId}.title`
+                          )}
                         />
                       </div>
                     )}
@@ -478,44 +488,30 @@ export default function ProgramsTab({
                     <Label className="text-xs" htmlFor="designation">
                       Designation
                     </Label>
-                    <Select value={newProgram.designation} onValueChange={handleDesignationChange}>
+                    <Select
+                      value={newProgram.designation}
+                      onValueChange={handleDesignationChange}
+                    >
                       <SelectTrigger className="text-xs h-8" id="designation">
                         <SelectValue placeholder="Select program designation" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.values(LEVEL_DESIGNATION_MAPPING).map((designation) => (
-                          <SelectItem key={designation} value={designation}>
-                            {designation}
-                          </SelectItem>
-                        ))}
+                        {Object.values(LEVEL_DESIGNATION_MAPPING).map(
+                          (designation) => (
+                            <SelectItem key={designation} value={designation}>
+                              {designation}
+                            </SelectItem>
+                          )
+                        )}
                       </SelectContent>
                     </Select>
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Designation"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.designation`)}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="grid gap-2">
-                    <Label className="text-xs" htmlFor="level">
-                      Level
-                    </Label>
-                    <Input
-                      id="level"
-                      className="text-xs h-8 bg-muted"
-                      value={newProgram.level}
-                      disabled
-                      placeholder="Auto-filled based on designation"
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover
-                          field="Program Level"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.level`)}
+                          sources={boundGetSources(
+                            `academics.programs.${editingProgramId}.designation`
+                          )}
                         />
                       </div>
                     )}
@@ -532,31 +528,73 @@ export default function ProgramsTab({
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Duration"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)}
+                          sources={boundGetSources(
+                            `academics.programs.${editingProgramId}.duration`
+                          )}
                         />
                       </div>
                     )}
                   </div>
 
-                  <div className="md:col-span-2 mt-3">
-                    <div className="flex justify-between gap-4 w-full">
-                      <div className="w-1/2">
-                        <InputGroup
-                          label="Credits"
-                          id="credits"
-                          type="number"
-                          value={newProgram.credits?.toString() || ""}
-                          onChange={(v) => handleInputChange("credits", v ? Number(v) : null)}
+                  <div>
+                    <InputGroup
+                      label="Credits"
+                      id="credits"
+                      type="number"
+                      value={newProgram.credits?.toString() || ""}
+                      onChange={(v) =>
+                        handleInputChange("credits", v ? Number(v) : null)
+                      }
+                    />
+                    {editingProgramId !== null && (
+                      <div className="flex justify-end">
+                        <SourcesPopover
+                          field="Program Credits"
+                          sources={boundGetSources(
+                            `academics.programs.${editingProgramId}.credits`
+                          )}
                         />
-                        {editingProgramId !== null && (
-                          <div className="flex justify-end">
-                            <SourcesPopover
-                              field="Program Credits"
-                              sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)}
-                            />
-                          </div>
-                        )}
                       </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <div className="grid gap-2">
+                      <Label className="text-xs" htmlFor="inStateTuition">
+                        In-State Tuition
+                      </Label>
+                      <CurrencyInput
+                        id="inStateTuition"
+                        value={
+                          university.cost_per_credit_in_state &&
+                          newProgram.credits
+                            ? university.cost_per_credit_in_state *
+                              newProgram.credits
+                            : null
+                        }
+                        disabled
+                        placeholder="Missing data"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="grid gap-2">
+                      <Label className="text-xs" htmlFor="outStateTuition">
+                        Out-of-State Tuition
+                      </Label>
+                      <CurrencyInput
+                        id="outStateTuition"
+                        value={
+                          university.cost_per_credit_out_of_state &&
+                          newProgram.credits
+                            ? university.cost_per_credit_out_of_state *
+                              newProgram.credits
+                            : null
+                        }
+                        disabled
+                        placeholder="Missing data"
+                      />
                     </div>
                   </div>
                 </div>
@@ -565,8 +603,8 @@ export default function ProgramsTab({
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setShowAddForm(false)
-                      setEditingProgramId(null)
+                      setShowAddForm(false);
+                      setEditingProgramId(null);
                     }}
                   >
                     Cancel
@@ -583,7 +621,11 @@ export default function ProgramsTab({
                       !isFormDirty
                     }
                   >
-                    {isSaving ? "Saving..." : editingProgramId !== null ? "Update Program" : "Add Program"}
+                    {isSaving
+                      ? "Saving..."
+                      : editingProgramId !== null
+                      ? "Update Program"
+                      : "Add Program"}
                   </Button>
                 </div>
               </CardContent>

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 
-
 export default function AdminLayout() {
-    redirect("/admin/dashboard")
+  redirect("/admin/dashboard");
 }

@@ -1,0 +1,274 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { ChevronDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { fetchWithAuth } from "@/lib/api";
+import { useDebounce } from "@/hooks/use-debounce";
+import { tryCatch } from "@/lib/try-catch";
+import type { TransformedUniversity, ApiResponse } from "@/types/essay-genie";
+import LoadingAnimation from "./loading-animation";
+import toast from "react-hot-toast";
+
+interface UniversityProgramSelectorProps {
+  selectedUniversity: { id: string; name: string } | null;
+  selectedProgram: { id: string; name: string; designation: string } | null;
+  onUniversitySelect: (university: { id: string; name: string }) => void;
+  onProgramSelect: (program: {
+    id: string;
+    name: string;
+    designation: string;
+  }) => void;
+}
+
+export default function UniversityProgramSelector({
+  selectedUniversity,
+  selectedProgram,
+  onUniversitySelect,
+  onProgramSelect,
+}: UniversityProgramSelectorProps) {
+  const [openUniversity, setOpenUniversity] = useState(false);
+  const [openProgram, setOpenProgram] = useState(false);
+  const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
+  const [programs, setPrograms] = useState<any[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [isLoadingUniversities, setIsLoadingUniversities] = useState(false);
+  const [isLoadingPrograms, setIsLoadingPrograms] = useState(false);
+
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  const fetchUniversities = async (search?: string) => {
+    setIsLoadingUniversities(true);
+
+    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=0&limit=50`;
+    if (search && search.trim()) {
+      url += `&university_name=${encodeURIComponent(search.trim())}`;
+    }
+
+    const { data, error } = await tryCatch(fetchWithAuth(url));
+
+    if (error) {
+      console.error("Failed to fetch universities:", error);
+      toast.error("Failed to load universities");
+      setIsLoadingUniversities(false);
+      return;
+    }
+
+    const responseData: ApiResponse = await data.json();
+    const transformedData: TransformedUniversity[] = responseData.results.map(
+      (university) => ({
+        id: university.id,
+        name: university.name,
+        state: university.state,
+        contact: {
+          phone: university.contact_phone,
+          email: university.contact_email,
+        },
+        created_at: university.created_at,
+        updated_at: university.updated_at,
+        status: university.status ? university.status.toLowerCase() : "draft",
+        created_by: university.created_by,
+        assigned_to: university.assigned_to,
+      })
+    );
+
+    setUniversities(transformedData);
+    setIsLoadingUniversities(false);
+  };
+
+  const fetchPrograms = async (universityId: string) => {
+    setIsLoadingPrograms(true);
+
+    const { data, error } = await tryCatch(
+      fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`
+      )
+    );
+
+    if (error) {
+      console.error("Failed to fetch programs:", error);
+      toast.error("Failed to load programs");
+      setIsLoadingPrograms(false);
+      return;
+    }
+
+    const result = await data.json();
+    setPrograms(result.programs || []);
+    setIsLoadingPrograms(false);
+  };
+
+  useEffect(() => {
+    fetchUniversities(debouncedSearchQuery);
+  }, [debouncedSearchQuery]);
+
+  useEffect(() => {
+    if (selectedUniversity) {
+      fetchPrograms(selectedUniversity.id);
+      onProgramSelect({ id: "", name: "", designation: "" }); // Reset program selection
+    }
+  }, [selectedUniversity]);
+
+  const handleUniversitySelect = (university: { id: string; name: string }) => {
+    onUniversitySelect(university);
+    setOpenUniversity(false);
+  };
+
+  const handleProgramSelect = (program: {
+    id: string;
+    name: string;
+    designation: string;
+  }) => {
+    onProgramSelect(program);
+    setOpenProgram(false);
+  };
+
+  return (
+    <div className="grid md:grid-cols-2 gap-4">
+      {/* University Selector */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-700">University</label>
+        <Popover open={openUniversity} onOpenChange={setOpenUniversity}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={openUniversity}
+              className="w-full justify-between h-12 text-left font-normal border-2 hover:border-blue-300 focus:border-blue-500 transition-colors"
+            >
+              <span className="truncate">
+                {selectedUniversity
+                  ? selectedUniversity.name
+                  : "Select university..."}
+              </span>
+              <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-full p-0" align="start">
+            <Command>
+              <CommandInput
+                placeholder="Search universities..."
+                value={searchQuery}
+                onValueChange={setSearchQuery}
+              />
+              <CommandList>
+                <CommandEmpty>
+                  {isLoadingUniversities ? (
+                    <div className="flex items-center justify-center gap-2 py-4">
+                      <LoadingAnimation size="sm" />
+                      <span>Searching universities...</span>
+                    </div>
+                  ) : (
+                    "No universities found."
+                  )}
+                </CommandEmpty>
+                <CommandGroup>
+                  {universities.map((university) => (
+                    <CommandItem
+                      key={university.id}
+                      value={university.name}
+                      onSelect={() =>
+                        handleUniversitySelect({
+                          id: university.id,
+                          name: university.name,
+                        })
+                      }
+                      className="cursor-pointer"
+                    >
+                      <div>
+                        <div className="font-medium">{university.name}</div>
+                        <div className="text-sm text-gray-500">
+                          {university.state}
+                        </div>
+                      </div>
+                    </CommandItem>
+                  ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {/* Program Selector */}
+      <div className="space-y-2">
+        <label className="text-sm font-medium text-gray-700">Program</label>
+        <Popover open={openProgram} onOpenChange={setOpenProgram}>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              role="combobox"
+              aria-expanded={openProgram}
+              disabled={!selectedUniversity}
+              className="w-full justify-between h-12 text-left font-normal border-2 hover:border-blue-300 focus:border-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <span className="truncate">
+                {selectedProgram && selectedProgram.name
+                  ? `${selectedProgram.name} (${selectedProgram.designation})`
+                  : "Select program..."}
+              </span>
+              <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-full p-0" align="start">
+            <Command>
+              <CommandInput placeholder="Search programs..." />
+              <CommandList>
+                <CommandEmpty>
+                  {isLoadingPrograms ? (
+                    <div className="flex items-center justify-center gap-2 py-4">
+                      <LoadingAnimation size="sm" />
+                      <span>Loading programs...</span>
+                    </div>
+                  ) : (
+                    "No programs found."
+                  )}
+                </CommandEmpty>
+                <CommandGroup>
+                  {programs
+                    .filter(
+                      (program) =>
+                        program.id !== undefined && program.id !== null
+                    )
+                    .map((program, idx) => (
+                      <CommandItem
+                        key={`${program.id}-${idx}`}
+                        value={program.title}
+                        onSelect={() =>
+                          handleProgramSelect({
+                            id: program.id,
+                            name: program.title,
+                            designation: program.designation,
+                          })
+                        }
+                        className="cursor-pointer"
+                      >
+                        <div>
+                          <div className="font-medium">{program.title}</div>
+                          <div className="text-sm text-gray-500">
+                            {program.designation}
+                          </div>
+                        </div>
+                      </CommandItem>
+                    ))}
+                </CommandGroup>
+              </CommandList>
+            </Command>
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  );
+}
