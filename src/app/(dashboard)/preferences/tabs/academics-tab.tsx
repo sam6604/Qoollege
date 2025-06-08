@@ -16,6 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { tryCatch } from "@/lib/try-catch";
 
 interface Theme {
   theme: string;
@@ -27,20 +28,14 @@ interface Theme {
 interface Major {
   value: string;
   label: string;
-  theme?: string;
-  description?: string;
-  themeObj?: Theme;
+  theme: string; // Always present
+  description: string; // Always present
+  themeObj: Theme; // Always present
 }
 
 interface MajorRecommendation {
   major: string;
   reasoning: string;
-}
-
-interface MajorProps {
-  preferences?: PreferencesState["academics"];
-  onComplete: () => void;
-  onBack: () => void;
 }
 
 interface AcademicsTabProps {
@@ -62,7 +57,6 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
-  // Fetch majors using React Query
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedMajors, setSelectedMajors] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("explore");
@@ -71,8 +65,7 @@ export default function AcademicsTab({
   const [recommendations, setRecommendations] = useState<MajorRecommendation[]>(
     []
   );
-  const [themesData, setThemesData] = useState<Theme[]>([]);
-  const [majorThemeMap, setMajorThemeMap] = useState<Record<string, Theme>>({});
+  const [displayLimit, setDisplayLimit] = useState(20);
 
   const {
     data: userPreferences,
@@ -81,9 +74,16 @@ export default function AcademicsTab({
   } = useQuery({
     queryKey: ["userPreferences"],
     queryFn: async () => {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
+      const { data: response, error } = await tryCatch(
+        fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
+        )
       );
+
+      if (error) {
+        console.error("Failed to fetch user preferences:", error);
+        throw new Error("Failed to fetch user preferences");
+      }
 
       if (!response.ok) {
         throw new Error("Failed to fetch user preferences");
@@ -98,75 +98,47 @@ export default function AcademicsTab({
     },
   });
 
-  // Fetch themes data separately to ensure we have it
-  const { data: themes = [], isLoading: isFetchingThemes } = useQuery({
-    queryKey: ["themes"],
-    queryFn: async () => {
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch themes");
-        }
-        const themesData = await response.json();
-        console.log("Academics-tab.tsx: themes-major fetch", themesData);
-
-        setThemesData(themesData || []);
-
-        // Create a mapping of major names to themes for quick lookup
-        const themeMap: Record<string, Theme> = {};
-        themesData.forEach((theme: any) => {
-          if (theme.common_titles) {
-            theme.common_titles.forEach((title: any) => {
-              themeMap[title.toLowerCase()] = theme;
-            });
-          }
-        });
-        setMajorThemeMap(themeMap);
-
-        return themesData || [];
-      } catch (error) {
-        console.error("Failed to fetch themes:", error);
-        return [];
-      }
-    },
-  });
-
+  // Consolidated major options fetching from themes API
   const { data: majorOptions = [], isLoading: isFetchingMajors } = useQuery({
-    queryKey: ["majors"],
+    queryKey: ["majors"], // Renamed from 'themes' to 'majors' for clarity
     queryFn: async () => {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/major-offerings`
+      const { data: response, error } = await tryCatch(
+        fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`)
       );
 
+      if (error) {
+        console.error("Failed to fetch themes for major options:", error);
+        throw new Error("Failed to fetch themes for major options");
+      }
       if (!response.ok) {
-        throw new Error("Failed to fetch major options");
+        throw new Error("Failed to fetch themes for major options");
       }
 
-      const majors: string[] = await response.json();
+      const themes = await response.json();
 
-      // Create a map to track seen values and ensure uniqueness
-      const uniqueValues = new Map();
-
-      // Extract all majors and ensure unique values
-      const uniqueMajors = majors
-        .map((major, index) => {
-          // Create a unique value by appending an index if needed
-          let value = major.toLowerCase().replace(/\s+/g, "-");
-          if (uniqueValues.has(value)) {
-            value = `${value}-${index}`;
-          }
-          uniqueValues.set(value, true);
-
-          return {
-            value,
+      // Extract all majors from the themes and flatten them into a single array
+      const majorsFromThemes = (themes || [])
+        .flatMap((theme: any) =>
+          (theme.common_titles || []).map((major: any) => ({
+            value: major.toLowerCase().replace(/\s+/g, "-"),
             label: major,
-          };
-        })
-        .sort((a, b) => a.label.localeCompare(b.label));
+            theme: theme.theme || "Uncategorized",
+            description: theme.description || "",
+            themeObj: theme,
+          }))
+        )
+        .sort((a: any, b: any) => a.label.localeCompare(b.label));
 
-      return uniqueMajors;
+      // Add theme names as majors with a prefix to avoid key conflicts
+      const themeAsMajors = (themes || []).map((theme: any) => ({
+        value: `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`,
+        label: theme.theme,
+        theme: theme.theme,
+        description: theme.description || "",
+        themeObj: theme,
+      }));
+
+      return [...majorsFromThemes, ...themeAsMajors];
     },
   });
 
@@ -196,32 +168,19 @@ export default function AcademicsTab({
     }
   }, [selectedMajors, userPreferences, hasInitialLoad]);
 
-  useEffect(() => {
-    if (userPreferences && majorOptions.length > 0) {
-      const preselectedMajors = majorOptions
-        .filter((major) => userPreferences.includes(major.value))
-        .map((major) => major.value);
-
-      setSelectedMajors(preselectedMajors);
-    }
-  }, [userPreferences, majorOptions]);
-
-  // Replace the updatePreferencesMutation with this updated version:
   const updatePreferencesMutation = useMutation({
     mutationFn: async (updatedMajors: string[]) => {
       // Update the local state first
       setSelectedMajors(updatedMajors);
 
-      // Update the preferences in the component
+      // Update the preferences in the component (this will trigger hasChanges)
       updatePreferences("academics", "major", updatedMajors);
 
-      // Don't send the API request here - this will be handled by the saveCurrentTab function
-      // This mutation should only update the local state
+      // This mutation only updates local state and the prop, actual API save is via onSave
       return updatedMajors;
     },
   });
 
-  // Update the toggleMajor function to use the updated mutation
   const toggleMajor = (major: Major) => {
     const updatedMajors = selectedMajors.includes(major.value)
       ? selectedMajors.filter((m) => m !== major.value)
@@ -230,7 +189,6 @@ export default function AcademicsTab({
     updatePreferencesMutation.mutate(updatedMajors);
   };
 
-  // Update the addRecommendedMajor function to use the updated mutation
   const addRecommendedMajor = (majorName: string) => {
     // Find the major in the options list
     const major = majorOptions.find(
@@ -249,18 +207,23 @@ export default function AcademicsTab({
   const getAIRecommendations = async () => {
     setIsLoadingRecommendations(true);
     try {
-      const response = await fetchWithAuth(`/api/major-suggestion`, {
-        method: "POST",
-      });
-      const res = response.json();
-      console.log("Academics-tab.tsx: major suggestion", res);
+      const { data: response, error } = await tryCatch(
+        fetchWithAuth(`/api/major-suggestion`, {
+          method: "POST",
+        })
+      );
+
+      if (error) {
+        throw error;
+      }
+
+      const res = await response.json();
 
       if (!response.ok) {
         throw new Error("Failed to get major recommendations");
       }
 
-      const data = await response.json();
-      setRecommendations(data.recommendations || []);
+      setRecommendations(res.recommendations || []);
       setActiveTab("recommended");
       toast.success("AI has suggested majors based on your profile!");
     } catch (error) {
@@ -272,24 +235,31 @@ export default function AcademicsTab({
   };
 
   const filteredMajors = searchTerm
-    ? majorOptions.filter(
-        (major) =>
-          major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    ? majorOptions.filter((major) => {
+        const lowerCaseSearchTerm = searchTerm.toLowerCase();
+        // Directly use major.themeObj as it's now guaranteed to be present
+        const matchesLabel = major.label
+          .toLowerCase()
+          .includes(lowerCaseSearchTerm);
+        const matchesThemeName = major.themeObj.theme
+          .toLowerCase()
+          .includes(lowerCaseSearchTerm);
+        const matchesDescription = major.themeObj.description
+          .toLowerCase()
+          .includes(lowerCaseSearchTerm);
+        const matchesCommonTitles = major.themeObj.common_titles.some(
+          (title: any) => title.toLowerCase().includes(lowerCaseSearchTerm)
+        );
+
+        return (
+          (matchesLabel ||
+            matchesThemeName ||
+            matchesDescription ||
+            matchesCommonTitles) &&
           !selectedMajors.includes(major.value)
-      )
+        );
+      })
     : majorOptions.filter((major) => !selectedMajors.includes(major.value));
-
-  // Find theme information for a major
-  const findThemeForMajor = (majorLabel: string) => {
-    // Use the mapping for quick lookup
-    return majorThemeMap[majorLabel.toLowerCase()] || null;
-  };
-
-  // Get theme name for display on button
-  const getThemeNameForMajor = (majorLabel: string) => {
-    const theme = findThemeForMajor(majorLabel);
-    return theme ? theme.theme : majorLabel;
-  };
 
   return (
     <div className="space-y-6">
@@ -304,7 +274,7 @@ export default function AcademicsTab({
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...
             </span>
-          ) : hasSelChanges ? (
+          ) : hasChanges ? ( // Use hasChanges prop from parent
             "Save & Next"
           ) : (
             "Saved"
@@ -377,9 +347,7 @@ export default function AcademicsTab({
                       );
                       if (!major) return null;
 
-                      const theme = findThemeForMajor(major.label);
-                      const displayName = getThemeNameForMajor(major.label);
-
+                      // major object now directly contains theme info
                       return (
                         <TooltipProvider
                           key={`selected-${major.value}-${index}`}
@@ -392,26 +360,29 @@ export default function AcademicsTab({
                                 className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
                                 disabled={updatePreferencesMutation.isPending}
                               >
-                                {displayName} <X className="ml-2 h-4 w-4" />
+                                {major.label} <X className="ml-2 h-4 w-4" />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
                               <div className="space-y-2">
                                 <h4 className="font-semibold text-base">
-                                  {theme?.theme || major.label}
+                                  {major.theme}
                                 </h4>
-                                {theme && theme.common_titles && (
-                                  <div>
-                                    <p className="text-sm font-medium text-gray-600">
-                                      Common titles:{" "}
-                                    </p>
-                                    <p className="text-sm">
-                                      {theme.common_titles.join(", ")}
-                                    </p>
-                                  </div>
-                                )}
+                                {major.themeObj &&
+                                  major.themeObj.common_titles && (
+                                    <div>
+                                      <p className="text-sm font-medium text-gray-600">
+                                        Common titles:{" "}
+                                      </p>
+                                      <p className="text-sm">
+                                        {major.themeObj.common_titles.join(
+                                          ", "
+                                        )}
+                                      </p>
+                                    </div>
+                                  )}
                                 <p className="text-sm text-gray-600">
-                                  {theme?.description || ""}
+                                  {major.description || ""}
                                 </p>
                               </div>
                             </TooltipContent>
@@ -424,7 +395,7 @@ export default function AcademicsTab({
               )}
 
               {/* Loading State */}
-              {isFetchingMajors || isFetchingPreferences || isFetchingThemes ? (
+              {isFetchingMajors || isFetchingPreferences ? (
                 <div className="flex items-center justify-center py-4">
                   <Loader />
                   <span className="ml-2 text-sm text-muted-foreground">
@@ -433,63 +404,72 @@ export default function AcademicsTab({
                 </div>
               ) : (
                 <>
-                  {/* Available Majors */}
+                  {/* Available Majors (from common_titles and themes) */}
                   {filteredMajors.length > 0 ? (
                     <>
                       <h3 className="text-lg font-medium">Explore Majors</h3>
                       <div className="flex flex-wrap gap-2">
-                        {filteredMajors.slice(0, 20).map((major, index) => {
-                          const theme = findThemeForMajor(major.label);
-                          const displayName = getThemeNameForMajor(major.label);
-
-                          return (
-                            <TooltipProvider
-                              key={`available-${major.value}-${index}`}
-                            >
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    onClick={() => toggleMajor(major)}
-                                    className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                                    disabled={
-                                      updatePreferencesMutation.isPending
-                                    }
-                                  >
-                                    {displayName}{" "}
-                                    <Plus className="ml-2 h-4 w-4" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
-                                  <div className="space-y-2">
-                                    <h4 className="font-semibold text-base">
-                                      {theme?.theme || major.label}
-                                    </h4>
-                                    {theme && theme.common_titles && (
-                                      <div>
-                                        <p className="text-sm font-medium text-gray-600">
-                                          Common titles:{" "}
-                                        </p>
-                                        <p className="text-sm">
-                                          {theme.common_titles.join(", ")}
-                                        </p>
-                                      </div>
-                                    )}
-                                    <p className="text-sm text-gray-600">
-                                      {theme?.description || ""}
-                                    </p>
-                                  </div>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          );
-                        })}
+                        {filteredMajors
+                          .slice(0, displayLimit)
+                          .map((major, index) => {
+                            // major object now directly contains theme info
+                            return (
+                              <TooltipProvider
+                                key={`available-${major.value}-${index}`}
+                              >
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <Button
+                                      variant="outline"
+                                      onClick={() => toggleMajor(major)}
+                                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                                      disabled={
+                                        updatePreferencesMutation.isPending
+                                      }
+                                    >
+                                      {major.label}{" "}
+                                      <Plus className="ml-2 h-4 w-4" />
+                                    </Button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                                    <div className="space-y-2">
+                                      <h4 className="font-semibold text-base">
+                                        {major.theme}
+                                      </h4>
+                                      {major.themeObj &&
+                                        major.themeObj.common_titles && (
+                                          <div>
+                                            <p className="text-sm font-medium text-gray-600">
+                                              Common titles:{" "}
+                                            </p>
+                                            <p className="text-sm">
+                                              {major.themeObj.common_titles.join(
+                                                ", "
+                                              )}
+                                            </p>
+                                          </div>
+                                        )}
+                                      <p className="text-sm text-gray-600">
+                                        {major.description || ""}
+                                      </p>
+                                    </div>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            );
+                          })}
                       </div>
-                      {filteredMajors.length > 20 && (
-                        <p className="text-gray-500 text-sm text-center mt-2">
-                          Showing 20 of {filteredMajors.length} majors. Use
-                          search to find more.
-                        </p>
+                      {filteredMajors.length > displayLimit && (
+                        <div className="text-center mt-4">
+                          <Button
+                            variant="outline"
+                            onClick={() => setDisplayLimit((prev) => prev + 20)}
+                            className="w-full sm:w-auto"
+                          >
+                            Show More Majors (
+                            {filteredMajors.length - displayLimit} remaining)
+                          </Button>
+                        </div>
                       )}
                     </>
                   ) : !searchTerm ? (

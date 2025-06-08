@@ -80,7 +80,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 
   // Get user initials
   const getUserInitials = (user: User) => {
-    const displayName = user.full_name || "John Doe";
+    const displayName = user.full_name || "Unknown";
     return displayName
       .split(" ")
       .map((name) => name[0])
@@ -91,6 +91,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 
   // Get display name
   const getDisplayName = (user: User) => {
+    console.log(user);
     return user.full_name || "John Doe";
   };
 
@@ -133,13 +134,14 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
         <div className="flex items-center justify-between">
           {/* Assignee */}
           <div className="flex items-center">
-            <Avatar className="h-6 w-6 mr-2">
+            {/* <Avatar className="h-6 w-6 mr-2">
               <AvatarFallback className="text-xs bg-primary/10 text-primary">
                 {getUserInitials(task.assignee)}
               </AvatarFallback>
-            </Avatar>
+            </Avatar> */}
             <span className="text-xs text-muted-foreground truncate max-w-20">
-              {getDisplayName(task.assignee)}
+              {/* {getDisplayName(task.assignee)} */}
+              {task.assignee.email}
             </span>
           </div>
 

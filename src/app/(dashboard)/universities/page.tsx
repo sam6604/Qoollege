@@ -30,6 +30,8 @@ async function getUniversities(
 ): Promise<UniversityApiResponse> {
   const apiUrl = buildApiUrl(params);
 
+  console.log(apiUrl);
+
   const response = await fetch(apiUrl, { cache: "no-store" });
 
   if (!response.ok) {

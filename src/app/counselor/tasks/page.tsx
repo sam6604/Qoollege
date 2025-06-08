@@ -3,14 +3,32 @@ import { redirect } from "next/navigation";
 import { TasksClient } from "@/app/counselor/tasks/tasks-client";
 import { fetchWithAuth } from "@/lib/api";
 
+interface Student {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  roles: string[];
+}
+
+interface StudentsResponse {
+  data: Student[];
+  count: number;
+  page: number;
+  total_pages: number;
+  total_count: number;
+}
+
 // Server-side function to fetch tasks
-async function getTasks(backendToken: string) {
+async function getTasks(backendToken: string, assignedTo?: string) {
   try {
-    const response = await fetchWithAuth(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`,
-      {},
-      backendToken
-    );
+    const url = new URL(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`);
+    if (assignedTo) {
+      url.searchParams.append("assigned_to", assignedTo);
+    }
+
+    const response = await fetchWithAuth(url.toString(), {}, backendToken);
 
     if (!response.ok) {
       console.error(
@@ -27,7 +45,36 @@ async function getTasks(backendToken: string) {
   }
 }
 
-export default async function TasksPage() {
+// Server-side function to fetch students
+async function getStudents(backendToken: string) {
+  try {
+    const response = await fetchWithAuth(
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STUDENT&skip=0&limit=200`,
+      {},
+      backendToken
+    );
+
+    if (!response.ok) {
+      console.error(
+        `Failed to fetch students: ${response.status} ${response.statusText}`
+      );
+      return [];
+    }
+
+    const data: StudentsResponse = await response.json();
+    return data.data || [];
+  } catch (error) {
+    console.error("Error fetching students:", error);
+    return [];
+  }
+}
+
+export default async function TasksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ assigned_to?: string }>;
+}) {
+  const { assigned_to } = await searchParams;
   const session = await auth();
 
   // Check if user is authenticated and has COUNSELOR role
@@ -41,7 +88,10 @@ export default async function TasksPage() {
 
   // Fetch data server-side with proper error handling
   try {
-    const tasks = await getTasks(session.backendToken);
+    const [tasks, students] = await Promise.all([
+      getTasks(session.backendToken, assigned_to),
+      getStudents(session.backendToken),
+    ]);
 
     return (
       <div className="">
@@ -54,8 +104,10 @@ export default async function TasksPage() {
 
         <TasksClient
           tasksData={tasks}
+          studentsData={students}
           backendToken={session.backendToken}
           currentUserId={session.user.sub}
+          selectedStudentId={assigned_to || null}
         />
       </div>
     );

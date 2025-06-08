@@ -1,14 +1,32 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { TaskCard } from "@/app/counselor/tasks/task-card";
 import { TaskDetailDialog } from "@/app/counselor/tasks/task-detail-dialog";
+// Import UI components for the combobox
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface User {
   id: string;
   email: string;
   full_name: string | null;
   is_active: boolean;
+}
+
+interface Student {
+  id: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  is_active: boolean;
+  roles: string[];
 }
 
 interface TaskCategory {
@@ -45,15 +63,20 @@ interface Task {
 
 interface TasksClientProps {
   tasksData: Task[];
+  studentsData: Student[];
   backendToken: string;
   currentUserId: string;
+  selectedStudentId: string | null;
 }
 
 export function TasksClient({
   tasksData,
+  studentsData,
   backendToken,
   currentUserId,
+  selectedStudentId,
 }: TasksClientProps) {
+  const router = useRouter();
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -81,6 +104,19 @@ export function TasksClient({
     setIsDialogOpen(false);
     setSelectedTask(null);
   };
+
+  const handleStudentChange = (studentId: string) => {
+    if (studentId === "all") {
+      router.push("/counselor/tasks");
+    } else {
+      router.push(`/counselor/tasks?assigned_to=${studentId}`);
+    }
+  };
+
+  // Get the selected student's name for display
+  const selectedStudent = selectedStudentId
+    ? studentsData.find((student) => student.id === selectedStudentId)
+    : null;
 
   // Get category color for visual distinction
   const getCategoryColor = (categoryName: string) => {
@@ -118,56 +154,90 @@ export function TasksClient({
     return colors[Math.abs(hash) % colors.length];
   };
 
-  if (tasksData.length === 0) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <h2 className="text-xl font-semibold mb-2">No tasks found</h2>
-          <p className="text-muted-foreground">
-            There are no tasks assigned at the moment.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <>
-      <div className="flex gap-6 overflow-x-auto pb-4">
-        {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
-          <div
-            key={categoryName}
-            className={`flex-shrink-0 w-80 rounded-lg border-2 ${getCategoryColor(
-              categoryName
-            )}`}
+      {/* Student Filter */}
+      <div className="mb-6">
+        <div className="flex items-center gap-4">
+          <label htmlFor="student-filter" className="text-sm font-medium">
+            Filter by Student:
+          </label>
+          <Select
+            value={selectedStudentId || "all"}
+            onValueChange={handleStudentChange}
           >
-            {/* Category Header */}
+            <SelectTrigger className="w-fit">
+              <SelectValue placeholder="Select a student" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Students</SelectItem>
+              {studentsData.map((student) => (
+                <SelectItem key={student.id} value={student.id}>
+                  {student.first_name} {student.last_name} ({student.email})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {/* {selectedStudent && (
+            <div className="text-sm text-muted-foreground">
+              Showing tasks for:{" "}
+              <span className="font-medium">
+                {selectedStudent.first_name} {selectedStudent.last_name}
+              </span>
+            </div>
+          )} */}
+        </div>
+      </div>
+
+      {/* Tasks Content */}
+      {tasksData.length === 0 ? (
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <h2 className="text-xl font-semibold mb-2">No tasks found</h2>
+            <p className="text-muted-foreground">
+              {selectedStudent
+                ? `There are no tasks assigned to ${selectedStudent.first_name} ${selectedStudent.last_name} at the moment.`
+                : "There are no tasks assigned at the moment."}
+            </p>
+          </div>
+        </div>
+      ) : (
+        <div className="flex gap-6 overflow-x-auto pb-4">
+          {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
             <div
-              className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(
+              key={categoryName}
+              className={`flex-shrink-0 w-80 rounded-lg border-2 ${getCategoryColor(
                 categoryName
               )}`}
             >
-              <h3 className="font-semibold text-sm uppercase tracking-wide">
-                {categoryName}
-              </h3>
-              <p className="text-xs opacity-75">
-                {tasks.length} task{tasks.length !== 1 ? "s" : ""}
-              </p>
-            </div>
+              {/* Category Header */}
+              <div
+                className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(
+                  categoryName
+                )}`}
+              >
+                <h3 className="font-semibold text-sm uppercase tracking-wide">
+                  {categoryName}
+                </h3>
+                <p className="text-xs opacity-75">
+                  {tasks.length} task{tasks.length !== 1 ? "s" : ""}
+                </p>
+              </div>
 
-            {/* Tasks List */}
-            <div className="p-4 space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto">
-              {tasks.map((task) => (
-                <TaskCard
-                  key={task.id}
-                  task={task}
-                  onClick={() => handleTaskClick(task)}
-                />
-              ))}
+              {/* Tasks List */}
+              <div className="p-4 space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto">
+                {tasks.map((task) => (
+                  <TaskCard
+                    key={task.id}
+                    task={task}
+                    onClick={() => handleTaskClick(task)}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Task Detail Dialog */}
       <TaskDetailDialog
