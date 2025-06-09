@@ -4,7 +4,6 @@ import { useState } from "react";
 import SATCoachQnASection from "@/components/sat-coach/sat-coach";
 import SATUsersProgressDashboard from "@/components/sat-coach/sat-users-progress";
 import { Brain } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
 import GradeLevelModal from "@/components/sat-coach/sat-class-popover";
 
 
@@ -19,20 +18,14 @@ export default function SATCoach() {
     if (!selectedGradeLevel) {
         return (
             <div className="container mx-auto py-8 space-y-6">
-                {/* <Card>
-                    <CardContent className="space-y-4"> */}
                 <div className="flex items-center gap-4">
                     <GradeLevelModal onGradeSelect={HandleGradeSelection} showOnMount={true} />
                 </div>
-                {/* </CardContent>
-                </Card> */}
             </div>
         )
     }
     return (
         <div className="min-h-screen bg-slate-50">
-            {/* {!selectedGradeLevel && <GradeLevelModal onGradeSelect={handleGradeSelection} showOnMount={true} />} */}
-
             <div className="container mx-auto py-8 px-4">
                 {/* Header */}
                 <div className="text-center mb-8">

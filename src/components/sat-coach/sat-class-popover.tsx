@@ -40,9 +40,6 @@ export default function GradeLevelModal({ onGradeSelect, showOnMount = true }: G
       if (onGradeSelect) {
         onGradeSelect(selectedGrade)
       }
-
-      // Here you would typically send the data to your backend
-      console.log("Selected grade level:", selectedGrade)
     }
   }
 

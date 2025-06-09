@@ -1,6 +1,6 @@
 'use client'
 
-import { CheckCircle, ChevronRight, XCircle } from "lucide-react"
+import { CheckCircle, ChevronRight, RefreshCw, XCircle } from "lucide-react"
 import { useState } from "react"
 import { Card, CardContent } from "../ui/card"
 import { Checkbox } from "../ui/checkbox"
@@ -10,6 +10,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { fetchWithAuth } from "@/lib/api";
 import { tryCatch } from "@/lib/try-catch";
 import { SATQuestion } from "@/types/sat-coach"
+import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 
 interface SATCoachQnASectionProps {
@@ -20,102 +21,41 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
     const [selectedAnswers, setSelectedAnswers] = useState<string[]>([])
     const [showExplanation, setShowExplanation] = useState(false)
     const [isSubmitted, setIsSubmitted] = useState(false)
+    const queryClient = useQueryClient()
     const router = useRouter()
 
-    const { data: SATQuestions, isLoading: isLoadingQuestions, refetch } = useQuery<SATQuestion>({
+    const { data: SATQuestions, isLoading: isLoadingQuestions, refetch, error: fetchQuestionsError } = useQuery<SATQuestion>({
         queryKey: ['sat-questions', selectedGrade],
         queryFn: async () => {
             const { data: response, error: fetchError } = await tryCatch(
                 fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat_question/next/?grade=${selectedGrade}`, {
-                    method: 'GET'
-                })
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat_question/next/?grade=${selectedGrade}`,
+                    { method: 'GET' }
+                )
             );
 
             if (fetchError) {
-                console.error('Fetch error fetching SAT questions:', fetchError);
                 throw new Error(fetchError.message || 'Failed to fetch SAT questions');
             }
 
-            if (!response.ok) {
-                const errorBody = await tryCatch(response.text());
-                const errorMessage = errorBody.data || `HTTP error! status: ${response.status}`;
-                console.error('API error fetching SAT questions:', errorMessage);
-                throw new Error(errorMessage);
-            }
-
-            const { data: result, error: jsonError } = await tryCatch(response.json());
+            const { data: parsed, error: jsonError } = await tryCatch(response.json());
 
             if (jsonError) {
-                console.error('JSON parse error fetching SAT questions:', jsonError);
                 throw new Error(jsonError.message || 'Failed to parse SAT questions response');
             }
 
-            return result;
+            if (!response.ok) {
+                const errorMessage = parsed?.detail || `HTTP error! status: ${response.status}`;
+                throw new Error(errorMessage);
+            }
+
+            return parsed;
         }
-    })
+    });
 
-    // const submitAnswerMutation = useMutation({
-    //     mutationFn: async () => {
-    //         const { data: response, error: fetchError } = await tryCatch(
-    //             fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt`, {
-    //                 method: "POST",
-    //                 headers: { "Content-Type": "application/json" },
-    //                 body: JSON.stringify({
-    //                     question_id: SATQuestions?.id,
-    //                     selected_options: Array.from(
-    //                         new Set(selectedAnswers.map((answer) =>
-    //                             SATQuestions?.options.indexOf(answer)
-    //                         ))
-    //                     ),
-    //                 }),
-    //             })
-    //         );
 
-    //         if (fetchError) {
-    //             console.error("Fetch error submitting answers:", fetchError);
-    //             throw new Error(fetchError.message || "Failed to submit answer");
-    //         }
-
-    //         if (!response.ok) {
-    //             const errorBody = await tryCatch(response.text());
-    //             const errorMessage =
-    //                 errorBody.data || `HTTP error! status: ${response.status}`;
-    //             console.error("API error submitting answer:", errorMessage);
-    //             throw new Error(errorMessage);
-    //         }
-
-    //         const { data: result, error: jsonError } = await tryCatch(response.json());
-
-    //         if (jsonError) {
-    //             console.error("JSON parse error submitting answer:", jsonError);
-    //             throw new Error(jsonError.message);
-    //         }
-
-    //         return result;
-    //     }
-    // })
-
-    const handleAnswerChange = (optionId: string, checked: boolean) => {
-        if (checked) {
-            setSelectedAnswers((prev) => [...prev, optionId])
-        } else {
-            setSelectedAnswers((prev) => prev.filter((id) => id !== optionId))
-        }
-    }
-
-    const handleSubmit = async () => {
-        if (selectedAnswers.length > 0) {
-            setIsSubmitted(true)
-            setShowExplanation(true)
-
-            // try {
-            //     const result = await submitAnswerMutation.mutateAsync();
-            //     console.log("SubmitAnswer:", result);
-            // } catch (error) {
-            //     console.error("Submission failed:", error);
-            // }
-
+    const { mutateAsync: submitAnswerMutation, error: submitAnswerError } = useMutation({
+        mutationFn: async () => {
             const { data: response, error: fetchError } = await tryCatch(
                 fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/`, {
                     method: "POST",
@@ -131,7 +71,6 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
             );
 
             if (fetchError) {
-                console.error("Fetch error submitting answers:", fetchError);
                 throw new Error(fetchError.message || "Failed to submit answer");
             }
 
@@ -139,19 +78,37 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                 const errorBody = await tryCatch(response.text());
                 const errorMessage =
                     errorBody.data || `HTTP error! status: ${response.status}`;
-                console.error("API error submitting answer:", errorMessage);
                 throw new Error(errorMessage);
             }
 
             const { data: result, error: jsonError } = await tryCatch(response.json());
 
             if (jsonError) {
-                console.error("JSON parse error submitting answer:", jsonError);
                 throw new Error(jsonError.message);
             }
 
             return result;
+        }
+    })
 
+    const handleAnswerChange = (optionId: string, checked: boolean) => {
+        if (checked) {
+            setSelectedAnswers((prev) => [...prev, optionId])
+        } else {
+            setSelectedAnswers((prev) => prev.filter((id) => id !== optionId))
+        }
+    }
+
+    const handleSubmit = async () => {
+        if (selectedAnswers.length > 0) {
+            setIsSubmitted(true)
+            setShowExplanation(true)
+
+            try {
+                const result = await submitAnswerMutation();
+                queryClient.invalidateQueries({ queryKey: ['userProgress'] })
+            } catch (error) {
+            }
         }
     }
 
@@ -204,12 +161,83 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
         return null;
     }
 
+    // Handle loading state
+    if (isLoadingQuestions) {
+        return (
+            <Card className="mb-8 shadow-lg border bg-white">
+                <CardContent className="py-12 px-8">
+                    <div className="flex flex-col items-center text-center space-y-4">
+                        <div className="relative">
+                            <div className="w-12 h-12 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+                        </div>
+
+                        <div className="space-y-2">
+                            <h3 className="text-lg font-semibold text-gray-700">Loading Questions</h3>
+                            <p className="text-sm text-gray-500">Please wait while we fetch your SAT questions...</p>
+                        </div>
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
+    // Handle no questions error state
+    if (fetchQuestionsError) {
+        return (
+            <Card className={`mb-8 shadow-lg border border-gray-200 bg-gray-50`}>
+                <CardContent className="py-12 px-8">
+                    <div className="flex flex-col items-center text-center space-y-4">
+
+                        <div className="space-y-2">
+                            <h3 className={`text-lg font-semibold`}>Unable to Load Questions</h3>
+                            <p className={`text-sm max-w-md`}>We encountered an issue while loading your SAT questions.</p>
+                        </div>
+
+                        <div className="mt-3 p-3 bg-white rounded-md border max-w-md">
+                            <p className={`text-sm max-w-md`}>{fetchQuestionsError.message}</p>
+                        </div>
+
+                        <Button onClick={() => window.location.reload()} variant="outline" className="mt-4 flex items-center gap-2">
+                            <RefreshCw className="w-4 h-4" />
+                            Try Again
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
+    // Assuming SATQuestions will be null or undefined if no questions are available based on the API response structure
+    if (!SATQuestions) {
+        return (
+            <Card className={`mb-8 shadow-lg border border-gray-200 bg-gray-50`}>
+                <CardContent className="py-12 px-8">
+                    <div className="flex flex-col items-center text-center space-y-4">
+
+                        <div className="space-y-2">
+                            <h3 className={`text-lg font-semibold`}>No Questions Available</h3>
+                            <p className={`text-sm max-w-md`}>There are currently no SAT questions available for your selected grade level. Please check back later or contact support if this issue persists.</p>
+                        </div>
+
+                        <div className="mt-3 p-3 bg-white rounded-md border max-w-md">
+                            <p className={`text-sm max-w-md`}>{submitAnswerError?.message}</p>
+                        </div>
+
+                        <Button onClick={() => window.location.reload()} variant="outline" className="mt-4 flex items-center gap-2">
+                            <RefreshCw className="w-4 h-4" />
+                            Try Again
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+        )
+    }
+
     return (
         <Card className="mb-8 shadow-lg border bg-white">
             <CardContent className="space-y-5 mt-3 ">
                 <div className="p-3 mt-8 bg-blue-50 rounded-lg border-l-4 border-blue-500">
                     <p className="text-gray-800 leading-relaxed">
-                        {/* <span className="font-semibold text-blue-900">PIQ: </span> */}
                         <span className="font-semibold text-md">
                             {SATQuestions?.question_text}
                         </span>
@@ -247,7 +275,7 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                     {!isSubmitted ? (
                         <Button
                             onClick={handleSubmit}
-                            disabled={selectedAnswers.length === 0 }
+                            disabled={selectedAnswers.length === 0}
                             className="px-8 py-3 bg-primary"
                         >
                             Submit Answer
