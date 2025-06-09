@@ -22,8 +22,8 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
     const [showExplanation, setShowExplanation] = useState(false)
     const [isSubmitted, setIsSubmitted] = useState(false)
     const queryClient = useQueryClient()
-    const router = useRouter()
 
+    console.log("component recreted")
     const { data: SATQuestions, isLoading: isLoadingQuestions, refetch, error: fetchQuestionsError } = useQuery<SATQuestion>({
         queryKey: ['sat-questions', selectedGrade],
         queryFn: async () => {
@@ -50,7 +50,10 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
             }
 
             return parsed;
-        }
+        },
+        refetchOnWindowFocus: false,
+        staleTime: Infinity,
+        gcTime: Infinity
     });
 
 
