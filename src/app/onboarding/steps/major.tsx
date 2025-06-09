@@ -18,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { tryCatch } from "@/lib/try-catch";
 
 interface Theme {
   theme: string;
@@ -55,6 +56,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
     []
   );
   const [themesData, setThemesData] = useState<Theme[]>([]);
+  const [displayLimit, setDisplayLimit] = useState(20);
 
   const {
     data: userPreferences,
@@ -273,15 +275,23 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
         academics: { major: updatedMajors },
       };
 
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(updatedPreferences),
-        }
+      const { data: response, error } = await tryCatch(
+        fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(updatedPreferences),
+          }
+        )
       );
-      const res = response.json();
+
+      if (error) {
+        console.error("Failed to update preferences:", error);
+        throw new Error("Failed to update preferences");
+      }
+
+      const res = await response.json();
       console.log(res);
       if (!response.ok) {
         throw new Error("Failed to update preferences");
@@ -322,9 +332,15 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   const getAIRecommendations = async () => {
     setIsLoadingRecommendations(true);
     try {
-      const response = await fetchWithAuth(`/api/major-suggestion`, {
-        method: "POST",
-      });
+      const { data: response, error } = await tryCatch(
+        fetchWithAuth(`/api/major-suggestion`, {
+          method: "POST",
+        })
+      );
+
+      if (error) {
+        throw error;
+      }
 
       if (!response.ok) {
         throw new Error("Failed to get major recommendations");
@@ -343,15 +359,32 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   };
 
   const filteredMajors = searchTerm
-    ? majorOptions.filter(
-        (major) =>
-          major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
+    ? majorOptions.filter((major) => {
+        const lowerCaseSearchTerm = searchTerm.toLowerCase();
+        const matchesLabel = major.label
+          .toLowerCase()
+          .includes(lowerCaseSearchTerm);
+        const matchesTheme = major.themeObj?.theme
+          .toLowerCase()
+          .includes(lowerCaseSearchTerm);
+        const matchesDescription = major.themeObj?.description
+          .toLowerCase()
+          .includes(lowerCaseSearchTerm);
+        const matchesCommonTitles = major.themeObj?.common_titles.some(
+          (title: any) => title.toLowerCase().includes(lowerCaseSearchTerm)
+        );
+        return (
+          (matchesLabel ||
+            matchesTheme ||
+            matchesDescription ||
+            matchesCommonTitles) &&
           !selectedMajors.includes(major.value)
-      )
+        );
+      })
     : majorOptions.filter((major) => !selectedMajors.includes(major.value));
 
   // Get only the first 20 majors for display
-  const displayMajors = filteredMajors.slice(0, 20);
+  const displayMajors = filteredMajors.slice(0, displayLimit);
 
   // Filter out selected themes and apply search term to themes
   const availableThemes = themesData.filter(
@@ -580,12 +613,17 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                     No majors found with this keyword.
                   </p>
                 )}
-
-                {filteredMajors.length > 20 && (
-                  <p className="text-gray-500 text-sm text-center mt-2">
-                    Showing 20 of {filteredMajors.length} majors. Use search to
-                    find more.
-                  </p>
+                {filteredMajors.length > displayLimit && (
+                  <div className="text-center mt-4">
+                    <Button
+                      variant="outline"
+                      onClick={() => setDisplayLimit((prev) => prev + 20)}
+                      className="w-full sm:w-auto"
+                    >
+                      Show More Majors ({filteredMajors.length - displayLimit}{" "}
+                      remaining)
+                    </Button>
+                  </div>
                 )}
               </>
             )}
