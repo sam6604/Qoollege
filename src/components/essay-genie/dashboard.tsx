@@ -21,11 +21,15 @@ export default function EssayGenieDashboard({
   const router = useRouter();
   const [filterText, setFilterText] = useState("");
 
-  const filteredData = data.filter(
-    (item) =>
-      item.university_name.toLowerCase().includes(filterText.toLowerCase()) ||
-      item.program_name.toLowerCase().includes(filterText.toLowerCase())
-  );
+  const filteredData = data.length
+    ? data.filter(
+        (item) =>
+          item.university_name
+            .toLowerCase()
+            .includes(filterText.toLowerCase()) ||
+          item.program_name.toLowerCase().includes(filterText.toLowerCase())
+      )
+    : [];
 
   if (isLoading) {
     return (
@@ -43,10 +47,10 @@ export default function EssayGenieDashboard({
       <div className="text-center py-12">
         <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
         <h3 className="text-lg font-medium text-gray-900 mb-2">
-          {data.length === 0 ? "No essays yet" : "No matching essays found"}
+          {!data.length ? "No essays yet" : "No matching essays found"}
         </h3>
         <p className="text-gray-600">
-          {data.length === 0
+          {!data.length
             ? "Start your first essay by selecting a university and program above."
             : "Try adjusting your filter or start a new essay."}
         </p>
