@@ -159,7 +159,7 @@ export function TaskTypeSidebar({
       );
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to delete task type");
+        throw new Error(errorData.detail || errorData.message || "Failed to delete task type");
       }
     };
 
