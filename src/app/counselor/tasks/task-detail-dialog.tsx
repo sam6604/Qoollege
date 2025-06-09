@@ -208,18 +208,50 @@ export function TaskDetailDialog({
 
   if (!task) return null;
 
+  const handleCompleteClick = async () => {
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${task.id}`,
+        {
+          method: 'PUT',
+          body: JSON.stringify({ status: 'Completed' }),
+        },
+        backendToken
+      );
+  
+      if (!response.ok) {
+        toast.error('Failed to update task');
+      }
+  
+      const updatedTask = await response.json();
+      toast.success('Task marked as Completed');
+      window.location.reload();
+    } catch (error) {
+      console.error('Error completing task:', error);
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl">{task.title}</DialogTitle>
-            <Badge
-              variant="outline"
-              className={`${getStatusColor(task.status)}`}
-            >
-              {task.status}
-            </Badge>
+            {/* Left side: Title and Badge */}
+            <div className="flex items-center gap-x-2">
+              <DialogTitle className="text-xl">{task.title}</DialogTitle>
+              <Badge
+                variant="outline"
+                className={getStatusColor(task.status)}
+              >
+                {task.status}
+              </Badge>
+            </div>
+
+            {/* Right side: Completed Button */}
+            {task.status !== "Completed" &&
+              <Button onClick={handleCompleteClick} className="mr-5"size="sm">
+              Completed
+            </Button>}   
           </div>
           <DialogDescription className="text-left">
             {task.description}
