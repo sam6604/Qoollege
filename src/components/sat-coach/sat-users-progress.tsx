@@ -111,7 +111,7 @@ export default function SATUsersProgressDashboard() {
                                     <span className="text-sm font-medium">Accuracy</span>
                                     <span className="text-lg font-bold">{userProgress?.overall_accuracy?.toFixed(1) || 0}%</span>
                                 </div>
-                                <Progress value={65} className="h-2" />
+                                <Progress value={userProgress?.overall_accuracy} className="h-2" />
                                 <p className="text-xs text-gray-500 mt-1">{userProgress?.total_correct || 0} correct out of {userProgress?.total_attempted || 0} answered</p>
                             </div>
                         </CardContent>
@@ -130,7 +130,7 @@ export default function SATUsersProgressDashboard() {
                                     <span className="text-sm font-medium">Weekly Accuracy</span>
                                     <span className="text-lg font-bold">{userProgress?.weekly_accuracy?.toFixed(1) || 0}%</span>
                                 </div>
-                                <Progress value={80} className="h-2" />
+                                <Progress value={userProgress?.weekly_accuracy} className="h-2" />
                                 <p className="text-xs text-gray-500 mt-1">{userProgress?.weekly_correct || 0} correct out of {userProgress?.weekly_attempted || 0} this week</p>
                             </div>
                         </CardContent>

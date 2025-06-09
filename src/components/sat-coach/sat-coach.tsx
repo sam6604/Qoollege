@@ -244,25 +244,29 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                     </p>
                 </div>
 
-                {SATQuestions?.options.map((option) => (
-                    <div
-                        key={option}
-                        className={`relative flex items-center p-3 rounded-lg border-2 transition-all cursor-pointer ${getOptionStyle(option)}`}
-                    // onClick={() => !isSubmitted && handleAnswerChange(option, !selectedAnswers.includes(option))}
-                    >
-                        <Checkbox
-                            id={option}
-                            checked={selectedAnswers.includes(option)}
-                            onCheckedChange={(checked) => !isSubmitted && handleAnswerChange(option, checked as boolean)}
-                            disabled={isSubmitted}
-                            className="mr-3"
-                        />
-                        <Label htmlFor={option} className="flex-1 cursor-pointer text-sm">
-                            {option}
-                        </Label>
-                        {getOptionIcon(option)}
-                    </div>
-                ))}
+                {SATQuestions?.options.map((option) => {
+                    const optionId = `option-${option}`; // Unique and safe id
+
+                    return (
+                        <label
+                            key={option}
+                            htmlFor={optionId}
+                            className={`relative flex items-center p-3 rounded-lg border-2 transition-all cursor-pointer ${getOptionStyle(option)}`}
+                        >
+                            <Checkbox
+                                id={optionId}
+                                checked={selectedAnswers.includes(option)}
+                                onCheckedChange={(checked) =>
+                                    !isSubmitted && handleAnswerChange(option, checked as boolean)
+                                }
+                                disabled={isSubmitted}
+                                className="mr-3 pointer-events-none" // prevent double focus
+                            />
+                            <span className="flex-1 text-sm">{option}</span>
+                            {getOptionIcon(option)}
+                        </label>
+                    );
+                })}
 
                 {/* {showExplanation && (
                     <div className="mt-8 p-6 bg-blue-50 rounded-lg border border-blue-200">
@@ -283,7 +287,7 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                     ) : (
                         <Button
                             onClick={handleNextQuestion}
-                            className="px-8 py-3 bg-black hover:bg-gray-800 flex items-center gap-2"
+                            className="px-8 py-3 bg-primary flex items-center gap-2"
                         >
                             Next Question
                             <ChevronRight className="w-4 h-4" />
