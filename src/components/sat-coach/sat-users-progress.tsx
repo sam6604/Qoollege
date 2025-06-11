@@ -266,14 +266,14 @@ export default function SATUsersProgressDashboard({ selectedGrade }: SATUsersPro
                                 <div className="space-y-1 text-sm">
                                     {
                                         userProgress?.difficulty_breakdown.map((item) => (
-                                            <>
+                                            <div key={item.difficulty}>
                                                 <div className="flex justify-between items-center mb-2">
                                                     <span className="text-sm font-medium">{item.difficulty}</span>
                                                     <span className="text-lg font-bold">{item.percentage?.toFixed(1) || 0}%</span>
                                                 </div>
                                                 <Progress value={item.percentage} className="h-2" />
                                                 <p className="text-xs text-gray-500 mt-1">{item.correct} correct out of {item.total}</p>
-                                            </>
+                                            </div>
                                         ))
                                     }
                                 </div>
