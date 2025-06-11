@@ -1,6 +1,6 @@
 'use client'
 
-import { Target, Calendar, Clock, BookOpen, TrendingUp } from "lucide-react"
+import { Target, Calendar, Clock, BookOpen, TrendingUp, BarChart } from "lucide-react"
 import { Card, CardContent, CardTitle, CardHeader } from "../ui/card"
 import { Progress } from "../ui/progress"
 import { ScrollArea } from "../ui/scroll-area"
@@ -8,6 +8,10 @@ import { useQuery } from "@tanstack/react-query"
 import { tryCatch } from "@/lib/try-catch"
 import { fetchWithAuth } from "@/lib/api"
 import { UserProgress } from "@/types/sat-coach"
+
+interface SATUsersProgressProps {
+    selectedGrade: string
+}
 
 function FirstTimeUserMessage() {
     return (
@@ -52,13 +56,13 @@ function FirstTimeUserMessage() {
     )
 }
 
-export default function SATUsersProgressDashboard() {
+export default function SATUsersProgressDashboard({ selectedGrade }: SATUsersProgressProps) {
     const { data: userProgress, isLoading: isLoadingProgress } = useQuery<UserProgress>({
         queryKey: ['userProgress'],
         queryFn: async () => {
             const { data, error } = await tryCatch(
                 fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/detailed`,
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/detailed?grade=${selectedGrade}`,
                     {
                         method: "GET",
                     }
@@ -96,7 +100,7 @@ export default function SATUsersProgressDashboard() {
 
     return (
         <Card className="mb-8 shadow-lg space-y-6">
-            <ScrollArea className="h-[435px]">
+            <ScrollArea className="h-[450px]">
                 <CardContent className="space-y-6 p-6 px-3">
                     <Card>
                         <CardHeader className="pb-3">
@@ -245,6 +249,37 @@ export default function SATUsersProgressDashboard() {
                     </Card> */}
 
                     {/* Study Time Analysis */}
+                    <Card>
+                        <CardHeader className="pb-3">
+                            <CardTitle className="flex items-center gap-2 text-lg">
+                                <BarChart className="w-5 h-5 text-blue-600" />
+                                Difficulty Breakdown
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-4">
+                            {/* <div className="text-center">
+                                <div className="text-2xl font-bold text-blue-600">20h 47m</div>
+                                <p className="text-sm text-gray-500">Total Study Time</p>
+                            </div> */}
+                            <div className="space-y-2">
+                                {/* <h4 className="text-sm font-medium">Best Performance Time</h4> */}
+                                <div className="space-y-1 text-sm">
+                                    {
+                                        userProgress?.difficulty_breakdown.map((item) => (
+                                            <>
+                                                <div className="flex justify-between items-center mb-2">
+                                                    <span className="text-sm font-medium">{item.difficulty}</span>
+                                                    <span className="text-lg font-bold">{item.percentage?.toFixed(1) || 0}%</span>
+                                                </div>
+                                                <Progress value={item.percentage} className="h-2" />
+                                                <p className="text-xs text-gray-500 mt-1">{item.correct} correct out of {item.total}</p>
+                                            </>
+                                        ))
+                                    }
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
                     <Card>
                         <CardHeader className="pb-3">
                             <CardTitle className="flex items-center gap-2 text-lg">

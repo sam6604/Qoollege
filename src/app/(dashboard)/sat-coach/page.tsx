@@ -45,7 +45,7 @@ export default function SATCoach() {
                         <SATCoachQnASection selectedGrade={selectedGradeLevel} />
                     </div>
                     <div className="p-8 px-4 w-96">
-                        <SATUsersProgressDashboard />
+                        <SATUsersProgressDashboard selectedGrade={selectedGradeLevel} />
                     </div>
                 </div>
             </div>

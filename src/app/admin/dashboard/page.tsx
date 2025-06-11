@@ -18,6 +18,8 @@ import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { CalendarIcon } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { useQuery } from "@tanstack/react-query"
+import { tryCatch } from "@/lib/try-catch"
 
 export default function DashboardPage() {
     const [loading, setLoading] = useState(true)
@@ -46,92 +48,57 @@ export default function DashboardPage() {
     const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
     const [validatorRunRateData, setValidatorRunRateData] = useState<Record<string, any[]>>({});
 
+    const [open, setOpen] = useState(false);
+    
+    const today = new Date()
+    const [date, setDate] = useState<Date | undefined>(today)
 
-    const leaderboardData = {
-        "2025-06-04": [
-            { name: "Alex", score: 1480, rank: 1 },
-            { name: "Jamie", score: 1450, rank: 2 },
-            { name: "Taylor", score: 1420, rank: 3 },
-            { name: "Jordan", score: 1390, rank: 4 },
-            { name: "Casey", score: 1370, rank: 5 },
-            { name: "Riley", score: 1350, rank: 6 },
-            { name: "Morgan", score: 1330, rank: 7 },
-            { name: "Quinn", score: 1310, rank: 8 },
-            { name: "Avery", score: 1290, rank: 9 },
-            { name: "Drew", score: 1270, rank: 10 },
-        ],
-        "2025-06-03": [
-            { name: "Jamie", score: 1460, rank: 1 },
-            { name: "Alex", score: 1440, rank: 2 },
-            { name: "Casey", score: 1430, rank: 3 },
-            { name: "Taylor", score: 1410, rank: 4 },
-            { name: "Jordan", score: 1380, rank: 5 },
-            { name: "Quinn", score: 1360, rank: 6 },
-            { name: "Riley", score: 1340, rank: 7 },
-            { name: "Morgan", score: 1320, rank: 8 },
-            { name: "Drew", score: 1300, rank: 9 },
-            { name: "Avery", score: 1280, rank: 10 },
-        ],
-        "2025-06-02": [
-            { name: "Casey", score: 1470, rank: 1 },
-            { name: "Jamie", score: 1440, rank: 2 },
-            { name: "Taylor", score: 1430, rank: 3 },
-            { name: "Alex", score: 1420, rank: 4 },
-            { name: "Quinn", score: 1400, rank: 5 },
-            { name: "Jordan", score: 1370, rank: 6 },
-            { name: "Riley", score: 1330, rank: 7 },
-            { name: "Drew", score: 1320, rank: 8 },
-            { name: "Morgan", score: 1310, rank: 9 },
-            { name: "Avery", score: 1270, rank: 10 },
-        ],
-        "2025-06-01": [
-            { name: "Taylor", score: 1450, rank: 1 },
-            { name: "Casey", score: 1440, rank: 2 },
-            { name: "Jamie", score: 1430, rank: 3 },
-            { name: "Quinn", score: 1410, rank: 4 },
-            { name: "Alex", score: 1390, rank: 5 },
-            { name: "Jordan", score: 1360, rank: 6 },
-            { name: "Drew", score: 1340, rank: 7 },
-            { name: "Riley", score: 1320, rank: 8 },
-            { name: "Morgan", score: 1300, rank: 9 },
-            { name: "Avery", score: 1260, rank: 10 },
-        ],
-    }
+    const { data: SATLeaderBoard, isLoading: isSATLeaderBoardLoading } = useQuery({
+        queryKey: ['SATLeaderboard', date],
+        queryFn: async () => {
+            const { data: response, error } = await tryCatch(
+                fetchWithAuth(
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/leaderboard?dat=${date ? format(date, "yyyy-MM-dd") : ""}`,
+                    { method: 'GET' }
+                )
+            )
+
+            if (error) {
+                throw new Error(error.message || 'Failed to fetch SAT Leaderboard');
+            }
+
+            const { data: parsed, error: jsonError } = await tryCatch(response.json());
+
+            if (jsonError) {
+                throw new Error(jsonError.message || 'Failed to parse SAT Leaderboard response');
+            }
+
+            if (!response.ok) {
+                const errorMessage = parsed?.detail || `HTTP error! status: ${response.status}`;
+                throw new Error(errorMessage);
+            }
+
+            return parsed;
+        }
+    })
+
+    console.log(SATLeaderBoard, "SATLeaderBoard")
+
+
 
     const CustomTooltip = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
+            const { name, score, rank } = payload[0].payload;
             return (
                 <div className="bg-white p-3 border rounded-md shadow-md">
-                    <p className="font-medium">{`${payload[0].payload.name}`}</p>
-                    <p className="text-sm text-gray-600">{`Score: ${payload[0].value}`}</p>
-                    <p className="text-sm text-gray-600">{`Rank: #${payload[0].payload.rank}`}</p>
+                    <p className="font-medium">{`${name}`}</p>
+                    <p className="text-sm text-gray-600">{`Score: ${score}`}</p>
+                    <p className="text-sm text-gray-600">{`Rank: #${rank}`}</p>
                 </div>
             )
         }
         return null
     }
-
-    const today = new Date()
-    const todayFormatted = format(today, "yyyy-MM-dd")
-
-    const availableDates = Object.keys(leaderboardData).sort().reverse()
-    const defaultDate = availableDates.includes(todayFormatted) ? todayFormatted : availableDates[0]
-
-    const [date, setDate] = useState<Date | undefined>(new Date(defaultDate))
-
-    const getDataForDate = (selectedDate: Date | undefined) => {
-        if (!selectedDate) return []
-        const dateKey = format(selectedDate, "yyyy-MM-dd")
-        return leaderboardData[dateKey as keyof typeof leaderboardData] || []
-    }
-
-    const currentData = getDataForDate(date).sort((a, b) => b.score - a.score)
-
-    // Check if we have data for the selected date
-    const hasDataForDate = date ? Object.keys(leaderboardData).includes(format(date, "yyyy-MM-dd")) : false
-
-    // Get available dates as Date objects for the calendar
-    const availableDatesAsObjects = availableDates.map((dateStr) => new Date(dateStr))
 
     const formatHeatmapData = (rawData: any) => {
         return rawData.map((entry: any) => {
@@ -164,8 +131,6 @@ export default function DashboardPage() {
             })
             .filter(Boolean); // remove nulls
     };
-
-
 
     useEffect(() => {
         async function getUsers() {
@@ -756,42 +721,40 @@ export default function DashboardPage() {
                         </CardContent>
                     </Card>
                     <Card className="col-span-1">
-                        <CardHeader className="flex flex-row items-center justify-between">
-                            <div className="flex flex-col">
-                                <CardTitle className="text-xl font-bold">SAT Leaderboard</CardTitle>
-                                <CardDescription>Top SAT Coach scores by date</CardDescription>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <Popover>
-                                    <PopoverTrigger asChild>
-                                        <Button
-                                            variant="outline"
-                                            className={cn("w-[240px] justify-start text-left font-normal", !date && "text-muted-foreground")}
-                                        >
-                                            <CalendarIcon className="mr-2 h-4 w-4" />
-                                            {date ? format(date, "PPP") : <span>Pick a date</span>}
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-auto p-0">
-                                        <Calendar mode="single" selected={date} onSelect={setDate} initialFocus />
-                                    </PopoverContent>
-                                </Popover>
-                                {!hasDataForDate && date && (
-                                    <Badge variant="outline" className="bg-yellow-50 text-yellow-800 border-yellow-300">
-                                        No data available for selected date
-                                    </Badge>
-                                )}
-                            </div>
+                        <CardHeader>
+                            <CardTitle>SAT Leaderboard</CardTitle>
+                            <CardDescription>Top SAT Coach scores by date</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            {currentData.length > 0 ? (
+                            <Popover open={open} onOpenChange={setOpen}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant="outline"
+                                        className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}
+                                    >
+                                        <CalendarIcon className="mr-2 h-4 w-4" />
+                                        {date ? format(date, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <Calendar mode="single" selected={date} onSelect={(selectedDate) => {
+                                        setDate(selectedDate);
+                                        setOpen(false);
+                                    }} initialFocus />
+                                </PopoverContent>
+                            </Popover>
+                            {SATLeaderBoard && SATLeaderBoard.length > 0 ? (
                                 <div className="h-[500px] w-full">
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={currentData} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
+                                        <BarChart data={SATLeaderBoard.map((item: any, index: number) => ({
+                                            ...item,
+                                            name: item.user_name,         // required for <XAxis>
+                                            rank: index + 1,              // add rank if you want to show it
+                                        }))} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
                                             <CartesianGrid strokeDasharray="3 3" vertical={false} />
                                             <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} tick={{ fontSize: 12 }} />
                                             <YAxis
-                                                domain={[1200, 1600]}
+                                                domain={[0, 'auto']}
                                                 label={{
                                                     value: "SAT Score",
                                                     angle: -90,

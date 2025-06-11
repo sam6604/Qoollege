@@ -12,6 +12,7 @@ import { tryCatch } from "@/lib/try-catch";
 import { SATQuestion } from "@/types/sat-coach"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
+import { Badge } from "../ui/badge"
 
 interface SATCoachQnASectionProps {
     selectedGrade: string
@@ -21,9 +22,11 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
     const [selectedAnswers, setSelectedAnswers] = useState<string[]>([])
     const [showExplanation, setShowExplanation] = useState(false)
     const [isSubmitted, setIsSubmitted] = useState(false)
+    const [correctOptions, setCorrectOptions] = useState<number[]>([])
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isLoadingNext, setIsLoadingNext] = useState(false);
     const queryClient = useQueryClient()
 
-    console.log("component recreted")
     const { data: SATQuestions, isLoading: isLoadingQuestions, refetch, error: fetchQuestionsError } = useQuery<SATQuestion>({
         queryKey: ['sat-questions', selectedGrade],
         queryFn: async () => {
@@ -55,6 +58,8 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
         staleTime: Infinity,
         gcTime: Infinity
     });
+
+    console.log(SATQuestions, "SATQuestions")
 
 
     const { mutateAsync: submitAnswerMutation, error: submitAnswerError } = useMutation({
@@ -90,7 +95,9 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                 throw new Error(jsonError.message);
             }
 
+            // console.log(result, "result")
             return result;
+
         }
     })
 
@@ -104,34 +111,41 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
 
     const handleSubmit = async () => {
         if (selectedAnswers.length > 0) {
-            setIsSubmitted(true)
             setShowExplanation(true)
-
+            setIsSubmitting(true)
             try {
                 const result = await submitAnswerMutation();
+                setCorrectOptions(result.correct_options || [])
+                setIsSubmitted(true)
                 queryClient.invalidateQueries({ queryKey: ['userProgress'] })
+                console.log(result, "result")
             } catch (error) {
+                console.error(error)
+            } finally {
+                setIsSubmitting(false)
             }
         }
     }
 
     const handleNextQuestion = async () => {
+        setIsLoadingNext(true)
         setSelectedAnswers([])
         setShowExplanation(false)
         setIsSubmitted(false)
         await refetch()
+        setIsLoadingNext(false)
     }
 
     const getOptionStyle = (optionId: string) => {
+        if (!isSubmitted || !SATQuestions) return null;
+
         if (!isSubmitted) {
             return selectedAnswers.includes(optionId) ? "border-blue-500 bg-blue-50" : "border-gray-200 hover:border-gray-300"
         }
 
-        const correctOptionIndices = SATQuestions?.correct_options || []
-        const isCorrect =
-            SATQuestions && SATQuestions.options.includes(optionId)
-                ? correctOptionIndices.includes(SATQuestions.options.indexOf(optionId))
-                : false;
+        const correctOptionIndices = correctOptions || []
+        const optionIndex = SATQuestions?.options.indexOf(optionId);
+        const isCorrect = correctOptionIndices.includes(optionIndex);
         const isSelected = selectedAnswers.includes(optionId)
 
         if (isCorrect && isSelected) {
@@ -144,10 +158,11 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
 
         return "border-gray-200" // Not selected and not correct
     }
+
     const getOptionIcon = (optionId: string) => {
         if (!isSubmitted || !SATQuestions) return null;
 
-        const correctOptionIndices = SATQuestions.correct_options || [];
+        const correctOptionIndices = correctOptions || [];
         const optionIndex = SATQuestions.options.indexOf(optionId);
 
         const isCorrect = correctOptionIndices.includes(optionIndex);
@@ -165,7 +180,7 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
     }
 
     // Handle loading state
-    if (isLoadingQuestions) {
+    if (isLoadingQuestions || isLoadingNext) {
         return (
             <Card className="mb-8 shadow-lg border bg-white">
                 <CardContent className="py-12 px-8">
@@ -239,6 +254,11 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
     return (
         <Card className="mb-8 shadow-lg border bg-white">
             <CardContent className="space-y-5 mt-3 ">
+                <div className="flex justify-end">
+                    <Badge variant="default" className="ml-2">
+                        {SATQuestions.difficulty}
+                    </Badge>
+                </div>
                 <div className="p-3 mt-8 bg-blue-50 rounded-lg border-l-4 border-blue-500">
                     <p className="text-gray-800 leading-relaxed">
                         <span className="font-semibold text-md">
@@ -260,9 +280,9 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                                 id={optionId}
                                 checked={selectedAnswers.includes(option)}
                                 onCheckedChange={(checked) =>
-                                    !isSubmitted && handleAnswerChange(option, checked as boolean)
+                                    !isSubmitted && !isSubmitting && handleAnswerChange(option, checked as boolean)
                                 }
-                                disabled={isSubmitted}
+                                disabled={isSubmitted || isSubmitting}
                                 className="mr-3 pointer-events-none" // prevent double focus
                             />
                             <span className="flex-1 text-sm">{option}</span>
