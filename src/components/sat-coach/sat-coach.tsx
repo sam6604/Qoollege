@@ -1,7 +1,7 @@
 'use client'
 
 import { CheckCircle, ChevronRight, RefreshCw, XCircle } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card, CardContent } from "../ui/card"
 import { Checkbox } from "../ui/checkbox"
 import { Label } from "../ui/label"
@@ -25,6 +25,7 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
     const [correctOptions, setCorrectOptions] = useState<number[]>([])
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isLoadingNext, setIsLoadingNext] = useState(false);
+    const [questionStartTime, setQuestionStartTime] = useState<number | null>(null);
     const queryClient = useQueryClient()
 
     const { data: SATQuestions, isLoading: isLoadingQuestions, refetch, error: fetchQuestionsError } = useQuery<SATQuestion>({
@@ -59,8 +60,14 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
         gcTime: Infinity
     });
 
+    useEffect(() => {
+        if(SATQuestions) {
+            setQuestionStartTime(Date.now())
+        }
+    }, [SATQuestions])
+
     const { mutateAsync: submitAnswerMutation, error: submitAnswerError } = useMutation({
-        mutationFn: async () => {
+        mutationFn: async ({timeSpent}: { timeSpent: number | null }) => {
             const { data: response, error: fetchError } = await tryCatch(
                 fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/`, {
                     method: "POST",
@@ -71,6 +78,7 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                                 SATQuestions?.options.indexOf(answer)
                             ))
                         ),
+                        time_spent: timeSpent ?? 0,
                     }),
                 })
             );
@@ -107,10 +115,11 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
 
     const handleSubmit = async () => {
         if (selectedAnswers.length > 0) {
+            const timeSpent = questionStartTime ? Math.round((Date.now() - questionStartTime) / 1000) : null
             setShowExplanation(true)
             setIsSubmitting(true)
             try {
-                const result = await submitAnswerMutation();
+                const result = await submitAnswerMutation({timeSpent});
                 setCorrectOptions(result.correct_options || [])
                 setIsSubmitted(true)
                 queryClient.invalidateQueries({ queryKey: ['userProgress'] })
@@ -127,6 +136,7 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
         setSelectedAnswers([])
         setShowExplanation(false)
         setIsSubmitted(false)
+        setQuestionStartTime(null)
         await refetch()
         setIsLoadingNext(false)
     }
