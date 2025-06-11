@@ -93,7 +93,7 @@ export function TaskDetailDialog({
   const [newComment, setNewComment] = useState("");
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isPostingComment, setIsPostingComment] = useState(false);
-
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   // Fetch comments when task changes
   useEffect(() => {
     if (task && isOpen) {
@@ -230,10 +230,13 @@ export function TaskDetailDialog({
       console.error('Error completing task:', error);
     }
   };
+ 
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+
         <DialogHeader>
           <div className="flex items-center justify-between">
             {/* Left side: Title and Badge */}
@@ -249,8 +252,12 @@ export function TaskDetailDialog({
 
             {/* Right side: Completed Button */}
             {task.status !== "Completed" &&
-              <Button onClick={handleCompleteClick} className="mr-5"size="sm">
-              Completed
+              <Button
+              onClick={() => setShowConfirmDialog(true)}
+              className="mr-5"
+              size="sm"
+            >
+              Mark as Completed
             </Button>}   
           </div>
           <DialogDescription className="text-left">
@@ -258,7 +265,7 @@ export function TaskDetailDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex-grow overflow-hidden flex flex-col">
+        <div className="flex-grow overflow-y-auto flex flex-col gap-6 pr-2">
           {/* Task Details */}
           <div className="space-y-4 mb-6">
             {/* Task Type and Category */}
@@ -439,5 +446,24 @@ export function TaskDetailDialog({
         </div>
       </DialogContent>
     </Dialog>
+    <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+    <DialogContent className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle>Confirm Completion</DialogTitle>
+        <DialogDescription>
+          Are you sure you want to mark this task as completed?
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex justify-end gap-2 mt-4">
+        <Button variant="outline" onClick={() => setShowConfirmDialog(false)}>
+          Cancel
+        </Button>
+        <Button onClick={handleCompleteClick} >
+          Yes
+        </Button>
+      </div>
+    </DialogContent>
+  </Dialog>
+  </>
   );
 }

@@ -74,11 +74,13 @@ export function RecomUniversityCard({
 
   // Format percentage
   const formatPercentage = (value: number) => {
+    const adjustedValue = value < 1 ? value : value / 100;
+  
     return new Intl.NumberFormat("en-US", {
       style: "percent",
       maximumFractionDigits: 1,
-    }).format(value);
-  };
+    }).format(adjustedValue);
+  };  
 
   // Calculate match percentage
   const matchPercentage = safeGet(() => university.user_score, 0);
@@ -244,7 +246,7 @@ export function RecomUniversityCard({
                   {safeGet(
                     () =>
                       formatPercentage(
-                        university.university.academics.admission_rate
+                        university.acceptance_rate
                       ),
                     "Not available"
                   )}

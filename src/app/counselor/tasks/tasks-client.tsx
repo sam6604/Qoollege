@@ -251,7 +251,7 @@ export function TasksClient({
         backendToken={backendToken}
         onSuccess={handleTaskCreated}
         currentUser={currentUserId}
-        universityId={"23e04097-d386-5a05-a22d-21ca81e6e0ee"} // If you have a universityId, pass it here
+        universityId={null} // If you have a universityId, pass it here
       />
     </>
   )

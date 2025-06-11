@@ -52,7 +52,7 @@ export function AuthSlider({ slides = [
         navigation={false}
         effect="fade"
         autoplay={{
-          delay: 4000,
+          delay: 7000,
           disableOnInteraction: false,
         }}
         loop
@@ -64,7 +64,7 @@ export function AuthSlider({ slides = [
         {slides.map((slide, index) => (
           <SwiperSlide key={index}>
             <div
-              className="relative h-full w-full bg-cover bg-center transition-opacity duration-500"
+              className="relative h-full w-full bg-cover bg-center transition-opacity duration-7000"
               style={{ backgroundImage: `url(${slide.image})` }}
             >
               <div className="absolute inset-0 bg-black/40" />

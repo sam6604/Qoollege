@@ -5,6 +5,7 @@ import {
   Settings,
   CogIcon,
   WandSparkles,
+  Clipboard
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -34,7 +35,13 @@ export const navigationItems: NavItem[] = [
     href: "/essay-genie",
     // activeMatch: "/essay-genie",
     icon: WandSparkles,
+  },
+  {
+    title: "TaskBoard",
+    href: "/counsellor-tasks",
+    icon: Clipboard,
   }
+
   // {
   //   title: "Help Center",
   //   href: "/help",

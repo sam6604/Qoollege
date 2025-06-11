@@ -43,7 +43,7 @@ interface TaskSidebarProps {
   universityId: string | null
 }
 
-const statusOptions = ["Pending", "In Progress", "Completed", "Cancelled"]
+const statusOptions = ["Pending", "Completed"]
 
 export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentUser, universityId }: TaskSidebarProps) {
   const router = useRouter()
