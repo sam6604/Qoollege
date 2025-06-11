@@ -27,13 +27,11 @@ interface TaskType {
   }
 }
 
-interface Student {
+interface AssignedStudent {
   id: string
   email: string
   first_name: string
   last_name: string
-  is_active: boolean
-  roles: string[]
 }
 
 interface TaskSidebarProps {
@@ -42,21 +40,12 @@ interface TaskSidebarProps {
   backendToken: string
   onSuccess: () => void
   currentUser: string // This is just the ID in your case
-  studentData: Student[]
   universityId: string | null
 }
 
 const statusOptions = ["Pending", "In Progress", "Completed", "Cancelled"]
 
-export function TaskSidebar({
-  isOpen,
-  onClose,
-  backendToken,
-  onSuccess,
-  currentUser,
-  studentData,
-  universityId,
-}: TaskSidebarProps) {
+export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentUser, universityId }: TaskSidebarProps) {
   const router = useRouter()
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -66,6 +55,8 @@ export function TaskSidebar({
   const [isLoading, setIsLoading] = useState(false)
   const [taskTypes, setTaskTypes] = useState<TaskType[]>([])
   const [isLoadingTaskTypes, setIsLoadingTaskTypes] = useState(false)
+  const [assignedStudents, setAssignedStudents] = useState<AssignedStudent[]>([])
+  const [isLoadingStudents, setIsLoadingStudents] = useState(false)
   const [currentUserDetails, setCurrentUserDetails] = useState<{ email: string; full_name: string | null }>({
     email: "",
     full_name: null,
@@ -75,22 +66,14 @@ export function TaskSidebar({
   const [openStatusCombobox, setOpenStatusCombobox] = useState(false)
   const [openAssigneeCombobox, setOpenAssigneeCombobox] = useState(false)
 
-  // Fetch task types when the sidebar opens
+  // Fetch data when the sidebar opens
   useEffect(() => {
     if (isOpen) {
       fetchTaskTypes()
+      fetchAssignedStudents()
       resetForm()
-
-      // Try to find current user details from studentData
-      const userDetails = studentData.find((student) => student.id === currentUser)
-      if (userDetails) {
-        setCurrentUserDetails({
-          email: userDetails.email,
-          full_name: `${userDetails.first_name} ${userDetails.last_name}`,
-        })
-      }
     }
-  }, [isOpen, currentUser, studentData])
+  }, [isOpen])
 
   const resetForm = () => {
     setTitle("")
@@ -105,7 +88,7 @@ export function TaskSidebar({
 
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL || "https://qooll-backend-dev-152891327668.us-central1.run.app"}/api/v1/task-types/?skip=0&limit=100`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/?skip=0&limit=100`,
         { method: "GET" },
         backendToken,
       )
@@ -116,12 +99,67 @@ export function TaskSidebar({
       }
 
       const data = await response.json()
-      setTaskTypes(data)
+      console.log("Task types API response:", data) // Debug log
+
+      // Check if the response is an array or has a data property
+      let taskTypesArray: TaskType[] = []
+
+      if (Array.isArray(data)) {
+        taskTypesArray = data
+      } else if (data && Array.isArray(data.data)) {
+        taskTypesArray = data.data
+      } else if (data && Array.isArray(data.items)) {
+        taskTypesArray = data.items
+      } else if (data && Array.isArray(data.results)) {
+        taskTypesArray = data.results
+      } else {
+        console.error("Unexpected API response structure:", data)
+        throw new Error("Invalid response format from task types API")
+      }
+
+      setTaskTypes(taskTypesArray)
+      console.log("Task types set:", taskTypesArray) // Debug log
     } catch (error) {
       console.error("Error fetching task types:", error)
       toast.error("Failed to load task types")
+      setTaskTypes([]) // Set empty array on error
     } finally {
       setIsLoadingTaskTypes(false)
+    }
+  }
+
+  const fetchAssignedStudents = async () => {
+    setIsLoadingStudents(true)
+
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/assigned-students`,
+        { method: "GET" },
+        backendToken,
+      )
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.detail || errorData.message || "Failed to fetch assigned students")
+      }
+
+      const data = await response.json()
+      console.log("Assigned students API response:", data) // Debug log
+
+      // The API returns an array directly
+      if (Array.isArray(data)) {
+        setAssignedStudents(data)
+        console.log("Assigned students set:", data) // Debug log
+      } else {
+        console.error("Unexpected assigned students API response structure:", data)
+        throw new Error("Invalid response format from assigned students API")
+      }
+    } catch (error) {
+      console.error("Error fetching assigned students:", error)
+      toast.error("Failed to load assigned students")
+      setAssignedStudents([]) // Set empty array on error
+    } finally {
+      setIsLoadingStudents(false)
     }
   }
 
@@ -151,10 +189,9 @@ export function TaskSidebar({
         status: status,
         assigned_to: assignedTo,
         university_id: universityId,
-        assigned_by: currentUser,
       }
 
-      const url = `${process.env.NEXT_PUBLIC_API_URL || "https://qooll-backend-dev-152891327668.us-central1.run.app"}/api/v1/tasks/`
+      const url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`
 
       const response = await fetchWithAuth(url, { method: "POST", body: JSON.stringify(requestData) }, backendToken)
 
@@ -177,8 +214,11 @@ export function TaskSidebar({
     }
   }
 
-  const selectedTaskType = taskTypes.find((type) => type.id === taskTypeId)
-  const selectedAssignee = studentData.find((student) => student.id === assignedTo)
+  // Safely find selected task type and assignee with array checks
+  const selectedTaskType = Array.isArray(taskTypes) ? taskTypes.find((type) => type.id === taskTypeId) : null
+  const selectedAssignee = Array.isArray(assignedStudents)
+    ? assignedStudents.find((student) => student.id === assignedTo)
+    : null
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
@@ -234,24 +274,25 @@ export function TaskSidebar({
                   <CommandList>
                     <CommandEmpty>No task type found.</CommandEmpty>
                     <CommandGroup>
-                      {taskTypes.map((taskType) => (
-                        <CommandItem
-                          key={taskType.id}
-                          value={taskType.name}
-                          onSelect={() => {
-                            setTaskTypeId(taskType.id)
-                            setOpenTaskTypeCombobox(false)
-                          }}
-                        >
-                          <Check
-                            className={cn("mr-2 h-4 w-4", taskTypeId === taskType.id ? "opacity-100" : "opacity-0")}
-                          />
-                          {taskType.name}
-                          {taskType.category && (
-                            <span className="ml-2 text-xs text-muted-foreground">({taskType.category.name})</span>
-                          )}
-                        </CommandItem>
-                      ))}
+                      {Array.isArray(taskTypes) &&
+                        taskTypes.map((taskType) => (
+                          <CommandItem
+                            key={taskType.id}
+                            value={taskType.name}
+                            onSelect={() => {
+                              setTaskTypeId(taskType.id)
+                              setOpenTaskTypeCombobox(false)
+                            }}
+                          >
+                            <Check
+                              className={cn("mr-2 h-4 w-4", taskTypeId === taskType.id ? "opacity-100" : "opacity-0")}
+                            />
+                            {taskType.name}
+                            {taskType.category && (
+                              <span className="ml-2 text-xs text-muted-foreground">({taskType.category.name})</span>
+                            )}
+                          </CommandItem>
+                        ))}
                     </CommandGroup>
                   </CommandList>
                 </Command>
@@ -300,10 +341,22 @@ export function TaskSidebar({
             <Label htmlFor="assignTo">Assign To</Label>
             <Popover open={openAssigneeCombobox} onOpenChange={setOpenAssigneeCombobox}>
               <PopoverTrigger asChild>
-                <Button variant="outline" role="combobox" className="w-full justify-between">
-                  {selectedAssignee
-                    ? `${selectedAssignee.first_name} ${selectedAssignee.last_name}`
-                    : "Select assignee..."}
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="w-full justify-between"
+                  disabled={isLoadingStudents}
+                >
+                  {isLoadingStudents ? (
+                    <div className="flex items-center">
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Loading students...
+                    </div>
+                  ) : selectedAssignee ? (
+                    `${selectedAssignee.first_name} ${selectedAssignee.last_name}`
+                  ) : (
+                    "Select assignee..."
+                  )}
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
@@ -313,21 +366,22 @@ export function TaskSidebar({
                   <CommandList>
                     <CommandEmpty>No student found.</CommandEmpty>
                     <CommandGroup>
-                      {studentData.map((student) => (
-                        <CommandItem
-                          key={student.id}
-                          value={`${student.first_name} ${student.last_name}`}
-                          onSelect={() => {
-                            setAssignedTo(student.id)
-                            setOpenAssigneeCombobox(false)
-                          }}
-                        >
-                          <Check
-                            className={cn("mr-2 h-4 w-4", assignedTo === student.id ? "opacity-100" : "opacity-0")}
-                          />
-                          {student.first_name} {student.last_name} ({student.email})
-                        </CommandItem>
-                      ))}
+                      {Array.isArray(assignedStudents) &&
+                        assignedStudents.map((student) => (
+                          <CommandItem
+                            key={student.id}
+                            value={`${student.first_name} ${student.last_name}`}
+                            onSelect={() => {
+                              setAssignedTo(student.id)
+                              setOpenAssigneeCombobox(false)
+                            }}
+                          >
+                            <Check
+                              className={cn("mr-2 h-4 w-4", assignedTo === student.id ? "opacity-100" : "opacity-0")}
+                            />
+                            {student.first_name} {student.last_name} ({student.email})
+                          </CommandItem>
+                        ))}
                     </CommandGroup>
                   </CommandList>
                 </Command>

@@ -4,10 +4,10 @@ import { TaskCategoriesClient } from "@/app/counselor/task-categories/task-categ
 import { fetchWithAuth } from "@/lib/api";
 
 // Server-side function to fetch task categories
-async function getTaskCategories(backendToken: string) {
+async function getTaskCategories(backendToken: string, skip: number, limit: number) {
   try {
     const response = await fetchWithAuth(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/?skip=0&limit=999`,
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/?skip=${skip}&limit=${limit}`,
       {},
       backendToken
     );
@@ -16,15 +16,19 @@ async function getTaskCategories(backendToken: string) {
       console.error(
         `Failed to fetch task categories: ${response.status} ${response.statusText}`
       );
-      return [];
+      return { data: [], count: 0, page: 1, pages: 1 };
     }
 
     const data = await response.json();
-    // The backend returns an array directly
-    return Array.isArray(data) ? data : [];
+    return {
+      data: data.data || [],
+      count: data.count || 0,
+      page: data.page || 1,
+      pages: data.pages || 1,
+    };
   } catch (error) {
     console.error("Error fetching task categories:", error);
-    return [];
+    return { data: [], count: 0, page: 1, pages: 1 };
   }
 }
 
@@ -48,16 +52,11 @@ export default async function TaskCategoriesPage({
   const params = await searchParams;
   const page = params.page ? Number(params.page) : 1;
   const pageSize = 10;
+  const skip = (page - 1) * pageSize;
 
   // Fetch data server-side with proper error handling
   try {
-    const taskCategories = await getTaskCategories(session.backendToken);
-
-    // Calculate pagination since we're getting all data at once
-    const totalCount = taskCategories.length;
-    const totalPages = Math.ceil(totalCount / pageSize);
-    const skip = (page - 1) * pageSize;
-    const paginatedCategories = taskCategories.slice(skip, skip + pageSize);
+    const taskCategories = await getTaskCategories(session.backendToken, skip, pageSize);
 
     return (
       <div className="container mx-auto py-6">
@@ -69,11 +68,11 @@ export default async function TaskCategoriesPage({
         </div>
 
         <TaskCategoriesClient
-          categoriesData={paginatedCategories}
+          categoriesData={taskCategories.data}
           pagination={{
-            currentPage: page,
-            totalPages: totalPages,
-            totalCount: totalCount,
+            currentPage: taskCategories.page,
+            totalPages: taskCategories.pages,
+            totalCount: taskCategories.count,
             pageSize: pageSize,
           }}
           backendToken={session.backendToken}
