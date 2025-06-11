@@ -59,9 +59,6 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
         gcTime: Infinity
     });
 
-    console.log(SATQuestions, "SATQuestions")
-
-
     const { mutateAsync: submitAnswerMutation, error: submitAnswerError } = useMutation({
         mutationFn: async () => {
             const { data: response, error: fetchError } = await tryCatch(
@@ -95,7 +92,6 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                 throw new Error(jsonError.message);
             }
 
-            // console.log(result, "result")
             return result;
 
         }
@@ -118,7 +114,6 @@ export default function SATCoachQnASection({ selectedGrade }: SATCoachQnASection
                 setCorrectOptions(result.correct_options || [])
                 setIsSubmitted(true)
                 queryClient.invalidateQueries({ queryKey: ['userProgress'] })
-                console.log(result, "result")
             } catch (error) {
                 console.error(error)
             } finally {

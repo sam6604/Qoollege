@@ -49,7 +49,7 @@ export default function DashboardPage() {
     const [validatorRunRateData, setValidatorRunRateData] = useState<Record<string, any[]>>({});
 
     const [open, setOpen] = useState(false);
-    
+
     const today = new Date()
     const [date, setDate] = useState<Date | undefined>(today)
 
@@ -81,10 +81,6 @@ export default function DashboardPage() {
             return parsed;
         }
     })
-
-    console.log(SATLeaderBoard, "SATLeaderBoard")
-
-
 
     const CustomTooltip = ({ active, payload }: any) => {
         if (active && payload && payload.length) {
