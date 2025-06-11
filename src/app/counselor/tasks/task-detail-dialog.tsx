@@ -71,7 +71,12 @@ interface Comment {
   author_id: string;
   created_at: string;
   updated_at: string;
-  author: User;
+  author: {
+    first_name: string;
+    last_name: string;
+    email: string;
+    id: string;
+  };
 }
 
 interface TaskDetailDialogProps {
@@ -213,257 +218,260 @@ export function TaskDetailDialog({
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${task.id}`,
         {
-          method: 'PUT',
-          body: JSON.stringify({ status: 'Completed' }),
+          method: "PUT",
+          body: JSON.stringify({ status: "Completed" }),
         },
         backendToken
       );
-  
+
       if (!response.ok) {
-        toast.error('Failed to update task');
+        toast.error("Failed to update task");
       }
-  
+
       const updatedTask = await response.json();
-      toast.success('Task marked as Completed');
+      toast.success("Task marked as Completed");
       window.location.reload();
     } catch (error) {
-      console.error('Error completing task:', error);
+      console.error("Error completing task:", error);
     }
   };
- 
 
   return (
     <>
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            {/* Left side: Title and Badge */}
-            <div className="flex items-center gap-x-2">
-              <DialogTitle className="text-xl">{task.title}</DialogTitle>
-              <Badge
-                variant="outline"
-                className={getStatusColor(task.status)}
-              >
-                {task.status}
-              </Badge>
-            </div>
-
-            {/* Right side: Completed Button */}
-            {task.status !== "Completed" &&
-              <Button
-              onClick={() => setShowConfirmDialog(true)}
-              className="mr-5"
-              size="sm"
-            >
-              Mark as Completed
-            </Button>}   
-          </div>
-          <DialogDescription className="text-left">
-            {task.description}
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="flex-grow overflow-y-auto flex flex-col gap-6 pr-2">
-          {/* Task Details */}
-          <div className="space-y-4 mb-6">
-            {/* Task Type and Category */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                  Task Type
-                </h4>
-                <p className="text-sm font-medium">{task.task_type.name}</p>
+      <Dialog open={isOpen} onOpenChange={onClose}>
+        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+          <DialogHeader>
+            <div className="flex items-center justify-between">
+              {/* Left side: Title and Badge */}
+              <div className="flex items-center gap-x-2">
+                <DialogTitle className="text-xl">{task.title}</DialogTitle>
+                <Badge
+                  variant="outline"
+                  className={getStatusColor(task.status)}
+                >
+                  {task.status}
+                </Badge>
               </div>
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                  Category
-                </h4>
-                <p className="text-sm font-medium">
-                  {task.task_type.category.name}
-                </p>
-              </div>
-            </div>
 
-            {/* Users */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-2">
-                  Assigned To
-                </h4>
-                <div className="flex items-center">
-                  <Avatar className="h-8 w-8 mr-2">
-                    <AvatarFallback className="text-sm">
-                      {getUserInitials(task.assignee)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium">
-                      {getDisplayName(task.assignee)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {task.assignee.email}
-                    </p>
-                  </div>
-                </div>
-              </div>
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-2">
-                  Created By
-                </h4>
-                <div className="flex items-center">
-                  <Avatar className="h-8 w-8 mr-2">
-                    <AvatarFallback className="text-sm">
-                      {getUserInitials(task.creator)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium">
-                      {getDisplayName(task.creator)}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {task.creator.email}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Dates */}
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                  Created
-                </h4>
-                <div className="flex items-center text-sm">
-                  <Clock className="h-4 w-4 mr-1 text-muted-foreground" />
-                  {formatDateTime(task.created_at)}
-                </div>
-              </div>
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                  Updated
-                </h4>
-                <div className="flex items-center text-sm">
-                  <Clock className="h-4 w-4 mr-1 text-muted-foreground" />
-                  {formatDateTime(task.updated_at)}
-                </div>
-              </div>
-            </div>
-
-            {/* University */}
-            {task.university && (
-              <div>
-                <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                  University
-                </h4>
-                <div className="flex items-center text-sm">
-                  <University className="h-4 w-4 mr-1 text-muted-foreground" />
-                  {task.university.name || "University"}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <Separator />
-
-          {/* Comments Section */}
-          <div className="flex-grow flex flex-col mt-6">
-            <div className="flex items-center mb-4">
-              <MessageSquare className="h-5 w-5 mr-2" />
-              <h3 className="font-semibold">Comments</h3>
-              <span className="text-sm text-muted-foreground ml-2">
-                ({comments.length})
-              </span>
-            </div>
-
-            {/* Comments List */}
-            <ScrollArea className="flex-grow mb-4 max-h-60">
-              {isLoadingComments ? (
-                <div className="flex items-center justify-center py-8">
-                  <Loader2 className="h-6 w-6 animate-spin" />
-                </div>
-              ) : comments.length === 0 ? (
-                <div className="text-center py-8 text-muted-foreground">
-                  No comments yet. Be the first to comment!
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {comments.map((comment) => (
-                    <div key={comment.id} className="flex space-x-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarFallback className="text-sm">
-                          {/* {getUserInitials(comment.author)} */}
-                          MV
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-grow">
-                        <div className="bg-muted rounded-lg p-3">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-medium text-sm">
-                              {/* {getDisplayName(comment.author)} */}
-                              Meet Vyas
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              {formatDateTime(comment.created_at)}
-                            </span>
-                          </div>
-                          <p className="text-sm">{comment.content}</p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </ScrollArea>
-
-            {/* New Comment Input */}
-            <div className="space-y-3">
-              <Textarea
-                placeholder="Add a comment..."
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                rows={3}
-                className="resize-none"
-              />
-              <div className="flex justify-end">
+              {/* Right side: Completed Button */}
+              {task.status !== "Completed" && (
                 <Button
-                  onClick={handlePostComment}
-                  disabled={!newComment.trim() || isPostingComment}
+                  onClick={() => setShowConfirmDialog(true)}
+                  className="mr-5"
                   size="sm"
                 >
-                  {isPostingComment ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Send className="h-4 w-4 mr-2" />
-                  )}
-                  Post Comment
+                  Mark as Completed
                 </Button>
+              )}
+            </div>
+            <DialogDescription className="text-left">
+              {task.description}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex-grow overflow-y-auto flex flex-col gap-6 pr-2">
+            {/* Task Details */}
+            <div className="space-y-4 mb-6">
+              {/* Task Type and Category */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                    Task Type
+                  </h4>
+                  <p className="text-sm font-medium">{task.task_type.name}</p>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                    Category
+                  </h4>
+                  <p className="text-sm font-medium">
+                    {task.task_type.category.name}
+                  </p>
+                </div>
+              </div>
+
+              {/* Users */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-2">
+                    Assigned To
+                  </h4>
+                  <div className="flex items-center">
+                    <Avatar className="h-8 w-8 mr-2">
+                      <AvatarFallback className="text-sm">
+                        {getUserInitials(task.assignee)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {getDisplayName(task.assignee)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {task.assignee.email}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-2">
+                    Created By
+                  </h4>
+                  <div className="flex items-center">
+                    <Avatar className="h-8 w-8 mr-2">
+                      <AvatarFallback className="text-sm">
+                        {getUserInitials(task.creator)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {getDisplayName(task.creator)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {task.creator.email}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                    Created
+                  </h4>
+                  <div className="flex items-center text-sm">
+                    <Clock className="h-4 w-4 mr-1 text-muted-foreground" />
+                    {formatDateTime(task.created_at)}
+                  </div>
+                </div>
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                    Updated
+                  </h4>
+                  <div className="flex items-center text-sm">
+                    <Clock className="h-4 w-4 mr-1 text-muted-foreground" />
+                    {formatDateTime(task.updated_at)}
+                  </div>
+                </div>
+              </div>
+
+              {/* University */}
+              {task.university && (
+                <div>
+                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
+                    University
+                  </h4>
+                  <div className="flex items-center text-sm">
+                    <University className="h-4 w-4 mr-1 text-muted-foreground" />
+                    {task.university.name || "University"}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <Separator />
+
+            {/* Comments Section */}
+            <div className="flex-grow flex flex-col mt-6">
+              <div className="flex items-center mb-4">
+                <MessageSquare className="h-5 w-5 mr-2" />
+                <h3 className="font-semibold">Comments</h3>
+                <span className="text-sm text-muted-foreground ml-2">
+                  ({comments.length})
+                </span>
+              </div>
+
+              {/* Comments List */}
+              <ScrollArea className="flex-grow mb-4 max-h-60">
+                {isLoadingComments ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin" />
+                  </div>
+                ) : comments.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    No comments yet. Be the first to comment!
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {comments.map((comment) => (
+                      <div key={comment.id} className="flex space-x-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarFallback className="text-sm">
+                            {comment.author.first_name[0] +
+                              comment.author.last_name[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex-grow">
+                          <div className="bg-muted rounded-lg p-3">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-medium text-sm">
+                                {/* {getDisplayName(comment.author)} */}
+
+                                {comment.author.first_name +
+                                  " " +
+                                  comment.author.last_name}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {formatDateTime(comment.created_at)}
+                              </span>
+                            </div>
+                            <p className="text-sm">{comment.content}</p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
+
+              {/* New Comment Input */}
+              <div className="space-y-3">
+                <Textarea
+                  placeholder="Add a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  rows={3}
+                  className="resize-none"
+                />
+                <div className="flex justify-end">
+                  <Button
+                    onClick={handlePostComment}
+                    disabled={!newComment.trim() || isPostingComment}
+                    size="sm"
+                  >
+                    {isPostingComment ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Send className="h-4 w-4 mr-2" />
+                    )}
+                    Post Comment
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
-    <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-    <DialogContent className="sm:max-w-md">
-      <DialogHeader>
-        <DialogTitle>Confirm Completion</DialogTitle>
-        <DialogDescription>
-          Are you sure you want to mark this task as completed?
-        </DialogDescription>
-      </DialogHeader>
-      <div className="flex justify-end gap-2 mt-4">
-        <Button variant="outline" onClick={() => setShowConfirmDialog(false)}>
-          Cancel
-        </Button>
-        <Button onClick={handleCompleteClick} >
-          Yes
-        </Button>
-      </div>
-    </DialogContent>
-  </Dialog>
-  </>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Completion</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to mark this task as completed?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2 mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setShowConfirmDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button onClick={handleCompleteClick}>Yes</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

@@ -95,12 +95,12 @@ export default async function TasksPage({
 
     return (
       <div className="">
-        <div className="mb-6">
+        {/* <div className="mb-6">
           <h1 className="text-3xl font-bold">Tasks</h1>
           <p className="text-muted-foreground mt-2">
             Manage and track all assigned tasks.
           </p>
-        </div>
+        </div> */}
 
         <TasksClient
           tasksData={tasks}
