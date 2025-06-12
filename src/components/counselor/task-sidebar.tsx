@@ -222,19 +222,19 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
-      <SheetContent className="w-[400px] sm:w-[640px] sm:max-w-[640px] flex flex-col">
+      <SheetContent className="w-full sm:w-[540px] sm:max-w-[540px] flex flex-col">
         <SheetHeader>
           <SheetTitle>Create New Task</SheetTitle>
           <SheetDescription>Create a new task and assign it to a student.</SheetDescription>
         </SheetHeader>
 
         <div className="flex-grow overflow-y-auto pr-4 space-y-4 py-4">
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="title">Title</Label>
             <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter task title" />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
@@ -245,7 +245,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="taskType">Task Type</Label>
             <Popover open={openTaskTypeCombobox} onOpenChange={setOpenTaskTypeCombobox}>
               <PopoverTrigger asChild>
@@ -300,7 +300,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
             </Popover>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="status">Status</Label>
             <Popover open={openStatusCombobox} onOpenChange={setOpenStatusCombobox}>
               <PopoverTrigger asChild>
@@ -337,7 +337,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
             </Popover>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="assignTo">Assign To</Label>
             <Popover open={openAssigneeCombobox} onOpenChange={setOpenAssigneeCombobox}>
               <PopoverTrigger asChild>
@@ -389,7 +389,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
             </Popover>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="assignedBy">Assigned By</Label>
             <Input
               id="assignedBy"

@@ -195,7 +195,7 @@ export function TaskTypeSidebar({
         </SheetHeader>
 
         <div className="flex-grow overflow-y-auto pr-4 space-y-4 py-4">
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="name">Name</Label>
             <Input
               id="name"
@@ -205,7 +205,7 @@ export function TaskTypeSidebar({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="description">Description</Label>
             <Textarea
               id="description"
@@ -216,7 +216,7 @@ export function TaskTypeSidebar({
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label htmlFor="category">Category</Label>
             <Popover open={openCombobox} onOpenChange={setOpenCombobox}>
               <PopoverTrigger asChild>
@@ -279,7 +279,7 @@ export function TaskTypeSidebar({
             </Popover>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2 px-2">
             <Label>Settings</Label>
             <JsonBuilder value={config} onChange={setConfig} />
           </div>

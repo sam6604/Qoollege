@@ -166,23 +166,27 @@ export function TasksClient({
 
   return (
     <>
-      {/* Add the New Task button in your TasksClient header */}
-      <div className="flex justify-between items-center mb-2">
-        <h1 className="text-2xl font-bold">Tasks</h1>
+      {/* Header - Using responsive pattern from TaskTypesClient */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">Tasks</h1>
+          <p className="text-muted-foreground">Manage and track all assigned tasks</p>
+        </div>
+        <Button onClick={() => setIsSidebarOpen(true)} className="flex items-center gap-2 w-full sm:w-auto">
+          <Plus className="h-4 w-4" />
+          Create New Task
+        </Button>
       </div>
 
-      {/* Student Filter */}
+      {/* Student Filter - Improved responsive layout */}
       <div className="mb-6">
-        <div className="flex items-center gap-4 w-full justify-between">
-          <div className="flex items-center gap-2">
-            <label htmlFor="student-filter" className="text-sm font-medium">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+            <label htmlFor="student-filter" className="text-sm font-medium whitespace-nowrap">
               Filter by Student:
             </label>
-            <Select
-              value={selectedStudentId || "all"}
-              onValueChange={handleStudentChange}
-            >
-              <SelectTrigger className="w-fit">
+            <Select value={selectedStudentId || "all"} onValueChange={handleStudentChange}>
+              <SelectTrigger className="w-full sm:w-[300px]">
                 <SelectValue placeholder="Select a student" />
               </SelectTrigger>
               <SelectContent>
@@ -195,67 +199,52 @@ export function TasksClient({
               </SelectContent>
             </Select>
           </div>
-          <Button
-            onClick={() => setIsSidebarOpen(true)}
-            className="flex items-center gap-2 justify-self-end"
-          >
-            <Plus className="h-4 w-4" />
-            New Task
-          </Button>
-          {/* {selectedStudent && (
+          {selectedStudent && (
             <div className="text-sm text-muted-foreground">
-              Showing tasks for:{" "}
+              <span>Showing tasks for: </span>
               <span className="font-medium">
                 {selectedStudent.first_name} {selectedStudent.last_name}
               </span>
             </div>
-          )} */}
+          )}
         </div>
       </div>
 
-      {/* Tasks Content */}
+      {/* Tasks Content - Hybrid responsive layout */}
       {tasksData.length === 0 ? (
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <h2 className="text-xl font-semibold mb-2">No tasks found</h2>
-            <p className="text-muted-foreground">
+          <div className="text-center px-4">
+            <h2 className="text-lg sm:text-xl font-semibold mb-2">No tasks found</h2>
+            <p className="text-sm sm:text-base text-muted-foreground mb-4">
               {selectedStudent
                 ? `There are no tasks assigned to ${selectedStudent.first_name} ${selectedStudent.last_name} at the moment.`
                 : "There are no tasks assigned at the moment."}
             </p>
+            <Button onClick={() => setIsSidebarOpen(true)} className="flex items-center gap-2 w-full sm:w-auto">
+              <Plus className="h-4 w-4" />
+              Create First Task
+            </Button>
           </div>
         </div>
       ) : (
-        <div className="flex gap-6 overflow-x-auto pb-4">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 md:overflow-x-auto md:pb-4 md:-mx-4 md:px-4 lg:mx-0 lg:px-0">
           {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
             <div
               key={categoryName}
-              className={`flex-shrink-0 w-80 rounded-lg border-2 ${getCategoryColor(
-                categoryName
-              )}`}
+              className={`flex-shrink-0 w-full md:w-80 rounded-lg border-2 ${getCategoryColor(categoryName)}`}
             >
               {/* Category Header */}
-              <div
-                className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(
-                  categoryName
-                )}`}
-              >
-                <h3 className="font-semibold text-sm uppercase tracking-wide">
-                  {categoryName}
-                </h3>
+              <div className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)}`}>
+                <h3 className="font-semibold text-sm uppercase tracking-wide">{categoryName}</h3>
                 <p className="text-xs opacity-75">
                   {tasks.length} task{tasks.length !== 1 ? "s" : ""}
                 </p>
               </div>
 
-              {/* Tasks List */}
+              {/* Tasks List - Using your imported TaskCard component */}
               <div className="p-4 space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto">
                 {tasks.map((task) => (
-                  <TaskCard
-                    key={task.id}
-                    task={task}
-                    onClick={() => handleTaskClick(task)}
-                  />
+                  <TaskCard key={task.id} task={task} onClick={() => handleTaskClick(task)} />
                 ))}
               </div>
             </div>

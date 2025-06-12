@@ -426,7 +426,7 @@ export function TaskDetailDialog({
               </ScrollArea>
 
               {/* New Comment Input */}
-              <div className="space-y-3">
+              <div className="space-y-3 px-2">
                 <Textarea
                   placeholder="Add a comment..."
                   value={newComment}

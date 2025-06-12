@@ -23,9 +23,14 @@ interface StudentsResponse {
 // Server-side function to fetch tasks
 async function getTasks(backendToken: string, assignedTo?: string) {
   try {
-    const url = new URL(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`);
+    let url: string
+
     if (assignedTo) {
-      url.searchParams.append("assigned_to", assignedTo);
+      const urlObj = new URL(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`)
+      urlObj.searchParams.append("assigned_to", assignedTo)
+      url = urlObj.toString()
+    } else {
+      url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/counselor/my-students-tasks`
     }
 
     const response = await fetchWithAuth(url.toString(), {}, backendToken);
@@ -45,11 +50,11 @@ async function getTasks(backendToken: string, assignedTo?: string) {
   }
 }
 
-// Server-side function to fetch students
-async function getStudents(backendToken: string) {
+// Server-side function to fetch assigned students
+async function getAssignedStudents(backendToken: string) {
   try {
     const response = await fetchWithAuth(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STUDENT&skip=0&limit=200`,
+      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/assigned-students`,
       {},
       backendToken
     );
@@ -61,8 +66,19 @@ async function getStudents(backendToken: string) {
       return [];
     }
 
-    const data: StudentsResponse = await response.json();
-    return data.data || [];
+    const data = await response.json()
+
+    // The API returns an array directly, so we just need to ensure it's an array
+    if (Array.isArray(data)) {
+      // Add default values for is_active and roles since they're not in the response
+      return data.map((student: Student) => ({
+        ...student,
+        is_active: true, // Default value since not provided by API
+        roles: ["STUDENT"], // Default value since not provided by API
+      }))
+    }
+
+    return []
   } catch (error) {
     console.error("Error fetching students:", error);
     return [];
@@ -90,7 +106,7 @@ export default async function TasksPage({
   try {
     const [tasks, students] = await Promise.all([
       getTasks(session.backendToken, assigned_to),
-      getStudents(session.backendToken),
+      getAssignedStudents(session.backendToken),
     ]);
 
     return (

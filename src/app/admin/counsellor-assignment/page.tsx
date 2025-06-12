@@ -40,21 +40,23 @@ async function getCounsellorAssignments(
       backendToken
     );
 
-    const data = await response.json();
+    const result = await response.json();
     if (!response.ok) {
       console.error(
         `Failed to fetch counsellor assignments: ${response.status} ${response.statusText}`
       );
-      return { assignments: [], total: 0 };
+      return { data: [], count: 0, page: 1, pages: 1 };
     }
 
     return {
-      assignments: data.assignments || data || [],
-      total: data.total || data.length || 0,
+      data: Array.isArray(result.data) ? result.data : [],
+      count: result.count || 0,
+      page: result.page || 1,
+      pages: result.pages || 1,
     };
   } catch (error) {
     console.error("Error fetching counsellor assignments:", error);
-    return { assignments: [], total: 0 };
+    return { data: [], count: 0, page: 1, pages: 1 };
   }
 }
 
@@ -67,12 +69,12 @@ async function getAllAssignedStudentIds(backendToken: string) {
       backendToken
     );
 
-    const data = await response.json();
+    const result = await response.json();
     if (!response.ok) {
       return [];
     }
 
-    const assignments = data.assignments || data || [];
+    const assignments = result.data|| [];
     return assignments.map((assignment: any) => assignment.student_id);
   } catch (error) {
     console.error("Error fetching all assignments for filtering:", error);
@@ -113,7 +115,7 @@ export default async function CounsellorAssignmentPage({
       ]
     );
 
-    console.log(assignmentsResult);
+    // console.log(assignmentsResult);
     // Filter users by roles with null safety
     const counsellors = users.filter((user: any) =>
       user.roles?.some((role: any) => role === "COUNSELOR")
@@ -128,7 +130,7 @@ export default async function CounsellorAssignmentPage({
       (student: any) => !allAssignedStudentIds.includes(student.id)
     );
 
-    const totalPages = Math.ceil(assignmentsResult.total / pageSize);
+    const totalPages = Math.ceil(assignmentsResult.count / pageSize);
     return (
       <div className="container mx-auto py-6">
         <div className="mb-6">
@@ -142,11 +144,11 @@ export default async function CounsellorAssignmentPage({
           counsellors={counsellors}
           students={students}
           unassignedStudents={unassignedStudents}
-          assignmentsData={assignmentsResult.assignments}
+          assignmentsData={assignmentsResult.data}
           pagination={{
-            currentPage: page,
-            totalPages: totalPages,
-            totalCount: assignmentsResult.total,
+            currentPage: assignmentsResult.page,
+            totalPages: assignmentsResult.pages,
+            totalCount: assignmentsResult.count,
             pageSize: pageSize,
           }}
         />

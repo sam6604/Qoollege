@@ -1,9 +1,8 @@
+"use client"
 
-"use client";
-
-import { useState, useMemo } from "react";
-import { TaskCard } from "@/app/counselor/tasks/task-card";
-import { TaskDetailDialog } from "@/app/counselor/tasks/task-detail-dialog";
+import { useState, useMemo } from "react"
+import { TaskCard } from "@/app/counselor/tasks/task-card"
+import { TaskDetailDialog } from "@/app/counselor/tasks/task-detail-dialog"
 
 interface User {
   id: string;
@@ -123,19 +122,17 @@ export function TasksClient({
     <>
       {tasksData.length === 0 ? (
         <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <h2 className="text-xl font-semibold mb-2">No tasks assigned</h2>
-            <p className="text-muted-foreground">
-              You currently have no tasks assigned to you.
-            </p>
+          <div className="text-center px-4">
+            <h2 className="text-lg sm:text-xl font-semibold mb-2">No tasks assigned</h2>
+            <p className="text-sm sm:text-base text-muted-foreground">You currently have no tasks assigned to you.</p>
           </div>
         </div>
       ) : (
-        <div className="flex gap-6 overflow-x-auto pb-4">
+        <div className="flex flex-col md:flex-row gap-4 md:gap-6 md:overflow-x-auto md:pb-4 md:-mx-4 md:px-4 lg:mx-0 lg:px-0">
           {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
             <div
               key={categoryName}
-              className={`flex-shrink-0 w-80 rounded-lg border-2 ${getCategoryColor(categoryName)}`}
+              className={`flex-shrink-0 w-full md:w-80 rounded-lg border-2 ${getCategoryColor(categoryName)}`}
             >
               <div className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)}`}>
                 <h3 className="font-semibold text-sm uppercase tracking-wide">{categoryName}</h3>

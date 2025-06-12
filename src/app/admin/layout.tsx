@@ -18,8 +18,9 @@ export default async function RootLayout({
 
   if (
     session.user.roles.includes("COUNSELOR") 
+    && !session.user.roles.includes("SUPERUSER") 
   ) {
-    redirect("/counselor");
+    redirect("/counselor/tasks");
   }
   
   if (
