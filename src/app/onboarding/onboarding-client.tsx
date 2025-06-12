@@ -35,6 +35,7 @@ import type { User } from "@/types/user";
 import Congratulations from "./steps/congratulations";
 import { useUserStore } from "@/store/userStore";
 import Finalize from "./steps/finalize";
+import posthog from "posthog-js";
 
 interface OnboardingClientProps {
   user: Session["user"];
@@ -149,6 +150,12 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
     },
   });
 
+  useEffect(() => {
+    if (currentStep === "basic-info") {
+      posthog.capture("onboarding-basic-info");
+    }
+  }, [currentStep]);
+
   const handleStepComplete = async (data: StepData) => {
     try {
       await saveMutation.mutateAsync(data);
@@ -176,6 +183,10 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
           if (!response.ok) {
             throw new Error("Failed to update user state");
           }
+
+          posthog.capture("onboarding", {
+            step: nextStep,
+          });
 
           setCurrentStep(nextStep);
 
@@ -275,7 +286,13 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
           />
         );
       case work:
-        return <Work {...props} data={{ works: stepData?.works || [] }} dateOfbirth={basicDetails?.date_of_birth!}/>;
+        return (
+          <Work
+            {...props}
+            data={{ works: stepData?.works || [] }}
+            dateOfbirth={basicDetails?.date_of_birth!}
+          />
+        );
 
       case interests:
         return <Interest {...props} />;
