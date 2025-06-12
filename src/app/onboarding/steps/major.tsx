@@ -201,7 +201,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       }
   
       setThemesData(themes);
-  
+      
       // Extract all majors from the themes and flatten them into a single array
       const majors = themes
         .flatMap((theme: any) => {
@@ -227,7 +227,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       const themeAsMajors = themes
         .filter((theme: any) => theme && typeof theme === "object" && theme.theme)
         .map((theme: any) => ({
-          value: `theme-${String(theme.theme || "").toLowerCase().replace(/\s+/g, "-")}`,
+          value: `${String(theme.theme || "").toLowerCase().replace(/\s+/g, "-")}`,
           label: String(theme.theme || "Unknown Theme"),
           theme: String(theme.theme || "Unknown Theme"),
           description: String(theme.description || ""),
@@ -390,7 +390,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   const availableThemes = themesData.filter(
     (theme) =>
       !selectedMajors.includes(
-        `theme-${theme.theme.toLowerCase().replace(/\s+/g, "-")}`
+        `${theme.theme.toLowerCase().replace(/\s+/g, "-")}`
       ) &&
       (!searchTerm ||
         theme.theme.toLowerCase().includes(searchTerm.toLowerCase()))
@@ -418,7 +418,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 const major = majorOptions.find((m) => m.value === majorValue);
                 return (
                   major && (
-                    <TooltipProvider key={major.value}>
+                    <TooltipProvider key={i}>
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -521,7 +521,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                 {displayMajors.length > 0 || availableThemes.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
                     {availableThemes.map((theme) => (
-                      <TooltipProvider key={`theme-${theme.theme}`}>
+                      <TooltipProvider key={`${theme.theme}`}>
                         <Tooltip>
                           <TooltipTrigger asChild>
                             <Button
@@ -530,7 +530,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                               onClick={() => {
                                 // Create a major object for the theme with a prefix to avoid key conflicts
                                 const themeMajor: Major = {
-                                  value: `theme-${theme.theme
+                                  value: `${theme.theme
                                     .toLowerCase()
                                     .replace(/\s+/g, "-")}`,
                                   label: theme.theme,
