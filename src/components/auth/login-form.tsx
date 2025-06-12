@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/form";
 import { loginSchema, LoginFormValues } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
+import posthog from "posthog-js";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
@@ -151,6 +152,7 @@ export function LoginForm() {
               type="submit"
               className="w-full"
               disabled={form.formState.isSubmitting}
+              onClick={() => posthog.identify(form.getValues("email"))}
             >
               {form.formState.isSubmitting ? (
                 <Loader className="mr-2 h-4 w-4 animate-spin" />
