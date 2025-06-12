@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Check, GraduationCap } from "lucide-react";
 
 const gradeOptions = [
-  { value: "10th or Below", label: "10th or Below" },
+  { value: "Below 10th", label: "10th or Below" },
   { value: "11th", label: "11th" },
   { value: "12th", label: "12th" },
 ];
