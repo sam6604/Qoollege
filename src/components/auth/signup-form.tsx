@@ -36,6 +36,7 @@ import { login } from "@/app/(auth)/actions/auth-actions";
 import OAuthButtons from "./oauth-buttons";
 import toast from "react-hot-toast";
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
+import posthog from "posthog-js";
 
 // API call for signup
 // const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
@@ -410,6 +411,7 @@ export function SignUpForm() {
             <Button
               type="submit"
               className="w-full"
+              onClick={() => posthog.identify(getValues("email"))}
               disabled={signUpMutation.isPending}
             >
               {signUpMutation.isPending ? (

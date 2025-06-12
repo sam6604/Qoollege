@@ -752,6 +752,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsPopover } from "../notifications/notifications-popover";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import posthog from "posthog-js";
 
 interface HeaderProps {
   user: Session["user"];
@@ -840,7 +841,7 @@ function Header({ user, onboarding = false }: HeaderProps) {
             
             <DropdownMenuItem className="cursor-pointer" asChild>
               <form action={logout} className="w-full">
-                <button type="submit" className="w-full text-left">
+                <button onClick={() => posthog.reset(true)} type="submit" className="w-full text-left">
                   Log out
                 </button>
               </form>
