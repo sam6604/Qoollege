@@ -264,8 +264,121 @@ export default function BasicInfo({
         }
       );
       if (!response.ok) {
-        const errorData = await response.json();
-        toast.error(errorData.message || "Failed to update user information.");
+        const status = response.status;
+        console.error(`HTTP error: ${status}`);
+  
+        let errorMessage = "An unexpected error occurred. Please try again.";
+  
+        try {
+          const errorData = await response.json();
+          
+          switch (status) {
+            case 400:
+              // Bad request - validation errors
+              if (errorData.message) {
+                errorMessage = errorData.message;
+              } else if (errorData.errors && Array.isArray(errorData.errors)) {
+                errorMessage = errorData.errors[0]?.message || "Please check your input and try again.";
+              } else {
+                errorMessage = "Please check your information and try again.";
+              }
+              break;
+  
+            case 401:
+              errorMessage = "Your session has expired. Please sign in again.";
+              // Optionally redirect to login
+              // window.location.href = "/sign-in";
+              break;
+  
+            case 403:
+              errorMessage = "You don't have permission to update this information.";
+              break;
+  
+            case 404:
+              errorMessage = "Your account information could not be found. Please contact support.";
+              break;
+  
+            case 409:
+              // Conflict - usually duplicate data
+              if (errorData.message && errorData.message.includes("email")) {
+                errorMessage = "This email address is already in use. Please use a different email.";
+              } else if (errorData.message && errorData.message.includes("phone")) {
+                errorMessage = "This phone number is already in use. Please use a different number.";
+              } else {
+                errorMessage = errorData.message || "This information conflicts with existing data. Please check your details.";
+              }
+              break;
+  
+            case 422:
+              // Unprocessable entity - validation errors
+              if (errorData.message) {
+                errorMessage = errorData.message;
+              } else if (errorData.errors) {
+                // Handle field-specific errors
+                const fieldErrors = Object.values(errorData.errors).flat();
+                errorMessage = "Please check your information and try again.";
+              } else {
+                errorMessage = "Please check your information and try again.";
+              }
+              break;
+  
+            case 429:
+              errorMessage = "Too many requests. Please wait a moment and try again.";
+              break;
+  
+            case 500:
+              errorMessage = "Our server encountered an error. Please try again in a few moments.";
+              break;
+  
+            case 502:
+            case 503:
+            case 504:
+              errorMessage = "Our service is temporarily unavailable. Please try again in a few minutes.";
+              break;
+  
+            default:
+              // Use server message if available, otherwise use generic message
+              errorMessage = errorData.message || "An unexpected error occurred. Please try again.";
+          }
+        } catch (parseError) {
+          console.error("Failed to parse error response:", parseError);
+          // Fallback error messages based on status code only
+          switch (status) {
+            case 400:
+              errorMessage = "Please check your information and try again.";
+              break;
+            case 401:
+              errorMessage = "Your session has expired. Please sign in again.";
+              break;
+            case 403:
+              errorMessage = "You don't have permission to update this information.";
+              break;
+            case 404:
+              errorMessage = "Your account information could not be found.";
+              break;
+            case 409:
+              errorMessage = "This information conflicts with existing data.";
+              break;
+            case 422:
+              errorMessage = "Please check your information and try again.";
+              break;
+            case 429:
+              errorMessage = "Too many requests. Please wait a moment and try again.";
+              break;
+            case 500:
+              errorMessage = "Our server encountered an error. Please try again.";
+              break;
+            case 502:
+            case 503:
+            case 504:
+              errorMessage = "Our service is temporarily unavailable. Please try again later.";
+              break;
+            default:
+              errorMessage = "An unexpected error occurred. Please try again.";
+          }
+        }
+  
+        toast.error(errorMessage);
         return;
       }
       const res = await response.json();

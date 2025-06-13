@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
+import toast from 'react-hot-toast';
 
 interface StateSelectProps {
   preferences: {

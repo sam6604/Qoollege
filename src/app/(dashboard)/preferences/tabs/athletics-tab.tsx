@@ -97,7 +97,7 @@ export default function AthleticsTab({
       );
 
       if (!userResponse.ok) {
-        throw new Error("Failed to fetch user profile");
+        toast.error("Failed to fetch user profile");
       }
 
       const userData = await userResponse.json();
@@ -115,7 +115,7 @@ export default function AthleticsTab({
       );
 
       if (!sportsResponse.ok) {
-        throw new Error("Failed to fetch sports options");
+        toast.error("Failed to fetch sports options");
       }
 
       const sports: string[] = await sportsResponse.json();

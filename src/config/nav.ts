@@ -41,8 +41,6 @@ export const navigationItems: NavItem[] = [
   //   href: "/compare",
   //   icon: GitCompare,
   // },
-  
-
 
   // {
   //   title: "Help Center",
