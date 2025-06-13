@@ -253,13 +253,12 @@ export default function AcademicsTab({
         method: "POST",
       });
       const res = response.json();
-      console.log("Academics-tab.tsx: major suggestion", res);
 
       if (!response.ok) {
         throw new Error("Failed to get major recommendations");
       }
 
-      const data = await response.json();
+      const data = await res;
       setRecommendations(data.recommendations || []);
       setActiveTab("recommended");
       toast.success("AI has suggested majors based on your profile!");

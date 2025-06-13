@@ -445,7 +445,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
 
                 {filteredMajors.length > 20 && (
                   <p className="text-gray-500 text-sm text-center mt-2">
-                    Showing 20 of {filteredMajors.length} majors. Use search to
+                    Showing few of {filteredMajors.length} majors. Use search to
                     find more.
                   </p>
                 )}

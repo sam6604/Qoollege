@@ -65,7 +65,7 @@ export interface University {
     region: string;
     division: string;
   };
-  academic: {
+  academics: {
     ownership: string;
     tuition: {
       in_state: number;
