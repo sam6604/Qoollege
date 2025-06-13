@@ -59,7 +59,7 @@ export function UniversityCard({
   };
 
   function sanitizeUrl(url?: string) {
-    if (!url) return null;
+    if (!url || url === "null" || url.trim() === "") return null;
     if (url.startsWith("//")) return "https:" + url;
     return url;
   }
@@ -161,11 +161,10 @@ export function UniversityCard({
 
           <label
             htmlFor={`compare-${university.id}`}
-            className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 3
-                ? "cursor-not-allowed opacity-70"
-                : "cursor-pointer"
-            }`}
+            className={`text-sm font-medium leading-none ${!university.isCompared && compareCount >= 3
+              ? "cursor-not-allowed opacity-70"
+              : "cursor-pointer"
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             Add to Compare
