@@ -8,6 +8,7 @@ import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
 import Head from "next/head";
 import { Figtree } from "next/font/google";
+import { PostHogIdentifySession } from "@/lib/posthog-identify";
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -40,6 +41,7 @@ export default function RootLayout({
         <body className={figtree.className + " text-[#171717]"}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
           <SessionProvider refetchOnWindowFocus={false}>
+            <PostHogIdentifySession />
             <Toaster />
             <QueryProvider>{children}</QueryProvider>
           </SessionProvider>
