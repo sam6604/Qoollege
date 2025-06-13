@@ -411,7 +411,6 @@ export function SignUpForm() {
             <Button
               type="submit"
               className="w-full"
-              onClick={() => posthog.identify(getValues("email"))}
               disabled={signUpMutation.isPending}
             >
               {signUpMutation.isPending ? (

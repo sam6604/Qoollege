@@ -152,7 +152,6 @@ export function LoginForm() {
               type="submit"
               className="w-full"
               disabled={form.formState.isSubmitting}
-              onClick={() => posthog.identify(form.getValues("email"))}
             >
               {form.formState.isSubmitting ? (
                 <Loader className="mr-2 h-4 w-4 animate-spin" />
