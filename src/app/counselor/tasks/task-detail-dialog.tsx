@@ -25,10 +25,11 @@ import {
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 
-interface User {
+interface tUser {
   id: string;
   email: string;
-  full_name: string | null;
+  first_name: string | null;
+  last_name?: string | null;
   is_active: boolean;
 }
 
@@ -58,8 +59,8 @@ interface Task {
   university_id: string | null;
   created_at: string;
   updated_at: string;
-  creator: User;
-  assignee: User;
+  creator: tUser;
+  assignee: tUser;
   task_type: TaskType;
   university: any;
 }
@@ -197,8 +198,11 @@ export function TaskDetailDialog({
     });
   };
 
-  const getUserInitials = (user: User) => {
-    const displayName = user.full_name || "John Doe";
+  const getUserInitials = (user: tUser) => {
+    const firstName = user.first_name || "John";
+    const lastName = user.last_name || "Doe";
+    const displayName = `${firstName} ${lastName}`;
+    
     return displayName
       .split(" ")
       .map((name) => name[0])
@@ -207,8 +211,10 @@ export function TaskDetailDialog({
       .slice(0, 2);
   };
 
-  const getDisplayName = (user: User) => {
-    return user.full_name || "John Doe";
+  const getDisplayName = (user: tUser) => {
+    const firstName = user.first_name || "John";
+    const lastName = user.last_name || "Doe";
+    return `${firstName} ${lastName}`;
   };
 
   if (!task) return null;

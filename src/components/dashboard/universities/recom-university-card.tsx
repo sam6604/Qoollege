@@ -195,7 +195,7 @@ export function RecomUniversityCard({
 
           {/* Match indicators */}
           <div className="flex flex-wrap gap-2 mb-5">
-            <Badge
+            {/* <Badge
               variant={
                 university.extra_data.budget_match ? "outline" : "secondary"
               }
@@ -208,7 +208,7 @@ export function RecomUniversityCard({
               ) : (
                 <XCircle className="h-3.5 w-3.5 text-red-500" />
               )}
-            </Badge>
+            </Badge> */}
             <Badge
               variant={
                 university.extra_data.location_match ? "outline" : "secondary"
