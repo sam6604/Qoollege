@@ -38,7 +38,7 @@ export function AssignUserRolePopover({
   const [open, setOpen] = useState(false);
   const [role, setRoles] = useState<string>("");
   const [action, setAction] = useState<"assign" | "unassign">("assign");
-  const user_roles = ["PARENT", "STAFF", "STUDENT"];
+  const user_roles = ["PARENT", "STAFF", "STUDENT", "COUNSELOR"];
   const availableRoles = user_roles.filter((r) => !roles.includes(r));
   const assignedRoles = roles;
   const [isLoading, setIsLoading] = useState(false);

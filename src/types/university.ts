@@ -65,17 +65,17 @@ export interface University {
     region: string;
     division: string;
   };
-  academic: {
+  academics: {
     ownership: string;
     tuition: {
       in_state: number;
       out_of_state: number;
     };
     application_methods: {
-      common_url: string;
-      ins_url: string;
+      common_app_url: string;
+      institution_url: string;
     };
-    deadlines: {
+    deadline: {
       early_action: string;
       regular: string;
       transfer: string;
@@ -88,34 +88,34 @@ export interface University {
     SAT: {
       min: number;
       max: number;
-      average: number;
-      "25th": number;
-      "50th": number;
-      "75th": number;
+      avg: number;
+      perc25: number;
+      perc50: number;
+      perc75: number;
     };
     ACT: {
       min: number;
       max: number;
-      average: number;
-      "25th": number;
-      "50th": number;
-      "75th": number;
+      avg: number;
+      perc25: number;
+      perc50: number;
+      perc75: number;
     };
     CGPA: {
       min: number;
       max: number;
-      average: number;
-      "25th": number;
-      "50th": number;
-      "75th": number;
+      avg: number;
+      perc25: number;
+      perc50: number;
+      perc75: number;
     };
     weighted_CGPA: {
       min: number;
       max: number;
-      average: number;
-      "25th": number;
-      "50th": number;
-      "75th": number;
+      avg: number;
+      perc25: number;
+      perc50: number;
+      perc75: number;
     };
   };
   programs: Array<{
