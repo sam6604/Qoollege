@@ -105,11 +105,9 @@ export default function UniversityProfile({
 
   // Get school type/ownership
   const schoolType = safeGet(() => university.academics?.ownership, "");
-  const schoolType = safeGet(() => university.academics?.ownership, "");
 
   // Get admission rate
   const admissionRate = safeGet(
-    () => university.academics?.admission_rate,
     () => university.academics?.admission_rate,
     null
   );
@@ -117,18 +115,15 @@ export default function UniversityProfile({
   // Get graduation rate
   const graduationRate = safeGet(
     () => university.academics?.graduation_rate,
-    () => university.academics?.graduation_rate,
     null
   );
 
   // Get tuition information
   const inStateTuition = safeGet(
     () => university.academics?.tuition?.in_state,
-    () => university.academics?.tuition?.in_state,
     null
   );
   const outStateTuition = safeGet(
-    () => university.academics?.tuition?.out_of_state,
     () => university.academics?.tuition?.out_of_state,
     null
   );
