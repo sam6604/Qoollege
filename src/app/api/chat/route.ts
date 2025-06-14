@@ -1,8 +1,8 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText, tool, convertToCoreMessages, type CoreMessage } from "ai";
+import { streamText, tool, convertToCoreMessages } from "ai";
 import { z } from "zod";
 import { fetchWithAuth } from "@/lib/api";
-import { tryCatch } from "@/lib/try-catch"; // [^5]
+import { tryCatch } from "@/lib/try-catch";
 import type { NextRequest } from "next/server";
 import { systemInstruction } from "./sys-ins";
 import type { RecommendationResponse } from "@/types/recommendation";
@@ -25,21 +25,17 @@ const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
   console.error("GEMINI_API_KEY is not set");
 }
+
 const google = createGoogleGenerativeAI({
-  apiKey: apiKey || "fallback_or_error_key",
+  apiKey: apiKey || "fallback_key",
 });
 const model = google.chat("models/gemini-1.5-flash-latest");
 
 function errorHandler(error: unknown): string {
-  if (error == null) {
-    return "Unknown error occurred.";
-  }
-  if (typeof error === "string") {
-    return error;
-  }
-  if (error instanceof Error) {
-    return error.message;
-  }
+  if (error == null) return "Unknown error occurred.";
+  if (typeof error === "string") return error;
+  if (error instanceof Error) return error.message;
+
   try {
     const serializedError = JSON.stringify(error);
     return serializedError.length > 200
@@ -54,13 +50,14 @@ const safeGet = <T, D>(accessor: () => T, defaultValue: D): T | D => {
   try {
     const value = accessor();
     return value !== undefined && value !== null ? value : defaultValue;
-  } catch (e) {
+  } catch {
     return defaultValue;
   }
 };
 
 const formatUserDataForAI = (userData: any): object | null => {
   if (!userData) return null;
+
   try {
     const basicInfo = {
       name: `${safeGet(() => userData.first_name, "")} ${safeGet(
@@ -72,6 +69,7 @@ const formatUserDataForAI = (userData: any): object | null => {
       dateOfBirth: safeGet(() => userData.date_of_birth, ""),
       gender: safeGet(() => userData.gender, ""),
     };
+
     const education = safeGet(() => userData.educations, []).map(
       (edu: any) => ({
         degree: safeGet(() => edu.degree, ""),
@@ -80,9 +78,11 @@ const formatUserDataForAI = (userData: any): object | null => {
         graduationYear: safeGet(() => edu.graduation_year, ""),
       })
     );
+
     const interests = safeGet(() => userData.user_interests, [])
       .map((interest: any) => safeGet(() => interest.interest.name, ""))
       .filter(Boolean);
+
     return { basicInfo, education, interests };
   } catch (e) {
     console.error("Error formatting user data:", e);
@@ -90,36 +90,58 @@ const formatUserDataForAI = (userData: any): object | null => {
   }
 };
 
+async function saveMessage(
+  content: string,
+  sender: "user" | "bot",
+  authToken: string
+) {
+  try {
+    const { error } = await tryCatch(
+      fetchWithAuth(
+        DB_ENDPOINT,
+        {
+          method: "POST",
+          body: JSON.stringify({ content, sender }),
+        },
+        authToken
+      )
+    );
+
+    if (error) {
+      console.error(`Failed to save ${sender} message:`, error);
+    } else {
+      console.log(`${sender} message saved successfully`);
+    }
+  } catch (e) {
+    console.error(`Error saving ${sender} message:`, e);
+  }
+}
+
 export async function POST(request: NextRequest) {
-  console.log("\n--- NEW API CALL TO /api/chat ---"); // Log start of any call
+  console.log("\n--- NEW CHAT API REQUEST ---");
 
   if (!process.env.GEMINI_API_KEY) {
-    console.error("[API Setup] GEMINI_API_KEY is not set during request.");
+    console.error("GEMINI_API_KEY is not set");
     return new Response(
       JSON.stringify({ error: "Server configuration error: Missing API key." }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      }
+      { status: 500, headers: { "Content-Type": "application/json" } }
     );
   }
 
   const requestBody = await request.json();
-  console.log("[API Call] Request body:", JSON.stringify(requestBody, null, 2)); // Log the entire request body
+  const { messages: currentMessages, userId, token } = requestBody;
 
-  const { messages: currentMessages, userId, token } = requestBody; // Destructure after logging
-
-  const authToken = token;
+  const authToken = request.headers.get("Authorization")?.split(" ")[1];
   if (!authToken) {
-    console.error("[Auth] Authentication token missing.");
+    console.error("Authentication token missing");
     return new Response(JSON.stringify({ error: "Authentication required" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });
   }
 
+  // Fetch user data
   let formattedUserData: object | null = null;
-  // ... (rest of your user data fetching logic remains the same) ...
   const { data: userDataResponse, error: userDataFetchError } = await tryCatch(
     fetchWithAuth(USERDATA_ENDPOINT, { method: "GET" }, authToken)
   );
@@ -128,6 +150,7 @@ export async function POST(request: NextRequest) {
     const { data: userData, error: userDataJsonError } = await tryCatch(
       userDataResponse.json()
     );
+
     if (userData && !userDataJsonError) {
       formattedUserData = formatUserDataForAI(userData);
     } else {
@@ -142,43 +165,42 @@ export async function POST(request: NextRequest) {
     formattedUserData = { note: "User data could not be fetched." };
   }
 
+  // Prepare system instruction with user data
   let dynamicSystemInstruction = systemInstruction;
   if (formattedUserData) {
     dynamicSystemInstruction = `${systemInstruction}\n\nUser Information:\n${JSON.stringify(
       formattedUserData,
       null,
       2
-    )}\n\nUse the above information about the user to provide personalized responses. Reference their interests, educational background, and preferences when relevant. If user data fetching failed, acknowledge that you might not have their full profile.`;
+    )}\n\nUse this information to provide personalized responses. Reference their interests, educational background, and preferences when relevant.`;
   }
 
-  const coreMessages: CoreMessage[] = convertToCoreMessages(currentMessages);
-  console.log(
-    "[Core Messages] Processed messages for LLM:",
-    JSON.stringify(coreMessages, null, 2)
-  );
+  const coreMessages = convertToCoreMessages(currentMessages);
+  console.log("Processing messages for LLM:", coreMessages.length);
 
   try {
     const result = await streamText({
       model: model,
       system: dynamicSystemInstruction,
-      messages: coreMessages, // This will contain tool results in the second call
+      messages: coreMessages,
+      maxSteps: 5, // Allow multiple steps including tool calls and responses
+      experimental_continueSteps: true, // Continue after tool calls
       tools: {
         getRecommendations: tool({
-          /* ... your tool definition ... */
           description:
-            "Fetch personalized university recommendations for the student. Call this if the user asks for recommendations or seems to be looking for university suggestions.",
-          parameters: z.object({
-            // No specific parameters needed from the user for this version
-          }),
+            "Fetch personalized university recommendations for the student based on their profile.",
+          parameters: z.object({}),
           execute: async () => {
+            console.log("Fetching recommendations...");
+
             const { data: response, error } = await tryCatch(
-              // [^5]
               fetchWithAuth(
                 RECOMMENDATIONS_ENDPOINT,
-                { method: "POST", body: JSON.stringify({}) }, // Ensure body is valid JSON if required by backend
+                { method: "POST", body: JSON.stringify({}) },
                 authToken
               )
             );
+
             if (error || !response?.ok) {
               console.error(
                 "Error fetching recommendations:",
@@ -187,11 +209,13 @@ export async function POST(request: NextRequest) {
               return {
                 status: "error",
                 message:
-                  "I encountered an issue while trying to fetch your recommendations. Please try again later.",
+                  "I encountered an issue while fetching your recommendations. Please try again later.",
               };
             }
+
             const { data: recData, error: jsonError } =
-              await tryCatch<RecommendationResponse>(response.json()); // [^5]
+              await tryCatch<RecommendationResponse>(response.json());
+
             if (jsonError || !recData) {
               console.error(
                 "Error parsing recommendations response:",
@@ -203,55 +227,65 @@ export async function POST(request: NextRequest) {
               };
             }
 
+            console.log(
+              `Retrieved ${recData.recommendations.length} recommendations`
+            );
+
             return {
               status: recData.status,
               recommendations: recData.recommendations.slice(0, 5).map((r) => ({
                 name: r.university.name,
+                location: (r.university as any).location
+                  ? `${(r.university as any).location.city}, ${
+                      (r.university as any).location.state
+                    }`
+                  : "Location not specified",
                 classification: r.classification,
                 reasons: r.extra_data.reason,
+                admissionRate: r.university.academics?.admission_rate,
+                tuition: r.university.academics?.tuition?.in_state,
+                programs: (r.university as any).programs
+                  ? (r.university as any).programs
+                      .slice(0, 3)
+                      .map((p: any) => p.title)
+                  : [],
+                matchScore: r.user_score,
               })),
               count: recData.recommendations.length,
-              userProfileSummary: formattedUserData
+              profileSummary: formattedUserData
                 ? {
                     name: (formattedUserData as any).basicInfo?.name,
                     interests: (formattedUserData as any).interests,
                   }
-                : { note: "User profile summary unavailable." },
+                : null,
             };
           },
         }),
+
         getUniversityInfo: tool({
-          /* ... your tool definition from previous correct version ... */
           description:
-            "Fetch information about a specific university by its name. Use this if the user asks for details about a particular university.",
+            "Fetch detailed information about a specific university by name.",
           parameters: z.object({
             universityName: z
               .string()
               .min(3, "University name must be at least 3 characters.")
-              .describe(
-                "The full or partial name of the university to search for."
-              ),
+              .describe("The name of the university to search for."),
           }),
           execute: async ({ universityName }) => {
-            console.log(
-              `[Tool: getUniversityInfo] Called for university: "${universityName}"`
-            );
+            console.log(`Fetching university info for: "${universityName}"`);
+
             if (!universityName || universityName.trim().length < 3) {
-              console.log(
-                "[Tool: getUniversityInfo] University name too short."
-              );
               return {
                 error:
                   "Please provide a more specific university name (at least 3 characters).",
               };
             }
+
             const searchParams = new URLSearchParams({
               name_search: universityName,
               limit: "1",
             });
-            console.log(
-              `[Tool: getUniversityInfo] Searching with params: ${searchParams.toString()}`
-            );
+
             const { data: searchResponse, error: searchError } = await tryCatch(
               fetchWithAuth(
                 `${UNIVERSITIES_ENDPOINT}?${searchParams.toString()}`,
@@ -259,50 +293,38 @@ export async function POST(request: NextRequest) {
                 authToken
               )
             );
+
             if (searchError || !searchResponse?.ok) {
-              const status = searchResponse?.status;
-              console.error(
-                `[Tool: getUniversityInfo] Error searching university. Status: ${status}`,
-                searchError
-              );
+              console.error("Error searching university:", searchError);
               return {
-                error: `I encountered an issue while searching for "${universityName}". ${
-                  status ? `(Status: ${status})` : ""
-                }`,
+                error: `I encountered an issue while searching for "${universityName}". Please try again.`,
               };
             }
-            console.log(
-              "[Tool: getUniversityInfo] Search API call successful."
-            );
+
             let searchData;
             try {
               searchData = await searchResponse.json();
             } catch (jsonParseError) {
-              console.error(
-                "[Tool: getUniversityInfo] Error parsing search response JSON:",
-                jsonParseError
-              );
+              console.error("Error parsing search response:", jsonParseError);
               return {
                 error: `I received an unreadable response while searching for "${universityName}".`,
               };
             }
+
             if (!searchData.results || searchData.results.length === 0) {
-              console.log(
-                `[Tool: getUniversityInfo] No university found matching "${universityName}".`
-              );
               return {
-                message: `I couldn't find any university matching the name "${universityName}". Please check the spelling or try a different name.`,
+                message: `I couldn't find any university matching "${universityName}". Please check the spelling or try a different name.`,
               };
             }
-            console.log(
-              `[Tool: getUniversityInfo] Found university: ${searchData.results[0].name}, ID: ${searchData.results[0].id}`
-            );
+
             const universityId = searchData.results[0].id;
             const universityDisplayName =
               searchData.results[0].name || universityName;
+
             console.log(
-              `[Tool: getUniversityInfo] Fetching details for ID: ${universityId}`
+              `Fetching details for: ${universityDisplayName} (ID: ${universityId})`
             );
+
             const { data: detailResponse, error: detailError } = await tryCatch(
               fetchWithAuth(
                 `${UNIVERSITY_DETAIL_ENDPOINT}${universityId}/`,
@@ -310,63 +332,58 @@ export async function POST(request: NextRequest) {
                 authToken
               )
             );
+
             if (detailError || !detailResponse?.ok) {
-              const status = detailResponse?.status;
-              console.error(
-                `[Tool: getUniversityInfo] Error fetching university details. Status: ${status}`,
-                detailError
-              );
+              console.error("Error fetching university details:", detailError);
               return {
-                error: `I found ${universityDisplayName}, but couldn't fetch its details right now. ${
-                  status ? `(Status: ${status})` : ""
-                }`,
+                error: `I found ${universityDisplayName}, but couldn't fetch its details right now. Please try again.`,
               };
             }
-            console.log(
-              "[Tool: getUniversityInfo] Detail API call successful."
-            );
+
             let uniDetail;
             try {
               uniDetail = (await detailResponse.json()) as University;
             } catch (jsonParseError) {
-              console.error(
-                "[Tool: getUniversityInfo] Error parsing detail response JSON:",
-                jsonParseError
-              );
+              console.error("Error parsing detail response:", jsonParseError);
               return {
                 error: `I received unreadable details for ${universityDisplayName}.`,
               };
             }
-            console.log(
-              "[Tool: getUniversityInfo] Successfully parsed university details."
-            );
-            const toolResultObject = {
+
+            console.log(`Successfully retrieved details for ${uniDetail.name}`);
+
+            return {
               name: uniDetail.name,
               location: `${uniDetail.location?.city || "N/A"}, ${
                 uniDetail.location?.state || "N/A"
               }`,
               description:
-                uniDetail.description?.substring(0, 150) +
-                  (uniDetail.description && uniDetail.description.length > 150
+                uniDetail.description?.substring(0, 200) +
+                  (uniDetail.description && uniDetail.description.length > 200
                     ? "..."
-                    : "") || "No detailed description available.", // Further shortened description
+                    : "") || "No detailed description available.",
               admissionRate:
                 uniDetail.academics?.admission_rate ?? "Not available",
               tuitionInState:
                 uniDetail.academics?.tuition?.in_state ?? "Not available",
+              tuitionOutOfState:
+                uniDetail.academics?.tuition?.out_of_state ?? "Not available",
               website: uniDetail.website ?? "Not available",
               keyPrograms:
-                uniDetail.programs.map((p) => p.title).join(", ") ||
-                "Not specified", // Further simplified
+                uniDetail.programs
+                  ?.slice(0, 5)
+                  .map((p) => p.title)
+                  .join(", ") || "Not specified",
+              studentBody:
+                (uniDetail.academics as any)?.student_body_size ??
+                "Not available",
+              acceptanceRate:
+                uniDetail.academics?.admission_rate ?? "Not available",
             };
-            console.log(
-              "[Tool: getUniversityInfo] Returning object to LLM:",
-              JSON.stringify(toolResultObject, null, 2)
-            ); // Log the object
-            return toolResultObject;
           },
         }),
       },
+
       onFinish: async ({
         text,
         toolCalls,
@@ -374,61 +391,52 @@ export async function POST(request: NextRequest) {
         finishReason,
         usage,
       }) => {
-        console.log("\n--- STREAMTEXT ONFINISH ---");
-        console.log("[onFinish] Callback started.");
-        console.log("[onFinish] Finish Reason:", finishReason);
-        console.log("[onFinish] Usage:", JSON.stringify(usage, null, 2));
-        console.log(
-          "[onFinish] Tool Calls (from this turn):",
-          JSON.stringify(toolCalls, null, 2)
-        );
-        console.log(
-          "[onFinish] Tool Results (from this turn):",
-          JSON.stringify(toolResults, null, 2)
-        );
-        console.log("[onFinish] Final generated text (this turn):", text);
+        console.log("\n--- STREAMTEXT FINISHED ---");
+        console.log("Finish Reason:", finishReason);
+        console.log("Tool Calls:", toolCalls?.length || 0);
+        console.log("Tool Results:", toolResults?.length || 0);
+        console.log("Generated Text:", text);
+        console.log("Usage:", usage);
 
-        if (text) {
-          // This 'text' is the LLM's textual response after processing tool results (if any)
-          console.log("[onFinish] Attempting to save messages to DB.");
-          // Saving user message is tricky here as onFinish runs for each LLM response part.
-          // The user message that triggered this might be further up the coreMessages.
-          // It's generally better to save user messages immediately on the client or on first API receipt.
-          // For now, we focus on saving the assistant's text response.
-
-          console.log("[onFinish] Saving assistant message:", text);
-          const { error: assistantMsgError } = await tryCatch(
-            fetchWithAuth(
-              DB_ENDPOINT,
-              {
-                method: "POST",
-                body: JSON.stringify({
-                  content: text,
-                  sender: "bot",
-                  user_id: userId,
-                }),
-              },
-              authToken
-            )
-          );
-          if (assistantMsgError) {
-            console.error(
-              "[onFinish] Failed to save assistant message:",
-              assistantMsgError
-            );
-          } else {
-            console.log("[onFinish] Assistant message saved successfully.");
-          }
-        } else if (finishReason === "tool-calls") {
+        // Log tool results for debugging
+        if (toolResults && toolResults.length > 0) {
           console.log(
-            "[onFinish] LLM responded with tool calls. No text to save for this turn. Waiting for next roundtrip."
-          );
-        } else {
-          console.log(
-            "[onFinish] No final text generated by LLM for other reasons or stream ended."
+            "Tool Results Details:",
+            JSON.stringify(toolResults, null, 2)
           );
         }
-        console.log("[onFinish] Callback finished.");
+
+        if (text && finishReason !== "tool-calls") {
+          // Save the user's message (latest user message from the conversation)
+          const lastUserMessage = coreMessages
+            .slice()
+            .reverse()
+            .find((msg) => msg.role === "user");
+
+          if (lastUserMessage) {
+            let userContent = "";
+            if (typeof lastUserMessage.content === "string") {
+              userContent = lastUserMessage.content;
+            } else if (Array.isArray(lastUserMessage.content)) {
+              const textPart = lastUserMessage.content.find(
+                (part) =>
+                  typeof part === "object" && part !== null && "text" in part
+              );
+              userContent = textPart?.text || "";
+            }
+
+            if (userContent) {
+              await saveMessage(userContent, "user", authToken);
+            }
+          }
+
+          // Save the assistant's response
+          await saveMessage(text, "bot", authToken);
+        } else if (finishReason === "tool-calls") {
+          console.log(
+            "WARNING: AI finished with tool-calls but no follow-up text generated!"
+          );
+        }
       },
     });
 

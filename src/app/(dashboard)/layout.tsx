@@ -46,7 +46,6 @@ export default async function RootLayout({
     );
   }
   const user = await fetchUser.json();
-  console.log("login", login);
 
   if (login === "true" && session.user.roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");

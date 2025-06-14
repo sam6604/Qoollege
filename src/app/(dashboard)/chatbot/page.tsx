@@ -5,19 +5,19 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { fetchWithAuth } from "@/lib/api"; // Assuming this is your authenticated fetch
-import { tryCatch } from "@/lib/try-catch"; // Using your tryCatch utility
-import type { CoreMessage } from "ai";
+import { fetchWithAuth } from "@/lib/api";
+import { tryCatch } from "@/lib/try-catch";
 
-// Define the API response interface for initial messages
+interface ChatMessageData {
+  content: string;
+  sender: string;
+  id: string;
+  created_at: string;
+  user_id: string;
+}
+
 interface ChatMessagesApiResponse {
-  data: {
-    content: string;
-    sender: string; // "user" or "bot"
-    id: string;
-    created_at: string;
-    user_id: string;
-  }[];
+  data: ChatMessageData[];
   count: number;
 }
 
