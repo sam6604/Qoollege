@@ -37,7 +37,7 @@ export default function UniversityProfile({
 }: {
   university: University;
 }) {
-  console.log('This is university-profile:',university)
+  console.log("This is university-profile:", university);
   const [contactInfoOpen, setContactInfoOpen] = useState(true);
   const [admissionsOpen, setAdmissionsOpen] = useState(true);
   const [financialOpen, setFinancialOpen] = useState(true);
@@ -60,7 +60,7 @@ export default function UniversityProfile({
 
   // Helper function to format percentage
   const formatPercentage = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return "Not available";
+    if (value === undefined || value === null) return "0%";
     return new Intl.NumberFormat("en-US", {
       style: "percent",
       maximumFractionDigits: 1,
@@ -105,9 +105,11 @@ export default function UniversityProfile({
 
   // Get school type/ownership
   const schoolType = safeGet(() => university.academics?.ownership, "");
+  const schoolType = safeGet(() => university.academics?.ownership, "");
 
   // Get admission rate
   const admissionRate = safeGet(
+    () => university.academics?.admission_rate,
     () => university.academics?.admission_rate,
     null
   );
@@ -115,15 +117,18 @@ export default function UniversityProfile({
   // Get graduation rate
   const graduationRate = safeGet(
     () => university.academics?.graduation_rate,
+    () => university.academics?.graduation_rate,
     null
   );
 
   // Get tuition information
   const inStateTuition = safeGet(
     () => university.academics?.tuition?.in_state,
+    () => university.academics?.tuition?.in_state,
     null
   );
   const outStateTuition = safeGet(
+    () => university.academics?.tuition?.out_of_state,
     () => university.academics?.tuition?.out_of_state,
     null
   );
@@ -137,34 +142,33 @@ export default function UniversityProfile({
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
 
-
   // Helper function to ensure URL has proper protocol
-const ensureUrlProtocol = (url: string) => {
-  if (!url) return url;
-  
-  // Check if the URL already has a protocol
-  if (url.match(/^https?:\/\//i)) {
-    return url;
-  }
-  
-  // Add https:// by default
-  return `https://${url}`;
-};
+  const ensureUrlProtocol = (url: string) => {
+    if (!url) return url;
 
-const isValidUrl = (urlString: string) => {
-  if (!urlString) return false;
-  
-  try {
-    // Handle relative URLs that start with /
-    if (urlString.startsWith('/')) return true;
-    
-    // For absolute URLs, check if they're valid
-    new URL(urlString);
-    return true;
-  } catch (e) {
-    return false;
-  }
-};
+    // Check if the URL already has a protocol
+    if (url.match(/^https?:\/\//i)) {
+      return url;
+    }
+
+    // Add https:// by default
+    return `https://${url}`;
+  };
+
+  const isValidUrl = (urlString: string) => {
+    if (!urlString) return false;
+
+    try {
+      // Handle relative URLs that start with /
+      if (urlString.startsWith("/")) return true;
+
+      // For absolute URLs, check if they're valid
+      new URL(urlString);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
@@ -182,7 +186,7 @@ const isValidUrl = (urlString: string) => {
       {/* Hero Section */}
       <div className="relative rounded-2xl overflow-hidden mb-8">
         {/* Banner Photo */}
-        {!bannerPhotoError && bannerUrl && isValidUrl(bannerUrl)? (
+        {!bannerPhotoError && bannerUrl && isValidUrl(bannerUrl) ? (
           <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
             <Image
               src={bannerUrl || "/placeholder.svg"}
@@ -199,7 +203,7 @@ const isValidUrl = (urlString: string) => {
 
         {/* University Logo */}
         <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
-          {!logoError && logoUrl && isValidUrl(logoUrl)? (
+          {!logoError && logoUrl && isValidUrl(logoUrl) ? (
             <div className="relative w-full h-full">
               <Image
                 src={logoUrl || "/placeholder.svg"}
@@ -251,7 +255,11 @@ const isValidUrl = (urlString: string) => {
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             {websiteUrl && (
-              <Link href={ensureUrlProtocol(websiteUrl)} target="_blank" rel="noopener noreferrer">
+              <Link
+                href={ensureUrlProtocol(websiteUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Button className="flex items-center gap-2">
                   Visit Website <ExternalLink className="w-4 h-4" />
                 </Button>
@@ -311,7 +319,7 @@ const isValidUrl = (urlString: string) => {
           <div className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 p-4 rounded-lg shadow-sm">
             <p className="text-sm text-muted-foreground">In-State Tuition</p>
             <p className="text-xl font-semibold">
-              {formatCurrency(inStateTuition)}
+              {formatCurrency(university.academics?.tuition?.in_state)}
             </p>
             {inStateTuition !== null && outStateTuition !== null && (
               <p className="text-xs text-muted-foreground mt-2">
@@ -765,7 +773,8 @@ const isValidUrl = (urlString: string) => {
                     <div className="space-y-2">
                       {safeGet(
                         () =>
-                          university.academics?.application_methods?.common_app_url,
+                          university.academics?.application_methods
+                            ?.common_app_url,
                         null
                       ) && (
                         <div className="flex justify-between items-center border p-3 rounded-lg">
@@ -774,7 +783,8 @@ const isValidUrl = (urlString: string) => {
                           </span>
                           <Link
                             href={
-                              university.academics.application_methods.common_app_url
+                              university.academics.application_methods
+                                .common_app_url
                             }
                             target="_blank"
                             rel="noopener noreferrer"
@@ -787,7 +797,9 @@ const isValidUrl = (urlString: string) => {
                         </div>
                       )}
                       {safeGet(
-                        () => university.academics?.application_methods?.institution_url,
+                        () =>
+                          university.academics?.application_methods
+                            ?.institution_url,
                         null
                       ) && (
                         <div className="flex justify-between items-center border p-3 rounded-lg">
@@ -796,7 +808,8 @@ const isValidUrl = (urlString: string) => {
                           </span>
                           <Link
                             href={
-                              university.academics.application_methods.institution_url
+                              university.academics.application_methods
+                                .institution_url
                             }
                             target="_blank"
                             rel="noopener noreferrer"

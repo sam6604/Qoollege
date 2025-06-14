@@ -252,7 +252,7 @@ export default function EssayGeneratorPage() {
                 <Tabs
                   value={activeTab}
                   onValueChange={setActiveTab}
-                  className="h-[500px] flex flex-col"
+                  className="h-[620px] flex flex-col"
                 >
                   <TabsList className="grid grid-cols-3 mb-4">
                     {drafts.map((_, index) => (
