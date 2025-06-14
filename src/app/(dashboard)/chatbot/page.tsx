@@ -115,8 +115,8 @@ export default async function ChatContainerPage() {
 
   if (errorMessage) {
     return (
-      <div className="flex flex-col items-center justify-center h-full p-4">
-        <Alert variant="destructive" className="mb-4 mt-6 max-w-lg w-full">
+      <div className="flex flex-col h-full w-full">
+        <Alert variant="destructive" className="mb-4">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error Loading Chat History</AlertTitle>
           <AlertDescription className="flex flex-col sm:flex-row items-center justify-between">
@@ -135,7 +135,7 @@ export default async function ChatContainerPage() {
           </AlertDescription>
         </Alert>
         {/* Still show the chat interface with empty messages if history fails */}
-        <div className="w-full max-w-3xl flex-grow">
+        <div className="w-full flex-grow">
           <ChatUi
             session={session}
             initialMessages={[]}
@@ -147,7 +147,7 @@ export default async function ChatContainerPage() {
   }
 
   return (
-    <div className="w-full h-full">
+    <div className="w-full h-full flex flex-col">
       <ChatUi
         session={session}
         initialMessages={initialMessages}
