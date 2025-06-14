@@ -2,10 +2,12 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { format } from "date-fns";
-import { Send, AlertCircle, User, Sparkles, Loader2 } from "lucide-react";
+import { Send, AlertCircle, User, Loader2 } from "lucide-react";
+import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Markdown } from "@/components/chat/markdown";
+import EnhancedMarkdown from "@/components/chat/enhanced-markdown";
+import UniversityCardSkeleton from "@/components/chat/university-card-skeleton";
 import type { Session } from "next-auth";
 import { useChat, type Message } from "@ai-sdk/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -19,20 +21,27 @@ interface ChatUiProps {
   userId: string;
 }
 
+// Message limit feature - uncomment to enable
 const MONTHLY_MESSAGE_LIMIT = 100;
 
-const isCurrentMonth = (date: Date): boolean => {
-  const now = new Date();
-  return (
-    date.getMonth() === now.getMonth() &&
-    date.getFullYear() === now.getFullYear()
-  );
-};
+// const isCurrentMonth = (date: Date): boolean => {
+//   const now = new Date();
+//   return (
+//     date.getMonth() === now.getMonth() &&
+//     date.getFullYear() === now.getFullYear()
+//   );
+// };
 
 const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
-    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-md">
-      <Sparkles className="w-5 h-5" />
+    <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
+      <Image
+        src="/ollie.png"
+        alt="Ollie"
+        width={40}
+        height={40}
+        className="w-full h-full object-cover"
+      />
     </div>
     <Card className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
       <div className="text-sm">
@@ -98,8 +107,14 @@ const MessageLimitBanner = ({
 
 const TypingIndicator = () => (
   <div className="flex items-start gap-3">
-    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white">
-      <Sparkles className="w-4 h-4" />
+    <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden">
+      <Image
+        src="/ollie.png"
+        alt="Ollie"
+        width={32}
+        height={32}
+        className="w-full h-full object-cover"
+      />
     </div>
     <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
       <div className="flex items-center gap-1">
@@ -119,18 +134,22 @@ export default function ChatUi({
   session,
   userId,
 }: ChatUiProps) {
-  const initialUserMessagesThisMonth = initialMessages.filter(
-    (msg) =>
-      msg.role === "user" &&
-      msg.createdAt &&
-      isCurrentMonth(new Date(msg.createdAt))
-  ).length;
+  // Message limit calculations - uncomment to enable
+  // const initialUserMessagesThisMonth = initialMessages.filter(
+  //   (msg) =>
+  //     msg.role === "user" &&
+  //     msg.createdAt &&
+  //     isCurrentMonth(new Date(msg.createdAt))
+  // ).length;
+  const initialUserMessagesThisMonth = 0;
 
-  const [newMessagesSentThisSession, setNewMessagesSentThisSession] =
-    useState(0);
-  const totalMonthlyMessages =
-    initialUserMessagesThisMonth + newMessagesSentThisSession;
-  const isLimitExceeded = totalMonthlyMessages >= MONTHLY_MESSAGE_LIMIT;
+  // const [newMessagesSentThisSession, setNewMessagesSentThisSession] =
+  //   useState(0);
+  const [isToolCalling, setIsToolCalling] = useState(false);
+  // const totalMonthlyMessages =
+  //   initialUserMessagesThisMonth + newMessagesSentThisSession;
+  // const isLimitExceeded = totalMonthlyMessages >= MONTHLY_MESSAGE_LIMIT;
+  const isLimitExceeded = false; // Disabled for now
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -150,13 +169,14 @@ export default function ChatUi({
         return fetch(input, { ...init, headers });
       },
       onFinish: (message) => {
-        console.log("Client onFinish:", message);
-        if (message.role === "user") {
-          setNewMessagesSentThisSession((prev) => prev + 1);
-        }
+        // if (message.role === "user") {
+        //   setNewMessagesSentThisSession((prev) => prev + 1);
+        // }
+        setIsToolCalling(false);
       },
       onError: (err) => {
         console.error("Chat API error:", err);
+        setIsToolCalling(false);
       },
     });
 
@@ -183,6 +203,20 @@ export default function ChatUi({
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || isLoading) return;
+
+    // Check if the user is asking for recommendations or university info
+    const lowerInput = input.toLowerCase();
+    if (
+      lowerInput.includes("recommend") ||
+      lowerInput.includes("suggest") ||
+      lowerInput.includes("what universities") ||
+      lowerInput.includes("which schools") ||
+      lowerInput.includes("tell me about") ||
+      lowerInput.includes("information about")
+    ) {
+      setIsToolCalling(true);
+    }
+
     handleSubmit(e);
   };
 
@@ -191,10 +225,10 @@ export default function ChatUi({
 
   return (
     <div className="flex flex-col h-[calc(100vh-8rem)] max-w-4xl mx-auto">
-      <MessageLimitBanner
+      {/* <MessageLimitBanner
         used={totalMonthlyMessages}
         limit={MONTHLY_MESSAGE_LIMIT}
-      />
+      /> */}
 
       {error && (
         <Alert variant="destructive" className="mx-4 mb-4">
@@ -227,16 +261,22 @@ export default function ChatUi({
               }`}
             >
               <div
-                className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+                className={`flex-shrink-0 w-8 h-8 rounded-full ${
                   message.role === "user"
-                    ? "bg-gray-100 text-gray-600"
-                    : "bg-gradient-to-br from-blue-500 to-purple-600 text-white"
+                    ? "bg-gray-100 flex items-center justify-center"
+                    : "overflow-hidden"
                 }`}
               >
                 {message.role === "user" ? (
-                  <User className="w-4 h-4" />
+                  <User className="w-4 h-4 text-gray-600" />
                 ) : (
-                  <Sparkles className="w-4 h-4" />
+                  <Image
+                    src="/ollie.png"
+                    alt="Ollie"
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-cover"
+                  />
                 )}
               </div>
 
@@ -253,7 +293,7 @@ export default function ChatUi({
                   }`}
                 >
                   <div className="text-sm leading-relaxed">
-                    <Markdown>{message.content}</Markdown>
+                    <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
                   </div>
                 </div>
 
@@ -270,7 +310,8 @@ export default function ChatUi({
             </div>
           ))}
 
-          {isLoading && <TypingIndicator />}
+          {isLoading && !isToolCalling && <TypingIndicator />}
+          {isToolCalling && <UniversityCardSkeleton count={1} />}
         </div>
 
         <div className="border-t bg-gray-50/50 p-4">
@@ -315,12 +356,12 @@ export default function ChatUi({
 
           <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
             <span>Press Enter to send • Shift+Enter for new line</span>
-            {!isLimitExceeded && (
+            {/* {!isLimitExceeded && (
               <span>
                 {MONTHLY_MESSAGE_LIMIT - totalMonthlyMessages} messages
                 remaining
               </span>
-            )}
+            )} */}
           </div>
         </div>
       </Card>
