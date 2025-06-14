@@ -68,8 +68,15 @@ export default function EssayGeniePage() {
     fetchUniversityProgramStats();
   }, []);
 
+  // Add handler for university selection that resets program
+  const handleUniversitySelect = (university: { id: string; name: string } | null) => {
+    setSelectedUniversity(university);
+    // Reset program when university changes
+    setSelectedProgram(null);
+  };
+
   const handleStart = async () => {
-    if (!selectedUniversity || !selectedProgram) return;
+    if (!selectedUniversity?.id || !selectedProgram?.id) return;
 
     setIsStarting(true);
 
@@ -118,14 +125,14 @@ export default function EssayGeniePage() {
             <UniversityProgramSelector
               selectedUniversity={selectedUniversity}
               selectedProgram={selectedProgram}
-              onUniversitySelect={setSelectedUniversity}
+              onUniversitySelect={handleUniversitySelect}
               onProgramSelect={setSelectedProgram}
             />
 
             <div className="flex justify-center mt-6">
               <Button
                 onClick={handleStart}
-                disabled={!selectedUniversity || !selectedProgram || isStarting}
+                disabled={!selectedUniversity?.id || !selectedProgram?.id || isStarting}
                 className="px-8 py-3 text-lg font-semibold bg-primary text-primary-foreground hover:bg- transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
               >
                 {isStarting ? (

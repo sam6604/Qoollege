@@ -63,7 +63,7 @@ export default function ChatInterface({
     return [
       {
         id: "1",
-        content: `Hello ${session?.user.firstName}! It's your friendly educational mentor Ollie! 😄 How can I help you today?`,
+        content: `Hello ${session?.user.firstName}! I'm your friendly educational mentor Ollie! 😄 How can I help you today?`,
         sender: "bot",
         timestamp: new Date(),
       },

@@ -98,6 +98,30 @@ export default function SATUsersProgressDashboard({ selectedGrade }: SATUsersPro
         )
     }
 
+    const DIFFICULTY_LEVELS = ["Easy", "Medium", "Hard"];
+    const difficultyData = DIFFICULTY_LEVELS.map(level => {
+        const found = userProgress?.difficulty_breakdown.find(
+            (item) => item.difficulty.toLowerCase() === level.toLowerCase()
+        );
+        return {
+            difficulty: level,
+            percentage: found?.percentage ?? 0,
+            correct: found?.correct ?? 0,
+            total: found?.total ?? 0,
+        };
+    });
+
+    const TIME_PERIODS = ["Morning", "Afternoon", "Evening"];
+    const timeOfDayData = TIME_PERIODS.map(period => {
+        const found = userProgress?.time_of_day_performance.find(
+            (item) => item.period.toLowerCase() === period.toLowerCase()
+        );
+        return {
+            period,
+            accuracy: found?.accuracy ?? 0,
+        };
+    });
+
     return (
         <Card className="mb-8 shadow-lg space-y-6">
             <ScrollArea className="h-[450px]">
@@ -264,18 +288,16 @@ export default function SATUsersProgressDashboard({ selectedGrade }: SATUsersPro
                             <div className="space-y-2">
                                 {/* <h4 className="text-sm font-medium">Best Performance Time</h4> */}
                                 <div className="space-y-1 text-sm">
-                                    {
-                                        userProgress?.difficulty_breakdown.map((item) => (
-                                            <div key={item.difficulty}>
-                                                <div className="flex justify-between items-center mb-2">
-                                                    <span className="text-sm font-medium">{item.difficulty}</span>
-                                                    <span className="text-lg font-bold">{item.percentage?.toFixed(1) || 0}%</span>
-                                                </div>
-                                                <Progress value={item.percentage} className="h-2" />
-                                                <p className="text-xs text-gray-500 mt-1">{item.correct} correct out of {item.total}</p>
+                                    {difficultyData.map((item) => (
+                                        <div key={item.difficulty}>
+                                            <div className="flex justify-between items-center mb-2">
+                                                <span className="text-sm font-medium">{item.difficulty}</span>
+                                                <span className="text-lg font-bold">{item.percentage?.toFixed(1) || 0}%</span>
                                             </div>
-                                        ))
-                                    }
+                                            <Progress value={item.percentage} className="h-2" />
+                                            <p className="text-xs text-gray-500 mt-1">{item.correct} correct out of {item.total}</p>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </CardContent>
@@ -295,14 +317,12 @@ export default function SATUsersProgressDashboard({ selectedGrade }: SATUsersPro
                             <div className="space-y-2">
                                 <h4 className="text-sm font-medium">Best Performance Time</h4>
                                 <div className="space-y-1 text-sm">
-                                    {
-                                        userProgress?.time_of_day_performance.map((item) => (
-                                            <div key={item.period} className="flex justify-between">
-                                                <span>{item.period}</span>
-                                                <span className="font-medium text-green-600">{item.accuracy.toFixed(1)}%</span>
-                                            </div>
-                                        ))
-                                    }
+                                    {timeOfDayData.map((item) => (
+                                        <div key={item.period} className="flex justify-between">
+                                            <span>{item.period}</span>
+                                            <span className="font-medium text-green-600">{item.accuracy.toFixed(1)}%</span>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
                         </CardContent>

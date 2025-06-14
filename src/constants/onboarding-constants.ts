@@ -61,7 +61,7 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
 
   {
     value: major,
-    sidebarName: "Majors",
+    sidebarName: "Academic Interests",
     tabName: "Preferred Majors",
   },
   {

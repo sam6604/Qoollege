@@ -1,0 +1,327 @@
+"use client";
+
+import { useState, useRef, useEffect, useCallback } from "react";
+import { format } from "date-fns";
+import { Send, AlertCircle, User, Sparkles, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Markdown } from "@/components/chat/markdown";
+import type { Session } from "next-auth";
+import { useChat, type Message } from "@ai-sdk/react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import type { InitialChatMessage } from "./page";
+
+interface ChatUiProps {
+  initialMessages: InitialChatMessage[];
+  session: Session | null;
+  userId: string;
+}
+
+// Message limiting - commented out for now, easy to re-enable
+// const MONTHLY_MESSAGE_LIMIT = 100;
+
+// const isCurrentMonth = (date: Date): boolean => {
+//   const now = new Date();
+//   return (
+//     date.getMonth() === now.getMonth() &&
+//     date.getFullYear() === now.getFullYear()
+//   );
+// };
+
+const WelcomeMessage = ({ userName }: { userName?: string }) => (
+  <div className="flex items-start gap-3 mb-4">
+    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-md">
+      <Sparkles className="w-5 h-5" />
+    </div>
+    <Card className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
+      <div className="text-sm">
+        <p className="font-medium text-gray-900 mb-2">
+          👋 Hey {userName || "there"}! I'm Ollie, your college advisor!
+        </p>
+        <p className="text-gray-600 text-xs leading-relaxed">
+          I'm here to help you discover amazing universities, explore programs,
+          and plan your college journey. Ask me about specific schools, or let
+          me recommend some perfect matches for you!
+        </p>
+      </div>
+    </Card>
+  </div>
+);
+
+// Message limiting banner - commenting out for now
+// const MessageLimitBanner = ({
+//   used,
+//   limit,
+// }: {
+//   used: number;
+//   limit: number;
+// }) => {
+//   const percentage = (used / limit) * 100;
+//   const isWarning = percentage >= 80;
+//   const isExceeded = used >= limit;
+
+//   if (used === 0) return null;
+
+//   return (
+//     <Alert
+//       variant={isExceeded ? "destructive" : isWarning ? "default" : "default"}
+//       className="mb-4 border-l-4"
+//     >
+//       <AlertCircle className="h-4 w-4" />
+//       <AlertTitle className="text-sm font-medium">
+//         {isExceeded
+//           ? "Message Limit Reached"
+//           : `${used}/${limit} Messages Used This Month`}
+//       </AlertTitle>
+//       <AlertDescription className="text-xs">
+//         {isExceeded
+//           ? "Your limit will reset on the 1st of next month. Upgrade for unlimited messages!"
+//           : percentage >= 80
+//           ? "You're running low on messages for this month."
+//           : "Your usage will reset on the 1st of next month."}
+//         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
+//           <div
+//             className={`h-1.5 rounded-full transition-all duration-300 ${
+//               isExceeded
+//                 ? "bg-red-500"
+//                 : isWarning
+//                 ? "bg-yellow-500"
+//                 : "bg-blue-500"
+//             }`}
+//             style={{ width: `${Math.min(percentage, 100)}%` }}
+//           />
+//         </div>
+//       </AlertDescription>
+//     </Alert>
+//   );
+// };
+
+const TypingIndicator = () => (
+  <div className="flex items-start gap-3">
+    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white">
+      <Sparkles className="w-4 h-4" />
+    </div>
+    <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
+      <div className="flex items-center gap-1">
+        <div className="flex gap-1">
+          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+        </div>
+        <span className="text-xs text-gray-500 ml-2">Ollie is thinking...</span>
+      </div>
+    </div>
+  </div>
+);
+
+export default function ChatUi({
+  initialMessages,
+  session,
+  userId,
+}: ChatUiProps) {
+  // Message limiting logic - commented out for now
+  // const initialUserMessagesThisMonth = initialMessages.filter(
+  //   (msg) =>
+  //     msg.role === "user" &&
+  //     msg.createdAt &&
+  //     isCurrentMonth(new Date(msg.createdAt))
+  // ).length;
+
+  // const [newMessagesSentThisSession, setNewMessagesSentThisSession] =
+  //   useState(0);
+  // const totalMonthlyMessages =
+  //   initialUserMessagesThisMonth + newMessagesSentThisSession;
+  // const isLimitExceeded = totalMonthlyMessages >= MONTHLY_MESSAGE_LIMIT;
+
+  const chatContainerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const { messages, input, handleInputChange, handleSubmit, isLoading, error } =
+    useChat({
+      api: "/api/chat",
+      initialMessages: initialMessages.length > 0 ? initialMessages : [],
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        headers.set("Authorization", `Bearer ${session?.backendToken}`);
+        return fetch(input, { ...init, headers });
+      },
+      // onFinish: (message) => {
+      // console.log("Client onFinish:", message);
+      // Message limiting - commented out
+      // if (message.role === "user") {
+      //   setNewMessagesSentThisSession((prev) => prev + 1);
+      // }
+      // },
+      onError: (err) => {
+        console.error("Chat API error:", err);
+      },
+    });
+
+  const scrollToBottom = useCallback(() => {
+    if (chatContainerRef.current) {
+      const { scrollHeight, clientHeight } = chatContainerRef.current;
+      chatContainerRef.current.scrollTo({
+        top: scrollHeight - clientHeight,
+        behavior: "smooth",
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages, scrollToBottom]);
+
+  useEffect(() => {
+    if (inputRef.current && !isLoading) {
+      inputRef.current.focus();
+    }
+  }, [isLoading]);
+
+  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    // Message limiting check commented out
+    // if (isLimitExceeded || !input.trim() || isLoading) return;
+    if (!input.trim() || isLoading) return;
+    handleSubmit(e);
+  };
+
+  const hasMessages = messages.length > 0;
+  const showWelcome = !hasMessages;
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-5rem)] w-full mt-4">
+      {/* Error Alert - Fixed height */}
+      {error && (
+        <Alert variant="destructive" className="mb-4 flex-shrink-0">
+          <AlertCircle className="h-4 w-4" />
+          <AlertTitle>Connection Error</AlertTitle>
+          <AlertDescription>
+            {error.message || "Something went wrong. Please try again."}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Messages Area - Scrollable with calculated height */}
+      <div className="flex-1 min-h-0 mb-4">
+        <Card className="h-full border-0 shadow-none">
+          <ScrollArea className="h-full" type="always">
+            <div ref={chatContainerRef} className="p-4 space-y-4">
+              {showWelcome && (
+                <WelcomeMessage userName={session?.user?.firstName} />
+              )}
+
+              {messages.map((message, index) => (
+                <div
+                  key={message.id || `msg-${index}`}
+                  className={`flex items-start gap-3 animate-in fade-in-50 slide-in-from-bottom-2 duration-300 ${
+                    message.role === "user" ? "flex-row-reverse" : ""
+                  }`}
+                >
+                  <div
+                    className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+                      message.role === "user"
+                        ? "bg-gray-100 text-gray-600"
+                        : "bg-gradient-to-br from-blue-500 to-purple-600 text-white"
+                    }`}
+                  >
+                    {message.role === "user" ? (
+                      <User className="w-4 h-4" />
+                    ) : (
+                      <Sparkles className="w-4 h-4" />
+                    )}
+                  </div>
+
+                  <div
+                    className={`group max-w-[85%] md:max-w-[70%] ${
+                      message.role === "user" ? "text-right" : ""
+                    }`}
+                  >
+                    <div
+                      className={`rounded-2xl px-4 py-3 ${
+                        message.role === "user"
+                          ? "bg-blue-600 text-white rounded-br-sm"
+                          : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
+                      }`}
+                    >
+                      <div className="text-sm leading-relaxed">
+                        <Markdown>{message.content}</Markdown>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`text-xs text-gray-400 mt-1 px-1 ${
+                        message.role === "user" ? "text-right" : "text-left"
+                      }`}
+                    >
+                      {message.createdAt
+                        ? format(new Date(message.createdAt), "HH:mm")
+                        : format(new Date(), "HH:mm")}
+                    </div>
+                  </div>
+                </div>
+              ))}
+
+              {isLoading && <TypingIndicator />}
+            </div>
+          </ScrollArea>
+        </Card>
+      </div>
+
+      {/* Input Area - Fixed height at bottom */}
+      <div className="flex-shrink-0 h-auto">
+        <Card className="border border-gray-200 bg-white shadow-sm">
+          <div className="p-4">
+            <form onSubmit={handleFormSubmit} className="flex items-end gap-3">
+              <div className="flex-1 relative">
+                <Input
+                  ref={inputRef}
+                  placeholder="Ask me about universities, programs, or get personalized recommendations..."
+                  value={input}
+                  onChange={handleInputChange}
+                  disabled={isLoading}
+                  className="pr-12 py-3 text-sm resize-none border-gray-200 focus:border-blue-300 focus:ring-blue-200"
+                  maxLength={1000}
+                />
+                {input.length > 800 && (
+                  <Badge
+                    variant="secondary"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs"
+                  >
+                    {1000 - input.length}
+                  </Badge>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                size="icon"
+                disabled={isLoading || !input.trim()}
+                className="shrink-0 h-10 w-10 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+              >
+                {isLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Send className="h-4 w-4" />
+                )}
+              </Button>
+            </form>
+
+            <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
+              <span>Press Enter to send • Shift+Enter for new line</span>
+              {/* Message limit display - commented out */}
+              {/* {!isLimitExceeded && (
+                <span>
+                  {MONTHLY_MESSAGE_LIMIT - totalMonthlyMessages} messages
+                  remaining
+                </span>
+              )} */}
+            </div>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}

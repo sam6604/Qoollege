@@ -12,10 +12,10 @@ function OnboardingErrorPage({
   actionText = "Try Again",
   actionHref = "/sign-in",
 }: {
-  title: string
-  message: string
-  actionText?: string
-  actionHref?: string
+  title: string;
+  message: string;
+  actionText?: string;
+  actionHref?: string;
 }) {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -47,21 +47,14 @@ function OnboardingErrorPage({
         </a>
       </div>
     </div>
-  )
+  );
 }
-
-
 
 export default async function OnboardingPage() {
   const session = await auth();
 
   if (!session) {
     redirect("/sign-in");
-  }
-  if (
-    session.user.roles.includes("COUNSELOR") 
-  ) {
-    redirect("/counselor");
   }
 
   let response;
@@ -72,11 +65,11 @@ export default async function OnboardingPage() {
       {
         method: "GET",
       },
-      session.backendToken,
-    )
+      session.backendToken
+    );
   } catch (fetchError) {
     // This catch block ONLY handles network errors (not HTTP status errors)
-    console.error("Network error during fetch:", fetchError)
+    console.error("Network error during fetch:", fetchError);
     return (
       <OnboardingErrorPage
         title="Connection Problem"
@@ -84,19 +77,19 @@ export default async function OnboardingPage() {
         actionText="Try Again"
         actionHref="/onboarding"
       />
-    )
+    );
   }
 
   // Handle HTTP status errors (separate from network errors)
   if (!response.ok) {
-    const status = response.status
-    console.error(`HTTP error: ${status}`)
+    const status = response.status;
+    console.error(`HTTP error: ${status}`);
 
     switch (status) {
       case 401:
         // Unauthorized - token expired or invalid
-        redirect("/sign-in")
-        break
+        redirect("/sign-in");
+        break;
 
       case 403:
         // Forbidden - user doesn't have permission
@@ -107,7 +100,7 @@ export default async function OnboardingPage() {
             actionText="Back to Sign In"
             actionHref="/sign-in"
           />
-        )
+        );
 
       case 404:
         // User not found
@@ -118,7 +111,7 @@ export default async function OnboardingPage() {
             actionText="Sign In Again"
             actionHref="/sign-in"
           />
-        )
+        );
 
       case 429:
         // Rate limited
@@ -129,7 +122,7 @@ export default async function OnboardingPage() {
             actionText="Try Again"
             actionHref="/onboarding"
           />
-        )
+        );
 
       case 500:
         return (
@@ -139,7 +132,7 @@ export default async function OnboardingPage() {
             actionText="Try Again"
             actionHref="/onboarding"
           />
-        )
+        );
 
       case 502:
       case 503:
@@ -152,7 +145,7 @@ export default async function OnboardingPage() {
             actionText="Try Again"
             actionHref="/onboarding"
           />
-        )
+        );
 
       default:
         // Generic error for other status codes
@@ -163,16 +156,16 @@ export default async function OnboardingPage() {
             actionText="Try Again"
             actionHref="/onboarding"
           />
-        )
+        );
     }
   }
 
   // Parse JSON response
-  let basicDetails
+  let basicDetails;
   try {
-    basicDetails = await response.json()
+    basicDetails = await response.json();
   } catch (parseError) {
-    console.error("Failed to parse response JSON:", parseError)
+    console.error("Failed to parse response JSON:", parseError);
     return (
       <OnboardingErrorPage
         title="Data Processing Error"
@@ -180,45 +173,45 @@ export default async function OnboardingPage() {
         actionText="Try Again"
         actionHref="/onboarding"
       />
-    )
+    );
   }
 
-    // Validate that we received the expected data structure
-    if (!basicDetails || typeof basicDetails !== "object") {
-      return (
-        <OnboardingErrorPage
-          title="Invalid Response"
-          message="We received an unexpected response from our servers. Please try again or contact support if this issue persists."
-          actionText="Try Again"
-          actionHref="/onboarding"
-        />
-      )
-    }
-
-    if (
-      basicDetails.state === "completed"
-      // basicDetails.is_superuser ||
-      // session.user.roles.includes("STAFF")
-    ) {
-      redirect("/")
-    }
-
-    // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
-
-    // no need to separately fetch data for basic-info. it's already in the user object.
-
-    // each component will then send an API request to the server to save the data, and also update the state in the store.
-
-    // when each component loads, it will pull data from the store, and simultaneously send a request to the server to fetch the latest data.
-
-    // if(result.state === null || result.state === "" || result.state === "basic-info") {
-    // {
-
-    // }
-
+  // Validate that we received the expected data structure
+  if (!basicDetails || typeof basicDetails !== "object") {
     return (
-      <SidebarProvider sidebarWidth="20rem" className="p-0">
-        {/* <OnboardingClient user={{
+      <OnboardingErrorPage
+        title="Invalid Response"
+        message="We received an unexpected response from our servers. Please try again or contact support if this issue persists."
+        actionText="Try Again"
+        actionHref="/onboarding"
+      />
+    );
+  }
+
+  if (
+    basicDetails.state === "completed"
+    // basicDetails.is_superuser ||
+    // session.user.roles.includes("STAFF")
+  ) {
+    redirect("/");
+  }
+
+  // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
+
+  // no need to separately fetch data for basic-info. it's already in the user object.
+
+  // each component will then send an API request to the server to save the data, and also update the state in the store.
+
+  // when each component loads, it will pull data from the store, and simultaneously send a request to the server to fetch the latest data.
+
+  // if(result.state === null || result.state === "" || result.state === "basic-info") {
+  // {
+
+  // }
+
+  return (
+    <SidebarProvider sidebarWidth="20rem" className="p-0">
+      {/* <OnboardingClient user={{
         access_token: "test",
         firstName: "John", 
         lastName: "Doe",
@@ -228,8 +221,7 @@ export default async function OnboardingPage() {
         name: "John Doe",
       token_type: "Bearer",
       }} /> */}
-        <OnboardingClient user={session.user} basicDetails={basicDetails} />
-      </SidebarProvider>
-    )
-  
+      <OnboardingClient user={session.user} basicDetails={basicDetails} />
+    </SidebarProvider>
+  );
 }
