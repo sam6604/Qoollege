@@ -12,38 +12,40 @@ import Link from "next/link";
 
 // Define error types for better error handling
 type RecommendationError = {
-  type: "network" | "auth" | "server" | "not_found" | "rate_limit" | "unknown"
-  message: string
-  canRetry: boolean
-}
+  type: "network" | "auth" | "server" | "not_found" | "rate_limit" | "unknown";
+  message: string;
+  canRetry: boolean;
+};
 
-async function getRecommendations(
-  token: string
-): Promise<{ data: RecommendationResponse | null; error: RecommendationError | null }> {
+async function getRecommendations(token: string): Promise<{
+  data: RecommendationResponse | null;
+  error: RecommendationError | null;
+}> {
   try {
-    let response
+    let response;
 
     try {
       response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/get-latest-recommendation`,
         { method: "POST" },
-        token,
-      )
+        token
+      );
     } catch (fetchError) {
-      console.error("Network error fetching recommendations:", fetchError)
+      console.error("Network error fetching recommendations:", fetchError);
       return {
         data: null,
         error: {
           type: "network",
-          message: "Unable to connect to our servers. Please check your internet connection.",
+          message:
+            "Unable to connect to our servers. Please check your internet connection.",
           canRetry: true,
         },
-      }
+      };
     }
 
     if (!response.ok) {
-      const status = response.status
-      console.error(`Failed to fetch recommendations: ${status}`)
+      const status = response.status;
+      console.error(`Failed to fetch recommendations: ${status}`);
 
       // Return structured error information instead of showing toasts
       switch (status) {
@@ -55,11 +57,11 @@ async function getRecommendations(
               message: "We couldn't process your recommendation request.",
               canRetry: true,
             },
-          }
+          };
         case 401:
           // Redirect for auth errors
-          redirect("/sign-in")
-          break
+          redirect("/sign-in");
+          break;
         case 403:
           return {
             data: null,
@@ -68,7 +70,7 @@ async function getRecommendations(
               message: "You don't have permission to access recommendations.",
               canRetry: false,
             },
-          }
+          };
         case 404:
           return {
             data: null,
@@ -77,16 +79,17 @@ async function getRecommendations(
               message: "No recommendations are available yet.",
               canRetry: false,
             },
-          }
+          };
         case 429:
           return {
             data: null,
             error: {
               type: "rate_limit",
-              message: "Too many requests. Please wait a moment before trying again.",
+              message:
+                "Too many requests. Please wait a moment before trying again.",
               canRetry: true,
             },
-          }
+          };
         case 500:
           return {
             data: null,
@@ -95,7 +98,7 @@ async function getRecommendations(
               message: "We're having trouble generating your recommendations.",
               canRetry: true,
             },
-          }
+          };
         case 502:
         case 503:
         case 504:
@@ -106,7 +109,7 @@ async function getRecommendations(
               message: "Our recommendation service is temporarily unavailable.",
               canRetry: true,
             },
-          }
+          };
         default:
           return {
             data: null,
@@ -115,14 +118,14 @@ async function getRecommendations(
               message: "Unable to load recommendations.",
               canRetry: true,
             },
-          }
+          };
       }
     }
 
-    const data = await response.json()
-    return { data, error: null }
+    const data = await response.json();
+    return { data, error: null };
   } catch (error) {
-    console.error("Unexpected error fetching recommendations:", error)
+    console.error("Unexpected error fetching recommendations:", error);
 
     // Check if it's a network error
     if (error instanceof TypeError && error.message.includes("fetch")) {
@@ -130,10 +133,11 @@ async function getRecommendations(
         data: null,
         error: {
           type: "network",
-          message: "Unable to connect to our servers. Please check your internet connection.",
+          message:
+            "Unable to connect to our servers. Please check your internet connection.",
           canRetry: true,
         },
-      }
+      };
     } else {
       return {
         data: null,
@@ -142,7 +146,7 @@ async function getRecommendations(
           message: "Something went wrong while loading your recommendations.",
           canRetry: true,
         },
-      }
+      };
     }
   }
 }
@@ -152,32 +156,32 @@ function RecommendationErrorAlert({ error }: { error: RecommendationError }) {
   const getErrorIcon = () => {
     switch (error.type) {
       case "network":
-        return <Wifi className="h-4 w-4" />
+        return <Wifi className="h-4 w-4" />;
       case "server":
-        return <AlertCircle className="h-4 w-4" />
+        return <AlertCircle className="h-4 w-4" />;
       case "rate_limit":
-        return <Clock className="h-4 w-4" />
+        return <Clock className="h-4 w-4" />;
       default:
-        return <AlertCircle className="h-4 w-4" />
+        return <AlertCircle className="h-4 w-4" />;
     }
-  }
+  };
 
   const getErrorTitle = () => {
     switch (error.type) {
       case "network":
-        return "Connection Problem"
+        return "Connection Problem";
       case "auth":
-        return "Access Denied"
+        return "Access Denied";
       case "server":
-        return "Service Unavailable"
+        return "Service Unavailable";
       case "not_found":
-        return "No Recommendations Yet"
+        return "No Recommendations Yet";
       case "rate_limit":
-        return "Please Wait"
+        return "Please Wait";
       default:
-        return "Error Loading Recommendations"
+        return "Error Loading Recommendations";
     }
-  }
+  };
 
   return (
     <Alert variant={error.type === "not_found" ? "default" : "destructive"}>
@@ -195,7 +199,7 @@ function RecommendationErrorAlert({ error }: { error: RecommendationError }) {
         )}
       </AlertDescription>
     </Alert>
-  )
+  );
 }
 
 export default async function HomePage({
@@ -215,7 +219,9 @@ export default async function HomePage({
     redirect("/admin");
   }
 
-  const { data: recommendationsData, error } = await getRecommendations(session.backendToken)
+  const { data: recommendationsData, error } = await getRecommendations(
+    session.backendToken
+  );
 
   // Handle different recommendation states
   if (!recommendationsData) {

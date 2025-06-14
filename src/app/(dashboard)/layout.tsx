@@ -7,10 +7,15 @@ import { logout } from "../(auth)/actions/auth-actions";
 
 export default async function RootLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: {
+    login: string;
+  };
 }) {
   const session = await auth();
+  const { login } = await params;
 
   if (!session?.user?.email) {
     redirect("/sign-in");
@@ -42,15 +47,22 @@ export default async function RootLayout({
   }
   const user = await fetchUser.json();
 
-  if (
-    session.user.roles.includes("COUNSELOR") 
-  ) {
+  if (login === "true" && session.user.roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");
   }
-  
+
+  if (login === "true" && session.user.roles.includes("SUPERUSER")) {
+    redirect("/admin");
+  }
+  if (login === "true" && session.user.roles.includes("STAFF")) {
+    redirect("/staff");
+  }
+
   if (
     !user.is_superuser &&
     !session.user.roles.includes("STAFF") &&
+    !session.user.roles.includes("COUNSELOR") &&
+    !session.user.roles.includes("SUPERUSER") &&
     user.state !== "completed"
   ) {
     redirect("/onboarding");
@@ -58,7 +70,9 @@ export default async function RootLayout({
 
   if (
     process.env.NODE_ENV !== "development" &&
-    !session.user.roles.some((role) => ["STAFF", "SUPERUSER"].includes(role)) &&
+    !session.user.roles.some((role) =>
+      ["STAFF", "SUPERUSER", "COUNSELOR"].includes(role)
+    ) &&
     user.stripe_subscription_status !== "active"
   ) {
     const response = await fetchWithAuth(
