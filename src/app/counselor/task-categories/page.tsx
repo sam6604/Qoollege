@@ -4,7 +4,11 @@ import { TaskCategoriesClient } from "@/app/counselor/task-categories/task-categ
 import { fetchWithAuth } from "@/lib/api";
 
 // Server-side function to fetch task categories
-async function getTaskCategories(backendToken: string, skip: number, limit: number) {
+async function getTaskCategories(
+  backendToken: string,
+  skip: number,
+  limit: number
+) {
   try {
     const response = await fetchWithAuth(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/?skip=${skip}&limit=${limit}`,
@@ -56,7 +60,11 @@ export default async function TaskCategoriesPage({
 
   // Fetch data server-side with proper error handling
   try {
-    const taskCategories = await getTaskCategories(session.backendToken, skip, pageSize);
+    const taskCategories = await getTaskCategories(
+      session.backendToken,
+      skip,
+      pageSize
+    );
 
     return (
       <div className="container mx-auto py-6">
@@ -103,7 +111,7 @@ export default async function TaskCategoriesPage({
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-main/90"
             >
               Refresh Page
             </button>

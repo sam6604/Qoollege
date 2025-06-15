@@ -23,14 +23,16 @@ interface StudentsResponse {
 // Server-side function to fetch tasks
 async function getTasks(backendToken: string, assignedTo?: string) {
   try {
-    let url: string
+    let url: string;
 
     if (assignedTo) {
-      const urlObj = new URL(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`)
-      urlObj.searchParams.append("assigned_to", assignedTo)
-      url = urlObj.toString()
+      const urlObj = new URL(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`
+      );
+      urlObj.searchParams.append("assigned_to", assignedTo);
+      url = urlObj.toString();
     } else {
-      url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/counselor/my-students-tasks`
+      url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/counselor/my-students-tasks`;
     }
 
     const response = await fetchWithAuth(url.toString(), {}, backendToken);
@@ -66,7 +68,7 @@ async function getAssignedStudents(backendToken: string) {
       return [];
     }
 
-    const data = await response.json()
+    const data = await response.json();
 
     // The API returns an array directly, so we just need to ensure it's an array
     if (Array.isArray(data)) {
@@ -75,10 +77,10 @@ async function getAssignedStudents(backendToken: string) {
         ...student,
         is_active: true, // Default value since not provided by API
         roles: ["STUDENT"], // Default value since not provided by API
-      }))
+      }));
     }
 
-    return []
+    return [];
   } catch (error) {
     console.error("Error fetching students:", error);
     return [];
@@ -151,7 +153,7 @@ export default async function TasksPage({
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-main/90"
             >
               Refresh Page
             </button>

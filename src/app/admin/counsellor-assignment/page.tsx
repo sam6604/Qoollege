@@ -74,7 +74,7 @@ async function getAllAssignedStudentIds(backendToken: string) {
       return [];
     }
 
-    const assignments = result.data|| [];
+    const assignments = result.data || [];
     return assignments.map((assignment: any) => assignment.student_id);
   } catch (error) {
     console.error("Error fetching all assignments for filtering:", error);
@@ -178,7 +178,7 @@ export default async function CounsellorAssignmentPage({
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-main/90"
             >
               Refresh Page
             </button>

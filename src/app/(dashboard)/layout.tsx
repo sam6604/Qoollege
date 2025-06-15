@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { logout } from "../(auth)/actions/auth-actions";
+import { HelpSupportButton } from "@/components/help/help-support-button";
 
 export default async function RootLayout({
   children,
@@ -122,6 +123,7 @@ export default async function RootLayout({
           {children}
         </main>
       </SidebarInset>
+      <HelpSupportButton />
     </SidebarProvider>
   );
 }
