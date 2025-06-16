@@ -15,7 +15,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "../ui/button";
-import { useRouter } from "next/navigation";
 
 export interface UniversityProgramStatsProps<TData> {
   columns: ColumnDef<TData, any>[];

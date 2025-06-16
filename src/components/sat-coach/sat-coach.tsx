@@ -11,7 +11,6 @@ import { fetchWithAuth } from "@/lib/api";
 import { tryCatch } from "@/lib/try-catch";
 import { SATQuestion } from "@/types/sat-coach";
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { Badge } from "../ui/badge";
 
 interface SATCoachQnASectionProps {
