@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { InitialChatMessage } from "./page";
+import Image from "next/image";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -34,7 +35,7 @@ interface ChatUiProps {
 const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
     <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-md">
-      <Sparkles className="w-5 h-5" />
+      <Image src="/ollie.png" alt="Ollie" width={40} height={40} />
     </div>
     <Card className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
       <div className="text-sm">
@@ -224,13 +225,18 @@ export default function ChatUi({
                     className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
                       message.role === "user"
                         ? "bg-gray-100 text-gray-600"
-                        : "bg-gradient-to-br from-blue-500 to-purple-600 text-white"
+                        : "bg-blue-50"
                     }`}
                   >
                     {message.role === "user" ? (
                       <User className="w-4 h-4" />
                     ) : (
-                      <Sparkles className="w-4 h-4" />
+                      <Image
+                        src="/ollie.png"
+                        alt="Ollie"
+                        width={40}
+                        height={40}
+                      />
                     )}
                   </div>
 
