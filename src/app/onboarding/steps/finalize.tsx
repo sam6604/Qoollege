@@ -257,13 +257,13 @@ export default function Finalize({ onComplete, onBack }: any) {
               {[1, 2, 3].map((i) => (
                 <div key={i} className="relative rounded-lg overflow-hidden">
                   <div className="aspect-[16/9] md:aspect-[4/3] bg-gray-200 relative">
-                    <Image
+                    {/* <Image
                       src={`/placeholder.svg?height=150&width=200`}
                       alt="College"
                       width={200}
                       height={150}
                       className="w-full h-full object-cover"
-                    />
+                    /> */}
                     {/* Blur overlay */}
                     <div className="absolute inset-0 backdrop-blur-md bg-white/30 flex items-center justify-center">
                       <Lock className="h-10 w-10 text-gray-700" />

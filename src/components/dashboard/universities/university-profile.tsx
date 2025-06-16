@@ -37,6 +37,7 @@ export default function UniversityProfile({
 }: {
   university: University;
 }) {
+  console.log("This is university-profile:", university);
   const [contactInfoOpen, setContactInfoOpen] = useState(true);
   const [admissionsOpen, setAdmissionsOpen] = useState(true);
   const [financialOpen, setFinancialOpen] = useState(true);
@@ -136,6 +137,34 @@ export default function UniversityProfile({
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
 
+  // Helper function to ensure URL has proper protocol
+  const ensureUrlProtocol = (url: string) => {
+    if (!url) return url;
+
+    // Check if the URL already has a protocol
+    if (url.match(/^https?:\/\//i)) {
+      return url;
+    }
+
+    // Add https:// by default
+    return `https://${url}`;
+  };
+
+  const isValidUrl = (urlString: string) => {
+    if (!urlString) return false;
+
+    try {
+      // Handle relative URLs that start with /
+      if (urlString.startsWith("/")) return true;
+
+      // For absolute URLs, check if they're valid
+      new URL(urlString);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
       {/* Back Button */}
@@ -152,7 +181,7 @@ export default function UniversityProfile({
       {/* Hero Section */}
       <div className="relative rounded-2xl overflow-hidden mb-8">
         {/* Banner Photo */}
-        {!bannerPhotoError && bannerUrl ? (
+        {!bannerPhotoError && bannerUrl && isValidUrl(bannerUrl) ? (
           <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
             <Image
               src={bannerUrl || "/placeholder.svg"}
@@ -169,7 +198,7 @@ export default function UniversityProfile({
 
         {/* University Logo */}
         <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
-          {!logoError && logoUrl ? (
+          {!logoError && logoUrl && isValidUrl(logoUrl) ? (
             <div className="relative w-full h-full">
               <Image
                 src={logoUrl || "/placeholder.svg"}
@@ -215,13 +244,17 @@ export default function UniversityProfile({
               {city && state
                 ? `${city}, ${state}`
                 : address
-                  ? address
-                  : "Location not available"}
+                ? address
+                : "Location not available"}
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             {websiteUrl && (
-              <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
+              <Link
+                href={ensureUrlProtocol(websiteUrl)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 <Button className="flex items-center gap-2">
                   Visit Website <ExternalLink className="w-4 h-4" />
                 </Button>
@@ -273,7 +306,7 @@ export default function UniversityProfile({
             {satScores && (
               <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
                 <span>Min: {satScores.min}</span>
-                <span>Avg: {satScores.average}</span>
+                <span>Avg: {satScores.avg}</span>
                 <span>Max: {satScores.max}</span>
               </div>
             )}
@@ -285,7 +318,7 @@ export default function UniversityProfile({
             </p>
             {inStateTuition !== null && outStateTuition !== null && (
               <p className="text-xs text-muted-foreground mt-2">
-                Out-of-State: {formatCurrency(university.academics?.tuition.out_of_state)}
+                Out-of-State: {formatCurrency(outStateTuition)}
               </p>
             )}
           </div>
@@ -303,8 +336,9 @@ export default function UniversityProfile({
               <span className="font-medium text-lg">Contact Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${contactInfoOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                contactInfoOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -380,8 +414,9 @@ export default function UniversityProfile({
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${admissionsOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                admissionsOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -443,8 +478,8 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {satScores["25th"] != null
-                            ? satScores["25th"]
+                          {satScores.perc25 != null
+                            ? satScores.perc25
                             : "Not available"}
                         </p>
                       </div>
@@ -453,8 +488,8 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {satScores["50th"] != null
-                            ? satScores["50th"]
+                          {satScores.perc50 != null
+                            ? satScores.perc50
                             : "Not available"}
                         </p>
                       </div>
@@ -463,8 +498,8 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {satScores["75th"] != null
-                            ? satScores["75th"]
+                          {satScores.perc75 != null
+                            ? satScores.perc75
                             : "Not available"}
                         </p>
                       </div>
@@ -478,8 +513,8 @@ export default function UniversityProfile({
                       </span>
                       <span className="text-sm font-medium">
                         Average:{" "}
-                        {satScores.average != null
-                          ? satScores.average
+                        {satScores.avg != null
+                          ? satScores.avg
                           : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
@@ -504,8 +539,8 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {actScores["25th"] != null
-                            ? actScores["25th"]
+                          {actScores.perc25 != null
+                            ? actScores.perc25
                             : "Not available"}
                         </p>
                       </div>
@@ -514,8 +549,8 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {actScores["50th"] != null
-                            ? actScores["50th"]
+                          {actScores.perc50 != null
+                            ? actScores.perc50
                             : "Not available"}
                         </p>
                       </div>
@@ -524,8 +559,8 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {actScores["75th"] != null
-                            ? actScores["75th"]
+                          {actScores.perc75 != null
+                            ? actScores.perc75
                             : "Not available"}
                         </p>
                       </div>
@@ -539,8 +574,8 @@ export default function UniversityProfile({
                       </span>
                       <span className="text-sm font-medium">
                         Average:{" "}
-                        {actScores.average != null
-                          ? actScores.average
+                        {actScores.avg != null
+                          ? actScores.avg
                           : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
@@ -565,8 +600,8 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores["25th"] != null
-                            ? cgpaScores["25th"].toFixed(2)
+                          {cgpaScores.perc25 != null
+                            ? cgpaScores.perc25.toFixed(2)
                             : "Not available"}
                         </p>
                       </div>
@@ -575,8 +610,8 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores["50th"] != null
-                            ? cgpaScores["50th"].toFixed(2)
+                          {cgpaScores.perc50 != null
+                            ? cgpaScores.perc50.toFixed(2)
                             : "Not available"}
                         </p>
                       </div>
@@ -585,8 +620,8 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores["75th"] != null
-                            ? cgpaScores["50th"].toFixed(2)
+                          {cgpaScores.perc75 != null
+                            ? cgpaScores.perc75.toFixed(2)
                             : "Not available"}
                         </p>
                       </div>
@@ -600,8 +635,8 @@ export default function UniversityProfile({
                       </span>
                       <span className="text-sm font-medium">
                         Average:{" "}
-                        {cgpaScores.average != null
-                          ? cgpaScores.average.toFixed(2)
+                        {cgpaScores.avg != null
+                          ? cgpaScores.avg.toFixed(2)
                           : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
@@ -626,8 +661,8 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {weightedCgpaScores["25th"] != null
-                            ? weightedCgpaScores["25th"]
+                          {weightedCgpaScores.perc25 != null
+                            ? weightedCgpaScores.perc25
                             : "Not available"}
                         </p>
                       </div>
@@ -636,8 +671,8 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {weightedCgpaScores["50th"] != null
-                            ? weightedCgpaScores["50th"]
+                          {weightedCgpaScores.perc50 != null
+                            ? weightedCgpaScores.perc50
                             : "Not available"}
                         </p>
                       </div>
@@ -646,8 +681,8 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {weightedCgpaScores["75th"] != null
-                            ? weightedCgpaScores["75th"]
+                          {weightedCgpaScores.perc75 != null
+                            ? weightedCgpaScores.perc75
                             : "Not available"}
                         </p>
                       </div>
@@ -661,8 +696,8 @@ export default function UniversityProfile({
                       </span>
                       <span className="text-sm font-medium">
                         Average:{" "}
-                        {weightedCgpaScores.average != null
-                          ? weightedCgpaScores.average
+                        {weightedCgpaScores.avg != null
+                          ? weightedCgpaScores.avg
                           : "Not available"}
                       </span>
                       <span className="text-sm text-muted-foreground">
@@ -686,41 +721,41 @@ export default function UniversityProfile({
               </TabsContent>
 
               <TabsContent value="deadlines" className="space-y-4">
-                {safeGet(() => university.academics?.deadlines, null) !==
-                  null ? (
+                {safeGet(() => university.academics?.deadline, null) !==
+                null ? (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-red-500" />
                       Application Deadlines
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {university.academics.deadlines.early_action && (
+                      {university.academics?.deadline?.early_action && (
                         <div className="border p-4 rounded-lg">
                           <p className="text-sm text-muted-foreground">
                             Early Action
                           </p>
                           <p className="text-lg font-semibold">
-                            {university.academics.deadlines.early_action}
+                            {university.academics?.deadline?.early_action}
                           </p>
                         </div>
                       )}
-                      {university.academics.deadlines.regular && (
+                      {university.academics?.deadline?.regular && (
                         <div className="border p-4 rounded-lg">
                           <p className="text-sm text-muted-foreground">
                             Regular Decision
                           </p>
                           <p className="text-lg font-semibold">
-                            {university.academics.deadlines.regular}
+                            {university.academics?.deadline?.regular}
                           </p>
                         </div>
                       )}
-                      {university.academics.deadlines.transfer && (
+                      {university.academics?.deadline?.transfer && (
                         <div className="border p-4 rounded-lg">
                           <p className="text-sm text-muted-foreground">
                             Transfer
                           </p>
                           <p className="text-lg font-semibold">
-                            {university.academics.deadlines.transfer}
+                            {university.academics?.deadline?.transfer}
                           </p>
                         </div>
                       )}
@@ -733,49 +768,54 @@ export default function UniversityProfile({
                     <div className="space-y-2">
                       {safeGet(
                         () =>
-                          university.academics?.application_methods?.common_url,
+                          university.academics?.application_methods
+                            ?.common_app_url,
                         null
                       ) && (
-                          <div className="flex justify-between items-center border p-3 rounded-lg">
-                            <span className="font-medium">
-                              Common Application
-                            </span>
-                            <Link
-                              href={
-                                university.academics.application_methods.common_url
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline flex items-center gap-1"
-                            >
-                              <Button size="sm" variant="outline">
-                                Apply <ExternalLink className="h-3 w-3 ml-1" />
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Common Application
+                          </span>
+                          <Link
+                            href={
+                              university.academics.application_methods
+                                .common_app_url
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                       {safeGet(
-                        () => university.academics?.application_methods?.ins_url,
+                        () =>
+                          university.academics?.application_methods
+                            ?.institution_url,
                         null
                       ) && (
-                          <div className="flex justify-between items-center border p-3 rounded-lg">
-                            <span className="font-medium">
-                              Institutional Application
-                            </span>
-                            <Link
-                              href={
-                                university.academics.application_methods.ins_url
-                              }
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline flex items-center gap-1"
-                            >
-                              <Button size="sm" variant="outline">
-                                Apply <ExternalLink className="h-3 w-3 ml-1" />
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Institutional Application
+                          </span>
+                          <Link
+                            href={
+                              university.academics.application_methods
+                                .institution_url
+                            }
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -800,8 +840,9 @@ export default function UniversityProfile({
               <span className="font-medium text-lg">Financial Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${financialOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                financialOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -854,19 +895,21 @@ export default function UniversityProfile({
                         <>
                           <div
                             style={{
-                              width: `${(inStateTuition /
-                                (inStateTuition + outStateTuition)) *
+                              width: `${
+                                (inStateTuition /
+                                  (inStateTuition + outStateTuition)) *
                                 100
-                                }%`,
+                              }%`,
                             }}
                             className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
                           ></div>
                           <div
                             style={{
-                              width: `${(outStateTuition /
-                                (inStateTuition + outStateTuition)) *
+                              width: `${
+                                (outStateTuition /
+                                  (inStateTuition + outStateTuition)) *
                                 100
-                                }%`,
+                              }%`,
                             }}
                             className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
                           ></div>
@@ -947,8 +990,9 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Academic Programs</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${programsOpen ? "transform rotate-180" : ""
-                  }`}
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  programsOpen ? "transform rotate-180" : ""
+                }`}
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="p-4 border-t bg-white">
@@ -1011,8 +1055,9 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Athletics</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${athleticsOpen ? "transform rotate-180" : ""
-                  }`}
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  athleticsOpen ? "transform rotate-180" : ""
+                }`}
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="p-4 border-t bg-white">

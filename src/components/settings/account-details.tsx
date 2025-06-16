@@ -45,7 +45,7 @@ export default function AccountSettingsPage() {
         current_password: oldPassword,
         new_password: newPassword,
       };
-
+    
       const response = await fetchWithAuth(
         process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me/password",
         {
@@ -53,31 +53,58 @@ export default function AccountSettingsPage() {
           body: JSON.stringify(requestBody),
         }
       );
-
+    
       console.log("Response Status:", response.status);
-
+    
       const responseData = await response.json();
       console.log("Response Data:", responseData);
-
+    
       if (response.ok) {
         toast.success(responseData.message || "Password updated successfully!");
         setOldPassword("");
         setNewPassword("");
         setConfirmPassword("");
       } else {
-        if (response.status === 422) {
-          const errorDetails =
-            responseData.detail?.map((err: any) => err.msg).join(", ") ||
-            "Invalid request data.";
-          throw new Error(errorDetails);
+        // Handle specific status codes with user-friendly messages
+        switch (response.status) {
+          case 400:
+            toast.error("Invalid password format. Please check your input and try again.");
+            break;
+          case 401:
+            toast.error("Current password is incorrect. Please try again.");
+            break;
+          case 403:
+            toast.error("You don't have permission to change this password.");
+            break;
+          case 404:
+            toast.error("User account not found. Please sign in again or contact support.");
+            break;
+          case 422:
+            const errorDetails =
+              responseData.detail?.map((err: any) => err.msg).join(", ") ||
+              "Invalid request data.";
+            throw new Error(errorDetails);
+          case 429:
+            toast.error("Too many password change attempts. Please wait before trying again.");
+            break;
+          case 500:
+            toast.error("Server error occurred. Please try again later.");
+            break;
+          default:
+            toast.error(
+              responseData.message || "Failed to update password. Please try again."
+            );
         }
-        throw new Error(
-          responseData.message || "Failed to update password. Please try again."
-        );
       }
     } catch (err) {
       console.error("Error:", err);
-
+    
+      // Handle network errors
+      if (err instanceof TypeError && err.message.includes("fetch")) {
+        toast.error("Connection problem. Please check your internet and try again.");
+        return;
+      }
+    
       if (err instanceof Error) {
         toast.error(err.message);
       } else {

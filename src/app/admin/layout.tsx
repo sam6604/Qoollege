@@ -17,26 +17,19 @@ export default async function RootLayout({
   }
 
   if (
-    // process.env.NODE_ENV !== "development" &&
-    !session.user.roles.some((role) => ["STAFF", "SUPERUSER"].includes(role))
+    !session.user.roles.includes("STAFF") &&
+    !session.user.roles.includes("SUPERUSER") &&
+    process.env.NODE_ENV !== "development"
   ) {
     redirect("/");
   }
 
+  const isSuperuser = session.user.roles.includes("SUPERUSER");
+
   return (
     <SidebarProvider>
-      {/* <Header user={{
-        access_token: "test",
-        firstName: "John", 
-        lastName: "Doe",
-        email: "john.doe@example.com",
-        sub: "1234567890",
-        id: "1234567890",
-        name: "John Doe",
-      token_type: "Bearer",
-      }} />   */}
       <Header user={session.user} />
-      <AdminSidebar />
+      <AdminSidebar isSuperuser={isSuperuser} />
       <SidebarInset>
         <main className="mt-10 p-2 md:px-4 md:py-2">{children}</main>
       </SidebarInset>

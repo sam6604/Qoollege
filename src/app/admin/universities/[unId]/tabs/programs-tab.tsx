@@ -1,30 +1,15 @@
-"use client";
+"use client"
 
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Pencil, Plus, Trash2 } from "lucide-react";
-import type {
-  University,
-  Program,
-  UniversityFieldSource,
-} from "@/types/admin-universtiy";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-  TooltipProvider,
-} from "@/components/ui/tooltip";
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Pencil, Plus, Trash2 } from "lucide-react"
+import type { University, Program, UniversityFieldSource } from "@/types/admin-universtiy"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,25 +19,22 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { toast } from "react-hot-toast";
-import { universityService } from "@/lib/api/university-service";
-import { useQueryClient } from "@tanstack/react-query";
-import SourcesPopover from "@/components/admin/universities/sources-popover";
-import { getSources } from "../university-form";
-import { useRouter } from "next/navigation";
-import { CurrencyInput } from "@/components/ui/currency-input";
+} from "@/components/ui/alert-dialog"
+import { toast } from "react-hot-toast"
+import { universityService } from "@/lib/api/university-service"
+import { useQueryClient } from "@tanstack/react-query"
+import SourcesPopover from "@/components/admin/universities/sources-popover"
+import { getSources } from "../university-form"
+import { useRouter } from "next/navigation"
+import { CurrencyInput } from "@/components/ui/currency-input"
 
 interface ProgramsTabProps {
-  university: University;
-  universitySourceData: UniversityFieldSource[];
-  updateUniversityArrayData: <K extends keyof University>(
-    section: K,
-    value: any
-  ) => void;
-  onSave: () => Promise<void>;
-  hasChanges: boolean;
-  isSaving: boolean;
+  university: University
+  universitySourceData: UniversityFieldSource[]
+  updateUniversityArrayData: <K extends keyof University>(section: K, value: any) => void
+  onSave: () => Promise<void>
+  hasChanges: boolean
+  isSaving: boolean
 }
 
 // Level to designation mapping
@@ -65,23 +47,24 @@ const LEVEL_DESIGNATION_MAPPING = {
   6: "Doctoral Degree",
   7: "First Professional Degree",
   8: "Graduate/Professional Certificate",
-} as const;
+} as const
 
 // Reverse mapping for designation to level
-const DESIGNATION_LEVEL_MAPPING = Object.entries(
-  LEVEL_DESIGNATION_MAPPING
-).reduce((acc, [level, designation]) => {
-  acc[designation] = Number(level);
-  return acc;
-}, {} as Record<string, number>);
+const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).reduce(
+  (acc, [level, designation]) => {
+    acc[designation] = Number(level)
+    return acc
+  },
+  {} as Record<string, number>,
+)
 
 // Define the structure for an empty program
 interface EmptyProgram {
-  title: string;
-  designation: string;
-  level: number;
-  duration: string | null;
-  credits: number | null;
+  title: string
+  designation: string
+  level: number
+  duration: string | null
+  credits: number | null
 }
 
 // Default empty program generator
@@ -91,7 +74,21 @@ const getEmptyProgram = (): EmptyProgram => ({
   level: 1,
   duration: null,
   credits: null,
-});
+})
+
+// Helper function to convert API response to University type
+const convertToUniversityType = (apiResponse: any, fallbackUniversity: University): University => {
+  return {
+    ...fallbackUniversity, // Start with existing university structure
+    ...apiResponse, // Override with API response data
+    // Handle specific type conversions
+    version: apiResponse.version || fallbackUniversity.version || "",
+    programs: apiResponse.programs || fallbackUniversity.programs || [],
+    // Add any other fields that might have type mismatches
+    name: apiResponse.name || fallbackUniversity.name || "",
+    // Ensure all required string fields have fallback values
+  } as University
+}
 
 export default function ProgramsTab({
   university,
@@ -101,46 +98,92 @@ export default function ProgramsTab({
   hasChanges,
   isSaving: parentIsSaving,
 }: ProgramsTabProps) {
-  const queryClient = useQueryClient();
-  const router = useRouter();
+  const queryClient = useQueryClient()
+  const router = useRouter()
 
   // Keep a local copy of programs to ensure UI consistency
   const [localPrograms, setLocalPrograms] = useState<Program[]>(
-    Array.isArray(university.programs) ? [...university.programs] : []
-  );
+    Array.isArray(university.programs) ? [...university.programs] : [],
+  )
 
   // Keep a local copy of the entire university object
   const [localUniversity, setLocalUniversity] = useState<University>({
     ...university,
-  });
+  })
 
-  const [newProgram, setNewProgram] = useState<EmptyProgram>(getEmptyProgram());
-  const [editingProgramId, setEditingProgramId] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [programToDelete, setProgramToDelete] = useState<Program | null>(null);
-  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isFormDirty, setIsFormDirty] = useState(false);
+  const [newProgram, setNewProgram] = useState<EmptyProgram>(getEmptyProgram())
+  const [editingProgramId, setEditingProgramId] = useState<string | null>(null)
+  const [showAddForm, setShowAddForm] = useState(false)
+  const [programToDelete, setProgramToDelete] = useState<Program | null>(null)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isSaving, setIsSaving] = useState(false)
+  const [isFormDirty, setIsFormDirty] = useState(false)
 
-  const boundGetSources = (field: string) =>
-    getSources(field, universitySourceData);
+  const boundGetSources = (field: string) => getSources(field, universitySourceData)
 
   // Sync local university with parent university when it changes
   useEffect(() => {
     if (!isSaving) {
-      setLocalUniversity({ ...university });
-      setLocalPrograms(
-        Array.isArray(university.programs) ? [...university.programs] : []
-      );
+      setLocalUniversity({ ...university })
+      setLocalPrograms(Array.isArray(university.programs) ? [...university.programs] : [])
     }
-  }, [university, isSaving]);
+  }, [university, isSaving])
+
+  // Enhanced refresh function to ensure data is updated everywhere
+  const refreshProgramsData = async (updatedPrograms?: Program[]) => {
+    try {
+      // If we have updated programs, use them immediately for instant UI update
+      if (updatedPrograms) {
+        setLocalPrograms([...updatedPrograms])
+        setLocalUniversity((prev) => ({ ...prev, programs: [...updatedPrograms] }))
+
+        // Also update parent state immediately
+        updateUniversityArrayData("programs", updatedPrograms)
+      }
+
+      // Invalidate all related queries to ensure fresh data from server
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["universities"] }),
+        queryClient.invalidateQueries({ queryKey: ["university", university.id] }),
+      ])
+
+      // Refresh the router to get latest data from server
+      router.refresh()
+
+      // Fetch fresh data from server and update cache
+      setTimeout(async () => {
+        try {
+          const freshUniversity = await universityService.getUniversity(university.id)
+          if (freshUniversity && freshUniversity.programs) {
+            // Update React Query cache
+            queryClient.setQueryData(["university", university.id], freshUniversity)
+
+            // Convert API response to proper University type
+            const typedFreshUniversity = convertToUniversityType(freshUniversity, localUniversity)
+
+            // Update local state with server data
+            setLocalPrograms([...typedFreshUniversity.programs])
+            setLocalUniversity(typedFreshUniversity)
+
+            // Update parent state with fresh data
+            updateUniversityArrayData("programs", typedFreshUniversity.programs)
+          }
+        } catch (error) {
+          console.error("Failed to fetch fresh university data:", error)
+        }
+      }, 200)
+    } catch (error) {
+      console.error("Failed to refresh programs data:", error)
+    }
+  }
 
   // Show the add program form
   const handleShowAddForm = () => {
-    setNewProgram(getEmptyProgram());
-    setEditingProgramId(null);
-    setShowAddForm(true);
-  };
+    setNewProgram(getEmptyProgram())
+    setEditingProgramId(null)
+    setShowAddForm(true)
+    setIsFormDirty(false)
+  }
 
   // Load a program for editing
   const loadProgramForEdit = (program: Program) => {
@@ -150,109 +193,97 @@ export default function ProgramsTab({
       level: program.level || 1,
       duration: program.duration,
       credits: program.credits,
-    });
-    setEditingProgramId(program.id);
-    setShowAddForm(true);
-  };
+    })
+    setEditingProgramId(program.id)
+    setShowAddForm(true)
+    setIsFormDirty(false)
+  }
 
   // Handle program deletion
   const handleDeleteProgram = (program: Program) => {
-    setProgramToDelete(program);
-    setIsDeleteDialogOpen(true);
-  };
+    setProgramToDelete(program)
+    setIsDeleteDialogOpen(true)
+  }
 
   // Direct API save function
-  const saveToAPI = async (
-    updatedUniversity: University,
-    shouldNavigate = false
-  ) => {
+  const saveToAPI = async (updatedUniversity: University, shouldNavigate = false) => {
     try {
-      const result = await universityService.updateUniversity(
-        updatedUniversity.id,
-        updatedUniversity
-      );
+      const result = await universityService.updateUniversity(updatedUniversity.id, updatedUniversity)
+
+      // Convert API response to proper University type
+      const typedResult = convertToUniversityType(result, updatedUniversity)
 
       // Update the cache with the new data
-      queryClient.setQueryData(["university", updatedUniversity.id], result);
+      queryClient.setQueryData(["university", updatedUniversity.id], typedResult)
 
       // Invalidate the universities list query
-      queryClient.invalidateQueries({ queryKey: ["universities"] });
+      queryClient.invalidateQueries({ queryKey: ["universities"] })
 
       // Only update parent state if we want to navigate
       if (shouldNavigate) {
         // This will trigger the parent's onSave which handles navigation
-        updateUniversityArrayData("programs", updatedUniversity.programs);
-        await onSave();
+        updateUniversityArrayData("programs", typedResult.programs)
+        await onSave()
       } else {
         // Just update the parent state without navigation
-        updateUniversityArrayData("programs", updatedUniversity.programs);
+        updateUniversityArrayData("programs", typedResult.programs)
       }
 
-      return true;
+      return typedResult
     } catch (error) {
-      console.error("API save failed:", error);
-      return false;
+      console.error("API save failed:", error)
+      return false
     }
-  };
+  }
 
   // Confirm program deletion
   const confirmDeleteProgram = async () => {
-    if (!programToDelete) return;
+    if (!programToDelete) return
 
-    setIsSaving(true);
+    setIsSaving(true)
 
     try {
       // Create a new array without the deleted program
-      const updatedPrograms = localPrograms.filter(
-        (program) => program.id !== programToDelete.id
-      );
+      const updatedPrograms = localPrograms.filter((program) => program.id !== programToDelete.id)
 
-      // Update local state for immediate UI feedback
-      setLocalPrograms(updatedPrograms);
-
-      // Create a new university object with the updated programs
+      // Save directly to API without navigation
       const updatedUniversity = {
         ...localUniversity,
         programs: updatedPrograms,
-      };
+      }
 
-      // Update local university state
-      setLocalUniversity(updatedUniversity);
+      const result = await saveToAPI(updatedUniversity, false)
 
-      // Save directly to API without navigation
-      const success = await saveToAPI(updatedUniversity, false);
+      if (result) {
+        toast.success(`Program "${programToDelete.title}" deleted successfully`)
 
-      if (success) {
-        toast.success(
-          `Program "${programToDelete.title}" deleted successfully`
-        );
+        // Immediately refresh programs data with the updated list
+        await refreshProgramsData(result.programs || updatedPrograms)
       } else {
-        throw new Error("Failed to save changes");
+        throw new Error("Failed to save changes")
       }
     } catch (error) {
-      console.error("Delete failed:", error);
-      toast.error("Failed to delete program");
+      console.error("Delete failed:", error)
+      toast.error("Failed to delete program")
 
       // Revert to original state if save fails
-      setLocalPrograms(
-        Array.isArray(university.programs) ? [...university.programs] : []
-      );
-      setLocalUniversity({ ...university });
+      setLocalPrograms(Array.isArray(university.programs) ? [...university.programs] : [])
+      setLocalUniversity({ ...university })
     } finally {
-      setIsSaving(false);
-      setIsDeleteDialogOpen(false);
-      setProgramToDelete(null);
+      setIsSaving(false)
+      setIsDeleteDialogOpen(false)
+      setProgramToDelete(null)
     }
-  };
+  }
 
   // Add or update a program
   const addOrUpdateProgram = async () => {
-    if (!newProgram.title) return;
+    if (!newProgram.title) return
 
-    setIsSaving(true);
+    setIsSaving(true)
 
     try {
-      let updatedPrograms: Program[];
+      let updatedPrograms: Program[]
 
       if (editingProgramId !== null) {
         // Update existing program
@@ -266,8 +297,8 @@ export default function ProgramsTab({
                 duration: newProgram.duration,
                 credits: newProgram.credits,
               }
-            : program
-        );
+            : program,
+        )
       } else {
         // Add new program
         const programToAdd: Program = {
@@ -277,100 +308,93 @@ export default function ProgramsTab({
           level: newProgram.level,
           duration: newProgram.duration,
           credits: newProgram.credits,
-        };
-        updatedPrograms = [...localPrograms, programToAdd];
+        }
+        updatedPrograms = [...localPrograms, programToAdd]
       }
-
-      // Update local state for immediate UI feedback
-      setLocalPrograms(updatedPrograms);
 
       // Create a new university object with the updated programs
       const updatedUniversity = {
         ...localUniversity,
         programs: updatedPrograms,
-      };
-
-      // Update local university state
-      setLocalUniversity(updatedUniversity);
-
-      // Never navigate after adding or editing a program
-      // Only the Save & Continue button should navigate
-      const shouldNavigate = false;
+      }
 
       // Save directly to API without navigation
-      const success = await saveToAPI(updatedUniversity, shouldNavigate);
+      const result = await saveToAPI(updatedUniversity, false)
 
-      if (success) {
-        const actionText = editingProgramId !== null ? "updated" : "added";
-        toast.success(
-          `Program "${newProgram.title}" ${actionText} successfully`
-        );
-        router.refresh();
+      if (result) {
+        const actionText = editingProgramId !== null ? "updated" : "added"
+        toast.success(`Program "${newProgram.title}" ${actionText} successfully`)
+
+        // Immediately refresh programs data with the updated list
+        await refreshProgramsData(result.programs || updatedPrograms)
+
         // Reset form state after successful save
-        setNewProgram(getEmptyProgram());
-        setEditingProgramId(null);
-        setShowAddForm(false);
+        setNewProgram(getEmptyProgram())
+        setEditingProgramId(null)
+        setShowAddForm(false)
+        setIsFormDirty(false)
       } else {
-        throw new Error("Failed to save changes");
+        throw new Error("Failed to save changes")
       }
     } catch (error) {
-      console.error("Save failed:", error);
-      toast.error("Failed to save program");
+      console.error("Save failed:", error)
+      toast.error("Failed to save program")
 
       // Revert to original state if save fails
-      setLocalPrograms(
-        Array.isArray(university.programs) ? [...university.programs] : []
-      );
-      setLocalUniversity({ ...university });
+      setLocalPrograms(Array.isArray(university.programs) ? [...university.programs] : [])
+      setLocalUniversity({ ...university })
     } finally {
-      setIsSaving(false);
+      setIsSaving(false)
     }
-  };
+  }
 
   // Handle input changes for program fields
   const handleInputChange = (field: keyof EmptyProgram, value: any) => {
-    setNewProgram((prev) => ({ ...prev, [field]: value }));
-    setIsFormDirty(true);
-  };
+    setNewProgram((prev) => ({ ...prev, [field]: value }))
+    setIsFormDirty(true)
+  }
 
   // Handle designation change and automatically update level
   const handleDesignationChange = (designation: string) => {
-    const level = DESIGNATION_LEVEL_MAPPING[designation] || 1;
+    const level = DESIGNATION_LEVEL_MAPPING[designation] || 1
     setNewProgram((prev) => ({
       ...prev,
       designation,
       level,
-    }));
-    setIsFormDirty(true);
-  };
+    }))
+    setIsFormDirty(true)
+  }
 
   // Save all changes (used by the Save & Continue button)
   const handleSaveAll = async () => {
-    setIsSaving(true);
+    setIsSaving(true)
 
     try {
       // Create a new university object with the current programs
       const updatedUniversity = {
         ...localUniversity,
         programs: localPrograms,
-      };
+      }
 
       // Save directly to API with navigation
       // This is the only place where we want to navigate
-      const success = await saveToAPI(updatedUniversity, true);
+      const result = await saveToAPI(updatedUniversity, true)
 
-      if (success) {
-        toast.success("All programs saved successfully");
+      if (result) {
+        toast.success("All programs saved successfully")
+
+        // Refresh programs data after saving all changes
+        await refreshProgramsData(result.programs || localPrograms)
       } else {
-        throw new Error("Failed to save changes");
+        throw new Error("Failed to save changes")
       }
     } catch (error) {
-      console.error("Save failed:", error);
-      toast.error("Failed to save programs");
+      console.error("Save failed:", error)
+      toast.error("Failed to save programs")
     } finally {
-      setIsSaving(false);
+      setIsSaving(false)
     }
-  };
+  }
 
   return (
     <TooltipProvider>
@@ -380,11 +404,7 @@ export default function ProgramsTab({
           <div className="w-[30%] space-y-4">
             <div className="flex w-full justify-between">
               <h3 className="text-center text-md font-semibold">Programs</h3>
-              <Button
-                size="icon"
-                className="h-6 w-6"
-                onClick={handleShowAddForm}
-              >
+              <Button size="icon" className="h-6 w-6" onClick={handleShowAddForm}>
                 <Plus className="h-3 w-3" />
               </Button>
             </div>
@@ -392,20 +412,15 @@ export default function ProgramsTab({
               <div className="flex flex-col gap-2 p-2">
                 {localPrograms
                   .sort((a, b) => a.title.localeCompare(b.title))
-                  .map((program) => (
+                  .map((program, index) => (
                     <div
-                      key={program.id}
+                      key={`${program.id || "new"}-${index}`}
                       className="flex justify-between items-center gap-2 p-1 rounded"
                     >
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            className="flex-1 w-14 text-xs justify-start truncate"
-                          >
-                            <span className="truncate w-full text-left">
-                              {program.title}
-                            </span>
+                          <Button variant="ghost" className="flex-1 w-14 text-xs justify-start truncate">
+                            <span className="truncate w-full text-left">{program.title}</span>
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
@@ -460,9 +475,7 @@ export default function ProgramsTab({
             <Card className="w-[70%]">
               <CardContent className="pt-4 space-y-4">
                 <h3 className="text-md font-medium">
-                  {editingProgramId !== null
-                    ? "Edit Program"
-                    : "Add New Program"}
+                  {editingProgramId !== null ? "Edit Program" : "Add New Program"}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
@@ -476,9 +489,7 @@ export default function ProgramsTab({
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Title"
-                          sources={boundGetSources(
-                            `academics.programs.${editingProgramId}.title`
-                          )}
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.title`)}
                         />
                       </div>
                     )}
@@ -488,30 +499,23 @@ export default function ProgramsTab({
                     <Label className="text-xs" htmlFor="designation">
                       Designation
                     </Label>
-                    <Select
-                      value={newProgram.designation}
-                      onValueChange={handleDesignationChange}
-                    >
+                    <Select value={newProgram.designation} onValueChange={handleDesignationChange}>
                       <SelectTrigger className="text-xs h-8" id="designation">
                         <SelectValue placeholder="Select program designation" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.values(LEVEL_DESIGNATION_MAPPING).map(
-                          (designation) => (
-                            <SelectItem key={designation} value={designation}>
-                              {designation}
-                            </SelectItem>
-                          )
-                        )}
+                        {Object.values(LEVEL_DESIGNATION_MAPPING).map((designation) => (
+                          <SelectItem key={designation} value={designation}>
+                            {designation}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Designation"
-                          sources={boundGetSources(
-                            `academics.programs.${editingProgramId}.designation`
-                          )}
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.designation`)}
                         />
                       </div>
                     )}
@@ -528,9 +532,7 @@ export default function ProgramsTab({
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Duration"
-                          sources={boundGetSources(
-                            `academics.programs.${editingProgramId}.duration`
-                          )}
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)}
                         />
                       </div>
                     )}
@@ -542,17 +544,13 @@ export default function ProgramsTab({
                       id="credits"
                       type="number"
                       value={newProgram.credits?.toString() || ""}
-                      onChange={(v) =>
-                        handleInputChange("credits", v ? Number(v) : null)
-                      }
+                      onChange={(v) => handleInputChange("credits", v ? Number(v) : null)}
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
                         <SourcesPopover
                           field="Program Credits"
-                          sources={boundGetSources(
-                            `academics.programs.${editingProgramId}.credits`
-                          )}
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)}
                         />
                       </div>
                     )}
@@ -566,10 +564,8 @@ export default function ProgramsTab({
                       <CurrencyInput
                         id="inStateTuition"
                         value={
-                          university.cost_per_credit_in_state &&
-                          newProgram.credits
-                            ? university.cost_per_credit_in_state *
-                              newProgram.credits
+                          university.cost_per_credit_in_state && newProgram.credits
+                            ? university.cost_per_credit_in_state * newProgram.credits
                             : null
                         }
                         disabled
@@ -586,10 +582,8 @@ export default function ProgramsTab({
                       <CurrencyInput
                         id="outStateTuition"
                         value={
-                          university.cost_per_credit_out_of_state &&
-                          newProgram.credits
-                            ? university.cost_per_credit_out_of_state *
-                              newProgram.credits
+                          university.cost_per_credit_out_of_state && newProgram.credits
+                            ? university.cost_per_credit_out_of_state * newProgram.credits
                             : null
                         }
                         disabled
@@ -603,8 +597,9 @@ export default function ProgramsTab({
                   <Button
                     variant="outline"
                     onClick={() => {
-                      setShowAddForm(false);
-                      setEditingProgramId(null);
+                      setShowAddForm(false)
+                      setEditingProgramId(null)
+                      setIsFormDirty(false)
                     }}
                   >
                     Cancel
@@ -621,11 +616,7 @@ export default function ProgramsTab({
                       !isFormDirty
                     }
                   >
-                    {isSaving
-                      ? "Saving..."
-                      : editingProgramId !== null
-                      ? "Update Program"
-                      : "Add Program"}
+                    {isSaving ? "Saving..." : editingProgramId !== null ? "Update Program" : "Add Program"}
                   </Button>
                 </div>
               </CardContent>
@@ -635,25 +626,18 @@ export default function ProgramsTab({
 
         {/* Save button for the entire tab */}
         <div className="flex justify-end">
-          <Button
-            onClick={handleSaveAll}
-            disabled={!hasChanges || isSaving || parentIsSaving}
-          >
+          <Button onClick={handleSaveAll} disabled={!hasChanges || isSaving || parentIsSaving}>
             {isSaving || parentIsSaving ? "Saving..." : "Save & Continue"}
           </Button>
         </div>
 
         {/* Delete Confirmation Dialog */}
-        <AlertDialog
-          open={isDeleteDialogOpen}
-          onOpenChange={setIsDeleteDialogOpen}
-        >
+        <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>Are you sure?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will permanently delete the program "
-                {programToDelete?.title}". This action cannot be undone.
+                This will permanently delete the program "{programToDelete?.title}". This action cannot be undone.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -670,7 +654,7 @@ export default function ProgramsTab({
         </AlertDialog>
       </div>
     </TooltipProvider>
-  );
+  )
 }
 
 // Reusable input group component
@@ -681,11 +665,11 @@ function InputGroup({
   onChange,
   type = "text",
 }: {
-  label: string;
-  id: string;
-  value: string | number | null | undefined;
-  onChange: (val: string) => void;
-  type?: string;
+  label: string
+  id: string
+  value: string | number | null | undefined
+  onChange: (val: string) => void
+  type?: string
 }) {
   return (
     <div className="grid gap-2">
@@ -701,5 +685,5 @@ function InputGroup({
         placeholder={`Enter ${label.toLowerCase()}`}
       />
     </div>
-  );
+  )
 }

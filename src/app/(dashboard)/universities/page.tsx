@@ -7,6 +7,10 @@ import type {
   UniversityApiResponse,
   UniversityFilterParams,
 } from "@/types/university";
+import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle, RefreshCw } from 'lucide-react';
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 // Function to build the API URL with filter parameters
 function buildApiUrl(params: UniversityFilterParams): string {
@@ -27,25 +31,76 @@ function buildApiUrl(params: UniversityFilterParams): string {
 
 async function getUniversities(
   params: UniversityFilterParams
-): Promise<UniversityApiResponse> {
-  const apiUrl = buildApiUrl(params);
+): Promise<{ data: UniversityApiResponse | null; error: string | null }> {
+  try {
+    const apiUrl = buildApiUrl(params);
 
-  const response = await fetch(apiUrl, { cache: "no-store" });
+    const response = await fetch(apiUrl, { cache: "no-store" });
 
-  if (!response.ok) {
-    throw new Error("Failed to fetch colleges");
+    if (!response.ok) {
+      const status = response.status;
+      
+      // Return user-friendly error messages based on status code
+      switch (status) {
+        case 404:
+          return { 
+            data: null, 
+            error: "No universities found matching your search criteria. Please try different filters." 
+          };
+        case 500:
+          return { 
+            data: null, 
+            error: "We're experiencing technical difficulties. Please try again in a few moments." 
+          };
+        case 429:
+          return { 
+            data: null, 
+            error: "Too many requests. Please wait a moment before searching again." 
+          };
+        default:
+          return { 
+            data: null, 
+            error: "Unable to load universities. Please try again." 
+          };
+      }
+    }
+
+    const data: UniversityApiResponse = await response.json();
+
+    // Add client-side state properties (these will be managed on the client)
+    data.results = data.results.map((uni) => ({
+      ...uni,
+      isLiked: false,
+      isCompared: false,
+    }));
+
+    return { data, error: null };
+  } catch (error) {
+    console.error("Error fetching universities:", error);
+    return { 
+      data: null, 
+      error: "Unable to connect to our servers. Please check your internet connection and try again." 
+    };
   }
+}
 
-  const data: UniversityApiResponse = await response.json();
-
-  // Add client-side state properties (these will be managed on the client)
-  data.results = data.results.map((uni) => ({
-    ...uni,
-    isLiked: false,
-    isCompared: false,
-  }));
-
-  return data;
+// Error display component
+function ErrorMessage({ message }: { message: string }) {
+  return (
+    <Alert variant="destructive" className="my-4">
+      <AlertCircle className="h-4 w-4" />
+      <AlertTitle>Error</AlertTitle>
+      <AlertDescription className="flex items-center justify-between">
+        <span>{message}</span>
+        <Button variant="outline" size="sm" asChild className="ml-4">
+          <Link href="/universities">
+            <RefreshCw className="h-3 w-3 mr-1" />
+            Try Again
+          </Link>
+        </Button>
+      </AlertDescription>
+    </Alert>
+  );
 }
 
 export default async function UniversitiesPage({
@@ -127,8 +182,20 @@ export default async function UniversitiesPage({
     limit,
   };
 
-  const universitiesData = await getUniversities(filterParams);
+  // Get universities with error handling
+  const { data: universitiesData, error } = await getUniversities(filterParams);
 
+  // If no data (shouldn't happen with our error handling, but just in case)
+  if (!universitiesData) {
+    return (
+      <div className="mt-4">
+        <ErrorMessage message="Unable to load universities. Please try again." />
+      </div>
+    );
+  }
+
+
+  // Success case - display universities
   return (
     <div className="mt-4">
       <Suspense
