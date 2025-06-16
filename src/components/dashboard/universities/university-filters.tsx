@@ -150,7 +150,7 @@ export function UniversityFilters({
         <div className="relative pb-4">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search universities..."
+            placeholder="Search colleges..."
             className="pl-8"
             value={filters.name_search || ""}
             onChange={handleSearchChange}

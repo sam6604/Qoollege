@@ -614,7 +614,7 @@ function RecommendationComparisonCard({
           <div className="space-y-3">
             <SectionHeader
               icon={<Award className="h-4 w-4" />}
-              title="Why This University Matches Your Profile"
+              title="Why This College Matches Your Profile"
             />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
@@ -693,8 +693,8 @@ function RecommendationComparisonCard({
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {recommendation.extra_data.budget_match
-                    ? "This university's costs align with your budget preferences."
-                    : "This university may exceed your budget preferences."}
+                    ? "This college's costs align with your budget preferences."
+                    : "This college may exceed your budget preferences."}
                 </p>
               </div>
 
@@ -717,8 +717,8 @@ function RecommendationComparisonCard({
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {recommendation.extra_data.location_match
-                    ? "This university's location matches your preferences."
-                    : "This university's location may not match your preferences."}
+                    ? "This college's location matches your preferences."
+                    : "This college's location may not match your preferences."}
                 </p>
               </div>
             </div>

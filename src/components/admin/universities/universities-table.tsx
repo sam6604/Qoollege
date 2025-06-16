@@ -141,7 +141,7 @@ export default function AdminUniversityTable<TData, TValue>({
           <div className="relative w-96">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Search universities..."
+              placeholder="Search colleges..."
               value={searchValue || ""}
               onChange={(event) => onSearch?.(event.target.value)}
               className="w-full pl-9 pr-4"
@@ -382,7 +382,7 @@ export default function AdminUniversityTable<TData, TValue>({
         </div>
 
         <div className="text-xs text-muted-foreground w-40">
-          {totalCount} universities found
+          {totalCount} colleges found
         </div>
       </div>
 
@@ -471,7 +471,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     colSpan={columns.length}
                     className="h-24 text-center"
                   >
-                    No results found. You may not have any universities assigned. Please clear the filter and try again.
+                    No results found. You may not have any colleges assigned. Please clear the filter and try again.
                   </TableCell>
                 </TableRow>
               )}

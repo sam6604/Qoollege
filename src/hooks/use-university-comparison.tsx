@@ -8,13 +8,13 @@ export function useUniversityComparison() {
 
   const openComparison = useCallback((ids: string[]) => {
     if (ids.length < 2) {
-      console.error("At least 2 university IDs are required for comparison");
+      console.error("At least 2 college IDs are required for comparison");
       return;
     }
 
     if (ids.length > 2) {
       console.warn(
-        "Maximum 2 universities can be compared at once, truncating list"
+        "Maximum 2 colleges can be compared at once, truncating list"
       );
       ids = ids.slice(0, 2);
     }
