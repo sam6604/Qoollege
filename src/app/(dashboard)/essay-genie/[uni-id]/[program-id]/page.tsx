@@ -222,11 +222,11 @@ export default function EssayPIQPage() {
             <>
               <p>
                 Our Genie has a set of common questions ready for many
-                universities.
+                colleges.
               </p>
               <p className="mt-2">
                 If you don&apos;t see a specific question asked by your
-                university, click the &quot;Add Question&quot; button to include
+                college, click the &quot;Add Question&quot; button to include
                 it!
               </p>
             </>

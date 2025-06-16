@@ -14,7 +14,7 @@ export default function ApproveRejectButton({ universityId }: { universityId: st
     const router = useRouter()
     const handleApprove = async () => {
         if (!universityId) {
-            toast.error("University ID is missing")
+            toast.error("College ID is missing")
             return
         }
 
@@ -45,7 +45,7 @@ export default function ApproveRejectButton({ universityId }: { universityId: st
 
     const handleReject = async () => {
         if (!universityId) {
-            toast.error("University ID is missing")
+            toast.error("College ID is missing")
             return
         }
 

@@ -62,7 +62,7 @@ export function UniversityComparisonModal({
             );
 
             if (!response.ok) {
-              throw new Error(`Failed to fetch university with ID: ${id}`);
+              throw new Error(`Failed to fetch college with ID: ${id}`);
             }
 
             return await response.json();
@@ -73,8 +73,8 @@ export function UniversityComparisonModal({
 
         setUniversities(results);
       } catch (err) {
-        console.error("Error fetching universities:", err);
-        setError("Failed to load university data. Please try again.");
+        console.error("Error fetching colleges:", err);
+        setError("Failed to load colleges data. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -118,7 +118,7 @@ export function UniversityComparisonModal({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <DialogTitle className="text-lg sm:text-xl font-bold">University Comparison</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl font-bold">College Comparison</DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -254,7 +254,7 @@ function UniversityComparisonCard({
   };
 
   // Get university name
-  const universityName = university.name || "University";
+  const universityName = university.name || "College";
 
   // Get logo URL
   const logoUrl = safeGet(() => university.media?.logo_url, "");

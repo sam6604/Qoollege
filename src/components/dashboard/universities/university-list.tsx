@@ -259,7 +259,7 @@ export default function UniversityListWithComparison({
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
 
                 <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
-                  <span className="whitespace-nowrap">University List</span>
+                  <span className="whitespace-nowrap">College List</span>
                   <Badge variant="secondary" className="ml-2 font-normal">
                     {universities.length} of {pagination.totalCount}
                   </Badge>
@@ -293,7 +293,7 @@ export default function UniversityListWithComparison({
           {universities.length === 0 && (
             <div className="rounded-lg border bg-card p-6 text-center">
               <p className="text-muted-foreground">
-                No universities match your filters.
+                No colleges match your filters.
               </p>
               <Button
                 variant="link"
@@ -308,9 +308,6 @@ export default function UniversityListWithComparison({
             </div>
           )}
         </div>
-
-        {/* Bottom pagination only */}
-
       </div>
 
       {/* Desktop Filters - Now with ScrollArea */}
