@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CreditCardIcon, LogOut } from "lucide-react";
+import { CreditCardIcon, LogOut, MessageCircleQuestion } from "lucide-react";
 import {
   Sidebar,
   SidebarHeader,
@@ -22,6 +22,7 @@ import { useState } from "react";
 import { createCustomerPortalSession } from "@/app/actions/stripe-actions";
 import toast from "react-hot-toast";
 import Loader from "../ui/loader";
+import { HelpSupportDialog } from "@/components/help/help-support-button";
 
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
@@ -43,7 +44,8 @@ function NavItem({ href, icon: Icon, title }: NavItemProps) {
     }
   };
 
-  const isActiveRoute = pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+  const isActiveRoute =
+    pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 
   return (
     <SidebarMenuItem>
@@ -101,6 +103,33 @@ function BillingMenuItem() {
   );
 }
 
+function HelpSupportMenuItem() {
+  const [isHelpDialogOpen, setIsHelpDialogOpen] = useState(false);
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleHelpClick = () => {
+    setIsHelpDialogOpen(true);
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+  };
+
+  return (
+    <>
+      <SidebarMenuItem>
+        <SidebarMenuButton onClick={handleHelpClick}>
+          <MessageCircleQuestion className="h-4 w-4" />
+          <span>Help & Support</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+      <HelpSupportDialog
+        open={isHelpDialogOpen}
+        onOpenChange={setIsHelpDialogOpen}
+      />
+    </>
+  );
+}
+
 export function AppSidebar() {
   return (
     <Sidebar>
@@ -151,21 +180,25 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      {/* <SidebarFooter>
+      <SidebarFooter>
         <SidebarMenu>
+          <HelpSupportMenuItem />
           <SidebarMenuItem>
             <SidebarMenuButton asChild>
-              <Link href="/logout" onClick={() => {
-                const { isMobile, setOpenMobile } = useSidebar();
-                if (isMobile) setOpenMobile(false);
-              }}>
+              <Link
+                href="/logout"
+                onClick={() => {
+                  const { isMobile, setOpenMobile } = useSidebar();
+                  if (isMobile) setOpenMobile(false);
+                }}
+              >
                 <LogOut className="h-4 w-4" />
                 <span>Logout</span>
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
-      </SidebarFooter> */}
+      </SidebarFooter>
     </Sidebar>
   );
 }
