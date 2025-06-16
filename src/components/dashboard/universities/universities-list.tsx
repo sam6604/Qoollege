@@ -51,7 +51,7 @@ export function UniversityList({
   const compareCount = universities.filter((uni) => uni.isCompared).length;
 
   const handleCompareButtonClick = () => {
-    if (comparedUniversities.length <= 3 ) {
+    if (comparedUniversities.length <= 3) {
       setIsComparisonModalOpen(true);
     }
   };

@@ -83,20 +83,20 @@ export function UniversityCard({
   const logoUrl = sanitizeUrl(university.logo_url);
 
   // Helper function to validate URLs
-const isValidUrl = (urlString: string) => {
-  if (!urlString) return false;
-  
-  try {
-    // Handle relative URLs that start with /
-    if (urlString.startsWith('/')) return true;
-    
-    // For absolute URLs, check if they're valid
-    new URL(urlString);
-    return true;
-  } catch (e) {
-    return false;
-  }
-};
+  const isValidUrl = (urlString: string) => {
+    if (!urlString) return false;
+
+    try {
+      // Handle relative URLs that start with /
+      if (urlString.startsWith("/")) return true;
+
+      // For absolute URLs, check if they're valid
+      new URL(urlString);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
 
   return (
     <div

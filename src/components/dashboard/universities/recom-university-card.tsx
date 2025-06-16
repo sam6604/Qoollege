@@ -83,7 +83,7 @@ export function RecomUniversityCard({
   };  
 
   // Calculate match percentage
-  const matchPercentage = safeGet(() => university.user_score, 0);
+  const matchPercentage = Math.min(100, safeGet(() => university.user_score, 0));
   const matchColor =
     matchPercentage >= 90
       ? "bg-green-500"

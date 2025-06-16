@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/form";
 import { loginSchema, LoginFormValues } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
+import posthog from "posthog-js";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);

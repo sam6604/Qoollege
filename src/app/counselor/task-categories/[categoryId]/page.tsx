@@ -141,7 +141,7 @@ export default async function TaskCategoryEditPage({
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-main/90"
             >
               Refresh Page
             </button>

@@ -1,4 +1,3 @@
-
 "use server";
 
 import { auth } from "@/auth";
@@ -51,7 +50,9 @@ async function getTasks(backendToken: string, studentId: string) {
     const response = await fetchWithAuth(url, {}, backendToken);
 
     if (!response.ok) {
-      console.error(`Failed to fetch tasks: ${response.status} ${response.statusText}`);
+      console.error(
+        `Failed to fetch tasks: ${response.status} ${response.statusText}`
+      );
       return [];
     }
 
@@ -114,11 +115,12 @@ export default async function StudentTasksPage() {
               Unable to load tasks
             </h2>
             <p className="text-muted-foreground mb-4">
-              There was an error loading your tasks. Please try refreshing the page.
+              There was an error loading your tasks. Please try refreshing the
+              page.
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90"
+              className="px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-main/90"
             >
               Refresh Page
             </button>

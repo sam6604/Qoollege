@@ -53,7 +53,7 @@ export default function UniversityListWithComparison({
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
-  
+
 
   // Track if comparison mode is active
   const isComparisonActive = comparedUniversities.length > 0;
@@ -257,12 +257,16 @@ export default function UniversityListWithComparison({
         {/* Sticky header section */}
         <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-gray-200/60">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
-            <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
-              <span className="whitespace-nowrap">University List</span>
-              <Badge variant="secondary" className="ml-2 font-normal">
-                {pagination.totalCount} results
-              </Badge>
-            </h2>
+
+                <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
+                  <span className="whitespace-nowrap">University List</span>
+                  <Badge variant="secondary" className="ml-2 font-normal">
+                    {universities.length} of {pagination.totalCount}
+                  </Badge>
+                </h2>
+
+                <PaginationControls />
+
 
             {comparedUniversities.length > 0 && (
               <ComparisonButton
@@ -303,10 +307,10 @@ export default function UniversityListWithComparison({
               </Button>
             </div>
           )}
-        </div> 
+        </div>
 
         {/* Bottom pagination only */}
-        <PaginationControls />
+
       </div>
 
       {/* Desktop Filters - Now with ScrollArea */}

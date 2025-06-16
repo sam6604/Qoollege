@@ -146,7 +146,7 @@ export function UniversityFilters({
 
       <Separator className="my-4" />
 
-      <ScrollArea className="h-[75vh] md:h-[55vh]">
+      <ScrollArea className="h-[75vh] md:h-[60vh]">
         <div className="relative pb-4">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
