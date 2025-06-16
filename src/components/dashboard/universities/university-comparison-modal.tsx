@@ -61,7 +61,7 @@ export function UniversityComparisonModal({
             );
 
             if (!response.ok) {
-              throw new Error(`Failed to fetch university with ID: ${id}`);
+              throw new Error(`Failed to fetch college with ID: ${id}`);
             }
 
             return await response.json();
@@ -70,8 +70,8 @@ export function UniversityComparisonModal({
 
         setUniversities(results);
       } catch (err) {
-        console.error("Error fetching universities:", err);
-        setError("Failed to load university data. Please try again.");
+        console.error("Error fetching colleges:", err);
+        setError("Failed to load colleges data. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -115,7 +115,7 @@ export function UniversityComparisonModal({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-          <DialogTitle className="text-lg sm:text-xl font-bold">University Comparison</DialogTitle>
+          <DialogTitle className="text-lg sm:text-xl font-bold">College Comparison</DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -251,7 +251,7 @@ function UniversityComparisonCard({
   };
 
   // Get university name
-  const universityName = university.name || "University";
+  const universityName = university.name || "College";
 
   // Get logo URL
   const logoUrl = safeGet(() => university.media?.logo_url, "");
@@ -269,27 +269,27 @@ function UniversityComparisonCard({
   const websiteUrl = university.website || "";
 
   // Get school type/ownership
-  const schoolType = safeGet(() => university.academic?.ownership, "");
+  const schoolType = safeGet(() => university.academics?.ownership, "");
 
   // Get admission rate
   const admissionRate = safeGet(
-    () => university.academic?.admission_rate,
+    () => university.academics?.admission_rate,
     null
   );
 
   // Get graduation rate
   const graduationRate = safeGet(
-    () => university.academic?.graduation_rate,
+    () => university.academics?.graduation_rate,
     null
   );
 
   // Get tuition information
   const inStateTuition = safeGet(
-    () => university.academic?.tuition?.in_state,
+    () => university.academics?.tuition?.in_state,
     null
   );
   const outStateTuition = safeGet(
-    () => university.academic?.tuition?.out_of_state,
+    () => university.academics?.tuition?.out_of_state,
     null
   );
 
@@ -696,58 +696,58 @@ function UniversityComparisonCard({
                 </span>
               </div>
 
-              {safeGet(() => university.academic?.deadlines, null) !== null && (
+              {safeGet(() => university.academics?.deadlines, null) !== null && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
-                  {university.academic.deadlines.early_action && (
+                  {university.academics.deadlines.early_action && (
                     <div className="flex justify-between">
                       <span className="text-sm text-muted-foreground">
                         Early Action
                       </span>
                       <span className="text-sm font-medium">
-                        {university.academic.deadlines.early_action}
+                        {university.academics.deadlines.early_action}
                       </span>
                     </div>
                   )}
 
-                  {university.academic.deadlines.regular && (
+                  {university.academics.deadlines.regular && (
                     <div className="flex justify-between">
                       <span className="text-sm text-muted-foreground">
                         Regular Decision
                       </span>
                       <span className="text-sm font-medium">
-                        {university.academic.deadlines.regular}
+                        {university.academics.deadlines.regular}
                       </span>
                     </div>
                   )}
 
-                  {university.academic.deadlines.transfer && (
+                  {university.academics.deadlines.transfer && (
                     <div className="flex justify-between">
                       <span className="text-sm text-muted-foreground">
                         Transfer
                       </span>
                       <span className="text-sm font-medium">
-                        {university.academic.deadlines.transfer}
+                        {university.academics.deadlines.transfer}
                       </span>
                     </div>
                   )}
                 </div>
               )}
 
-              {safeGet(() => university.academic?.application_methods, null) !==
+              {safeGet(() => university.academics?.application_methods, null) !==
                 null && (
                   <div className="space-y-2 mt-3">
                     <p className="text-sm font-medium">Application Methods</p>
 
-                    {university.academic.application_methods.common_url && (
+                    {university.academics.application_methods.common_url && (
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-muted-foreground">
                           Common App
                         </span>
                         <a
                           href={
-                            university.academic.application_methods.common_url
+                            university.academics.application_methods.common_url
                           }
                           target="_blank"
                           rel="noopener noreferrer"
@@ -758,13 +758,13 @@ function UniversityComparisonCard({
                       </div>
                     )}
 
-                    {university.academic.application_methods.ins_url && (
+                    {university.academics.application_methods.ins_url && (
                       <div className="flex justify-between items-center">
                         <span className="text-sm text-muted-foreground">
                           Institutional
                         </span>
                         <a
-                          href={university.academic.application_methods.ins_url}
+                          href={university.academics.application_methods.ins_url}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-xs text-blue-600 hover:underline flex items-center gap-1"

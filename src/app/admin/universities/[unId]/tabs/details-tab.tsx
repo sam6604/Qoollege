@@ -85,7 +85,7 @@ export default function DetailsTab({
               <div className="grid gap-4">
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="university-name">
-                    University Name
+                    College Name
                   </Label>
                   <Input
                     id="name"
@@ -95,7 +95,7 @@ export default function DetailsTab({
                       updateUniversityData("name", e.target.value);
                       setErrors((prev) => ({ ...prev, name: undefined }));
                     }}
-                    placeholder="Enter university name"
+                    placeholder="Enter college name"
                   />
                   <div className="flex justify-between items-center">
                     <span className="text-xs text-red-500">
@@ -135,7 +135,7 @@ export default function DetailsTab({
                         updateUniversityData("website", e.target.value);
                         setErrors((prev) => ({ ...prev, website: undefined }));
                       }}
-                      placeholder="Enter university website"
+                      placeholder="Enter college website"
                     />
                     {university.website && university.website !== "null" ? (
                       <a
@@ -270,7 +270,7 @@ export default function DetailsTab({
                     width={100}
                     height={50}
                     src={ensureUrlProtocol(university.logo_url.toString())}
-                    alt="University Logo"
+                    alt="College Logo"
                     className="object-contain"
                     onError={(e) => {
                       e.currentTarget.src = ""; // Clear image
@@ -321,7 +321,7 @@ export default function DetailsTab({
               {university.banner_image_url && (
                 <Image
                   src={university.banner_image_url.toString()}
-                  alt="University Banner"
+                  alt="College Banner"
                   className="mt-4 w-full object-contain"
                   width={100}
                   height={50}

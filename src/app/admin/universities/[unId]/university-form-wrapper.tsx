@@ -25,15 +25,15 @@ export default function UniversityFormWrapper({
       queryClient.invalidateQueries({
         queryKey: ["university", university.id],
       });
-      toast.success("University data saved successfully!");
+      toast.success("College data saved successfully!");
       return true;
     },
     onError: (error) => {
-      console.error("Error updating university:", error);
+      console.error("Error updating college:", error);
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to save university data"
+          : "Failed to save college data"
       );
       return false;
     },
@@ -41,7 +41,7 @@ export default function UniversityFormWrapper({
 
   const handleUniversityChange = (updatedUniversity: University) => {
     console.log(
-      "Updated university data in parent wrapper:",
+      "Updated college data in parent wrapper:",
       updatedUniversity
     );
   };

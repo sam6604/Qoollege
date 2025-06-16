@@ -47,8 +47,6 @@ export default function UniversityProfile({
   const [bannerPhotoError, setBannerPhotoError] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
-  console.log(university, "university")
-
   // Helper function to format currency
   const formatCurrency = (amount: number | undefined | null) => {
     if (amount === undefined || amount === null) return "Not available";

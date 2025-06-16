@@ -51,7 +51,7 @@ export default function EssayGenieDashboard({
   //       </h3>
   //       <p className="text-gray-600">
   //         {data.length === 0
-  //           ? "Start your first essay by selecting a university and program above."
+  //           ? "Start your first essay by selecting a college and program above."
   //           : "Try adjusting your filter or start a new essay."}
   //       </p>
   //     </div>
@@ -63,7 +63,7 @@ export default function EssayGenieDashboard({
       <div className="mb-4">
         <Input
           type="text"
-          placeholder="Filter by university or program..."
+          placeholder="Filter by college or program..."
           value={filterText}
           onChange={(e) => setFilterText(e.target.value)}
           className="max-w-sm"

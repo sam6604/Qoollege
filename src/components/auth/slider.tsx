@@ -22,11 +22,11 @@ interface AuthSliderProps {
 
 export function AuthSlider({ slides = [
   {
-    title: "Discover universities of interest using AI. Let AI help you find the universities you're looking for.",
+    title: "Discover colleges of interest using AI. Let AI help you find the colleges you're looking for.",
     image: "/auth/auth-img-1.webp",
   },
   {
-    title: "Get personalized university recommendations based on your interests and goals.",
+    title: "Get personalized college recommendations based on your interests and goals.",
     image: "/auth/auth-img-1.webp",
   },
   {

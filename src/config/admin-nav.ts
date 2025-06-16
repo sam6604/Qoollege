@@ -9,7 +9,7 @@ export const adminNavigationItems: NavItem[] = [
     icon: LayoutDashboard,
   },
   {
-    title: "Universities",
+    title: "Colleges",
     href: "/admin/universities",
     icon: Building2,
   },

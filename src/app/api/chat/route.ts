@@ -283,7 +283,7 @@ export async function POST(request: NextRequest) {
             {
               name: "get_recommendations",
               description:
-                "Fetch personalized university recommendations for the student",
+                "Fetch personalized college recommendations for the student",
               parameters: {
                 // @ts-ignore
                 type: "OBJECT",
@@ -300,7 +300,7 @@ export async function POST(request: NextRequest) {
             {
               name: "get_university_info",
               description:
-                "Fetch information about a specific university by name",
+                "Fetch information about a specific college by name",
               parameters: {
                 // @ts-ignore
                 type: "OBJECT",
@@ -309,7 +309,7 @@ export async function POST(request: NextRequest) {
                     // @ts-ignore
                     type: "STRING",
                     description:
-                      "The name of the university to search for (full or partial name)",
+                      "The name of the college to search for (full or partial name)",
                   },
                 },
                 required: ["universityName"],
@@ -393,7 +393,7 @@ export async function POST(request: NextRequest) {
                           ? "No recommendations available. Please complete your profile."
                           : recommendationsData.status === "processing"
                           ? "Your recommendations are being processed. Please check back later."
-                          : "No matching universities found for your profile.",
+                          : "No matching colleges found for your profile.",
                       userProfile: formattedUserData,
                     },
                   };
@@ -421,7 +421,7 @@ export async function POST(request: NextRequest) {
                   recommendationsData.recommendations.map((rec) => ({
                     universityName: safeGet(
                       () => rec.university.name,
-                      "Unknown University"
+                      "Unknown College"
                     ),
                     id: safeGet(() => rec.university_id, ""),
                     classification: safeGet(() => rec.classification, null),
@@ -449,7 +449,7 @@ export async function POST(request: NextRequest) {
                     university: {
                       name: safeGet(
                         () => rec.university.name,
-                        "Unknown University"
+                        "Unknown Collegee"
                       ),
                       ownership: safeGet(
                         () => rec.university.academics.ownership,
@@ -584,7 +584,7 @@ export async function POST(request: NextRequest) {
                 }
               } catch (error) {
                 console.error(
-                  "Error fetching recommended universities:",
+                  "Error fetching recommended colleges:",
                   error
                 );
 
@@ -592,7 +592,7 @@ export async function POST(request: NextRequest) {
                 const functionResponse = {
                   name: "get_recommendations",
                   response: {
-                    error: "Failed to fetch universities",
+                    error: "Failed to fetch colleges",
                     recommendations: [],
                     count: 0,
                   },
@@ -620,7 +620,7 @@ export async function POST(request: NextRequest) {
                 //@ts-ignore
                 const universityName = args.universityName;
 
-                console.log(`Searching for university: ${universityName}`);
+                console.log(`Searching for college: ${universityName}`);
 
                 // Fetch universities matching the name
                 const searchParams = new URLSearchParams();
@@ -636,14 +636,14 @@ export async function POST(request: NextRequest) {
                 if (!response.ok) {
                   const error = await response.json();
                   console.log(error);
-                  throw new Error("Failed to fetch universities");
+                  throw new Error("Failed to fetch colleges");
                 }
 
                 const universitiesData = await response.json();
                 const matchedUniversities = universitiesData.results || [];
 
                 console.log(
-                  `Found ${matchedUniversities.length} matching universities`
+                  `Found ${matchedUniversities.length} matching colleges`
                 );
 
                 // If we have matches, fetch detailed information for the first match
@@ -664,7 +664,7 @@ export async function POST(request: NextRequest) {
                 const processedUniversities = matchedUniversities.map(
                   (uni: any) => ({
                     id: safeGet(() => uni.id, ""),
-                    name: safeGet(() => uni.name, "Unknown University"),
+                    name: safeGet(() => uni.name, "Unknown College"),
                     type: safeGet(() => uni.type, ""),
                     location: {
                       city: safeGet(() => uni.location.city, ""),
@@ -862,13 +862,13 @@ export async function POST(request: NextRequest) {
                   }
                 }
               } catch (error) {
-                console.error("Error fetching university information:", error);
+                console.error("Error fetching college information:", error);
 
                 // Send a failure response to the model
                 const functionResponse = {
                   name: "get_university_info",
                   response: {
-                    error: "Failed to fetch university information",
+                    error: "Failed to fetch college information",
                     universities: [],
                     count: 0,
                   },

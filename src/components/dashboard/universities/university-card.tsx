@@ -50,7 +50,7 @@ export function UniversityCard({
     // If not already compared and already at limit, show toast
     if (!university.isCompared && compareCount >= 3) {
       toast.error(
-        "You can only compare three universities at a time. Please remove one to add another."
+        "You can only compare three colleges at a time. Please remove one to add another."
       );
       return;
     }

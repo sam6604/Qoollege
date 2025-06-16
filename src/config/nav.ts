@@ -32,7 +32,7 @@ export const navigationItems: NavItem[] = [
     icon: WandSparkles,
   },
   {
-    title: "Explore Universities",
+    title: "Explore Colleges",
     href: "/universities",
     icon: Building2,
   },

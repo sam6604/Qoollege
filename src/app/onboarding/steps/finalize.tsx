@@ -202,9 +202,9 @@ export default function Finalize({ onComplete, onBack }: any) {
         "Receive customized advice from experienced mentors who understand your aspirations and can help navigate your educational path with confidence.",
     },
     {
-      title: "Unlimited University Insights",
+      title: "Unlimited College Insights",
       description:
-        "Access comprehensive profiles, admission statistics, and insider information for all universities in our extensive database.",
+        "Access comprehensive profiles, admission statistics, and insider information for all colleges in our extensive database.",
     },
     {
       title: "Strategic Application Planning",
@@ -217,7 +217,7 @@ export default function Finalize({ onComplete, onBack }: any) {
     <>
       <OnboardingCard
         heading="Unlock Your Personalized Recommendations"
-        subHeading="We've found universities that match your profile"
+        subHeading="We've found colleges that match your profile"
         onNext={onComplete}
         onBack={onBack}
         hideNextButton={true}
@@ -251,7 +251,7 @@ export default function Finalize({ onComplete, onBack }: any) {
           {/* Masked Universities Section */}
           <div className="space-y-4">
             <h3 className="text-lg font-medium">
-              Your Recommended Universities
+              Your Recommended Colleges
             </h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {[1, 2, 3].map((i) => (
@@ -259,7 +259,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                   <div className="aspect-[16/9] md:aspect-[4/3] bg-gray-200 relative">
                     <Image
                       src={`/placeholder.svg?height=150&width=200`}
-                      alt="University"
+                      alt="College"
                       width={200}
                       height={150}
                       className="w-full h-full object-cover"
@@ -389,7 +389,7 @@ export default function Finalize({ onComplete, onBack }: any) {
               <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <p className="italic text-gray-700">
                   "The personalized recommendations were spot on! I got accepted
-                  to my dream university thanks to the guidance."
+                  to my dream college thanks to the guidance."
                 </p>
                 <p className="mt-2 font-medium">- Sarah K.</p>
               </div>

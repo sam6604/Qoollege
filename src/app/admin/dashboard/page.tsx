@@ -387,7 +387,7 @@ export default function DashboardPage() {
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Universities Scraped</CardTitle>
+                            <CardTitle className="text-sm font-medium">Total Colleges Scraped</CardTitle>
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24"
@@ -454,7 +454,7 @@ export default function DashboardPage() {
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Published Universities</CardTitle>
+                            <CardTitle className="text-sm font-medium">Published Colleges</CardTitle>
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24"
@@ -479,20 +479,20 @@ export default function DashboardPage() {
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">New University Daily Avg</CardTitle>
+                            <CardTitle className="text-sm font-medium">New College Daily Avg</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{dailyAverages.new_university_daily_avg}</div>
-                            <p className="text-xs text-muted-foreground">Average new universities scraped per day (last 7 days)</p>
+                            <p className="text-xs text-muted-foreground">Average new colleges scraped per day (last 7 days)</p>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Published University Daily Avg</CardTitle>
+                            <CardTitle className="text-sm font-medium">Published College Daily Avg</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{dailyAverages.published_university_daily_avg}</div>
-                            <p className="text-xs text-muted-foreground">Average universities published per day (last 7 days)</p>
+                            <p className="text-xs text-muted-foreground">Average colleges published per day (last 7 days)</p>
                         </CardContent>
                     </Card>
                     <Card>

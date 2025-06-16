@@ -97,7 +97,7 @@ export default async function HomePage({
               </div>
               <AlertDescription>
                 We would love to know your preferences to provide personalized
-                university recommendations. Please add your preferences to get
+                college recommendations. Please add your preferences to get
                 started.
               </AlertDescription>
             </div>
@@ -118,7 +118,7 @@ export default async function HomePage({
             <Clock className="h-4 w-4" />
             <AlertTitle>Processing Your Recommendations</AlertTitle>
             <AlertDescription>
-              We're currently matching you with universities based on your
+              We're currently matching you with colleges based on your
               profile. This process may take a few minutes. Please check back
               soon!
             </AlertDescription>
@@ -133,7 +133,7 @@ export default async function HomePage({
           <Suspense
             fallback={
               <p className="text-center text-gray-500">
-                Loading universities...
+                Loading colleges...
               </p>
             }
           >
@@ -148,7 +148,7 @@ export default async function HomePage({
             <p className="text-left text-gray-600 pt-2">
               We don't have any recommendations matching your profile as of now.
               We'll keep you updated. Feel free to explore and check
-              universities meanwhile.
+              colleges meanwhile.
             </p>
           </div>
           <HeroSlider />

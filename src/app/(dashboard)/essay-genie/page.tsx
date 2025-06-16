@@ -53,7 +53,7 @@ export default function EssayGeniePage() {
     );
 
     if (error) {
-      console.error("Error fetching university program stats:", error);
+      console.error("Error fetching college program stats:", error);
       toast.error("Failed to load your essay history");
       setIsLoadingStats(false);
       return;
