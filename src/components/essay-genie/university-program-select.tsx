@@ -246,7 +246,7 @@ export default function UniversityProgramSelector({
                     .map((program, idx) => (
                       <CommandItem
                         key={`${program.id}-${idx}`}
-                        value={program.title}
+                        value={`${program.title} (${program.designation})`}
                         onSelect={() =>
                           handleProgramSelect({
                             id: program.id,
