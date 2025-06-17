@@ -92,7 +92,7 @@ const signUpApi = async (
       if (
         response.status === 400 &&
         errorData.detail ===
-          "The user with this email already exists in the system"
+        "The user with this email already exists in the system"
       ) {
         throw new Error(
           "This email is already in use. Please try logging in, or resetting password if you forgot it."
@@ -276,8 +276,11 @@ export function SignUpForm() {
                 {...register("firstName")}
                 placeholder="Enter your first name"
                 onChange={(e) => {
-                  e.target.value = e.target.value.replace(/[^A-Za-z]/g, "");
+                  const value = e.target.value;
+                  const cleanedValue = value.replace(/[^\p{L}'-]/gu, ""); // Keep allowed characters only
+                  e.target.value = cleanedValue;
                 }}
+                maxLength={64}
               />
               {errors.firstName && (
                 <p className="text-sm text-red-500">
@@ -294,8 +297,11 @@ export function SignUpForm() {
                 {...register("lastName")}
                 placeholder="Enter your last name"
                 onChange={(e) => {
-                  e.target.value = e.target.value.replace(/[^A-Za-z]/g, "");
+                  const value = e.target.value;
+                  const cleanedValue = value.replace(/[^\p{L}'-]/gu, ""); // Keep allowed characters only
+                  e.target.value = cleanedValue;
                 }}
+                maxLength={64}
               />
               {errors.lastName && (
                 <p className="text-sm text-red-500">

@@ -6,6 +6,7 @@ import {
   CogIcon,
   WandSparkles,
   Brain,
+  Clipboard
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -47,6 +48,11 @@ export const navigationItems: NavItem[] = [
   //   href: "/help",
   //   icon: HelpCircle,
   // },
+  {
+    title: "Taskboard",
+    href: "/counsellor-tasks",
+    icon: Clipboard,
+  }
 ];
 
 export const accountItems: NavItem[] = [

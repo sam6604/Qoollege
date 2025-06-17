@@ -110,7 +110,7 @@ export default function BasicInfo({
     const { name, value } = e.target;
 
     // Allow only alphabets and limit the length to 64 characters
-    if (/^[A-Za-z]*$/.test(value) && value.length <= 64) {
+    if (/^[\p{L}'-]*$/u.test(value) && value.length <= 64) {
       setFormData((prev) => ({ ...prev, [name]: value }));
       setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
