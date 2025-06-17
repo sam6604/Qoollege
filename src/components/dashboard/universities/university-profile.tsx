@@ -37,7 +37,6 @@ export default function UniversityProfile({
 }: {
   university: University;
 }) {
-  console.log("This is university-profile:", university);
   const [contactInfoOpen, setContactInfoOpen] = useState(true);
   const [admissionsOpen, setAdmissionsOpen] = useState(true);
   const [financialOpen, setFinancialOpen] = useState(true);
@@ -165,6 +164,14 @@ export default function UniversityProfile({
     }
   };
 
+  const commonAppUrl = ensureUrlProtocol(
+    university.academics?.application_methods?.common_app_url
+  );
+  const institutionUrl = ensureUrlProtocol(
+    university.academics?.application_methods?.institution_url
+  );
+
+
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
       {/* Back Button */}
@@ -244,8 +251,8 @@ export default function UniversityProfile({
               {city && state
                 ? `${city}, ${state}`
                 : address
-                ? address
-                : "Location not available"}
+                  ? address
+                  : "Location not available"}
             </div>
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
@@ -336,9 +343,8 @@ export default function UniversityProfile({
               <span className="font-medium text-lg">Contact Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                contactInfoOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${contactInfoOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -414,9 +420,8 @@ export default function UniversityProfile({
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                admissionsOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${admissionsOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -722,7 +727,7 @@ export default function UniversityProfile({
 
               <TabsContent value="deadlines" className="space-y-4">
                 {safeGet(() => university.academics?.deadline, null) !==
-                null ? (
+                  null ? (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
                       <Calendar className="h-4 w-4 text-red-500" />
@@ -766,56 +771,41 @@ export default function UniversityProfile({
                       Application Methods
                     </h3>
                     <div className="space-y-2">
-                      {safeGet(
-                        () =>
-                          university.academics?.application_methods
-                            ?.common_app_url,
-                        null
-                      ) && (
-                        <div className="flex justify-between items-center border p-3 rounded-lg">
-                          <span className="font-medium">
-                            Common Application
-                          </span>
-                          <Link
-                            href={
-                              university.academics.application_methods
-                                .common_app_url
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 hover:underline flex items-center gap-1"
-                          >
-                            <Button size="sm" variant="outline">
-                              Apply <ExternalLink className="h-3 w-3 ml-1" />
-                            </Button>
-                          </Link>
-                        </div>
-                      )}
-                      {safeGet(
-                        () =>
-                          university.academics?.application_methods
-                            ?.institution_url,
-                        null
-                      ) && (
-                        <div className="flex justify-between items-center border p-3 rounded-lg">
-                          <span className="font-medium">
-                            Institutional Application
-                          </span>
-                          <Link
-                            href={
-                              university.academics.application_methods
-                                .institution_url
-                            }
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-blue-600 hover:underline flex items-center gap-1"
-                          >
-                            <Button size="sm" variant="outline">
-                              Apply <ExternalLink className="h-3 w-3 ml-1" />
-                            </Button>
-                          </Link>
-                        </div>
-                      )}
+                      {commonAppUrl
+                        && (
+                          <div className="flex justify-between items-center border p-3 rounded-lg">
+                            <span className="font-medium">
+                              Common Application
+                            </span>
+                            <Link
+                              href={commonAppUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline flex items-center gap-1"
+                            >
+                              <Button size="sm" variant="outline">
+                                Apply <ExternalLink className="h-3 w-3 ml-1" />
+                              </Button>
+                            </Link>
+                          </div>
+                        )}
+                      {institutionUrl && (
+                          <div className="flex justify-between items-center border p-3 rounded-lg">
+                            <span className="font-medium">
+                              Institutional Application
+                            </span>
+                            <Link
+                              href={institutionUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-blue-600 hover:underline flex items-center gap-1"
+                            >
+                              <Button size="sm" variant="outline">
+                                Apply <ExternalLink className="h-3 w-3 ml-1" />
+                              </Button>
+                            </Link>
+                          </div>
+                        )}
                     </div>
                   </div>
                 ) : (
@@ -840,9 +830,8 @@ export default function UniversityProfile({
               <span className="font-medium text-lg">Financial Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                financialOpen ? "transform rotate-180" : ""
-              }`}
+              className={`w-5 h-5 transition-transform duration-200 ${financialOpen ? "transform rotate-180" : ""
+                }`}
             />
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
@@ -895,21 +884,19 @@ export default function UniversityProfile({
                         <>
                           <div
                             style={{
-                              width: `${
-                                (inStateTuition /
-                                  (inStateTuition + outStateTuition)) *
+                              width: `${(inStateTuition /
+                                (inStateTuition + outStateTuition)) *
                                 100
-                              }%`,
+                                }%`,
                             }}
                             className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
                           ></div>
                           <div
                             style={{
-                              width: `${
-                                (outStateTuition /
-                                  (inStateTuition + outStateTuition)) *
+                              width: `${(outStateTuition /
+                                (inStateTuition + outStateTuition)) *
                                 100
-                              }%`,
+                                }%`,
                             }}
                             className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
                           ></div>
@@ -990,9 +977,8 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Academic Programs</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${
-                  programsOpen ? "transform rotate-180" : ""
-                }`}
+                className={`w-5 h-5 transition-transform duration-200 ${programsOpen ? "transform rotate-180" : ""
+                  }`}
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="p-4 border-t bg-white">
@@ -1055,9 +1041,8 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Athletics</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${
-                  athleticsOpen ? "transform rotate-180" : ""
-                }`}
+                className={`w-5 h-5 transition-transform duration-200 ${athleticsOpen ? "transform rotate-180" : ""
+                  }`}
               />
             </CollapsibleTrigger>
             <CollapsibleContent className="p-4 border-t bg-white">
@@ -1116,3 +1101,18 @@ export default function UniversityProfile({
     </div>
   );
 }
+
+
+const ensureUrlProtocol = (url?: string | null): string | null => {
+  if (!url || typeof url !== "string") return null;
+
+  // Reject URLs that don't start with http(s):// or www.
+  if (!/^(https?:\/\/|www\.)/i.test(url.trim())) return null;
+
+  // Add protocol if it's missing
+  if (!/^https?:\/\//i.test(url)) {
+    return `https://${url}`;
+  }
+
+  return url;
+};

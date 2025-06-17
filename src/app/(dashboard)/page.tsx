@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { AnyActionArg, Suspense } from "react";
 import { auth } from "@/auth";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
 import type { RecommendationResponse } from "@/types/recommendation";
@@ -214,7 +214,7 @@ export default async function HomePage({
   }
   if (
     sParams.login === "true" &&
-    !session.user.roles.some((role) => ["STAFF", "SUPERUSER"].includes(role))
+    !session.user.roles.some((role: any) => ["STAFF", "SUPERUSER"].includes(role))
   ) {
     redirect("/admin");
   }
