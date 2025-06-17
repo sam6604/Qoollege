@@ -67,7 +67,7 @@ export default function AcademicsTab({
   return (
     <div className="space-y-6 w-full">
       <div className="flex w-full gap-5">
-        <Card className="w-[80%]">
+        <Card className="w-full">
           <CardContent className="pt-4">
             <div className="space-y-3">
               <h3 className="text-md font-medium">Application Methods</h3>
@@ -149,7 +149,7 @@ export default function AcademicsTab({
           </CardContent>
         </Card>
 
-        <Card className="w-[20%]">
+        {/* <Card className="w-[20%]">
           <CardContent className="pt-4">
             <div className="space-y-3">
               <h3 className="text-md font-medium">Tuition</h3>
@@ -211,7 +211,7 @@ export default function AcademicsTab({
               </div>
             </div>
           </CardContent>
-        </Card>
+        </Card> */}
       </div>
 
       <div className="flex w-full gap-5">
