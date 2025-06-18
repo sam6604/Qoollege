@@ -28,7 +28,7 @@ import type { University } from "@/types/university";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { ensureUrlProtocol } from "@/components/url-check";
+import { ensureUrlProtocol } from "@/lib/utils";
 
 interface UniversityComparisonModalProps {
   universityIds: string[];

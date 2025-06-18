@@ -19,8 +19,7 @@ import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import { DayMonthPicker } from "@/components/ui/day-month-picker";
-import { ensureUrlProtocol } from "@/components/url-check";
-
+import { ensureUrlProtocol } from "@/lib/utils";
 interface AcademicsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[],

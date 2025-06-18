@@ -31,7 +31,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { University } from "@/types/university";
 import Link from "next/link";
-import { ensureUrlProtocol } from "@/components/url-check";
+import { ensureUrlProtocol } from "@/lib/utils";
 
 export default function UniversityProfile({
   university,

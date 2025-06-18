@@ -28,8 +28,7 @@ import type { UniversityRecommendation } from "@/types/recommendation";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
-import { ensureUrlProtocol } from "@/components/url-check";
-
+import { ensureUrlProtocol } from "@/lib/utils";
 interface RecommendationComparisonModalProps {
   recommendations: UniversityRecommendation[];
   isOpen: boolean;

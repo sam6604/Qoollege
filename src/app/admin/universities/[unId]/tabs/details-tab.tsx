@@ -15,8 +15,7 @@ import { getSources } from "../university-form";
 import Image from "next/image";
 import { useEffect } from "react";
 import React from "react";
-import { ensureUrlProtocol } from "@/components/url-check";
-
+import { ensureUrlProtocol } from "@/lib/utils";
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
