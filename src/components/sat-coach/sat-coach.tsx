@@ -149,7 +149,6 @@ export default function SATCoachQnASection({
         setCorrectOptions(result.correct_options || []);
         setIsSubmitted(true);
         queryClient.invalidateQueries({ queryKey: ["userProgress"] });
-        queryClient.invalidateQueries({ queryKey: ["sat-questions", selectedGrade] });
       } catch (error) {
         console.error(error);
       } finally {
