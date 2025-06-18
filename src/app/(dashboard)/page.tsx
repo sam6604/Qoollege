@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { AnyActionArg, Suspense } from "react";
 import { auth } from "@/auth";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
 import type { RecommendationResponse } from "@/types/recommendation";
