@@ -146,7 +146,6 @@ export function TasksClient({
     }
     return colors[Math.abs(hash) % colors.length];
   };
-
   const getCategoryHeaderColor = (categoryName: string) => {
     const colors = [
       "bg-blue-100 text-blue-800",

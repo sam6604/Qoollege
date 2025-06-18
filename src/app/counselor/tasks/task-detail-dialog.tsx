@@ -21,9 +21,12 @@ import {
   MessageSquare,
   Send,
   Loader2,
+  Trash2,
+  Edit,
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
+import { TaskSidebar } from "@/components/counselor/task-sidebar";
 
 interface tUser {
   id: string;
@@ -95,11 +98,13 @@ export function TaskDetailDialog({
   backendToken,
   currentUserId,
 }: TaskDetailDialogProps) {
+  console.log(task);
   const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isPostingComment, setIsPostingComment] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [isTaskSidebarOpen, setIsTaskSidebarOpen] = useState(false);
   // Fetch comments when task changes
   useEffect(() => {
     if (task && isOpen) {
@@ -202,7 +207,7 @@ export function TaskDetailDialog({
     const firstName = user.first_name || "John";
     const lastName = user.last_name || "Doe";
     const displayName = `${firstName} ${lastName}`;
-    
+
     return displayName
       .split(" ")
       .map((name) => name[0])
@@ -242,6 +247,30 @@ export function TaskDetailDialog({
     }
   };
 
+  const handleDelete = async (taskToDelete: string) => {
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${taskToDelete}`,
+        {
+          method: "DELETE",
+        },
+        backendToken
+      );
+
+      if (!response.ok) {
+        toast.error("Failed to delete task");
+        return;
+      }
+
+      toast.success("Task deleted successfully");
+      onClose(); // Close the dialog
+      window.location.reload(); // Refresh the page to update the task list
+    } catch (error) {
+      console.error("Error deleting task:", error);
+      toast.error("Failed to delete task");
+    }
+  };
+
   return (
     <>
       <Dialog open={isOpen} onOpenChange={onClose}>
@@ -260,15 +289,20 @@ export function TaskDetailDialog({
               </div>
 
               {/* Right side: Completed Button */}
-              {task.status !== "Completed" && (
-                <Button
-                  onClick={() => setShowConfirmDialog(true)}
-                  className="mr-5"
-                  size="sm"
-                >
-                  Mark as Completed
+             
+                <div className="flex space-x-2 mr-5">
+                <Button onClick={() => setIsTaskSidebarOpen(true)} size="sm" variant="outline">
+                  <Edit className="h-4 w-4" /> Edit
                 </Button>
-              )}
+                <Button
+                  onClick={() => handleDelete(task.id)} // Replace with your delete handler
+                  size="sm"
+                  variant="destructive"
+                >
+                 <Trash2 className="h-4 w-4" /> Delete
+                </Button>
+              </div>
+           
             </div>
             <DialogDescription className="text-left">
               {task.description}
@@ -478,6 +512,19 @@ export function TaskDetailDialog({
           </div>
         </DialogContent>
       </Dialog>
+      <TaskSidebar
+        isOpen={isTaskSidebarOpen}
+        onClose={() => setIsTaskSidebarOpen(false)}
+        backendToken={backendToken}
+        onSuccess={() => {
+          setIsTaskSidebarOpen(false)
+          window.location.reload()
+        }}
+        currentUser={currentUserId}
+        universityId={task?.university_id || null}
+        editTask={task}
+        isEditMode={true}
+      />
     </>
   );
 }

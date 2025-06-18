@@ -1,8 +1,8 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { TaskCard } from "@/app/counselor/tasks/task-card"
-import { TaskDetailDialog } from "@/app/counselor/tasks/task-detail-dialog"
+import { TaskCard } from "./task-card"
+import { TaskDetailDialog } from "./task-detail-dialog"
 
 interface User {
   id: string;
