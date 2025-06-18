@@ -18,8 +18,7 @@ export default async function RootLayout({
 
   if (
     !session.user.roles.includes("STAFF") &&
-    !session.user.roles.includes("SUPERUSER") &&
-    process.env.NODE_ENV !== "development"
+    !session.user.roles.includes("SUPERUSER")
   ) {
     redirect("/");
   }

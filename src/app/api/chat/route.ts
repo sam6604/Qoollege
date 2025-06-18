@@ -29,7 +29,7 @@ if (!apiKey) {
 const google = createGoogleGenerativeAI({
   apiKey: apiKey || "fallback_key",
 });
-const model = google.chat("gemini-2.0-flash");
+const model = google.chat("gemini-2.5-flash-preview-04-17");
 
 function errorHandler(error: unknown): string {
   if (error == null) return "Unknown error occurred.";
