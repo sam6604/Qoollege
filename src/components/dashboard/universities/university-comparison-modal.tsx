@@ -28,6 +28,7 @@ import type { University } from "@/types/university";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { ensureUrlProtocol } from "@/lib/utils";
 
 interface UniversityComparisonModalProps {
   universityIds: string[];
@@ -62,19 +63,17 @@ export function UniversityComparisonModal({
             );
 
             if (!response.ok) {
-              throw new Error(`Failed to fetch university with ID: ${id}`);
+              throw new Error(`Failed to fetch college with ID: ${id}`);
             }
 
             return await response.json();
           })
         );
 
-        console.log('this is comparison modal: ', results)
-
         setUniversities(results);
       } catch (err) {
-        console.error("Error fetching universities:", err);
-        setError("Failed to load university data. Please try again.");
+        console.error("Error fetching colleges:", err);
+        setError("Failed to load colleges data. Please try again.");
       } finally {
         setLoading(false);
       }
@@ -118,7 +117,7 @@ export function UniversityComparisonModal({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <DialogTitle className="text-lg sm:text-xl font-bold">University Comparison</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl font-bold">College Comparison</DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -254,7 +253,7 @@ function UniversityComparisonCard({
   };
 
   // Get university name
-  const universityName = university.name || "University";
+  const universityName = university.name || "College";
 
   // Get logo URL
   const logoUrl = safeGet(() => university.media?.logo_url, "");
@@ -267,9 +266,6 @@ function UniversityComparisonCard({
   const address = safeGet(() => university.location?.address, "");
   const city = safeGet(() => university.location?.city, "");
   const state = safeGet(() => university.location?.state, "");
-
-  // Get website URL
-  const websiteUrl = university.website || "";
 
   // Get school type/ownership
   const schoolType = safeGet(() => university.academics?.ownership, "");
@@ -303,18 +299,9 @@ function UniversityComparisonCard({
 
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
-
-  const ensureUrlProtocol = (url: string) => {
-    if (!url) return url;
-
-    // Check if the URL already has a protocol
-    if (url.match(/^https?:\/\//i)) {
-      return url;
-    }
-    console.log(url)
-    // Add https:// by default
-    return `https://${url}`;
-  };
+  
+  // Get website URL
+  const websiteUrl = ensureUrlProtocol(university.website);
 
   return (
     <div
@@ -374,7 +361,7 @@ function UniversityComparisonCard({
               <p className="text-xs text-muted-foreground">Website</p>
               {websiteUrl ? (
                 <Link
-                href={ensureUrlProtocol(websiteUrl)}
+                href={websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-blue-600 underline inline-flex items-center gap-1"
@@ -921,7 +908,7 @@ function UniversityComparisonCard({
 
       <div className="mt-auto pt-4">
         {websiteUrl && (
-          <Link href={ensureUrlProtocol(websiteUrl)} target="_blank" rel="noopener noreferrer">
+          <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
             <Button className="w-full" variant="outline">
               Visit Website <ExternalLink className="ml-2 h-4 w-4" />
             </Button>

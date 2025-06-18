@@ -27,7 +27,8 @@ import {
 import type { UniversityRecommendation } from "@/types/recommendation";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-
+import Link from "next/link";
+import { ensureUrlProtocol } from "@/lib/utils";
 interface RecommendationComparisonModalProps {
   recommendations: UniversityRecommendation[];
   isOpen: boolean;
@@ -205,20 +206,25 @@ function RecommendationComparisonCard({
   };
 
   // Calculate match percentage
-  const matchPercentage = safeGet(
+  const rawMatchPercentage = safeGet(
     () => (recommendation.user_score / recommendation.max_score) * 100,
     0
   );
+  const matchPercentage = Math.min(Math.round(rawMatchPercentage), 100);
 
   const university = recommendation.university;
+
+  const commonAppUrl = ensureUrlProtocol(
+    university.academics.application_methods.common_app_url
+  );
 
   // Determine match color based on percentage
   const matchColor =
     matchPercentage >= 90
       ? "bg-green-500"
       : matchPercentage >= 75
-      ? "bg-blue-500"
-      : "bg-amber-500";
+        ? "bg-blue-500"
+        : "bg-amber-500";
 
   return (
     <div
@@ -232,8 +238,8 @@ function RecommendationComparisonCard({
           matchPercentage >= 90
             ? "#10b981" // green-500
             : matchPercentage >= 75
-            ? "#3b82f6" // blue-500
-            : "#f59e0b", // amber-500
+              ? "#3b82f6" // blue-500
+              : "#f59e0b", // amber-500
       }}
     >
       {/* University Header */}
@@ -263,8 +269,8 @@ function RecommendationComparisonCard({
                 matchPercentage >= 90
                   ? "success"
                   : matchPercentage >= 75
-                  ? "default"
-                  : "secondary"
+                    ? "default"
+                    : "secondary"
               }
               className="ml-1"
             >
@@ -314,9 +320,9 @@ function RecommendationComparisonCard({
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Website</p>
-              {university.academics.application_methods?.common_url ? (
+              {university.academics.application_methods?.common_app_url ? (
                 <a
-                  href={university.academics.application_methods.common_url}
+                  href={university.academics.application_methods.common_app_url}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:underline flex items-center gap-1 font-medium text-sm"
@@ -504,29 +510,29 @@ function RecommendationComparisonCard({
                     () => university.academics.deadline.early_action,
                     null
                   ) && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Early Action
-                      </span>
-                      <span className="text-sm font-medium">
-                        {university.academics.deadline.early_action}
-                      </span>
-                    </div>
-                  )}
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Early Action
+                        </span>
+                        <span className="text-sm font-medium">
+                          {university.academics.deadline.early_action}
+                        </span>
+                      </div>
+                    )}
 
                   {safeGet(
                     () => university.academics.deadline.regular,
                     null
                   ) && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Regular Decision
-                      </span>
-                      <span className="text-sm font-medium">
-                        {university.academics.deadline.regular}
-                      </span>
-                    </div>
-                  )}
+                      <div className="flex justify-between">
+                        <span className="text-sm text-muted-foreground">
+                          Regular Decision
+                        </span>
+                        <span className="text-sm font-medium">
+                          {university.academics.deadline.regular}
+                        </span>
+                      </div>
+                    )}
                 </div>
               )}
             </div>
@@ -614,7 +620,7 @@ function RecommendationComparisonCard({
           <div className="space-y-3">
             <SectionHeader
               icon={<Award className="h-4 w-4" />}
-              title="Why This University Matches Your Profile"
+              title="Why This College Matches Your Profile"
             />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
@@ -675,50 +681,46 @@ function RecommendationComparisonCard({
 
             <div className="grid grid-cols-2 gap-3">
               <div
-                className={`p-3 rounded-lg border ${
-                  recommendation.extra_data.budget_match
+                className={`p-3 rounded-lg border ${recommendation.extra_data.budget_match
                     ? "bg-green-50 dark:bg-green-900/20"
                     : "bg-red-50 dark:bg-red-900/20"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2 mb-1">
                   <DollarSign
-                    className={`h-4 w-4 ${
-                      recommendation.extra_data.budget_match
+                    className={`h-4 w-4 ${recommendation.extra_data.budget_match
                         ? "text-green-600"
                         : "text-red-600"
-                    }`}
+                      }`}
                   />
                   <p className="text-sm font-medium">Budget Match</p>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {recommendation.extra_data.budget_match
-                    ? "This university's costs align with your budget preferences."
-                    : "This university may exceed your budget preferences."}
+                    ? "This college's costs align with your budget preferences."
+                    : "This college may exceed your budget preferences."}
                 </p>
               </div>
 
               <div
-                className={`p-3 rounded-lg border ${
-                  recommendation.extra_data.location_match
+                className={`p-3 rounded-lg border ${recommendation.extra_data.location_match
                     ? "bg-green-50 dark:bg-green-900/20"
                     : "bg-red-50 dark:bg-red-900/20"
-                }`}
+                  }`}
               >
                 <div className="flex items-center gap-2 mb-1">
                   <MapPin
-                    className={`h-4 w-4 ${
-                      recommendation.extra_data.location_match
+                    className={`h-4 w-4 ${recommendation.extra_data.location_match
                         ? "text-green-600"
                         : "text-red-600"
-                    }`}
+                      }`}
                   />
                   <p className="text-sm font-medium">Location Match</p>
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {recommendation.extra_data.location_match
-                    ? "This university's location matches your preferences."
-                    : "This university's location may not match your preferences."}
+                    ? "This college's location matches your preferences."
+                    : "This college's location may not match your preferences."}
                 </p>
               </div>
             </div>
@@ -726,21 +728,23 @@ function RecommendationComparisonCard({
         </TabsContent>
       </Tabs>
 
-      <div className="mt-auto pt-4">
-        <a
-          href={safeGet(
-            () => university.academics.application_methods?.common_url,
-            "#"
-          )}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full"
-        >
-          <Button className="w-full" variant="outline">
-            Visit Website <ExternalLink className="ml-2 h-4 w-4" />
-          </Button>
-        </a>
-      </div>
+      {
+        commonAppUrl && (
+          <div className="mt-auto pt-4">
+            <Link
+              href={commonAppUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full"
+            >
+              <Button className="w-full" variant="outline">
+                Visit Website <ExternalLink className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        )
+      }
+
     </div>
   );
 }
@@ -760,3 +764,4 @@ function SectionHeader({
     </div>
   );
 }
+

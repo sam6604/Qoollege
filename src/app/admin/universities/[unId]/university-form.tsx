@@ -150,7 +150,7 @@ export default function UniversityForm({
       // Update the last saved state to the current state
       setLastSavedUniversity({ ...university });
 
-      toast.success("University data saved successfully!");
+      toast.success("College data saved successfully!");
 
       // Find the current tab index and move to the next tab
       const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
@@ -160,11 +160,11 @@ export default function UniversityForm({
       }
     },
     onError: (error) => {
-      console.error("Error saving university data:", error);
+      console.error("Error saving college data:", error);
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to save university data"
+          : "Failed to save college data"
       );
     },
   });
@@ -251,11 +251,11 @@ export default function UniversityForm({
       setInternalIsSaving(true);
       await updateUniversityMutation.mutateAsync(university);
     } catch (error) {
-      console.error("Error saving university data:", error);
+      console.error("Error saving college data:", error);
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to save university data"
+          : "Failed to save college data"
       );
     } finally {
       setInternalIsSaving(false);
@@ -264,7 +264,7 @@ export default function UniversityForm({
 
   // Update the TabsContent sections to pass hasChanges to each tab
   const tabs = [
-    { value: "details", title: "University Details" },
+    { value: "details", title: "College Details" },
     { value: "academics", title: "Academics" },
     { value: "admissions", title: "Admissions" },
     { value: "programs", title: "Programs" },

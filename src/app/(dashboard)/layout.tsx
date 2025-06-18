@@ -4,7 +4,6 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { logout } from "../(auth)/actions/auth-actions";
-import { HelpSupportButton } from "@/components/help/help-support-button";
 
 export default async function RootLayout({
   children,
@@ -48,6 +47,7 @@ export default async function RootLayout({
   }
   const user = await fetchUser.json();
 
+  console.log(session.user.roles);
   if (login === "true" && session.user.roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");
   }
@@ -119,11 +119,8 @@ export default async function RootLayout({
       <Header user={session.user} />
       <AppSidebar />
       <SidebarInset>
-        <main className="flex flex-col h-full p-2 md:px-4 md:py-2 mt-12">
-          {children}
-        </main>
+        <main className=" h-full p-2 md:px-4 md:py-2 mt-12">{children}</main>
       </SidebarInset>
-      <HelpSupportButton />
     </SidebarProvider>
   );
 }

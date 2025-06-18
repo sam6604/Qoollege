@@ -13,6 +13,9 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import type { InitialChatMessage } from "./page";
+import Image from "next/image";
+import EnhancedMarkdown from "@/components/chat/enhanced-markdown";
+import UniversityCardSkeleton from "@/components/chat/university-card-skeleton";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -20,8 +23,8 @@ interface ChatUiProps {
   userId: string;
 }
 
-// Message limiting - commented out for now, easy to re-enable
-// const MONTHLY_MESSAGE_LIMIT = 100;
+// Message limit feature - uncomment to enable
+const MONTHLY_MESSAGE_LIMIT = 100;
 
 // const isCurrentMonth = (date: Date): boolean => {
 //   const now = new Date();
@@ -33,8 +36,14 @@ interface ChatUiProps {
 
 const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
-    <div className="flex-shrink-0 w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white shadow-md">
-      <Sparkles className="w-5 h-5" />
+    <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
+      <Image
+        src="/ollie.png"
+        alt="Ollie"
+        width={40}
+        height={40}
+        className="w-full h-full object-cover"
+      />
     </div>
     <Card className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
       <div className="text-sm">
@@ -51,58 +60,63 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
   </div>
 );
 
-// Message limiting banner - commenting out for now
-// const MessageLimitBanner = ({
-//   used,
-//   limit,
-// }: {
-//   used: number;
-//   limit: number;
-// }) => {
-//   const percentage = (used / limit) * 100;
-//   const isWarning = percentage >= 80;
-//   const isExceeded = used >= limit;
+const MessageLimitBanner = ({
+  used,
+  limit,
+}: {
+  used: number;
+  limit: number;
+}) => {
+  const percentage = (used / limit) * 100;
+  const isWarning = percentage >= 80;
+  const isExceeded = used >= limit;
 
-//   if (used === 0) return null;
+  if (used === 0) return null;
 
-//   return (
-//     <Alert
-//       variant={isExceeded ? "destructive" : isWarning ? "default" : "default"}
-//       className="mb-4 border-l-4"
-//     >
-//       <AlertCircle className="h-4 w-4" />
-//       <AlertTitle className="text-sm font-medium">
-//         {isExceeded
-//           ? "Message Limit Reached"
-//           : `${used}/${limit} Messages Used This Month`}
-//       </AlertTitle>
-//       <AlertDescription className="text-xs">
-//         {isExceeded
-//           ? "Your limit will reset on the 1st of next month. Upgrade for unlimited messages!"
-//           : percentage >= 80
-//           ? "You're running low on messages for this month."
-//           : "Your usage will reset on the 1st of next month."}
-//         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
-//           <div
-//             className={`h-1.5 rounded-full transition-all duration-300 ${
-//               isExceeded
-//                 ? "bg-red-500"
-//                 : isWarning
-//                 ? "bg-yellow-500"
-//                 : "bg-blue-500"
-//             }`}
-//             style={{ width: `${Math.min(percentage, 100)}%` }}
-//           />
-//         </div>
-//       </AlertDescription>
-//     </Alert>
-//   );
-// };
+  return (
+    <Alert
+      variant={isExceeded ? "destructive" : isWarning ? "default" : "default"}
+      className="mb-4 border-l-4 flex-shrink-0"
+    >
+      <AlertCircle className="h-4 w-4" />
+      <AlertTitle className="text-sm font-medium">
+        {isExceeded
+          ? "Message Limit Reached"
+          : `${used}/${limit} Messages Used This Month`}
+      </AlertTitle>
+      <AlertDescription className="text-xs">
+        {isExceeded
+          ? "Your limit will reset on the 1st of next month. Upgrade for unlimited messages!"
+          : percentage >= 80
+            ? "You're running low on messages for this month."
+            : "Your usage will reset on the 1st of next month."}
+        <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
+          <div
+            className={`h-1.5 rounded-full transition-all duration-300 ${
+              isExceeded
+                ? "bg-red-500"
+                : isWarning
+                  ? "bg-yellow-500"
+                  : "bg-blue-500"
+            }`}
+            style={{ width: `${Math.min(percentage, 100)}%` }}
+          />
+        </div>
+      </AlertDescription>
+    </Alert>
+  );
+};
 
 const TypingIndicator = () => (
   <div className="flex items-start gap-3">
-    <div className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white">
-      <Sparkles className="w-4 h-4" />
+    <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden">
+      <Image
+        src="/ollie.png"
+        alt="Ollie"
+        width={32}
+        height={32}
+        className="w-full h-full object-cover"
+      />
     </div>
     <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
       <div className="flex items-center gap-1">
@@ -122,19 +136,21 @@ export default function ChatUi({
   session,
   userId,
 }: ChatUiProps) {
-  // Message limiting logic - commented out for now
+  // Message limit calculations - uncomment to enable
   // const initialUserMessagesThisMonth = initialMessages.filter(
   //   (msg) =>
   //     msg.role === "user" &&
   //     msg.createdAt &&
   //     isCurrentMonth(new Date(msg.createdAt))
   // ).length;
+  const initialUserMessagesThisMonth = 0;
 
   // const [newMessagesSentThisSession, setNewMessagesSentThisSession] =
   //   useState(0);
+  const [isToolCalling, setIsToolCalling] = useState(false);
   // const totalMonthlyMessages =
   //   initialUserMessagesThisMonth + newMessagesSentThisSession;
-  // const isLimitExceeded = totalMonthlyMessages >= MONTHLY_MESSAGE_LIMIT;
+  const isLimitExceeded = false; // Disabled for now
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -143,20 +159,25 @@ export default function ChatUi({
     useChat({
       api: "/api/chat",
       initialMessages: initialMessages.length > 0 ? initialMessages : [],
+      id: userId,
+      body: {
+        token: session?.backendToken,
+        userId: userId,
+      },
       fetch: (input, init) => {
         const headers = new Headers(init?.headers);
         headers.set("Authorization", `Bearer ${session?.backendToken}`);
         return fetch(input, { ...init, headers });
       },
-      // onFinish: (message) => {
-      // console.log("Client onFinish:", message);
-      // Message limiting - commented out
-      // if (message.role === "user") {
-      //   setNewMessagesSentThisSession((prev) => prev + 1);
-      // }
-      // },
+      onFinish: (message) => {
+        // if (message.role === "user") {
+        //   setNewMessagesSentThisSession((prev) => prev + 1);
+        // }
+        setIsToolCalling(false);
+      },
       onError: (err) => {
         console.error("Chat API error:", err);
+        setIsToolCalling(false);
       },
     });
 
@@ -182,9 +203,21 @@ export default function ChatUi({
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    // Message limiting check commented out
-    // if (isLimitExceeded || !input.trim() || isLoading) return;
-    if (!input.trim() || isLoading) return;
+    if (isLimitExceeded || !input.trim() || isLoading) return;
+
+    // Check if the user is asking for recommendations or university info
+    const lowerInput = input.toLowerCase();
+    if (
+      lowerInput.includes("recommend") ||
+      lowerInput.includes("suggest") ||
+      lowerInput.includes("what universities") ||
+      lowerInput.includes("which schools") ||
+      lowerInput.includes("tell me about") ||
+      lowerInput.includes("information about")
+    ) {
+      setIsToolCalling(true);
+    }
+
     handleSubmit(e);
   };
 
@@ -193,6 +226,11 @@ export default function ChatUi({
 
   return (
     <div className="flex flex-col h-[calc(100vh-5rem)] w-full mt-4">
+      {/* <MessageLimitBanner
+        used={totalMonthlyMessages}
+        limit={MONTHLY_MESSAGE_LIMIT}
+      /> */}
+
       {/* Error Alert - Fixed height */}
       {error && (
         <Alert variant="destructive" className="mb-4 flex-shrink-0">
@@ -208,7 +246,14 @@ export default function ChatUi({
       <div className="flex-1 min-h-0 mb-4">
         <Card className="h-full border-0 shadow-none">
           <ScrollArea className="h-full" type="always">
-            <div ref={chatContainerRef} className="p-4 space-y-4">
+            <div
+              ref={chatContainerRef}
+              className="p-4 space-y-4 scroll-smooth"
+              style={{
+                scrollbarWidth: "thin",
+                scrollbarColor: "#cbd5e1 transparent",
+              }}
+            >
               {showWelcome && (
                 <WelcomeMessage userName={session?.user?.firstName} />
               )}
@@ -221,16 +266,22 @@ export default function ChatUi({
                   }`}
                 >
                   <div
-                    className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${
+                    className={`flex-shrink-0 w-8 h-8 rounded-full ${
                       message.role === "user"
-                        ? "bg-gray-100 text-gray-600"
-                        : "bg-gradient-to-br from-blue-500 to-purple-600 text-white"
+                        ? "bg-gray-100 flex items-center justify-center"
+                        : "overflow-hidden"
                     }`}
                   >
                     {message.role === "user" ? (
-                      <User className="w-4 h-4" />
+                      <User className="w-4 h-4 text-gray-600" />
                     ) : (
-                      <Sparkles className="w-4 h-4" />
+                      <Image
+                        src="/ollie.png"
+                        alt="Ollie"
+                        width={32}
+                        height={32}
+                        className="w-full h-full object-cover"
+                      />
                     )}
                   </div>
 
@@ -247,7 +298,7 @@ export default function ChatUi({
                       }`}
                     >
                       <div className="text-sm leading-relaxed">
-                        <Markdown>{message.content}</Markdown>
+                        <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
                       </div>
                     </div>
 
@@ -264,7 +315,8 @@ export default function ChatUi({
                 </div>
               ))}
 
-              {isLoading && <TypingIndicator />}
+              {isLoading && !isToolCalling && <TypingIndicator />}
+              {isToolCalling && <UniversityCardSkeleton count={1} />}
             </div>
           </ScrollArea>
         </Card>
@@ -278,10 +330,14 @@ export default function ChatUi({
               <div className="flex-1 relative">
                 <Input
                   ref={inputRef}
-                  placeholder="Ask me about universities, programs, or get personalized recommendations..."
+                  placeholder={
+                    isLimitExceeded
+                      ? "Message limit reached for this month"
+                      : "Ask me about universities, programs, or get personalized recommendations..."
+                  }
                   value={input}
                   onChange={handleInputChange}
-                  disabled={isLoading}
+                  disabled={isLoading || isLimitExceeded}
                   className="pr-12 py-3 text-sm resize-none border-gray-200 focus:border-blue-300 focus:ring-blue-200"
                   maxLength={1000}
                 />
@@ -298,7 +354,7 @@ export default function ChatUi({
               <Button
                 type="submit"
                 size="icon"
-                disabled={isLoading || !input.trim()}
+                disabled={isLoading || !input.trim() || isLimitExceeded}
                 className="shrink-0 h-10 w-10 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
               >
                 {isLoading ? (
@@ -311,7 +367,6 @@ export default function ChatUi({
 
             <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
               <span>Press Enter to send • Shift+Enter for new line</span>
-              {/* Message limit display - commented out */}
               {/* {!isLimitExceeded && (
                 <span>
                   {MONTHLY_MESSAGE_LIMIT - totalMonthlyMessages} messages

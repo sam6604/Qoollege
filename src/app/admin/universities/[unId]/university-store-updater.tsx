@@ -26,7 +26,7 @@ export default function UniversityStoreUpdater({
         // Add university to store with completed set to true
         addUniversity({
           id: universityId,
-          name: universityName || "Unknown University",
+          name: universityName || "Unknown College",
           completed: true,
         })
       }
