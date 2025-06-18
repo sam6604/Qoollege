@@ -98,13 +98,13 @@ export default function UniversityRecommendations({
                         <span>{university.location}</span>
                       </div>
                     )}
-                    {university.matchScore && (
+                    {/* {university.matchScore && (
                       <div className="flex items-center gap-1">
                         <span className="font-medium text-blue-600">
                           {Math.round(university.matchScore)}% match
                         </span>
                       </div>
-                    )}
+                    )} */}
                   </div>
                 </div>
                 <Badge

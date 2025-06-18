@@ -153,6 +153,7 @@ export default function ChatUi({
   const isLimitExceeded = false; // Disabled for now
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const { messages, input, handleInputChange, handleSubmit, isLoading, error } =
@@ -181,18 +182,24 @@ export default function ChatUi({
       },
     });
 
-  const scrollToBottom = useCallback(() => {
-    if (chatContainerRef.current) {
-      const { scrollHeight, clientHeight } = chatContainerRef.current;
-      chatContainerRef.current.scrollTo({
-        top: scrollHeight - clientHeight,
-        behavior: "smooth",
+  const scrollToBottom = useCallback((immediate = false) => {
+    if (messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({
+        behavior: immediate ? "auto" : "smooth",
+        block: "start",
       });
     }
   }, []);
 
   useEffect(() => {
-    scrollToBottom();
+    // Multiple scroll attempts to ensure it works even if content is still loading
+    const timers = [
+      setTimeout(() => scrollToBottom(), 50),
+      setTimeout(() => scrollToBottom(), 200),
+      setTimeout(() => scrollToBottom(), 500),
+    ];
+
+    return () => timers.forEach(clearTimeout);
   }, [messages, scrollToBottom]);
 
   useEffect(() => {
@@ -200,6 +207,22 @@ export default function ChatUi({
       inputRef.current.focus();
     }
   }, [isLoading]);
+
+  // Scroll to bottom when the component mounts or messages change.
+  // This ensures that we scroll down when the user sends a message.
+  useEffect(() => {
+    scrollToBottom(true);
+  }, [messages.length, scrollToBottom]);
+
+  // Scroll to bottom after an AI response is fully streamed.
+  // This is triggered when `isLoading` becomes false.
+  useEffect(() => {
+    if (!isLoading) {
+      // A brief delay to ensure the new message has been rendered.
+      const timer = setTimeout(() => scrollToBottom(true), 100);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoading, scrollToBottom]);
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -217,6 +240,9 @@ export default function ChatUi({
     ) {
       setIsToolCalling(true);
     }
+
+    // Immediately scroll to bottom when sending a message
+    setTimeout(() => scrollToBottom(true), 0);
 
     handleSubmit(e);
   };
@@ -258,65 +284,80 @@ export default function ChatUi({
                 <WelcomeMessage userName={session?.user?.firstName} />
               )}
 
-              {messages.map((message, index) => (
-                <div
-                  key={message.id || `msg-${index}`}
-                  className={`flex items-start gap-3 animate-in fade-in-50 slide-in-from-bottom-2 duration-300 ${
-                    message.role === "user" ? "flex-row-reverse" : ""
-                  }`}
-                >
-                  <div
-                    className={`flex-shrink-0 w-8 h-8 rounded-full ${
-                      message.role === "user"
-                        ? "bg-gray-100 flex items-center justify-center"
-                        : "overflow-hidden"
-                    }`}
-                  >
-                    {message.role === "user" ? (
-                      <User className="w-4 h-4 text-gray-600" />
-                    ) : (
-                      <Image
-                        src="/ollie.png"
-                        alt="Ollie"
-                        width={32}
-                        height={32}
-                        className="w-full h-full object-cover"
-                      />
-                    )}
-                  </div>
+              {messages.map((message, index) => {
+                // Do not render the last assistant message while it's being generated.
+                // The `TypingIndicator` will be displayed below instead.
+                if (
+                  isLoading &&
+                  message.role === "assistant" &&
+                  index === messages.length - 1
+                ) {
+                  return null;
+                }
 
+                return (
                   <div
-                    className={`group max-w-[85%] md:max-w-[70%] ${
-                      message.role === "user" ? "text-right" : ""
+                    key={message.id || `msg-${index}`}
+                    className={`flex items-start gap-3 ${
+                      message.role === "user" ? "flex-row-reverse" : ""
                     }`}
+                    // Commented out streaming animation classes: animate-in fade-in-50 slide-in-from-bottom-2 duration-300
                   >
                     <div
-                      className={`rounded-2xl px-4 py-3 ${
+                      className={`flex-shrink-0 w-8 h-8 rounded-full ${
                         message.role === "user"
-                          ? "bg-blue-600 text-white rounded-br-sm"
-                          : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
+                          ? "bg-gray-100 flex items-center justify-center"
+                          : "overflow-hidden"
                       }`}
                     >
-                      <div className="text-sm leading-relaxed">
-                        <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
+                      {message.role === "user" ? (
+                        <User className="w-4 h-4 text-gray-600" />
+                      ) : (
+                        <Image
+                          src="/ollie.png"
+                          alt="Ollie"
+                          width={32}
+                          height={32}
+                          className="w-full h-full object-cover"
+                        />
+                      )}
+                    </div>
+
+                    <div
+                      className={`group max-w-[85%] md:max-w-[70%] ${
+                        message.role === "user" ? "text-right" : ""
+                      }`}
+                    >
+                      <div
+                        className={`rounded-2xl px-4 py-3 ${
+                          message.role === "user"
+                            ? "bg-blue-600 text-white rounded-br-sm"
+                            : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
+                        }`}
+                      >
+                        <div className="text-sm leading-relaxed">
+                          <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
+                        </div>
+                      </div>
+
+                      <div
+                        className={`text-xs text-gray-400 mt-1 px-1 ${
+                          message.role === "user" ? "text-right" : "text-left"
+                        }`}
+                      >
+                        {message.createdAt
+                          ? format(new Date(message.createdAt), "HH:mm")
+                          : format(new Date(), "HH:mm")}
                       </div>
                     </div>
-
-                    <div
-                      className={`text-xs text-gray-400 mt-1 px-1 ${
-                        message.role === "user" ? "text-right" : "text-left"
-                      }`}
-                    >
-                      {message.createdAt
-                        ? format(new Date(message.createdAt), "HH:mm")
-                        : format(new Date(), "HH:mm")}
-                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
-              {isLoading && !isToolCalling && <TypingIndicator />}
-              {isToolCalling && <UniversityCardSkeleton count={1} />}
+              {(isLoading || isToolCalling) && <TypingIndicator />}
+              {/* {isToolCalling && <UniversityCardSkeleton count={1} />} */}
+              {/* Invisible element to anchor automatic scrolling */}
+              <div ref={messagesEndRef} />
             </div>
           </ScrollArea>
         </Card>

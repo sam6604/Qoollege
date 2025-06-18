@@ -51,6 +51,18 @@ const formatStudentBody = (size?: number) => {
   return `${size} students`;
 };
 
+const formatWebsiteUrl = (url?: string) => {
+  if (!url || url === "Not available") return url;
+
+  // If the URL already has a protocol, return it as is
+  if (url.startsWith("http://") || url.startsWith("https://")) {
+    return url;
+  }
+
+  // Add https:// as the default protocol
+  return `https://${url}`;
+};
+
 export default function UniversityInfoCard({
   university,
 }: UniversityInfoCardProps) {
@@ -80,13 +92,13 @@ export default function UniversityInfoCard({
                 size="sm"
                 className="text-blue-600 hover:text-blue-700"
               >
-                <Link
-                  href={university.website}
+                <a
+                  href={formatWebsiteUrl(university.website)}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
                   <ExternalLink className="w-4 h-4" />
-                </Link>
+                </a>
               </Button>
             )}
           </div>

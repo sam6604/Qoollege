@@ -259,7 +259,8 @@ export async function POST(request: NextRequest) {
             return {
               status: recData.status,
               count: recData.recommendations.length,
-              structuredData: JSON.stringify(structuredData),
+              structuredData:
+                "```json\n" + JSON.stringify(structuredData, null, 2) + "\n```",
               ...structuredData.data, // Also return the raw data for AI processing
             };
           },
@@ -380,7 +381,8 @@ export async function POST(request: NextRequest) {
             };
 
             return {
-              structuredData: JSON.stringify(structuredData),
+              structuredData:
+                "```json\n" + JSON.stringify(structuredData, null, 2) + "\n```",
               ...universityData, // Also return the raw data for AI processing
             };
           },

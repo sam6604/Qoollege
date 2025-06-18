@@ -26,6 +26,7 @@ export interface UniversityRecommendation {
   university: {
     unid: string;
     name: string;
+    website: string;
     academics: {
       ownership: string;
       tuition: {
