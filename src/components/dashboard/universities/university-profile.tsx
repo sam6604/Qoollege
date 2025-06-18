@@ -31,6 +31,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { University } from "@/types/university";
 import Link from "next/link";
+import { ensureUrlProtocol } from "@/components/url-check";
 
 export default function UniversityProfile({
   university,
@@ -99,9 +100,6 @@ export default function UniversityProfile({
   const region = safeGet(() => university.location?.region, "");
   const division = safeGet(() => university.location?.division, "");
 
-  // Get website URL
-  const websiteUrl = university.website || "";
-
   // Get school type/ownership
   const schoolType = safeGet(() => university.academics?.ownership, "");
 
@@ -136,19 +134,6 @@ export default function UniversityProfile({
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
 
-  // Helper function to ensure URL has proper protocol
-  const ensureUrlProtocol = (url: string) => {
-    if (!url) return url;
-
-    // Check if the URL already has a protocol
-    if (url.match(/^https?:\/\//i)) {
-      return url;
-    }
-
-    // Add https:// by default
-    return `https://${url}`;
-  };
-
   const isValidUrl = (urlString: string) => {
     if (!urlString) return false;
 
@@ -171,6 +156,9 @@ export default function UniversityProfile({
     university.academics?.application_methods?.institution_url
   );
 
+  const websiteUrl = ensureUrlProtocol(
+    university.website
+  )
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
@@ -258,7 +246,7 @@ export default function UniversityProfile({
           <div className="flex flex-col sm:flex-row gap-2">
             {websiteUrl && (
               <Link
-                href={ensureUrlProtocol(websiteUrl)}
+                href={websiteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
@@ -1101,18 +1089,3 @@ export default function UniversityProfile({
     </div>
   );
 }
-
-
-const ensureUrlProtocol = (url?: string | null): string | null => {
-  if (!url || typeof url !== "string") return null;
-
-  // Reject URLs that don't start with http(s):// or www.
-  if (!/^(https?:\/\/|www\.)/i.test(url.trim())) return null;
-
-  // Add protocol if it's missing
-  if (!/^https?:\/\//i.test(url)) {
-    return `https://${url}`;
-  }
-
-  return url;
-};

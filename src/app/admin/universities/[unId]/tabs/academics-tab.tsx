@@ -19,6 +19,7 @@ import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import { DayMonthPicker } from "@/components/ui/day-month-picker";
+import { ensureUrlProtocol } from "@/components/url-check";
 
 interface AcademicsTabProps {
   university: University;
@@ -64,6 +65,9 @@ export default function AcademicsTab({
 
   const boundGetSources = (field: string) => getSources(field, universitySourceData);
 
+  const commonAppUrl = ensureUrlProtocol(university.common_app_url || "");
+  const institutionUrl = ensureUrlProtocol(university.institution_url || "")
+
   return (
     <div className="space-y-6 w-full">
       <div className="flex w-full gap-5">
@@ -88,9 +92,9 @@ export default function AcademicsTab({
                       placeholder="Enter Common App URL"
                     />
 
-                    {university.common_app_url && university.common_app_url !== "null" ? (
+                    {commonAppUrl ? (
                       <a
-                        href={ensureUrlProtocol(university.common_app_url)}
+                        href={commonAppUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -127,9 +131,9 @@ export default function AcademicsTab({
                       placeholder="Enter institution application URL"
                     />
                     {
-                      university.institution_url && university.institution_url !== "null" ? (
+                      institutionUrl ? (
                         <a
-                          href={ensureUrlProtocol(university.institution_url)}
+                          href={institutionUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
@@ -410,17 +414,4 @@ export default function AcademicsTab({
       </div>
     </div>
   );
-}
-
-
-
-
-const ensureUrlProtocol = (url: string) => {
-  // Check if the URL already has a protocol
-  if (url.match(/^https?:\/\//i)) {
-    return url;
-  }
-
-  // Add https:// by default
-  return `https://${url}`;
 }

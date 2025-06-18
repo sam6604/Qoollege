@@ -15,6 +15,7 @@ import { getSources } from "../university-form";
 import Image from "next/image";
 import { useEffect } from "react";
 import React from "react";
+import { ensureUrlProtocol } from "@/components/url-check";
 
 interface DetailsTabProps {
   university: University;
@@ -73,6 +74,9 @@ export default function DetailsTab({
       setErrors({});
     }
   }, [university.name, university.contact_phone, university.contact_email]);
+  const websiteUrl = ensureUrlProtocol(university.website || '');
+  const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || '');
+  const logoUrl = ensureUrlProtocol(university.logo_url || '');
 
   return (
     <div className="space-y-6 w-full">
@@ -137,9 +141,9 @@ export default function DetailsTab({
                       }}
                       placeholder="Enter college website"
                     />
-                    {university.website && university.website !== "null" ? (
+                    {websiteUrl && (
                       <a
-                        href={ensureUrlProtocol(university.website)}
+                        href={websiteUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                       >
@@ -147,10 +151,6 @@ export default function DetailsTab({
                           Open <ExternalLink />
                         </Button>
                       </a>
-                    ) : (
-                      <Button disabled className="h-8">
-                        Open <ExternalLink />
-                      </Button>
                     )}
                   </div>
                   <div className="flex justify-end">
@@ -265,11 +265,11 @@ export default function DetailsTab({
                     placeholder="Enter logo URL"
                   />
                 </div>
-                {university.logo_url ? (
+                {logoUrl ? (
                   <Image
                     width={100}
                     height={50}
-                    src={ensureUrlProtocol(university.logo_url.toString())}
+                    src={logoUrl}
                     alt="College Logo"
                     className="object-contain"
                     onError={(e) => {
@@ -297,13 +297,7 @@ export default function DetailsTab({
                   <Input
                     id="banner"
                     className="text-sm h-8"
-                    value={
-                      university.banner_image_url
-                        ? ensureUrlProtocol(
-                            university.banner_image_url.toString()
-                          )
-                        : ""
-                    }
+                    value={bannerImageUrl ? bannerImageUrl : ""}
                     onChange={(e) => {
                       updateUniversityData("banner_image_url", e.target.value);
                     }}
@@ -384,11 +378,4 @@ function InputGroup({
       />
     </div>
   );
-}
-
-function ensureUrlProtocol(url: string) {
-  if (url.match(/^https?:\/\//i)) {
-    return url;
-  }
-  return `https://${url}`;
 }
