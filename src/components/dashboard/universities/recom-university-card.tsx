@@ -103,7 +103,7 @@ export function RecomUniversityCard({
     // If not already compared and already at limit, show toast
     if (!university.isCompared && compareCount >= 2) {
       toast.error(
-        "You can only compare two universities at a time. Please remove one to add another."
+        "You can only compare two colleges at a time. Please remove one to add another."
       );
       return;
     }
@@ -160,7 +160,7 @@ export function RecomUniversityCard({
             </div>
             <div className="flex-1 pt-1">
               <h3 className="font-semibold text-xl line-clamp-1 pr-24">
-                {safeGet(() => university.university.name, "University")}
+                {safeGet(() => university.university.name, "College")}
               </h3>
               <div className="flex items-center text-sm text-muted-foreground mt-1">
                 <MapPin className="h-3.5 w-3.5 mr-1" />
@@ -195,7 +195,7 @@ export function RecomUniversityCard({
 
           {/* Match indicators */}
           <div className="flex flex-wrap gap-2 mb-5">
-            <Badge
+            {/* <Badge
               variant={
                 university.extra_data.budget_match ? "outline" : "secondary"
               }
@@ -208,7 +208,7 @@ export function RecomUniversityCard({
               ) : (
                 <XCircle className="h-3.5 w-3.5 text-red-500" />
               )}
-            </Badge>
+            </Badge> */}
             <Badge
               variant={
                 university.extra_data.location_match ? "outline" : "secondary"
@@ -342,7 +342,7 @@ export function RecomUniversityCard({
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Award className="h-4 w-4 text-green-600" />
-                    Why This University Matches Your Profile
+                    Why This College Matches Your Profile
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
                     {safeGet(() => university.extra_data.reason, []).map(

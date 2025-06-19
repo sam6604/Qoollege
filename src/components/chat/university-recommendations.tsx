@@ -1,0 +1,210 @@
+"use client";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  MapPin,
+  Users,
+  DollarSign,
+  GraduationCap,
+  ChevronRight,
+} from "lucide-react";
+import Link from "next/link";
+
+interface UniversityRecommendation {
+  id?: string;
+  name: string;
+  location?: string;
+  classification: string;
+  reasons: string[];
+  admissionRate?: number;
+  tuition?: number;
+  programs?: string[];
+  matchScore?: number;
+}
+
+interface UniversityRecommendationsProps {
+  recommendations: UniversityRecommendation[];
+  profileSummary?: {
+    name?: string;
+    interests?: string[];
+  } | null;
+}
+
+const getClassificationColor = (classification: string) => {
+  switch (classification.toLowerCase()) {
+    case "safety":
+      return "bg-green-100 text-green-800 border-green-200";
+    case "target":
+      return "bg-blue-100 text-blue-800 border-blue-200";
+    case "reach":
+      return "bg-orange-100 text-orange-800 border-orange-200";
+    case "dream":
+      return "bg-purple-100 text-purple-800 border-purple-200";
+    default:
+      return "bg-gray-100 text-gray-800 border-gray-200";
+  }
+};
+
+const formatTuition = (tuition?: number) => {
+  if (!tuition) return "Not available";
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(tuition);
+};
+
+const formatAdmissionRate = (rate?: number) => {
+  if (!rate) return "Not available";
+  return `${Math.round(rate * 100)}%`;
+};
+
+export default function UniversityRecommendations({
+  recommendations,
+  profileSummary,
+}: UniversityRecommendationsProps) {
+  return (
+    <div className="space-y-4 my-4">
+      <div className="flex items-center gap-2 mb-3">
+        <GraduationCap className="w-5 h-5 text-blue-600" />
+        <h3 className="font-semibold text-gray-900">
+          Personalized University Recommendations
+        </h3>
+        {profileSummary?.name && (
+          <Badge variant="outline" className="text-xs">
+            For {profileSummary.name}
+          </Badge>
+        )}
+      </div>
+
+      <div className="grid gap-3">
+        {recommendations.map((university, index) => (
+          <Card
+            key={index}
+            className="hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-200 border border-gray-200 hover:border-blue-300 hover:scale-[1.01]"
+          >
+            <CardHeader className="pb-2">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <CardTitle className="text-base font-semibold text-gray-900 mb-1">
+                    {university.name}
+                  </CardTitle>
+                  <div className="flex items-center gap-3 text-xs text-gray-600 mb-1">
+                    {university.location && (
+                      <div className="flex items-center gap-1">
+                        <MapPin className="w-3 h-3" />
+                        <span>{university.location}</span>
+                      </div>
+                    )}
+                    {/* {university.matchScore && (
+                      <div className="flex items-center gap-1">
+                        <span className="font-medium text-blue-600">
+                          {Math.round(university.matchScore)}% match
+                        </span>
+                      </div>
+                    )} */}
+                  </div>
+                </div>
+                <Badge
+                  className={getClassificationColor(university.classification)}
+                >
+                  {university.classification}
+                </Badge>
+              </div>
+            </CardHeader>
+
+            <CardContent className="pt-0">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2 text-xs">
+                {university.admissionRate && (
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-600">
+                      <span className="font-medium">Acceptance:</span>{" "}
+                      {formatAdmissionRate(university.admissionRate)}
+                    </span>
+                  </div>
+                )}
+                {university.tuition && (
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-600">
+                      <span className="font-medium">Tuition:</span>{" "}
+                      {formatTuition(university.tuition)}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {university.programs && university.programs.length > 0 && (
+                <div className="mb-2">
+                  <p className="text-xs font-medium text-gray-700 mb-1">
+                    Popular Programs:
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {university.programs.slice(0, 2).map((program, idx) => (
+                      <Badge
+                        key={idx}
+                        variant="secondary"
+                        className="text-xs py-0 px-2 h-5"
+                      >
+                        {program}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {university.reasons && university.reasons.length > 0 && (
+                <div className="mb-3">
+                  <p className="text-xs font-medium text-gray-700 mb-1">
+                    Why it's a great match:
+                  </p>
+                  <ul className="text-xs text-gray-600 space-y-1">
+                    {university.reasons.slice(0, 1).map((reason, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="text-blue-500 mt-0.5">•</span>
+                        <span>{reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <Button
+                asChild
+                variant="default"
+                size="sm"
+                className="w-full h-8"
+              >
+                <Link
+                  href={`/universities/${
+                    university.id ||
+                    encodeURIComponent(
+                      university.name.toLowerCase().replace(/\s+/g, "-")
+                    )
+                  }`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  View Details
+                  <ChevronRight className="w-3 h-3 ml-1" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {profileSummary?.interests && profileSummary.interests.length > 0 && (
+        <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
+          <p className="text-sm text-blue-800">
+            <span className="font-medium">Based on your interests:</span>{" "}
+            {profileSummary.interests.join(", ")}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}

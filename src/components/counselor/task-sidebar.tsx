@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -41,11 +41,13 @@ interface TaskSidebarProps {
   onSuccess: () => void
   currentUser: string // This is just the ID in your case
   universityId: string | null
+  editTask?: any // Add this for the task being edited
+  isEditMode?: boolean // Add this to determine if we're editing
 }
 
 const statusOptions = ["Pending", "Completed"]
 
-export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentUser, universityId }: TaskSidebarProps) {
+export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentUser, universityId,editTask, isEditMode = false, }: TaskSidebarProps) {
   const router = useRouter()
   const [title, setTitle] = useState("")
   const [description, setDescription] = useState("")
@@ -66,24 +68,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
   const [openStatusCombobox, setOpenStatusCombobox] = useState(false)
   const [openAssigneeCombobox, setOpenAssigneeCombobox] = useState(false)
 
-  // Fetch data when the sidebar opens
-  useEffect(() => {
-    if (isOpen) {
-      fetchTaskTypes()
-      fetchAssignedStudents()
-      resetForm()
-    }
-  }, [isOpen])
-
-  const resetForm = () => {
-    setTitle("")
-    setDescription("")
-    setTaskTypeId(null)
-    setStatus("Pending")
-    setAssignedTo(null)
-  }
-
-  const fetchTaskTypes = async () => {
+  const fetchTaskTypes = useCallback(async () => {
     setIsLoadingTaskTypes(true)
 
     try {
@@ -126,9 +111,9 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
     } finally {
       setIsLoadingTaskTypes(false)
     }
-  }
+  }, [backendToken])
 
-  const fetchAssignedStudents = async () => {
+  const fetchAssignedStudents = useCallback(async () => {
     setIsLoadingStudents(true)
 
     try {
@@ -161,9 +146,42 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
     } finally {
       setIsLoadingStudents(false)
     }
-  }
+  }, [backendToken])
 
-  const handleSave = async () => {
+  const populateFormForEdit = useCallback(() => {
+    if (editTask) {
+      setTitle(editTask.title || "")
+      setDescription(editTask.description || "")
+      setTaskTypeId(editTask.type_id || null)
+      setStatus(editTask.status || "Pending")
+      setAssignedTo(editTask.assigned_to || null)
+    }
+  }, [editTask])
+
+  const resetForm = useCallback(() => {
+    setTitle("")
+    setDescription("")
+    setTaskTypeId(null)
+    setStatus("Pending")
+    setAssignedTo(null)
+  }, [])  
+
+  
+  // Fetch data when the sidebar opens
+  useEffect(() => {
+    if (isOpen) {
+      fetchTaskTypes()
+      fetchAssignedStudents()
+      if (isEditMode && editTask) {
+        populateFormForEdit()
+      } else {
+        resetForm()
+      }
+    }
+  }, [isOpen, isEditMode, editTask, fetchTaskTypes, fetchAssignedStudents, populateFormForEdit, resetForm])
+
+
+  const handleSave = useCallback(async () => {
     if (!title.trim()) {
       toast.error("Title is required")
       return
@@ -191,28 +209,33 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
         university_id: universityId,
       }
 
-      const url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`
+      const url =
+        isEditMode && editTask
+          ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${editTask.id}`
+          : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`
 
-      const response = await fetchWithAuth(url, { method: "POST", body: JSON.stringify(requestData) }, backendToken)
+          const method = isEditMode ? "PUT" : "POST"
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.detail || errorData.message || "Failed to create task")
-      }
-
-      toast.success("Task created successfully")
-      onSuccess()
-      onClose()
-
-      // Refresh the page to show the new task
-      router.refresh()
+          const response = await fetchWithAuth(url, { method, body: JSON.stringify(requestData) }, backendToken)
+    
+          if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}))
+            throw new Error(errorData.detail || errorData.message || `Failed to ${isEditMode ? "update" : "create"} task`)
+          }
+    
+          toast.success(`Task ${isEditMode ? "updated" : "created"} successfully`)
+          onSuccess()
+          onClose()
+    
+          // Refresh the page to show the updated task
+          router.refresh()
     } catch (error) {
-      console.error("Error creating task:", error)
-      toast.error(error instanceof Error ? error.message : "Failed to create task")
+      console.error(`Error ${isEditMode ? "updating" : "creating"} task:`, error)
+      toast.error(error instanceof Error ? error.message : `Failed to ${isEditMode ? "update" : "create"} task`)
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [status, assignedTo, backendToken, isEditMode, editTask, onSuccess, onClose, router, title, description, taskTypeId, universityId])
 
   // Safely find selected task type and assignee with array checks
   const selectedTaskType = Array.isArray(taskTypes) ? taskTypes.find((type) => type.id === taskTypeId) : null
@@ -224,8 +247,10 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
     <Sheet open={isOpen} onOpenChange={onClose}>
       <SheetContent className="w-full sm:w-[540px] sm:max-w-[540px] flex flex-col">
         <SheetHeader>
-          <SheetTitle>Create New Task</SheetTitle>
-          <SheetDescription>Create a new task and assign it to a student.</SheetDescription>
+        <SheetTitle>{isEditMode ? "Edit Task" : "Create New Task"}</SheetTitle>
+          <SheetDescription>
+            {isEditMode ? "Update the task details below." : "Create a new task and assign it to a student."}
+          </SheetDescription>
         </SheetHeader>
 
         <div className="flex-grow overflow-y-auto pr-4 space-y-4 py-4">
@@ -407,7 +432,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
             </Button>
             <Button onClick={handleSave} disabled={isLoading} className="flex items-center gap-2">
               {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {isLoading ? "Creating..." : "Create Task"}
+              {isLoading ? (isEditMode ? "Updating..." : "Creating...") : isEditMode ? "Update Task" : "Create Task"}
             </Button>
           </div>
         </div>

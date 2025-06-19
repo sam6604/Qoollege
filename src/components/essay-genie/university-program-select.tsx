@@ -53,7 +53,7 @@ export default function UniversityProgramSelector({
   const fetchUniversities = async (search?: string) => {
     setIsLoadingUniversities(true);
 
-    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=0&limit=50`;
+    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?has_programs=true&skip=0&limit=50`;
     if (search && search.trim()) {
       url += `&university_name=${encodeURIComponent(search.trim())}`;
     }
@@ -61,13 +61,15 @@ export default function UniversityProgramSelector({
     const { data, error } = await tryCatch(fetchWithAuth(url));
 
     if (error) {
-      console.error("Failed to fetch universities:", error);
-      toast.error("Failed to load universities");
+      console.error("Failed to fetch colleges:", error);
+      toast.error("Failed to load colleges");
       setIsLoadingUniversities(false);
       return;
     }
 
     const responseData: ApiResponse = await data.json();
+
+    console.log(responseData, "Response Data from API");
     const transformedData: TransformedUniversity[] = responseData.results.map(
       (university) => ({
         id: university.id,
@@ -106,6 +108,8 @@ export default function UniversityProgramSelector({
     }
 
     const result = await data.json();
+
+    console.log(result, "Programs Data from API");
     setPrograms(result.programs || []);
     setIsLoadingPrograms(false);
   };
@@ -119,7 +123,7 @@ export default function UniversityProgramSelector({
       fetchPrograms(selectedUniversity.id);
       onProgramSelect({ id: "", name: "", designation: "" }); // Reset program selection
     }
-  }, [selectedUniversity]);
+  }, [selectedUniversity, onProgramSelect]);
 
   const handleUniversitySelect = (university: { id: string; name: string }) => {
     onUniversitySelect(university);
@@ -139,7 +143,7 @@ export default function UniversityProgramSelector({
     <div className="grid md:grid-cols-2 gap-4">
       {/* University Selector */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700">University</label>
+        <label className="text-sm font-medium text-gray-700">College</label>
         <Popover open={openUniversity} onOpenChange={setOpenUniversity}>
           <PopoverTrigger asChild>
             <Button
@@ -151,7 +155,7 @@ export default function UniversityProgramSelector({
               <span className="truncate">
                 {selectedUniversity
                   ? selectedUniversity.name
-                  : "Select university..."}
+                  : "Select college..."}
               </span>
               <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -159,7 +163,7 @@ export default function UniversityProgramSelector({
           <PopoverContent className="w-full p-0" align="start">
             <Command>
               <CommandInput
-                placeholder="Search universities..."
+                placeholder="Search colleges..."
                 value={searchQuery}
                 onValueChange={setSearchQuery}
               />
@@ -169,10 +173,10 @@ export default function UniversityProgramSelector({
                     <div className="flex items-center justify-center py-4">
                       {/* <LoadingAnimation size="sm" /> */}
                       <Loader2 className="h-4 w-4 text-primary animate-spin mr-2" />
-                      <span>Searching universities...</span>
+                      <span>Searching colleges...</span>
                     </div>
                   ) : (
-                    "No universities found."
+                    "No colleges found."
                   )}
                 </CommandEmpty>
                 <CommandGroup>
@@ -246,7 +250,7 @@ export default function UniversityProgramSelector({
                     .map((program, idx) => (
                       <CommandItem
                         key={`${program.id}-${idx}`}
-                        value={program.title}
+                        value={`${program.title} (${program.designation})`}
                         onSelect={() =>
                           handleProgramSelect({
                             id: program.id,

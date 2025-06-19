@@ -29,7 +29,7 @@ if (!apiKey) {
 const google = createGoogleGenerativeAI({
   apiKey: apiKey || "fallback_key",
 });
-const model = google.chat("models/gemini-1.5-flash-latest");
+const model = google.chat("gemini-2.5-flash-preview-04-17");
 
 function errorHandler(error: unknown): string {
   if (error == null) return "Unknown error occurred.";
@@ -118,8 +118,6 @@ async function saveMessage(
 }
 
 export async function POST(request: NextRequest) {
-  console.log("\n--- NEW CHAT API REQUEST ---");
-
   if (!process.env.GEMINI_API_KEY) {
     console.error("GEMINI_API_KEY is not set");
     return new Response(
@@ -176,7 +174,6 @@ export async function POST(request: NextRequest) {
   }
 
   const coreMessages = convertToCoreMessages(currentMessages);
-  console.log("Processing messages for LLM:", coreMessages.length);
 
   try {
     const result = await streamText({
@@ -191,8 +188,6 @@ export async function POST(request: NextRequest) {
             "Fetch personalized university recommendations for the student based on their profile.",
           parameters: z.object({}),
           execute: async () => {
-            console.log("Fetching recommendations...");
-
             const { data: response, error } = await tryCatch(
               fetchWithAuth(
                 RECOMMENDATIONS_ENDPOINT,
@@ -227,37 +222,46 @@ export async function POST(request: NextRequest) {
               };
             }
 
-            console.log(
-              `Retrieved ${recData.recommendations.length} recommendations`
-            );
+            // Return structured data that can be parsed for UI components
+            const structuredData = {
+              type: "university_recommendations",
+              data: {
+                recommendations: recData.recommendations
+                  .slice(0, 5)
+                  .map((r) => ({
+                    id: r.university.unid || (r.university as any).id,
+                    name: r.university.name,
+                    location: (r.university as any).location
+                      ? `${(r.university as any).location.city}, ${
+                          (r.university as any).location.state
+                        }`
+                      : "Location not specified",
+                    classification: r.classification,
+                    reasons: r.extra_data.reason,
+                    admissionRate: r.university.academics?.admission_rate,
+                    tuition: r.university.academics?.tuition?.in_state,
+                    programs: (r.university as any).programs
+                      ? (r.university as any).programs
+                          .slice(0, 3)
+                          .map((p: any) => p.title)
+                      : [],
+                    matchScore: r.user_score,
+                  })),
+                profileSummary: formattedUserData
+                  ? {
+                      name: (formattedUserData as any).basicInfo?.name,
+                      interests: (formattedUserData as any).interests,
+                    }
+                  : null,
+              },
+            };
 
             return {
               status: recData.status,
-              recommendations: recData.recommendations.slice(0, 5).map((r) => ({
-                name: r.university.name,
-                location: (r.university as any).location
-                  ? `${(r.university as any).location.city}, ${
-                      (r.university as any).location.state
-                    }`
-                  : "Location not specified",
-                classification: r.classification,
-                reasons: r.extra_data.reason,
-                admissionRate: r.university.academics?.admission_rate,
-                tuition: r.university.academics?.tuition?.in_state,
-                programs: (r.university as any).programs
-                  ? (r.university as any).programs
-                      .slice(0, 3)
-                      .map((p: any) => p.title)
-                  : [],
-                matchScore: r.user_score,
-              })),
               count: recData.recommendations.length,
-              profileSummary: formattedUserData
-                ? {
-                    name: (formattedUserData as any).basicInfo?.name,
-                    interests: (formattedUserData as any).interests,
-                  }
-                : null,
+              structuredData:
+                "```json\n" + JSON.stringify(structuredData, null, 2) + "\n```",
+              ...structuredData.data, // Also return the raw data for AI processing
             };
           },
         }),
@@ -272,8 +276,6 @@ export async function POST(request: NextRequest) {
               .describe("The name of the university to search for."),
           }),
           execute: async ({ universityName }) => {
-            console.log(`Fetching university info for: "${universityName}"`);
-
             if (!universityName || universityName.trim().length < 3) {
               return {
                 error:
@@ -321,10 +323,6 @@ export async function POST(request: NextRequest) {
             const universityDisplayName =
               searchData.results[0].name || universityName;
 
-            console.log(
-              `Fetching details for: ${universityDisplayName} (ID: ${universityId})`
-            );
-
             const { data: detailResponse, error: detailError } = await tryCatch(
               fetchWithAuth(
                 `${UNIVERSITY_DETAIL_ENDPOINT}${universityId}/`,
@@ -350,62 +348,48 @@ export async function POST(request: NextRequest) {
               };
             }
 
-            console.log(`Successfully retrieved details for ${uniDetail.name}`);
-
-            return {
+            // Return structured data for UI components
+            const universityData = {
+              id: (uniDetail as any).unid || (uniDetail as any).id,
               name: uniDetail.name,
               location: `${uniDetail.location?.city || "N/A"}, ${
                 uniDetail.location?.state || "N/A"
               }`,
               description:
-                uniDetail.description?.substring(0, 200) +
-                  (uniDetail.description && uniDetail.description.length > 200
+                uniDetail.description?.substring(0, 300) +
+                  (uniDetail.description && uniDetail.description.length > 300
                     ? "..."
                     : "") || "No detailed description available.",
-              admissionRate:
-                uniDetail.academics?.admission_rate ?? "Not available",
-              tuitionInState:
-                uniDetail.academics?.tuition?.in_state ?? "Not available",
-              tuitionOutOfState:
-                uniDetail.academics?.tuition?.out_of_state ?? "Not available",
-              website: uniDetail.website ?? "Not available",
+              admissionRate: uniDetail.academics?.admission_rate,
+              tuitionInState: uniDetail.academics?.tuition?.in_state,
+              tuitionOutOfState: uniDetail.academics?.tuition?.out_of_state,
+              website:
+                uniDetail.website !== "Not available"
+                  ? uniDetail.website
+                  : undefined,
               keyPrograms:
                 uniDetail.programs
                   ?.slice(0, 5)
                   .map((p) => p.title)
                   .join(", ") || "Not specified",
-              studentBody:
-                (uniDetail.academics as any)?.student_body_size ??
-                "Not available",
-              acceptanceRate:
-                uniDetail.academics?.admission_rate ?? "Not available",
+              studentBody: (uniDetail.academics as any)?.student_body_size,
+            };
+
+            const structuredData = {
+              type: "university_info",
+              data: { university: universityData },
+            };
+
+            return {
+              structuredData:
+                "```json\n" + JSON.stringify(structuredData, null, 2) + "\n```",
+              ...universityData, // Also return the raw data for AI processing
             };
           },
         }),
       },
 
-      onFinish: async ({
-        text,
-        toolCalls,
-        toolResults,
-        finishReason,
-        usage,
-      }) => {
-        console.log("\n--- STREAMTEXT FINISHED ---");
-        console.log("Finish Reason:", finishReason);
-        console.log("Tool Calls:", toolCalls?.length || 0);
-        console.log("Tool Results:", toolResults?.length || 0);
-        console.log("Generated Text:", text);
-        console.log("Usage:", usage);
-
-        // Log tool results for debugging
-        if (toolResults && toolResults.length > 0) {
-          console.log(
-            "Tool Results Details:",
-            JSON.stringify(toolResults, null, 2)
-          );
-        }
-
+      onFinish: async ({ text, finishReason }) => {
         if (text && finishReason !== "tool-calls") {
           // Save the user's message (latest user message from the conversation)
           const lastUserMessage = coreMessages
@@ -432,10 +416,6 @@ export async function POST(request: NextRequest) {
 
           // Save the assistant's response
           await saveMessage(text, "bot", authToken);
-        } else if (finishReason === "tool-calls") {
-          console.log(
-            "WARNING: AI finished with tool-calls but no follow-up text generated!"
-          );
         }
       },
     });

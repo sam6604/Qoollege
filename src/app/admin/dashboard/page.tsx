@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -58,7 +58,7 @@ export default function DashboardPage() {
         queryFn: async () => {
             const { data: response, error } = await tryCatch(
                 fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/leaderboard?dat=${date ? format(date, "yyyy-MM-dd") : ""}`,
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/leaderboard?date=${date ? format(date, "yyyy-MM-dd") : ""}`,
                     { method: 'GET' }
                 )
             )
@@ -334,7 +334,7 @@ export default function DashboardPage() {
         getPublishRate()
     }, [])
 
-    async function getValidatorDailyPublishRate(userId: string) {
+    const getValidatorDailyPublishRate = useCallback(async (userId: string) => {
         try {
             setLoading(true)
             const response = await fetchWithAuth(
@@ -366,7 +366,7 @@ export default function DashboardPage() {
         } finally {
             setLoading(false)
         }
-    }
+    }, [])
 
     useEffect(() => {
         if (users.length > 0 && !selectedUserId) {
@@ -374,7 +374,7 @@ export default function DashboardPage() {
             setSelectedUserId(firstUserId);
             getValidatorDailyPublishRate(firstUserId); // trigger fetch too
         }
-    }, [users, selectedUserId]);
+    }, [users, selectedUserId, getValidatorDailyPublishRate]);
 
     if (loading) {
         return <DashboardSkeleton />
@@ -387,7 +387,7 @@ export default function DashboardPage() {
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Total Universities Scraped</CardTitle>
+                            <CardTitle className="text-sm font-medium">Total Colleges Scraped</CardTitle>
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24"
@@ -454,7 +454,7 @@ export default function DashboardPage() {
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Published Universities</CardTitle>
+                            <CardTitle className="text-sm font-medium">Published Colleges</CardTitle>
                             <svg
                                 xmlns="http://www.w3.org/2000/svg"
                                 viewBox="0 0 24 24"
@@ -479,20 +479,20 @@ export default function DashboardPage() {
                 <div className="grid gap-4 md:grid-cols-3">
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">New University Daily Avg</CardTitle>
+                            <CardTitle className="text-sm font-medium">New College Daily Avg</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{dailyAverages.new_university_daily_avg}</div>
-                            <p className="text-xs text-muted-foreground">Average new universities scraped per day (last 7 days)</p>
+                            <p className="text-xs text-muted-foreground">Average new colleges scraped per day (last 7 days)</p>
                         </CardContent>
                     </Card>
                     <Card>
                         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                            <CardTitle className="text-sm font-medium">Published University Daily Avg</CardTitle>
+                            <CardTitle className="text-sm font-medium">Published College Daily Avg</CardTitle>
                         </CardHeader>
                         <CardContent>
                             <div className="text-2xl font-bold">{dailyAverages.published_university_daily_avg}</div>
-                            <p className="text-xs text-muted-foreground">Average universities published per day (last 7 days)</p>
+                            <p className="text-xs text-muted-foreground">Average colleges published per day (last 7 days)</p>
                         </CardContent>
                     </Card>
                     <Card>

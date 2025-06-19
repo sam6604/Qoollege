@@ -140,6 +140,7 @@ export default function EssayGeneratorPage() {
       );
       setActiveTab("draft-0");
       toast.success(result.message || "Drafts generated successfully!");
+      setInitialAnswers([...answers]);
     } else {
       toast.error("Unexpected response format for drafts.");
     }

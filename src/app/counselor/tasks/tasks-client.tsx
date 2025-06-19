@@ -15,13 +15,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
-
-interface User {
-  id: string;
-  email: string;
-  full_name: string | null;
-  is_active: boolean;
-}
+import type { Task } from "@/types/task";
 
 interface Student {
   id: string;
@@ -30,38 +24,6 @@ interface Student {
   last_name: string;
   is_active: boolean;
   roles: string[];
-}
-
-interface TaskCategory {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-}
-
-interface TaskType {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-  category: TaskCategory;
-}
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  type_id: string;
-  status: string;
-  assigned_to: string;
-  assigned_by: string;
-  university_id: string | null;
-  created_at: string;
-  updated_at: string;
-  creator: User;
-  assignee: User;
-  task_type: TaskType;
-  university: any;
 }
 
 interface TasksClientProps {
@@ -146,7 +108,6 @@ export function TasksClient({
     }
     return colors[Math.abs(hash) % colors.length];
   };
-
   const getCategoryHeaderColor = (categoryName: string) => {
     const colors = [
       "bg-blue-100 text-blue-800",

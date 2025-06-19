@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Sparkles, BookOpen, Target } from "lucide-react";
+import { Sparkles, BookOpen, Target, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { fetchWithAuth } from "@/lib/api";
@@ -53,7 +53,7 @@ export default function EssayGeniePage() {
     );
 
     if (error) {
-      console.error("Error fetching university program stats:", error);
+      console.error("Error fetching college program stats:", error);
       toast.error("Failed to load your essay history");
       setIsLoadingStats(false);
       return;
@@ -133,11 +133,11 @@ export default function EssayGeniePage() {
               <Button
                 onClick={handleStart}
                 disabled={!selectedUniversity?.id || !selectedProgram?.id || isStarting}
-                className="px-8 py-3 text-lg font-semibold bg-primary text-primary-foreground hover:bg- transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
+                className="px-8 py-3 text-lg font-semibold bg-primary text-primary-foreground hover:bg-transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
               >
                 {isStarting ? (
                   <div className="flex items-center gap-2">
-                    <LoadingAnimation size="sm" />
+                    <Sparkles className="h-5 w-5" />
                     <span>Starting your journey...</span>
                   </div>
                 ) : (
@@ -152,20 +152,24 @@ export default function EssayGeniePage() {
         </Card>
 
         {/* Dashboard */}
-        <Card className="mb-8 shadow-lg border bg-white">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-blue-600" />
-              Your Essay Journey
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EssayGenieDashboard
-              data={universityProgramStats}
-              isLoading={isLoadingStats}
-            />
-          </CardContent>
-        </Card>
+        {
+          universityProgramStats.length > 0 && (
+            <Card className="mb-8 shadow-lg border bg-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-600" />
+                  Your Essay Journey
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <EssayGenieDashboard
+                  data={universityProgramStats}
+                  isLoading={isLoadingStats}
+                />
+              </CardContent>
+            </Card>
+          )
+        }
       </div>
     </div>
   );

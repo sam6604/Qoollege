@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import { AnyActionArg, Suspense } from "react";
 import { auth } from "@/auth";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
 import type { RecommendationResponse } from "@/types/recommendation";
@@ -202,21 +202,11 @@ function RecommendationErrorAlert({ error }: { error: RecommendationError }) {
   );
 }
 
-export default async function HomePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}) {
+export default async function HomePage() {
   const session = await auth();
-  const sParams = await searchParams;
+
   if (!session) {
     redirect("/sign-in");
-  }
-  if (
-    sParams.login === "true" &&
-    !session.user.roles.some((role) => ["STAFF", "SUPERUSER"].includes(role))
-  ) {
-    redirect("/admin");
   }
 
   const { data: recommendationsData, error } = await getRecommendations(
@@ -268,7 +258,7 @@ export default async function HomePage({
               </div>
               <AlertDescription>
                 We would love to know your preferences to provide personalized
-                university recommendations. Please add your preferences to get
+                college recommendations. Please add your preferences to get
                 started.
               </AlertDescription>
             </div>
@@ -289,9 +279,8 @@ export default async function HomePage({
             <Clock className="h-4 w-4" />
             <AlertTitle>Processing Your Recommendations</AlertTitle>
             <AlertDescription>
-              We're currently matching you with universities based on your
-              profile. This process may take a few minutes. Please check back
-              soon!
+              We're currently matching you with colleges based on your profile.
+              This process may take a few minutes. Please check back soon!
             </AlertDescription>
           </Alert>
 
@@ -303,9 +292,7 @@ export default async function HomePage({
         <div className="mx-auto">
           <Suspense
             fallback={
-              <p className="text-center text-gray-500">
-                Loading universities...
-              </p>
+              <p className="text-center text-gray-500">Loading colleges...</p>
             }
           >
             <UniversityList initialUniversities={recommendations} />
@@ -318,8 +305,8 @@ export default async function HomePage({
           <div className="mx-auto">
             <p className="text-left text-gray-600 pt-2">
               We don't have any recommendations matching your profile as of now.
-              We'll keep you updated. Feel free to explore and check
-              universities meanwhile.
+              We'll keep you updated. Feel free to explore and check colleges
+              meanwhile.
             </p>
           </div>
           <HeroSlider />

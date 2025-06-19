@@ -1,47 +1,9 @@
 "use client"
 
 import { useState, useMemo } from "react"
-import { TaskCard } from "@/app/counselor/tasks/task-card"
-import { TaskDetailDialog } from "@/app/counselor/tasks/task-detail-dialog"
-
-interface User {
-  id: string;
-  email: string;
-  full_name: string | null;
-  is_active: boolean;
-}
-
-interface TaskCategory {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-}
-
-interface TaskType {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-  category: TaskCategory;
-}
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  type_id: string;
-  status: string;
-  assigned_to: string;
-  assigned_by: string;
-  university_id: string | null;
-  created_at: string;
-  updated_at: string;
-  creator: User;
-  assignee: User;
-  task_type: TaskType;
-  university: any;
-}
+import { TaskCard } from "./task-card"
+import { TaskDetailDialog } from "./task-detail-dialog"
+import type { Task, tUser } from "@/types/task"
 
 interface TasksClientProps {
   tasksData: Task[];
@@ -151,7 +113,7 @@ export function TasksClient({
       )}
 
       <TaskDetailDialog
-        task={selectedTask}
+        task={selectedTask || null}
         isOpen={isDialogOpen}
         onClose={handleCloseDialog}
         backendToken={backendToken}

@@ -74,13 +74,13 @@ export function AssignUserDialog({
 
   const handleAssign = async () => {
     if (!selectedUserId) {
-      toast.error("Please select a user to assign universities to");
+      toast.error("Please select a user to assign colleges to");
       return;
     }
 
     setIsAssigning(true);
     try {
-      console.log("Selected universities to assign:", selectedUniversities); // Debug log
+      console.log("Selected colleges to assign:", selectedUniversities); // Debug log
 
       // Use the raw fetch function to avoid double-stringifying
       const response = await fetchWithAuth(
@@ -93,20 +93,20 @@ export function AssignUserDialog({
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Error assigning universities:", errorText);
-        throw new Error("Failed to assign universities");
+        console.error("Error assigning colleges:", errorText);
+        throw new Error("Failed to assign colleges");
       }
 
       const result = await response.json();
-      toast.success(result.message || "Universities assigned successfully");
+      toast.success(result.message || "Colleges assigned successfully");
       onAssignSuccess();
       onClose();
     } catch (error) {
-      console.error("Error assigning universities:", error);
+      console.error("Error assigning colleges:", error);
       toast.error(
         error instanceof Error
           ? error.message
-          : "Failed to assign universities. Please try again."
+          : "Failed to assign colleges. Please try again."
       );
     } finally {
       setIsAssigning(false);
@@ -127,10 +127,10 @@ export function AssignUserDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Assign Universities to User</DialogTitle>
+          <DialogTitle>Assign Colleges to User</DialogTitle>
           <DialogDescription>
             Select a user to assign {selectedUniversities.length} selected{" "}
-            {selectedUniversities.length === 1 ? "university" : "universities"}{" "}
+            {selectedUniversities.length === 1 ? "college" : "colleges"}{" "}
             to.
           </DialogDescription>
         </DialogHeader>
