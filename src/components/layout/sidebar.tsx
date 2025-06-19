@@ -131,6 +131,12 @@ function HelpSupportMenuItem() {
 }
 
 export function AppSidebar() {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleLogoutClick = () => {
+    if (isMobile) setOpenMobile(false);
+  };
+
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
@@ -156,7 +162,7 @@ export function AppSidebar() {
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                  // activeMatch={(item as any).activeMatch}
+                // activeMatch={(item as any).activeMatch}
                 />
               ))}
             </SidebarMenu>
@@ -172,7 +178,7 @@ export function AppSidebar() {
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                  // activeMatch={(item as any).activeMatch}
+                // activeMatch={(item as any).activeMatch}
                 />
               ))}
               <BillingMenuItem />
@@ -187,10 +193,7 @@ export function AppSidebar() {
             <SidebarMenuButton asChild>
               <Link
                 href="/logout"
-                onClick={() => {
-                  const { isMobile, setOpenMobile } = useSidebar();
-                  if (isMobile) setOpenMobile(false);
-                }}
+                onClick={handleLogoutClick}
               >
                 <LogOut className="h-4 w-4" />
                 <span>Logout</span>

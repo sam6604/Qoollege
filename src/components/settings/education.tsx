@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import Loader from "../ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
 
 interface School {
   id: string;
@@ -51,6 +52,9 @@ export default function EducationContent({ userData }: educationProps) {
   const [isFormModified, setIsFormModified] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
   const [workToDelete, setWorkToDelete] = useState<string | null>(null)
+
+  const currentYear = new Date().getFullYear();
+const years = Array.from({ length: currentYear - 2016 + 1 }, (_, i) => 2016 + i);
 
   useEffect(() => {
     if (editingId) {
@@ -324,7 +328,36 @@ export default function EducationContent({ userData }: educationProps) {
               ...prev,
               [name]: clampedValue,
             }));
-          } 
+
+            setErrors((prev) => ({
+              ...prev,
+              act: "",
+            }));
+          } else if (name === "act") {
+            const clampedValue = parsedValue > 36 ? 36 : parsedValue
+            setFormData((prev) => ({
+              ...prev,
+              [name]: clampedValue,
+            }));
+
+            setErrors((prev) => ({
+              ...prev,
+              act: "",
+            }));
+
+          } else if (name === "sat") {
+            const clampedValue = parsedValue > 1600 ? 1600 : parsedValue
+
+            setFormData((prev) => ({
+              ...prev,
+              [name]: clampedValue,
+            }));
+
+            setErrors((prev) => ({
+              ...prev,
+              sat: "",
+            }));
+          }
           // Handle other fields (act, sat) normally
           else {
             setFormData((prev) => ({
@@ -531,7 +564,6 @@ export default function EducationContent({ userData }: educationProps) {
           }
         );
       }
-      console.log(educationData);
       const result = await response.json();
 
       if (!response.ok) {
@@ -837,16 +869,23 @@ export default function EducationContent({ userData }: educationProps) {
                           </>
                         ) } 
                     </Label>
-                    <Input
-                        id="graduationYear"
-                        name="graduationYear"
-                        type="number"
-                        value={formData.graduationYear ?? ""}
-                        onChange={handleGraduationYearChange}
-                        onBlur={validateGraduationYear} // Validate when user leaves the input
-                        placeholder="Enter graduation year"
-                        className={errors.graduationYear ? "border-destructive" : ""}
-                      />
+                    <Select
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, graduationYear: value })
+                      }
+                      defaultValue={formData.graduationYear?.toString()}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select graduation year" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {years.map((year) => (
+                          <SelectItem key={year} value={year.toString()}>
+                            {year}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
 
                     {errors.graduationYear && (
                       <p className="text-sm text-destructive mt-1">
