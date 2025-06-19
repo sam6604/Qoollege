@@ -546,6 +546,7 @@ export default function BasicInfo({
                 setDateFn={handleDateChange}
                 startYear={getYear(new Date()) - 100}
                 endYear={getYear(new Date())}
+                maxDate={new Date()}
               />
               {errors.dateOfBirth && (
                 <p className="text-sm text-red-500 mt-1">
