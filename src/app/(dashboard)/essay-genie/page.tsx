@@ -152,20 +152,24 @@ export default function EssayGeniePage() {
         </Card>
 
         {/* Dashboard */}
-        <Card className="mb-8 shadow-lg border bg-white">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BookOpen className="h-5 w-5 text-blue-600" />
-              Your Essay Journey
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EssayGenieDashboard
-              data={universityProgramStats}
-              isLoading={isLoadingStats}
-            />
-          </CardContent>
-        </Card>
+        {
+          universityProgramStats.length > 0 && (
+            <Card className="mb-8 shadow-lg border bg-white">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <BookOpen className="h-5 w-5 text-blue-600" />
+                  Your Essay Journey
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <EssayGenieDashboard
+                  data={universityProgramStats}
+                  isLoading={isLoadingStats}
+                />
+              </CardContent>
+            </Card>
+          )
+        }
       </div>
     </div>
   );
