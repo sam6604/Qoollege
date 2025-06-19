@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"; // Import useRouter
 import { useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff } from "lucide-react";
+import { CheckCircle, XCircle, Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
@@ -37,6 +37,13 @@ import OAuthButtons from "./oauth-buttons";
 import toast from "react-hot-toast";
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 import posthog from "posthog-js";
+
+const passwordRequirements = [
+  { label: "At least 8 characters", test: (val: string) => val.length >= 8 },
+  { label: "One uppercase letter", test: (val: string) => /[A-Z]/.test(val) },
+  { label: "One lowercase letter", test: (val: string) => /[a-z]/.test(val) },
+  { label: "One number", test: (val: string) => /[0-9]/.test(val) },
+];
 
 // API call for signup
 // const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
@@ -152,6 +159,8 @@ export function SignUpForm() {
     setValue,
     getValues,
   } = form;
+
+  const password = watch("password")
 
   const signUpMutation = useMutation({
     mutationFn: signUpApi,
@@ -317,10 +326,10 @@ export function SignUpForm() {
               </label>
               <DatePicker
                 className="text-sm rounded-md"
-                selectedDate={watch("dateOfBirth")}
+                selectedDate={watch("dateOfBirth") ?? null}
                 setDateFn={(date) => setValue("dateOfBirth", date)}
                 startYear={new Date().getFullYear() - 100}
-                endYear={new Date().getFullYear() - 13}
+                endYear={new Date().getFullYear()}
               />
               {errors.dateOfBirth && (
                 <p className="text-sm text-red-500">
@@ -354,10 +363,24 @@ export function SignUpForm() {
                   )}
                 </Button>
               </div>
+              <ul className="space-y-1 text-sm pt-2">
+                {passwordRequirements.map((item, i) => {
+                  const isValid = item.test(password || "");
+                  return (
+                    <li
+                      key={i}
+                      className={`flex items-center gap-2 ${isValid ? "text-green-600" : "text-red-500"
+                        }`}
+                    >
+                      {isValid ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                      {item.label}
+                    </li>
+                  );
+                })}
+              </ul>
+
               {errors.password && (
-                <p className="text-sm text-red-500">
-                  {errors.password.message}
-                </p>
+                <p className="text-sm text-red-500">{errors.password.message}</p>
               )}
             </div>
 

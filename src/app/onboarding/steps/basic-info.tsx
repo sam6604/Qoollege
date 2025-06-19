@@ -382,7 +382,6 @@ export default function BasicInfo({
         return;
       }
       const res = await response.json();
-      console.log(res);
       toast.success("Details updated successfully!");
       useUserStore.setState({
         user: res,
@@ -543,10 +542,11 @@ export default function BasicInfo({
               </Label>
               <DatePicker
                 className="mt-1"
-                selectedDate={memoizedDate}
+                // selectedDate={}
                 setDateFn={handleDateChange}
                 startYear={getYear(new Date()) - 100}
-                endYear={getYear(new Date()) - 13}
+                endYear={getYear(new Date())}
+                maxDate={new Date()}
               />
               {errors.dateOfBirth && (
                 <p className="text-sm text-red-500 mt-1">
@@ -569,9 +569,7 @@ export default function BasicInfo({
                   name="phoneNumber"
                   value={formData.phoneNumber}
                   onChange={handlePhoneChange}
-                  className={`rounded-l-none ${
-                    errors.phoneNumber ? "border-red-500" : ""
-                  }`}
+                  className={`rounded-l-none ${errors.phoneNumber ? "border-red-500" : ""}`}
                   placeholder="(123) 456-7890"
                 />
               </div>

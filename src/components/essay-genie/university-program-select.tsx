@@ -53,7 +53,7 @@ export default function UniversityProgramSelector({
   const fetchUniversities = async (search?: string) => {
     setIsLoadingUniversities(true);
 
-    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=0&limit=50`;
+    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?has_programs=true&skip=0&limit=50`;
     if (search && search.trim()) {
       url += `&university_name=${encodeURIComponent(search.trim())}`;
     }
@@ -68,6 +68,8 @@ export default function UniversityProgramSelector({
     }
 
     const responseData: ApiResponse = await data.json();
+
+    console.log(responseData, "Response Data from API");
     const transformedData: TransformedUniversity[] = responseData.results.map(
       (university) => ({
         id: university.id,
@@ -106,6 +108,8 @@ export default function UniversityProgramSelector({
     }
 
     const result = await data.json();
+
+    console.log(result, "Programs Data from API");
     setPrograms(result.programs || []);
     setIsLoadingPrograms(false);
   };

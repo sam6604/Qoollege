@@ -102,8 +102,8 @@ export const educationSchema = z.object({
         //   }
         // ),
         gpa: z.number().min(0).max(4).nullable(),
-        act: z.number().min(1).nullable(),
-        sat: z.number().min(1).nullable()
+        act: z.number().min(1).max(36).nullable(),
+        sat: z.number().min(400).max(1600).nullable()
       })
       .refine(
         (data) => {
