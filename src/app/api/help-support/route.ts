@@ -1,25 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getToken } from "next-auth/jwt";
 import { Resend } from "resend";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 export async function POST(request: NextRequest) {
   try {
-    // Get the current session token
-    const token = await getToken({
-      req: request,
-      secret: process.env.AUTH_SECRET,
-    });
-
-    if (!token?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized - No valid session found" },
-        { status: 401 }
-      );
-    }
-
-    // Parse the request body
     const body = await request.json();
     const { data, name, email } = body;
     const { type, subject, description } = data;
@@ -31,13 +16,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Prepare user information
     const userInfo = {
       name: `${name || "Unknown"}`.trim(),
       email: email,
     };
 
-    // Map request types to readable labels
     const typeLabels: Record<string, string> = {
       bug: "🐛 Bug Report",
       feature: "✨ Feature Request",
@@ -50,7 +33,6 @@ export async function POST(request: NextRequest) {
 
     const requestTypeLabel = typeLabels[type] || type;
 
-    // Create email content
     const emailContent = `
 <!DOCTYPE html>
 <html>
@@ -95,7 +77,6 @@ export async function POST(request: NextRequest) {
 </html>
     `.trim();
 
-    // Send email using Resend
     await resend.emails.send({
       from: "Help & Support <noreply@qoollege.com>",
       to: ["tech-team@qoollege.com"],
