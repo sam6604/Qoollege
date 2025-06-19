@@ -123,7 +123,7 @@ export default function UniversityProgramSelector({
       fetchPrograms(selectedUniversity.id);
       onProgramSelect({ id: "", name: "", designation: "" }); // Reset program selection
     }
-  }, [selectedUniversity]);
+  }, [selectedUniversity, onProgramSelect]);
 
   const handleUniversitySelect = (university: { id: string; name: string }) => {
     onUniversitySelect(university);

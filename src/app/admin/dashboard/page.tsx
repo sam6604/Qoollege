@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -334,7 +334,7 @@ export default function DashboardPage() {
         getPublishRate()
     }, [])
 
-    async function getValidatorDailyPublishRate(userId: string) {
+    const getValidatorDailyPublishRate = useCallback(async (userId: string) => {
         try {
             setLoading(true)
             const response = await fetchWithAuth(
@@ -366,7 +366,7 @@ export default function DashboardPage() {
         } finally {
             setLoading(false)
         }
-    }
+    }, [])
 
     useEffect(() => {
         if (users.length > 0 && !selectedUserId) {
@@ -374,7 +374,7 @@ export default function DashboardPage() {
             setSelectedUserId(firstUserId);
             getValidatorDailyPublishRate(firstUserId); // trigger fetch too
         }
-    }, [users, selectedUserId]);
+    }, [users, selectedUserId, getValidatorDailyPublishRate]);
 
     if (loading) {
         return <DashboardSkeleton />
