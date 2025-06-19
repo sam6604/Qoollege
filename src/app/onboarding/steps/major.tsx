@@ -114,9 +114,9 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
 
       if (!parsedData || typeof parsedData !== "object") {
         console.warn("Invalid preferences data format:", parsedData);
-        toast.error(
-          "Received invalid preferences data. Please refresh the page."
-        );
+        // toast.error(
+        //   "Received invalid preferences data. Please refresh the page."
+        // );
         return [];
       }
 
