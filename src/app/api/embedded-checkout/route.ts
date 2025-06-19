@@ -19,6 +19,7 @@ export async function POST(request: Request) {
       ],
 
       mode: "subscription",
+      allow_promotion_codes: true,
       // Use a special return_url that will be handled client-side
       return_url: `${request.headers.get(
         "origin"
