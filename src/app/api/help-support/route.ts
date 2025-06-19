@@ -21,7 +21,8 @@ export async function POST(request: NextRequest) {
 
     // Parse the request body
     const body = await request.json();
-    const { type, subject, description } = body;
+    const { data, name, email } = body;
+    const { type, subject, description } = data;
 
     if (!type || !subject || !description) {
       return NextResponse.json(
@@ -32,8 +33,8 @@ export async function POST(request: NextRequest) {
 
     // Prepare user information
     const userInfo = {
-      name: `${token.firstName || "Unknown"} ${token.lastName || "User"}`.trim(),
-      email: token.email,
+      name: `${name || "Unknown"}`.trim(),
+      email: email,
     };
 
     // Map request types to readable labels
