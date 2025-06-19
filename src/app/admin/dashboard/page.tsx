@@ -58,7 +58,7 @@ export default function DashboardPage() {
         queryFn: async () => {
             const { data: response, error } = await tryCatch(
                 fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/leaderboard?dat=${date ? format(date, "yyyy-MM-dd") : ""}`,
+                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/leaderboard?date=${date ? format(date, "yyyy-MM-dd") : ""}`,
                     { method: 'GET' }
                 )
             )
