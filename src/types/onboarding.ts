@@ -61,7 +61,8 @@ export const basicInfoSchema = z
 
 const calculateAge = (dateOfBirth: string): number => {
   const today = new Date();
-  const birthDate = new Date(dateOfBirth);
+  // Parse the stored YYYY-MM-DD string as a local date to avoid timezone offsets
+  const birthDate = new Date(`${dateOfBirth}T00:00:00`);
   let age = today.getFullYear() - birthDate.getFullYear();
   const monthDiff = today.getMonth() - birthDate.getMonth();
   if (
@@ -73,7 +74,7 @@ const calculateAge = (dateOfBirth: string): number => {
   return age;
 };
 
-const currentYear = new Date().getFullYear()
+const currentYear = new Date().getFullYear();
 
 export const educationSchema = z.object({
   educations: z.array(
@@ -88,7 +89,7 @@ export const educationSchema = z.object({
           // website: z.string().optional(),
         }),
         currentlyStudying: z.boolean(),
-         graduationYear: z.string().min(0).nullable(),//.refine(
+        graduationYear: z.string().min(0).nullable(), //.refine(
         //   (value) => {
         //     if (!/^\d{4}$/.test(value)) {
         //       return false
@@ -103,7 +104,7 @@ export const educationSchema = z.object({
         // ),
         gpa: z.number().min(0).max(4).nullable(),
         act: z.number().min(1).max(36).nullable(),
-        sat: z.number().min(400).max(1600).nullable()
+        sat: z.number().min(400).max(1600).nullable(),
       })
       .refine(
         (data) => {
@@ -187,8 +188,8 @@ export const workSchema = z.object({
       // start_date: z.string().min(1, "Start date is required"),
       // end_date: z.string().optional().nullable(),
       currently_working: z.boolean(),
-      years_of_experience : z.string().optional().nullable()
-    })   
+      years_of_experience: z.string().optional().nullable(),
+    })
   ),
   // .min(1, "At least one work experience record is required"),
 });
