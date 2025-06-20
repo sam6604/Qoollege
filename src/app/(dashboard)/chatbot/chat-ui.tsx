@@ -38,10 +38,10 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
     <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
       <Image
-        src="/ollie.png"
+        src="/Ollie-logo1.png"
         alt="Ollie"
-        width={40}
-        height={40}
+        width={48}
+        height={48}
         className="w-full h-full object-cover"
       />
     </div>
@@ -111,10 +111,10 @@ const TypingIndicator = () => (
   <div className="flex items-start gap-3">
     <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden">
       <Image
-        src="/ollie.png"
+        src="/Ollie-logo1.png"
         alt="Ollie"
-        width={32}
-        height={32}
+        width={48}
+        height={48}
         className="w-full h-full object-cover"
       />
     </div>
@@ -314,10 +314,10 @@ export default function ChatUi({
                         <User className="w-4 h-4 text-gray-600" />
                       ) : (
                         <Image
-                          src="/ollie.png"
+                          src="/Ollie-logo1.png"
                           alt="Ollie"
-                          width={32}
-                          height={32}
+                          width={48}
+                          height={48}
                           className="w-full h-full object-cover"
                         />
                       )}
