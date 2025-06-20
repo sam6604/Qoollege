@@ -22,11 +22,11 @@ interface AuthSliderProps {
 
 export function AuthSlider({ slides = [
   {
-    title: "Discover universities of interest using AI. Let AI help you find the universities you're looking for.",
+    title: "Discover colleges of interest using AI. Let AI help you find the colleges you're looking for.",
     image: "/auth/auth-img-1.webp",
   },
   {
-    title: "Get personalized university recommendations based on your interests and goals.",
+    title: "Get personalized college recommendations based on your interests and goals.",
     image: "/auth/auth-img-1.webp",
   },
   {
@@ -52,7 +52,7 @@ export function AuthSlider({ slides = [
         navigation={false}
         effect="fade"
         autoplay={{
-          delay: 4000,
+          delay: 7000,
           disableOnInteraction: false,
         }}
         loop
@@ -64,7 +64,7 @@ export function AuthSlider({ slides = [
         {slides.map((slide, index) => (
           <SwiperSlide key={index}>
             <div
-              className="relative h-full w-full bg-cover bg-center transition-opacity duration-500"
+              className="relative h-full w-full bg-cover bg-center transition-opacity duration-7000"
               style={{ backgroundImage: `url(${slide.image})` }}
             >
               <div className="absolute inset-0 bg-black/40" />

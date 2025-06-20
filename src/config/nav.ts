@@ -5,17 +5,35 @@ import {
   Settings,
   CogIcon,
   WandSparkles,
+  Brain,
+  Clipboard
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 export const navigationItems: NavItem[] = [
   {
-    title: "Dashboard",
+    title: "My Dashboard",
     href: "/",
     icon: BarChart2,
   },
   {
-    title: "Universities",
+    title: "Ollie",
+    href: "/chatbot",
+    icon: MessageSquare,
+  },
+  {
+    title: "SAT Coach",
+    href: "/sat-coach",
+    icon: Brain,
+  },
+  {
+    title: "Essay Genie",
+    href: "/essay-genie",
+    // activeMatch: "/essay-genie",
+    icon: WandSparkles,
+  },
+  {
+    title: "Explore Colleges",
     href: "/universities",
     icon: Building2,
   },
@@ -24,22 +42,17 @@ export const navigationItems: NavItem[] = [
   //   href: "/compare",
   //   icon: GitCompare,
   // },
-  {
-    title: "Ollie",
-    href: "/chatbot",
-    icon: MessageSquare,
-  },
-  {
-    title: "Essay Genie",
-    href: "/essay-genie",
-    // activeMatch: "/essay-genie",
-    icon: WandSparkles,
-  }
+
   // {
   //   title: "Help Center",
   //   href: "/help",
   //   icon: HelpCircle,
   // },
+  {
+    title: "Taskboard",
+    href: "/counsellor-tasks",
+    icon: Clipboard,
+  }
 ];
 
 export const accountItems: NavItem[] = [

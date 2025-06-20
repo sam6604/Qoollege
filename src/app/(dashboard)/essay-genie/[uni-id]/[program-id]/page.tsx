@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,7 +32,7 @@ export default function EssayPIQPage() {
     }
   }, [router]);
 
-  const generatePIQ = async () => {
+  const generatePIQ = useCallback(async () => {
     setIsLoading(true);
 
     const { data, error } = await tryCatch(
@@ -70,11 +70,11 @@ export default function EssayPIQPage() {
     setUniversityName(result.university_name);
     setProgramName(result.program_name);
     setIsLoading(false);
-  };
+  }, [uniId, programId]);
 
   useEffect(() => {
     generatePIQ();
-  }, [uniId, programId]);
+  }, [uniId, programId, generatePIQ]);
 
   const handleAddPIQ = async (question: string, wordLimit: number) => {
     const { data, error } = await tryCatch(
@@ -222,11 +222,11 @@ export default function EssayPIQPage() {
             <>
               <p>
                 Our Genie has a set of common questions ready for many
-                universities.
+                colleges.
               </p>
               <p className="mt-2">
                 If you don&apos;t see a specific question asked by your
-                university, click the &quot;Add Question&quot; button to include
+                college, click the &quot;Add Question&quot; button to include
                 it!
               </p>
             </>

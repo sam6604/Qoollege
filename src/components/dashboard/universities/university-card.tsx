@@ -15,6 +15,43 @@ interface UniversityCardProps {
   showCompare?: boolean;
 }
 
+// Helper function to validate URLs
+const isValidUrl = (urlString: string) => {
+  if (!urlString) return false;
+
+  try {
+    // Handle relative URLs that start with /
+    if (urlString.startsWith("/")) return true;
+
+    // For absolute URLs, check if they're valid
+    new URL(urlString);
+    return true;
+  } catch (e) {
+    return false;
+  }
+};
+
+function sanitizeUrl(url?: string) {
+  if (!url) return null;
+  if (url.startsWith("//")) return "https:" + url;
+  return url;
+}
+
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  }).format(amount);
+};
+
+const formatPercentage = (value: number) => {
+  return new Intl.NumberFormat("en-US", {
+    style: "percent",
+    maximumFractionDigits: 1,
+  }).format(value);
+};
+
 export function UniversityCard({
   university,
   onToggleCompare,
@@ -23,21 +60,6 @@ export function UniversityCard({
 }: UniversityCardProps) {
   const router = useRouter();
   const [logoError, setLogoError] = useState(false);
-
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  const formatPercentage = (value: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    }).format(value);
-  };
 
   const handleCardClick = () => {
     router.push(`/universities/${university.id}`);
@@ -50,7 +72,7 @@ export function UniversityCard({
     // If not already compared and already at limit, show toast
     if (!university.isCompared && compareCount >= 3) {
       toast.error(
-        "You can only compare three universities at a time. Please remove one to add another."
+        "You can only compare three colleges at a time. Please remove one to add another."
       );
       return;
     }
@@ -58,13 +80,23 @@ export function UniversityCard({
     onToggleCompare(university.id);
   };
 
-  function sanitizeUrl(url?: string) {
-    if (!url) return null;
-    if (url.startsWith("//")) return "https:" + url;
-    return url;
-  }
-
   const logoUrl = sanitizeUrl(university.logo_url);
+
+  // Helper function to validate URLs
+  const isValidUrl = (urlString: string) => {
+    if (!urlString) return false;
+
+    try {
+      // Handle relative URLs that start with /
+      if (urlString.startsWith("/")) return true;
+
+      // For absolute URLs, check if they're valid
+      new URL(urlString);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
 
   return (
     <div
@@ -75,9 +107,12 @@ export function UniversityCard({
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-[19rem]">
           <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
-            {!logoError && university.logo_url && logoUrl ? (
+            {!logoError &&
+            university.logo_url &&
+            logoUrl &&
+            isValidUrl(logoUrl) ? (
               <Image
-                src={logoUrl}
+                src={logoUrl || "/placeholder.svg"}
                 alt={university.name}
                 fill
                 className="object-contain"
@@ -148,7 +183,6 @@ export function UniversityCard({
           className="flex items-center gap-2 mt-auto"
           onClick={(e) => {
             e.stopPropagation(); // Prevent card click
-            handleCompareToggle();
           }}
         >
           <Checkbox
@@ -156,7 +190,6 @@ export function UniversityCard({
             checked={university.isCompared}
             disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => handleCompareToggle()}
-            onClick={(e) => e.stopPropagation()} // Prevent triggering card click
           />
 
           <label

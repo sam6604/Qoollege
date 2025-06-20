@@ -150,6 +150,12 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
     },
   });
 
+  useEffect(() => {
+    if (currentStep === "basic-info") {
+      posthog.capture("onboarding-basic-info");
+    }
+  }, [currentStep]);
+
   const handleStepComplete = async (data: StepData) => {
     try {
       await saveMutation.mutateAsync(data);
@@ -178,7 +184,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
             throw new Error("Failed to update user state");
           }
 
-          posthog.capture("onboarding_step_completed", {
+          posthog.capture("onboarding", {
             step: nextStep,
           });
 

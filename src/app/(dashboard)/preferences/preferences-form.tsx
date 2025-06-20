@@ -147,7 +147,7 @@ export default function PreferencesForm({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to save preferences");
+        toast.error("Failed to save preferences");
       }
 
       // Update the original preferences to match current state after successful save

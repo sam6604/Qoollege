@@ -9,8 +9,7 @@ const genAI = new GoogleGenerativeAI(apiKey!);
 // API endpoints
 const USER_DATA_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
-const MAJORS_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/university/major-offerings";
+const MAJORS_ENDPOINT = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`;
 
 // System prompt for the AI
 const systemInstruction = `
@@ -28,7 +27,7 @@ Format your response as a JSON object with the following structure:
 {
   "recommendations": [
     {
-      "major": "Major Name",
+      "major": "Theme Name",
       "reasoning": "Brief explanation of why this major is recommended"
     },
     ...
@@ -148,7 +147,7 @@ export async function POST(request: NextRequest) {
     Available Majors:
     ${JSON.stringify(availableMajors)}
     
-    Based on this student's profile, recommend 3 majors from the available list that would be a good fit.
+    Based on this student's profile, recommend 3 themes from the available list that would be a good fit.
     Provide your response in the JSON format specified in the system instructions.
     `;
 

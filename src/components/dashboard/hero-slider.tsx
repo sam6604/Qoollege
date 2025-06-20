@@ -25,7 +25,7 @@ const slides = [
   // },
   {
     id: 3,
-    title: "Explore Top Universities Worldwide",
+    title: "Explore Top Colleges Worldwide",
     image: "/dashboard/slider/vector.png",
   },
 ];
@@ -62,7 +62,7 @@ export function HeroSlider() {
                     size="lg"
                   >
                     <Compass className="h-5 w-5" />
-                    Explore Universities
+                    Explore Colleges
                   </Button>
                 </Link>
               </div>

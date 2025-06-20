@@ -176,7 +176,7 @@ export default function University() {
       const response = await fetchWithAuth(url);
 
       if (!response.ok) {
-        throw new Error(`Error fetching universities: ${response.status}`);
+        throw new Error(`Error fetching colleges: ${response.status}`);
       }
 
       // Parse the response data with the new structure
@@ -228,7 +228,7 @@ export default function University() {
 
       setRowSelection({});
     } catch (err) {
-      console.error("Failed to fetch universities:", err);
+      console.error("Failed to fetch colleges:", err);
       setError(
         err instanceof Error ? err.message : "An unknown error occurred"
       );
@@ -564,7 +564,7 @@ export default function University() {
     // },
     {
       accessorKey: "name",
-      header: "University Name",
+      header: "College Name",
       cell: ({ row }) => (
         <div
           className="font-medium cursor-pointer truncate max-w-[200px]"
@@ -728,7 +728,7 @@ export default function University() {
     return (
       <div className="flex justify-center items-center h-64">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <span className="ml-2">Loading universities...</span>
+        <span className="ml-2">Loading colleges...</span>
       </div>
     );
   }
@@ -768,7 +768,7 @@ export default function University() {
             >
               <Users className="h-4 w-4" />
               Assign {selectedCount}{" "}
-              {selectedCount === 1 ? "University" : "Universities"}
+              {selectedCount === 1 ? "College" : "Colleges"}
             </Button>
           )}
         </div>
@@ -870,8 +870,8 @@ export default function University() {
             // Handle delete logic here
             setIsDeleteDialogOpen(false);
           }}
-          title="Delete University"
-          description="Are you sure you want to delete this university? This action cannot be undone."
+          title="Delete College"
+          description="Are you sure you want to delete this college? This action cannot be undone."
         />
       )}
 

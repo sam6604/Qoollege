@@ -30,27 +30,10 @@ import { useSession } from "next-auth/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
+import { stripeConfig, PLANS } from "@/config/stripe";
 
 // Initialize Stripe
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
-);
-
-// Plan options
-const PLANS = {
-  MONTHLY: {
-    id: "price_1R5mSSH0AZ0lbQpwsl1MZUEZ",
-    price: 99,
-    period: "month",
-    savings: null,
-  },
-  YEARLY: {
-    id: "price_1R5onQH0AZ0lbQpwPYl3YsGY",
-    price: 899,
-    period: "year",
-    savings: "25%", // Compared to paying monthly for a year
-  },
-};
+const stripePromise = loadStripe(stripeConfig.publishableKey);
 
 export default function Finalize({ onComplete, onBack }: any) {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -202,9 +185,9 @@ export default function Finalize({ onComplete, onBack }: any) {
         "Receive customized advice from experienced mentors who understand your aspirations and can help navigate your educational path with confidence.",
     },
     {
-      title: "Unlimited University Insights",
+      title: "Unlimited College Insights",
       description:
-        "Access comprehensive profiles, admission statistics, and insider information for all universities in our extensive database.",
+        "Access comprehensive profiles, admission statistics, and insider information for all colleges in our extensive database.",
     },
     {
       title: "Strategic Application Planning",
@@ -217,7 +200,7 @@ export default function Finalize({ onComplete, onBack }: any) {
     <>
       <OnboardingCard
         heading="Unlock Your Personalized Recommendations"
-        subHeading="We've found universities that match your profile"
+        subHeading="We've found colleges that match your profile"
         onNext={onComplete}
         onBack={onBack}
         hideNextButton={true}
@@ -250,20 +233,18 @@ export default function Finalize({ onComplete, onBack }: any) {
 
           {/* Masked Universities Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-medium">
-              Your Recommended Universities
-            </h3>
+            <h3 className="text-lg font-medium">Your Recommended Colleges</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="relative rounded-lg overflow-hidden">
                   <div className="aspect-[16/9] md:aspect-[4/3] bg-gray-200 relative">
-                    <Image
+                    {/* <Image
                       src={`/placeholder.svg?height=150&width=200`}
-                      alt="University"
+                      alt="College"
                       width={200}
                       height={150}
                       className="w-full h-full object-cover"
-                    />
+                    /> */}
                     {/* Blur overlay */}
                     <div className="absolute inset-0 backdrop-blur-md bg-white/30 flex items-center justify-center">
                       <Lock className="h-10 w-10 text-gray-700" />
@@ -323,8 +304,8 @@ export default function Finalize({ onComplete, onBack }: any) {
                   }
                   className="w-full"
                 >
-                  <TabsList className="grid grid-cols-2 mb-6">
-                    <TabsTrigger value="MONTHLY">Monthly</TabsTrigger>
+                  <TabsList className="grid grid-cols-1 mb-6">
+                    {/* <TabsTrigger value="MONTHLY">Monthly</TabsTrigger> */}
                     <TabsTrigger value="YEARLY" className="relative">
                       Yearly
                       <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
@@ -389,7 +370,7 @@ export default function Finalize({ onComplete, onBack }: any) {
               <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
                 <p className="italic text-gray-700">
                   "The personalized recommendations were spot on! I got accepted
-                  to my dream university thanks to the guidance."
+                  to my dream college thanks to the guidance."
                 </p>
                 <p className="mt-2 font-medium">- Sarah K.</p>
               </div>

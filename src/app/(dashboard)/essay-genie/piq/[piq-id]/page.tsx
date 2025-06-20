@@ -140,6 +140,7 @@ export default function EssayGeneratorPage() {
       );
       setActiveTab("draft-0");
       toast.success(result.message || "Drafts generated successfully!");
+      setInitialAnswers([...answers]);
     } else {
       toast.error("Unexpected response format for drafts.");
     }
@@ -190,7 +191,7 @@ export default function EssayGeneratorPage() {
               </div>
 
               {/* Sub Questions */}
-              <ScrollArea className="h-[400px]">
+              <ScrollArea className="h-[400px]" type="always">
                 <div className="space-y-6 pr-4">
                   {piqDetails?.ucqs?.map((question: Ucqs, index: number) => (
                     <div key={question.id} className="space-y-3">
@@ -252,7 +253,7 @@ export default function EssayGeneratorPage() {
                 <Tabs
                   value={activeTab}
                   onValueChange={setActiveTab}
-                  className="h-[500px] flex flex-col"
+                  className="h-[620px] flex flex-col"
                 >
                   <TabsList className="grid grid-cols-3 mb-4">
                     {drafts.map((_, index) => (
@@ -262,7 +263,7 @@ export default function EssayGeneratorPage() {
                     ))}
                   </TabsList>
 
-                  <ScrollArea className="flex-1">
+                  <ScrollArea className="flex-1" type="always">
                     {drafts.map((draft, index) => (
                       <TabsContent
                         key={index}

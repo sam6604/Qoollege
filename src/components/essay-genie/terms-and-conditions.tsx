@@ -200,7 +200,7 @@ export default function TermsAndConditions() {
                   <p className="text-gray-700 leading-relaxed text-sm">
                     You are solely responsible for understanding and adhering to
                     the specific essay requirements and originality policies of
-                    each college or university to which you apply. Qoollege is
+                    each college or college to which you apply. Qoollege is
                     not responsible for any consequences resulting from your
                     failure to submit your own original work.
                   </p>
@@ -215,7 +215,7 @@ export default function TermsAndConditions() {
                   </h2>
                   <p className="text-gray-700 leading-relaxed text-sm">
                     You understand and agree that the use of the Essay Genie
-                    does not guarantee admission to any college or university.
+                    does not guarantee admission to any college or college.
                     Admission decisions are based on a multitude of factors, and
                     your essay is just one component of your application.
                   </p>

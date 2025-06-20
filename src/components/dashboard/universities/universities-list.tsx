@@ -33,7 +33,7 @@ export function UniversityList({
   if (universities.length === 0) {
     return (
       <p className="text-center text-gray-600 py-8">
-        Sorry, but we couldn't find any universities matching your profile at
+        Sorry, but we couldn't find any colleges matching your profile at
         this moment. Please try again later, or contact one of our executives at
         help@qoollege.com for personalized recommendations.
       </p>
@@ -51,7 +51,7 @@ export function UniversityList({
   const compareCount = universities.filter((uni) => uni.isCompared).length;
 
   const handleCompareButtonClick = () => {
-    if (comparedUniversities.length <= 3 ) {
+    if (comparedUniversities.length <= 3) {
       setIsComparisonModalOpen(true);
     }
   };
@@ -67,12 +67,12 @@ export function UniversityList({
         {/* Mobile view (single column) */}
         <div className="flex flex-col p-3 sm:hidden">
           <h2 className="text-base font-medium leading-tight pt-2 pb-2">
-            Here are some universities matching your profile:
+            Here are some colleges matching your profile:
           </h2>
           <div className="">
             {compareCount > 0 ? (
               <Button
-                className="gap-1 h-9 text-xs rounded-md px-2.5 py-1 whitespace-nowrap rounded-full"
+                className="gap-1 h-9 text-xs px-2.5 py-1 whitespace-nowrap rounded-full"
                 size="sm"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount > 3 || compareCount === 1}
@@ -87,12 +87,12 @@ export function UniversityList({
         {/* Tablet and desktop view (row) */}
         <div className="hidden sm:flex items-center justify-between gap-4 px-0 py-3">
           <h2 className="text-lg md:text-xl font-medium">
-            Here are some universities matching your profile:
+            Here are some colleges matching your profile:
           </h2>
           <div className="flex-shrink-0">
             {compareCount > 0 ? (
               <Button
-                className="gap-2 h-9 md:h-10 text-sm rounded-md px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"
+                className="gap-2 h-9 md:h-10 text-sm px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount > 3 || compareCount === 1}
               >

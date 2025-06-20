@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
+import toast from "react-hot-toast";
 
 interface FacilitiesTabProps {
   preferences: PreferencesState["campusFacilities"];
@@ -39,7 +40,7 @@ export default function FacilitiesTab({
       );
 
       if (!response.ok) {
-        throw new Error("Failed to fetch lab facilities");
+        toast.error("Failed to fetch lab facilities");
       }
 
       const facilities: string[] = await response.json();

@@ -33,8 +33,8 @@ const defaultFilters: UniversityFilterParams = {
   max_admission_rate: 1,
   min_sat_score: 400,
   max_sat_score: 1600,
-  min_student_population: 0,
-  max_student_population: 99999,
+  // min_student_population: 0,
+  // max_student_population: 99999,
   min_graduation_rate: 0,
   max_graduation_rate: 1,
   min_annual_cost: 0,
@@ -69,10 +69,10 @@ export function UniversityFilters({
       filters.max_admission_rate !== defaultFilters.max_admission_rate ||
       filters.min_sat_score !== defaultFilters.min_sat_score ||
       filters.max_sat_score !== defaultFilters.max_sat_score ||
-      filters.min_student_population !==
-        defaultFilters.min_student_population ||
-      filters.max_student_population !==
-        defaultFilters.max_student_population ||
+      // filters.min_student_population !==
+      //   defaultFilters.min_student_population ||
+      // filters.max_student_population !==
+      //   defaultFilters.max_student_population ||
       filters.min_graduation_rate !== defaultFilters.min_graduation_rate ||
       filters.max_graduation_rate !== defaultFilters.max_graduation_rate ||
       filters.min_annual_cost !== defaultFilters.min_annual_cost ||
@@ -146,11 +146,11 @@ export function UniversityFilters({
 
       <Separator className="my-4" />
 
-      <ScrollArea className="h-[75vh] md:h-[55vh]">
+      <ScrollArea className="h-[75vh] md:h-[60vh]">
         <div className="relative pb-4">
           <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search universities..."
+            placeholder="Search colleges..."
             className="pl-8"
             value={filters.name_search || ""}
             onChange={handleSearchChange}
@@ -314,7 +314,7 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem
+          {/* <AccordionItem
             value="population"
             className="border rounded-md px-3 py-1"
           >
@@ -367,7 +367,7 @@ export function UniversityFilters({
                 </div>
               </div>
             </AccordionContent>
-          </AccordionItem>
+          </AccordionItem> */}
 
           <AccordionItem
             value="graduation"

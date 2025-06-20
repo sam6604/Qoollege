@@ -24,23 +24,9 @@ interface Theme {
   primary_cip_codes: string[];
 }
 
-interface Major {
-  value: string;
-  label: string;
-  theme?: string;
-  description?: string;
-  themeObj?: Theme;
-}
-
-interface MajorRecommendation {
-  major: string;
+interface ThemeRecommendation {
+  theme: string;
   reasoning: string;
-}
-
-interface MajorProps {
-  preferences?: PreferencesState["academics"];
-  onComplete: () => void;
-  onBack: () => void;
 }
 
 interface AcademicsTabProps {
@@ -62,18 +48,19 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
-  // Fetch majors using React Query
+  // State management for themes
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedMajors, setSelectedMajors] = useState<string[]>([]);
+  const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("explore");
   const [isLoadingRecommendations, setIsLoadingRecommendations] =
     useState(false);
-  const [recommendations, setRecommendations] = useState<MajorRecommendation[]>(
+  const [recommendations, setRecommendations] = useState<ThemeRecommendation[]>(
     []
   );
-  const [themesData, setThemesData] = useState<Theme[]>([]);
-  const [majorThemeMap, setMajorThemeMap] = useState<Record<string, Theme>>({});
+  const [hasInitialLoad, setHasInitialLoad] = useState(false);
+  const [hasSelChanges, setHasSelChanges] = useState(false);
 
+  // Fetch user preferences
   const {
     data: userPreferences,
     isLoading: isFetchingPreferences,
@@ -98,7 +85,7 @@ export default function AcademicsTab({
     },
   });
 
-  // Fetch themes data separately to ensure we have it
+  // Fetch themes data
   const { data: themes = [], isLoading: isFetchingThemes } = useQuery({
     queryKey: ["themes"],
     queryFn: async () => {
@@ -110,21 +97,7 @@ export default function AcademicsTab({
           throw new Error("Failed to fetch themes");
         }
         const themesData = await response.json();
-        console.log("Academics-tab.tsx: themes-major fetch", themesData);
-
-        setThemesData(themesData || []);
-
-        // Create a mapping of major names to themes for quick lookup
-        const themeMap: Record<string, Theme> = {};
-        themesData.forEach((theme: any) => {
-          if (theme.common_titles) {
-            theme.common_titles.forEach((title: any) => {
-              themeMap[title.toLowerCase()] = theme;
-            });
-          }
-        });
-        setMajorThemeMap(themeMap);
-
+        console.log("Academics-tab.tsx: themes fetch", themesData);
         return themesData || [];
       } catch (error) {
         console.error("Failed to fetch themes:", error);
@@ -133,136 +106,87 @@ export default function AcademicsTab({
     },
   });
 
-  const { data: majorOptions = [], isLoading: isFetchingMajors } = useQuery({
-    queryKey: ["majors"],
-    queryFn: async () => {
-      const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/major-offerings`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch major options");
-      }
-
-      const majors: string[] = await response.json();
-
-      // Create a map to track seen values and ensure uniqueness
-      const uniqueValues = new Map();
-
-      // Extract all majors and ensure unique values
-      const uniqueMajors = majors
-        .map((major, index) => {
-          // Create a unique value by appending an index if needed
-          let value = major.toLowerCase().replace(/\s+/g, "-");
-          if (uniqueValues.has(value)) {
-            value = `${value}-${index}`;
-          }
-          uniqueValues.set(value, true);
-
-          return {
-            value,
-            label: major,
-          };
-        })
-        .sort((a, b) => a.label.localeCompare(b.label));
-
-      return uniqueMajors;
-    },
-  });
-
-  const [hasInitialLoad, setHasInitialLoad] = useState(false);
-  const [hasSelChanges, setHasSelChanges] = useState(false);
-
+  // Initialize selected themes from user preferences
   useEffect(() => {
-    if (userPreferences && majorOptions.length > 0) {
-      const preselectedMajors = majorOptions
-        .filter((major) => userPreferences.includes(major.value))
-        .map((major) => major.value);
+    if (userPreferences && themes.length > 0) {
+      const preselectedThemes = themes
+        .filter((theme: Theme) => userPreferences.includes(theme.theme))
+        .map((theme: Theme) => theme.theme);
 
-      setSelectedMajors(preselectedMajors);
-      setHasInitialLoad(true); // Set initial load as complete
+      setSelectedThemes(preselectedThemes);
+      setHasInitialLoad(true);
     }
-  }, [userPreferences, majorOptions]);
+  }, [userPreferences, themes]);
 
   // Track changes after the initial load
   useEffect(() => {
     if (hasInitialLoad) {
-      // Compare selectedMajors with userPreferences to detect changes
-      const hasMajorChanged =
-        JSON.stringify(selectedMajors.sort()) !==
+      const hasThemeChanged =
+        JSON.stringify(selectedThemes.sort()) !==
         JSON.stringify(userPreferences?.sort() ?? []);
 
-      setHasSelChanges(hasMajorChanged);
+      setHasSelChanges(hasThemeChanged);
     }
-  }, [selectedMajors, userPreferences, hasInitialLoad]);
+  }, [selectedThemes, userPreferences, hasInitialLoad]);
 
-  useEffect(() => {
-    if (userPreferences && majorOptions.length > 0) {
-      const preselectedMajors = majorOptions
-        .filter((major) => userPreferences.includes(major.value))
-        .map((major) => major.value);
-
-      setSelectedMajors(preselectedMajors);
-    }
-  }, [userPreferences, majorOptions]);
-
-  // Replace the updatePreferencesMutation with this updated version:
+  // Update preferences mutation
   const updatePreferencesMutation = useMutation({
-    mutationFn: async (updatedMajors: string[]) => {
-      // Update the local state first
-      setSelectedMajors(updatedMajors);
-
-      // Update the preferences in the component
-      updatePreferences("academics", "major", updatedMajors);
-
-      // Don't send the API request here - this will be handled by the saveCurrentTab function
-      // This mutation should only update the local state
-      return updatedMajors;
+    mutationFn: async (updatedThemes: string[]) => {
+      setSelectedThemes(updatedThemes);
+      updatePreferences("academics", "major", updatedThemes);
+      return updatedThemes;
     },
   });
 
-  // Update the toggleMajor function to use the updated mutation
-  const toggleMajor = (major: Major) => {
-    const updatedMajors = selectedMajors.includes(major.value)
-      ? selectedMajors.filter((m) => m !== major.value)
-      : [...selectedMajors, major.value];
+  // Toggle theme selection
+  const toggleTheme = (theme: Theme) => {
+    const updatedThemes = selectedThemes.includes(theme.theme)
+      ? selectedThemes.filter((t) => t !== theme.theme)
+      : [...selectedThemes, theme.theme];
 
-    updatePreferencesMutation.mutate(updatedMajors);
+    updatePreferencesMutation.mutate(updatedThemes);
   };
 
-  // Update the addRecommendedMajor function to use the updated mutation
-  const addRecommendedMajor = (majorName: string) => {
-    // Find the major in the options list
-    const major = majorOptions.find(
-      (m) => m.label.toLowerCase() === majorName.toLowerCase()
+  // Add recommended theme
+  const addRecommendedTheme = (themeName: string) => {
+    const theme = themes.find(
+      (t: Theme) => t.theme.toLowerCase() === themeName.toLowerCase()
     );
 
-    if (major && !selectedMajors.includes(major.value)) {
-      const updatedMajors = [...selectedMajors, major.value];
-      updatePreferencesMutation.mutate(updatedMajors);
-      toast.success(`Added ${major.label} to your selected majors`);
-    } else if (!major) {
-      toast.error(`Could not find ${majorName} in available majors`);
+    if (theme && !selectedThemes.includes(theme.theme)) {
+      const updatedThemes = [...selectedThemes, theme.theme];
+      updatePreferencesMutation.mutate(updatedThemes);
+      toast.success(`Added ${theme.theme} to your selected themes`);
+    } else if (!theme) {
+      toast.error(`Could not find ${themeName} in available themes`);
     }
   };
 
+  // Get AI recommendations
   const getAIRecommendations = async () => {
     setIsLoadingRecommendations(true);
     try {
       const response = await fetchWithAuth(`/api/major-suggestion`, {
         method: "POST",
       });
-      const res = response.json();
-      console.log("Academics-tab.tsx: major suggestion", res);
 
       if (!response.ok) {
-        throw new Error("Failed to get major recommendations");
+        throw new Error("Failed to get theme recommendations");
       }
 
       const data = await response.json();
-      setRecommendations(data.recommendations || []);
+      console.log("Academics-tab.tsx: theme suggestions", data);
+
+      // Map major recommendations to theme recommendations
+      const themeRecommendations =
+        data.recommendations?.map((rec: any) => ({
+          theme: rec.major, // Assuming the API returns major names that correspond to theme names
+          reasoning: rec.reasoning,
+        })) || [];
+
+      setRecommendations(themeRecommendations);
       setActiveTab("recommended");
-      toast.success("AI has suggested majors based on your profile!");
+      toast.success("AI has suggested themes based on your profile!");
     } catch (error) {
       toast.error("Failed to get recommendations. Please try again.");
       console.error(error);
@@ -271,25 +195,24 @@ export default function AcademicsTab({
     }
   };
 
-  const filteredMajors = searchTerm
-    ? majorOptions.filter(
-        (major) =>
-          major.label.toLowerCase().includes(searchTerm.toLowerCase()) &&
-          !selectedMajors.includes(major.value)
-      )
-    : majorOptions.filter((major) => !selectedMajors.includes(major.value));
+  // Filter themes based on search (searches theme name, description, and common titles)
+  const filteredThemes = searchTerm
+    ? themes.filter((theme: Theme) => {
+        const searchLower = searchTerm.toLowerCase();
+        const matchesTheme = theme.theme.toLowerCase().includes(searchLower);
+        const matchesDescription = theme.description
+          ?.toLowerCase()
+          .includes(searchLower);
+        const matchesTitles = theme.common_titles?.some((title) =>
+          title.toLowerCase().includes(searchLower)
+        );
 
-  // Find theme information for a major
-  const findThemeForMajor = (majorLabel: string) => {
-    // Use the mapping for quick lookup
-    return majorThemeMap[majorLabel.toLowerCase()] || null;
-  };
-
-  // Get theme name for display on button
-  const getThemeNameForMajor = (majorLabel: string) => {
-    const theme = findThemeForMajor(majorLabel);
-    return theme ? theme.theme : majorLabel;
-  };
+        return (
+          (matchesTheme || matchesDescription || matchesTitles) &&
+          !selectedThemes.includes(theme.theme)
+        );
+      })
+    : themes.filter((theme: Theme) => !selectedThemes.includes(theme.theme));
 
   return (
     <div className="space-y-6">
@@ -312,262 +235,232 @@ export default function AcademicsTab({
         </Button>
       </div>
 
-      <>
-        <div className="w-full max-w-3xl ">
-          {/* Tabs for Explore and Recommended */}
-          <Tabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            className="w-full"
-          >
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="explore">Explore Majors</TabsTrigger>
-              <TabsTrigger
-                value="recommended"
-                disabled={
-                  recommendations.length === 0 && !isLoadingRecommendations
-                }
-              >
-                AI Recommended
-                {recommendations.length > 0 && (
-                  <Badge variant="secondary" className="ml-2">
-                    {recommendations.length}
-                  </Badge>
-                )}
-              </TabsTrigger>
-            </TabsList>
+      <div className="w-full max-w-3xl">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="explore">Explore Themes</TabsTrigger>
+            <TabsTrigger
+              value="recommended"
+              disabled={
+                recommendations.length === 0 && !isLoadingRecommendations
+              }
+            >
+              AI Recommended
+              {recommendations.length > 0 && (
+                <Badge variant="secondary" className="ml-2">
+                  {recommendations.length}
+                </Badge>
+              )}
+            </TabsTrigger>
+          </TabsList>
 
-            <TabsContent value="explore" className="space-y-4">
-              {/* Search and Button Row - Only show button if no recommendations yet */}
-              <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
-                  <Input
-                    type="text"
-                    placeholder="Search majors"
-                    className="pl-9 w-full"
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-                </div>
-
-                {/* Only show the button if there are no recommendations yet */}
-                {recommendations.length === 0 && (
-                  <Button
-                    onClick={getAIRecommendations}
-                    className="bg-primary hover:bg-main/90 whitespace-nowrap rounded-md"
-                    disabled={isLoadingRecommendations}
-                  >
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    {isLoadingRecommendations
-                      ? "Getting..."
-                      : "Get Recommendations"}
-                  </Button>
-                )}
+          <TabsContent value="explore" className="space-y-4">
+            {/* Search and Button Row */}
+            <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                <Input
+                  type="text"
+                  placeholder="Search themes"
+                  className="pl-9 w-full"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
               </div>
 
-              {/* Selected Majors Section */}
-              {selectedMajors.length > 0 && (
-                <div className="space-y-2">
-                  <h3 className="text-lg font-medium">Selected Majors</h3>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedMajors.map((majorValue, index) => {
-                      const major = majorOptions.find(
-                        (m) => m.value === majorValue
-                      );
-                      if (!major) return null;
+              {recommendations.length === 0 && (
+                <Button
+                  onClick={getAIRecommendations}
+                  className="bg-primary hover:bg-main/90 whitespace-nowrap rounded-md"
+                  disabled={isLoadingRecommendations}
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  {isLoadingRecommendations
+                    ? "Getting..."
+                    : "Get Recommendations"}
+                </Button>
+              )}
+            </div>
 
-                      const theme = findThemeForMajor(major.label);
-                      const displayName = getThemeNameForMajor(major.label);
+            {/* Selected Themes Section */}
+            {selectedThemes.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-lg font-medium">Selected Themes</h3>
+                <div className="flex flex-wrap gap-2">
+                  {selectedThemes.map((themeName, index) => {
+                    const theme = themes.find(
+                      (t: Theme) => t.theme === themeName
+                    );
+                    if (!theme) return null;
 
-                      return (
-                        <TooltipProvider
-                          key={`selected-${major.value}-${index}`}
-                        >
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="outline"
-                                onClick={() => toggleMajor(major)}
-                                className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
-                                disabled={updatePreferencesMutation.isPending}
-                              >
-                                {displayName} <X className="ml-2 h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
-                              <div className="space-y-2">
-                                <h4 className="font-semibold text-base">
-                                  {theme?.theme || major.label}
-                                </h4>
-                                {theme && theme.common_titles && (
+                    return (
+                      <TooltipProvider key={`selected-${theme.theme}-${index}`}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              onClick={() => toggleTheme(theme)}
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
+                              disabled={updatePreferencesMutation.isPending}
+                            >
+                              {theme.theme} <X className="ml-2 h-4 w-4" />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                            <div className="space-y-2">
+                              <h4 className="font-semibold text-base">
+                                {theme.theme}
+                              </h4>
+                              {theme.common_titles &&
+                                theme.common_titles.length > 0 && (
                                   <div>
                                     <p className="text-sm font-medium text-gray-600">
-                                      Common titles:{" "}
+                                      Common titles:
                                     </p>
                                     <p className="text-sm">
                                       {theme.common_titles.join(", ")}
                                     </p>
                                   </div>
                                 )}
+                              <p className="text-sm text-gray-600">
+                                {theme.description}
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {/* Loading State */}
+            {isFetchingPreferences || isFetchingThemes ? (
+              <div className="flex items-center justify-center py-4">
+                <Loader />
+                <span className="ml-2 text-sm text-muted-foreground">
+                  Loading themes...
+                </span>
+              </div>
+            ) : (
+              <>
+                {/* Available Themes */}
+                {filteredThemes.length > 0 ? (
+                  <>
+                    <h3 className="text-lg font-medium">Explore Themes</h3>
+                    <div className="flex flex-wrap gap-2">
+                      {filteredThemes.map((theme: Theme, index: number) => (
+                        <TooltipProvider
+                          key={`available-${theme.theme}-${index}`}
+                        >
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                variant="outline"
+                                onClick={() => toggleTheme(theme)}
+                                className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                                disabled={updatePreferencesMutation.isPending}
+                              >
+                                {theme.theme} <Plus className="ml-2 h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                              <div className="space-y-2">
+                                <h4 className="font-semibold text-base">
+                                  {theme.theme}
+                                </h4>
+                                {theme.common_titles &&
+                                  theme.common_titles.length > 0 && (
+                                    <div>
+                                      <p className="text-sm font-medium text-gray-600">
+                                        Common titles:
+                                      </p>
+                                      <p className="text-sm">
+                                        {theme.common_titles.join(", ")}
+                                      </p>
+                                    </div>
+                                  )}
                                 <p className="text-sm text-gray-600">
-                                  {theme?.description || ""}
+                                  {theme.description}
                                 </p>
                               </div>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Loading State */}
-              {isFetchingMajors || isFetchingPreferences || isFetchingThemes ? (
-                <div className="flex items-center justify-center py-4">
-                  <Loader />
-                  <span className="ml-2 text-sm text-muted-foreground">
-                    Loading majors...
-                  </span>
-                </div>
-              ) : (
-                <>
-                  {/* Available Majors */}
-                  {filteredMajors.length > 0 ? (
-                    <>
-                      <h3 className="text-lg font-medium">Explore Majors</h3>
-                      <div className="flex flex-wrap gap-2">
-                        {filteredMajors.slice(0, 20).map((major, index) => {
-                          const theme = findThemeForMajor(major.label);
-                          const displayName = getThemeNameForMajor(major.label);
-
-                          return (
-                            <TooltipProvider
-                              key={`available-${major.value}-${index}`}
-                            >
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    onClick={() => toggleMajor(major)}
-                                    className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                                    disabled={
-                                      updatePreferencesMutation.isPending
-                                    }
-                                  >
-                                    {displayName}{" "}
-                                    <Plus className="ml-2 h-4 w-4" />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
-                                  <div className="space-y-2">
-                                    <h4 className="font-semibold text-base">
-                                      {theme?.theme || major.label}
-                                    </h4>
-                                    {theme && theme.common_titles && (
-                                      <div>
-                                        <p className="text-sm font-medium text-gray-600">
-                                          Common titles:{" "}
-                                        </p>
-                                        <p className="text-sm">
-                                          {theme.common_titles.join(", ")}
-                                        </p>
-                                      </div>
-                                    )}
-                                    <p className="text-sm text-gray-600">
-                                      {theme?.description || ""}
-                                    </p>
-                                  </div>
-                                </TooltipContent>
-                              </Tooltip>
-                            </TooltipProvider>
-                          );
-                        })}
-                      </div>
-                      {filteredMajors.length > 20 && (
-                        <p className="text-gray-500 text-sm text-center mt-2">
-                          Showing 20 of {filteredMajors.length} majors. Use
-                          search to find more.
-                        </p>
-                      )}
-                    </>
-                  ) : !searchTerm ? (
-                    <p className="text-gray-500 text-sm text-center py-4">
-                      All available majors have been selected.
-                    </p>
-                  ) : (
-                    <p className="text-gray-500 text-sm text-center py-4">
-                      No majors found with this keyword.
-                    </p>
-                  )}
-                </>
-              )}
-            </TabsContent>
-
-            <TabsContent value="recommended" className="space-y-4 pt-4">
-              {isLoadingRecommendations ? (
-                <div className="flex flex-col items-center justify-center py-8">
-                  <Loader className="h-8 w-8" />
-                  <span className="mt-4 text-sm text-muted-foreground">
-                    Analyzing your profile to find the perfect majors...
-                  </span>
-                </div>
-              ) : recommendations.length > 0 ? (
-                <div className="space-y-4">
-                  {recommendations.map((rec, index) => (
-                    <div key={index} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center">
-                          <Sparkles className="h-4 w-4 text-primary mr-2" />
-                          <h3 className="font-medium text-base">{rec.major}</h3>
-                        </div>
-                        {selectedMajors.includes(
-                          majorOptions.find(
-                            (m) =>
-                              m.label.toLowerCase() === rec.major.toLowerCase()
-                          )?.value || ""
-                        ) ? (
-                          <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
-                            Already Added
-                          </span>
-                        ) : (
-                          <Button
-                            onClick={() => addRecommendedMajor(rec.major)}
-                            size="sm"
-                            variant="outline"
-                            className="h-7 rounded-full border-primary text-primary hover:bg-primary/10 hover:text-primary"
-                            disabled={updatePreferencesMutation.isPending}
-                          >
-                            <Plus className="h-3.5 w-3.5 mr-1" />
-                            Add
-                          </Button>
-                        )}
-                      </div>
-                      <p className="text-sm text-gray-600">{rec.reasoning}</p>
+                      ))}
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground mb-4">
-                    Click the button below to receive personalized major
-                    suggestions.
+                  </>
+                ) : !searchTerm ? (
+                  <p className="text-gray-500 text-sm text-center py-4">
+                    All available themes have been selected.
                   </p>
-                  <Button
-                    onClick={getAIRecommendations}
-                    className="bg-primary hover:bg- text-primary-foreground"
-                    disabled={isLoadingRecommendations}
-                  >
-                    <Sparkles className="mr-2 h-4 w-4" />
-                    Get Recommendations
-                  </Button>
-                </div>
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
-      </>
+                ) : (
+                  <p className="text-gray-500 text-sm text-center py-4">
+                    No themes found with this keyword.
+                  </p>
+                )}
+              </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="recommended" className="space-y-4 pt-4">
+            {isLoadingRecommendations ? (
+              <div className="flex flex-col items-center justify-center py-8">
+                <Loader className="h-8 w-8" />
+                <span className="mt-4 text-sm text-muted-foreground">
+                  Analyzing your profile to find the perfect themes...
+                </span>
+              </div>
+            ) : recommendations.length > 0 ? (
+              <div className="space-y-4">
+                {recommendations.map((rec, index) => (
+                  <div key={index} className="border rounded-lg p-4">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center">
+                        <Sparkles className="h-4 w-4 text-primary mr-2" />
+                        <h3 className="font-medium text-base">{rec.theme}</h3>
+                      </div>
+                      {selectedThemes.includes(rec.theme) ? (
+                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
+                          Already Added
+                        </span>
+                      ) : (
+                        <Button
+                          onClick={() => addRecommendedTheme(rec.theme)}
+                          size="sm"
+                          variant="outline"
+                          className="h-7 rounded-full border-primary text-primary hover:bg-primary/10 hover:text-primary"
+                          disabled={updatePreferencesMutation.isPending}
+                        >
+                          <Plus className="h-3.5 w-3.5 mr-1" />
+                          Add
+                        </Button>
+                      )}
+                    </div>
+                    <p className="text-sm text-gray-600">{rec.reasoning}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground mb-4">
+                  Click the button below to receive personalized theme
+                  suggestions.
+                </p>
+                <Button
+                  onClick={getAIRecommendations}
+                  className="bg-primary hover:bg-main/90 text-primary-foreground"
+                  disabled={isLoadingRecommendations}
+                >
+                  <Sparkles className="mr-2 h-4 w-4" />
+                  Get Recommendations
+                </Button>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }

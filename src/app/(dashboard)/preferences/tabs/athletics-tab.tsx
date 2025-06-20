@@ -97,7 +97,7 @@ export default function AthleticsTab({
       );
 
       if (!userResponse.ok) {
-        throw new Error("Failed to fetch user profile");
+        toast.error("Failed to fetch user profile");
       }
 
       const userData = await userResponse.json();
@@ -115,7 +115,7 @@ export default function AthleticsTab({
       );
 
       if (!sportsResponse.ok) {
-        throw new Error("Failed to fetch sports options");
+        toast.error("Failed to fetch sports options");
       }
 
       const sports: string[] = await sportsResponse.json();
@@ -160,7 +160,7 @@ export default function AthleticsTab({
         sportsOptions.find((s) => s.value === newCollegiateSport.sport)
           ?.label ||
         newCollegiateSport.sport.charAt(0).toUpperCase() +
-          newCollegiateSport.sport.slice(1);
+        newCollegiateSport.sport.slice(1);
 
       // Create the new sport with capitalized sport name
       const newSport = {
@@ -321,9 +321,8 @@ export default function AthleticsTab({
                     className="w-full justify-between text-sm h-10 rounded-md"
                   >
                     {newCollegiateSport.div.length > 0
-                      ? `${newCollegiateSport.div.length} division${
-                          newCollegiateSport.div.length > 1 ? "s" : ""
-                        } selected`
+                      ? `${newCollegiateSport.div.length} division${newCollegiateSport.div.length > 1 ? "s" : ""
+                      } selected`
                       : "Select divisions..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -339,22 +338,22 @@ export default function AthleticsTab({
                             key={div.value}
                             value={div.label}
                             className="text-sm flex items-center"
-                            onSelect={() => toggleDivision(div.value)}
                           >
                             <div className="flex items-center space-x-2 mr-2">
                               <Checkbox
                                 checked={newCollegiateSport.div.includes(
                                   div.value
                                 )}
-                                onCheckedChange={() =>
-                                  toggleDivision(div.value)
-                                }
+                                // onCheckedChange={() =>
+                                //   toggleDivision(div.value)
+                                // }
                                 id={`div-${div.value}`}
                               />
                             </div>
                             <label
                               htmlFor={`div-${div.value}`}
                               className="flex-1 cursor-pointer"
+                              onClick={() => toggleDivision(div.value)}
                             >
                               {div.label}
                             </label>
@@ -383,8 +382,8 @@ export default function AthleticsTab({
                   >
                     {newCollegiateSport.sport
                       ? sportsOptions.find(
-                          (sport) => sport.value === newCollegiateSport.sport
-                        )?.label
+                        (sport) => sport.value === newCollegiateSport.sport
+                      )?.label
                       : "Select sport..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -435,7 +434,7 @@ export default function AthleticsTab({
               <Button
                 variant={
                   newCollegiateSport.div.length === 0 ||
-                  !newCollegiateSport.sport
+                    !newCollegiateSport.sport
                     ? "outline"
                     : "default"
                 }

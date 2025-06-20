@@ -23,7 +23,7 @@ export default function NotificationSettings() {
     {
       id: "suggestions",
       title: "New suggestions.",
-      description: "Receive notifications about new universities.",
+      description: "Receive notifications about new colleges",
       enabled: true,
     },
     {

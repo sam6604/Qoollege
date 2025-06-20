@@ -26,6 +26,7 @@ export interface UniversityRecommendation {
   university: {
     unid: string;
     name: string;
+    website: string;
     academics: {
       ownership: string;
       tuition: {
@@ -33,8 +34,8 @@ export interface UniversityRecommendation {
         out_of_state: number;
       };
       application_methods: {
-        common_url: string;
-        ins_url: string;
+        common_app_url: string;
+        institution_url: string;
       };
       deadline: {
         early_action?: string;
