@@ -38,7 +38,7 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
     <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
       <Image
-        src="/ollie.png"
+        src="/Ollie.png"
         alt="Ollie"
         width={40}
         height={40}
