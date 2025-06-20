@@ -112,13 +112,6 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       const parsedData =
         typeof rawData === "string" ? JSON.parse(rawData) : rawData;
 
-      if (!parsedData || typeof parsedData !== "object") {
-        console.warn("Invalid preferences data format:", parsedData);
-        // toast.error(
-        //   "Received invalid preferences data. Please refresh the page."
-        // );
-        return [];
-      }
 
       return parsedData?.academics?.major || [];
     },
