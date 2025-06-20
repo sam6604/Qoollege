@@ -183,7 +183,6 @@ export function UniversityCard({
           className="flex items-center gap-2 mt-auto"
           onClick={(e) => {
             e.stopPropagation(); // Prevent card click
-            handleCompareToggle();
           }}
         >
           <Checkbox
@@ -191,7 +190,6 @@ export function UniversityCard({
             checked={university.isCompared}
             disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => handleCompareToggle()}
-            onClick={(e) => e.stopPropagation()} // Prevent triggering card click
           />
 
           <label
