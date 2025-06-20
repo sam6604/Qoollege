@@ -26,7 +26,7 @@ import {
   SelectItem,
 } from "@/components/ui/select";
 
-const currentYear = new Date().getFullYear();
+const currentYear = new Date().getFullYear() + 5;
 const years = Array.from({ length: currentYear - 2016 + 1 }, (_, i) => 2016 + i);
 
 const SINGLE_EDUCATION_ENTRY = true; // Set to false to allow multiple entries
@@ -1074,7 +1074,7 @@ export default function Education({
                     <Input
                       id="sat"
                       name="sat"
-                      value={formData.sat?? ""}
+                      value={formData.sat ?? ""}
                       onChange={handleChange}
                       placeholder="Enter SAT"
                       type="number"

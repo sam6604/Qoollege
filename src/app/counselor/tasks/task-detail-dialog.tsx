@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -105,14 +105,9 @@ export function TaskDetailDialog({
   const [isPostingComment, setIsPostingComment] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isTaskSidebarOpen, setIsTaskSidebarOpen] = useState(false);
-  // Fetch comments when task changes
-  useEffect(() => {
-    if (task && isOpen) {
-      fetchComments();
-    }
-  }, [task, isOpen]);
 
-  const fetchComments = async () => {
+
+  const fetchComments = useCallback(async () => {
     if (!task) return;
 
     setIsLoadingComments(true);
@@ -136,7 +131,14 @@ export function TaskDetailDialog({
     } finally {
       setIsLoadingComments(false);
     }
-  };
+  }, [task, backendToken]);
+
+  // Fetch comments when task changes
+  useEffect(() => {
+    if (task && isOpen) {
+      fetchComments();
+    }
+  }, [task, isOpen, fetchComments]);
 
   const handlePostComment = async () => {
     if (!task || !newComment.trim()) return;

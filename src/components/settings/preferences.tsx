@@ -29,7 +29,7 @@ export default function PreferencesContent() {
         // Fetch interests data
         try {
           interestsResponse = await fetch(
-            process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests`
+            process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`
           );
         } catch (fetchError) {
           console.error("Network error fetching interests:", fetchError);
@@ -86,7 +86,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                    "Failed to load interests. Please try again."
+                  "Failed to load interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -190,7 +190,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                    "Failed to load your selected interests. Please try again."
+                  "Failed to load your selected interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -308,8 +308,7 @@ export default function PreferencesContent() {
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${
-          process.env.NEXT_PUBLIC_API_URL
+        `${process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",

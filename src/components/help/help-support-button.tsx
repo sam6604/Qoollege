@@ -23,6 +23,8 @@ import {
 import { useMutation } from "@tanstack/react-query";
 import { tryCatch } from "@/lib/try-catch";
 import toast from "react-hot-toast";
+import { fetchWithAuth } from "@/lib/api";
+import { getSession } from "next-auth/react";
 
 const REQUEST_TYPES = [
   { value: "bug", label: "🐛 Bug Report" },
@@ -47,13 +49,18 @@ interface HelpSupportDialogProps {
 
 // API function for submitting help requests
 const submitHelpRequest = async (formData: FormData) => {
+  const session = await getSession();
   const { data: response, error } = await tryCatch(
-    fetch("/api/help-support", {
+    fetchWithAuth("/api/help-support", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(formData),
+      body: JSON.stringify({
+        data: formData,
+        name: session?.user?.firstName,
+        email: session?.user?.email,
+      }),
     })
   );
 
