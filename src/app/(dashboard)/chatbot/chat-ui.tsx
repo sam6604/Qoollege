@@ -38,10 +38,10 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
     <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
       <Image
-        src="/Ollie.png"
+        src="/Ollie-logo1.png"
         alt="Ollie"
-        width={40}
-        height={40}
+        width={48}
+        height={48}
         className="w-full h-full object-cover"
       />
     </div>
@@ -92,13 +92,12 @@ const MessageLimitBanner = ({
             : "Your usage will reset on the 1st of next month."}
         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
           <div
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              isExceeded
+            className={`h-1.5 rounded-full transition-all duration-300 ${isExceeded
                 ? "bg-red-500"
                 : isWarning
                   ? "bg-yellow-500"
                   : "bg-blue-500"
-            }`}
+              }`}
             style={{ width: `${Math.min(percentage, 100)}%` }}
           />
         </div>
@@ -109,12 +108,12 @@ const MessageLimitBanner = ({
 
 const TypingIndicator = () => (
   <div className="flex items-start gap-3">
-    <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden">
+    <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
       <Image
-        src="/Ollie.png"
+        src="/Ollie-logo1.png"
         alt="Ollie"
-        width={32}
-        height={32}
+        width={48}
+        height={48}
         className="w-full h-full object-cover"
       />
     </div>
@@ -298,42 +297,38 @@ export default function ChatUi({
                 return (
                   <div
                     key={message.id || `msg-${index}`}
-                    className={`flex items-start gap-3 ${
-                      message.role === "user" ? "flex-row-reverse" : ""
-                    }`}
-                    // Commented out streaming animation classes: animate-in fade-in-50 slide-in-from-bottom-2 duration-300
+                    className={`flex items-start gap-3 ${message.role === "user" ? "flex-row-reverse" : ""
+                      }`}
+                  // Commented out streaming animation classes: animate-in fade-in-50 slide-in-from-bottom-2 duration-300
                   >
                     <div
-                      className={`flex-shrink-0 w-8 h-8 rounded-full ${
-                        message.role === "user"
+                      className={`flex-shrink-0 w-10 h-10 rounded-full shadow-md ${message.role === "user"
                           ? "bg-gray-100 flex items-center justify-center"
                           : "overflow-hidden"
-                      }`}
+                        }`}
                     >
                       {message.role === "user" ? (
                         <User className="w-4 h-4 text-gray-600" />
                       ) : (
-                        <Image
-                          src="/Ollie.png"
-                          alt="Ollie"
-                          width={32}
-                          height={32}
-                          className="w-full h-full object-cover"
-                        />
+                          <Image
+                            src="/Ollie-logo1.png"
+                            alt="Ollie"
+                            width={48}
+                            height={48}
+                            className="w-full h-full object-cover"
+                          />
                       )}
                     </div>
 
                     <div
-                      className={`group max-w-[85%] md:max-w-[70%] ${
-                        message.role === "user" ? "text-right" : ""
-                      }`}
+                      className={`group max-w-[85%] md:max-w-[70%] ${message.role === "user" ? "text-right" : ""
+                        }`}
                     >
                       <div
-                        className={`rounded-2xl px-4 py-3 ${
-                          message.role === "user"
+                        className={`rounded-2xl px-4 py-3 ${message.role === "user"
                             ? "bg-blue-600 text-white rounded-br-sm"
                             : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
-                        }`}
+                          }`}
                       >
                         <div className="text-sm leading-relaxed">
                           <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
@@ -341,9 +336,8 @@ export default function ChatUi({
                       </div>
 
                       <div
-                        className={`text-xs text-gray-400 mt-1 px-1 ${
-                          message.role === "user" ? "text-right" : "text-left"
-                        }`}
+                        className={`text-xs text-gray-400 mt-1 px-1 ${message.role === "user" ? "text-right" : "text-left"
+                          }`}
                       >
                         {message.createdAt
                           ? format(new Date(message.createdAt), "HH:mm")
