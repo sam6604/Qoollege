@@ -346,15 +346,16 @@ export default function AthleticsTab({
                                 checked={newCollegiateSport.div.includes(
                                   div.value
                                 )}
-                                onCheckedChange={() =>
-                                  toggleDivision(div.value)
-                                }
+                                // onCheckedChange={() =>
+                                //   toggleDivision(div.value)
+                                // }
                                 id={`div-${div.value}`}
                               />
                             </div>
                             <label
                               htmlFor={`div-${div.value}`}
                               className="flex-1 cursor-pointer"
+                              onClick={() => toggleDivision(div.value)}
                             >
                               {div.label}
                             </label>
