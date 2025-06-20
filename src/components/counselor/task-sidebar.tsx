@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -68,38 +68,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
   const [openStatusCombobox, setOpenStatusCombobox] = useState(false)
   const [openAssigneeCombobox, setOpenAssigneeCombobox] = useState(false)
 
-  // Fetch data when the sidebar opens
-  useEffect(() => {
-    if (isOpen) {
-      fetchTaskTypes()
-      fetchAssignedStudents()
-      if (isEditMode && editTask) {
-        populateFormForEdit()
-      } else {
-        resetForm()
-      }
-    }
-  }, [isOpen, isEditMode, editTask])
-
-  const populateFormForEdit = () => {
-    if (editTask) {
-      setTitle(editTask.title || "")
-      setDescription(editTask.description || "")
-      setTaskTypeId(editTask.type_id || null)
-      setStatus(editTask.status || "Pending")
-      setAssignedTo(editTask.assigned_to || null)
-    }
-  }
-
-  const resetForm = () => {
-    setTitle("")
-    setDescription("")
-    setTaskTypeId(null)
-    setStatus("Pending")
-    setAssignedTo(null)
-  }
-
-  const fetchTaskTypes = async () => {
+  const fetchTaskTypes = useCallback(async () => {
     setIsLoadingTaskTypes(true)
 
     try {
@@ -142,9 +111,9 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
     } finally {
       setIsLoadingTaskTypes(false)
     }
-  }
+  }, [backendToken])
 
-  const fetchAssignedStudents = async () => {
+  const fetchAssignedStudents = useCallback(async () => {
     setIsLoadingStudents(true)
 
     try {
@@ -177,9 +146,42 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
     } finally {
       setIsLoadingStudents(false)
     }
-  }
+  }, [backendToken])
 
-  const handleSave = async () => {
+  const populateFormForEdit = useCallback(() => {
+    if (editTask) {
+      setTitle(editTask.title || "")
+      setDescription(editTask.description || "")
+      setTaskTypeId(editTask.type_id || null)
+      setStatus(editTask.status || "Pending")
+      setAssignedTo(editTask.assigned_to || null)
+    }
+  }, [editTask])
+
+  const resetForm = useCallback(() => {
+    setTitle("")
+    setDescription("")
+    setTaskTypeId(null)
+    setStatus("Pending")
+    setAssignedTo(null)
+  }, [])  
+
+  
+  // Fetch data when the sidebar opens
+  useEffect(() => {
+    if (isOpen) {
+      fetchTaskTypes()
+      fetchAssignedStudents()
+      if (isEditMode && editTask) {
+        populateFormForEdit()
+      } else {
+        resetForm()
+      }
+    }
+  }, [isOpen, isEditMode, editTask, fetchTaskTypes, fetchAssignedStudents, populateFormForEdit, resetForm])
+
+
+  const handleSave = useCallback(async () => {
     if (!title.trim()) {
       toast.error("Title is required")
       return
@@ -233,7 +235,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [status, assignedTo, backendToken, isEditMode, editTask, onSuccess, onClose, router, title, description, taskTypeId, universityId])
 
   // Safely find selected task type and assignee with array checks
   const selectedTaskType = Array.isArray(taskTypes) ? taskTypes.find((type) => type.id === taskTypeId) : null

@@ -42,11 +42,13 @@ export function DatePicker({
   const [selectOpen, setSelectOpen] = React.useState(false);
   // Add a separate state for the current month to ensure navigation works
   const [currentMonth, setCurrentMonth] = React.useState<Date>(
-    date || new Date(endYear, getMonth(new Date()), 1)
+    date && !isNaN(date.getTime())
+      ? date
+      : new Date(endYear, getMonth(new Date()), 1)
   );
 
   React.useEffect(() => {
-    if (selectedDate) {
+    if (selectedDate && !isNaN(selectedDate.getTime())) {
       setDate(selectedDate);
       setCurrentMonth(selectedDate);
     }
@@ -135,13 +137,18 @@ export function DatePicker({
       <PopoverTrigger asChild>
         <Button
           variant="outline"
-          className={`w-full justify-start text-left font-normal rounded-md ${!date && "text-muted-foreground"
-            } ${className}`}
+          className={`w-full justify-start text-left font-normal rounded-md ${
+            !date && "text-muted-foreground"
+          } ${className}`}
           onClick={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           disabled={disabled}
         >
-          {date ? format(date, "PPP") : disabled ? "" : "Pick a date"}
+          {date && !isNaN(date.getTime())
+            ? format(date, "PPP")
+            : disabled
+              ? ""
+              : "Pick a date"}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
@@ -162,7 +169,11 @@ export function DatePicker({
                   getYear(currentMonth) === getYear(maxDate) &&
                   index > getMonth(maxDate);
                 return (
-                  <SelectItem key={month} value={month} disabled={isFutureMonth}>
+                  <SelectItem
+                    key={month}
+                    value={month}
+                    disabled={isFutureMonth}
+                  >
                     {month}
                   </SelectItem>
                 );

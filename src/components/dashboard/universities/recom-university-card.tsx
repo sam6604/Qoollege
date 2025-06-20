@@ -75,21 +75,24 @@ export function RecomUniversityCard({
   // Format percentage
   const formatPercentage = (value: number) => {
     const adjustedValue = value < 1 ? value : value / 100;
-  
+
     return new Intl.NumberFormat("en-US", {
       style: "percent",
       maximumFractionDigits: 1,
     }).format(adjustedValue);
-  };  
+  };
 
   // Calculate match percentage
-  const matchPercentage = Math.min(100, safeGet(() => university.user_score, 0));
-  const matchColor =
-    matchPercentage >= 90
-      ? "bg-green-500"
-      : matchPercentage >= 75
-      ? "bg-blue-500"
-      : "bg-amber-500";
+  const matchPercentage = Math.min(
+    100,
+    safeGet(() => university.user_score, 0)
+  );
+  // const matchColor =
+  //   matchPercentage >= 90
+  //     ? "bg-green-500"
+  //     : matchPercentage >= 75
+  //       ? "bg-blue-500"
+  //       : "bg-amber-500";
 
   // Handle card click
   const handleCardClick = () => {
@@ -112,19 +115,9 @@ export function RecomUniversityCard({
   };
 
   return (
-    <Card
-      className="overflow-hidden hover:shadow-md transition-shadow duration-200 border-t-4 relative"
-      style={{
-        borderTopColor:
-          matchPercentage >= 90
-            ? "#10b981" // green-500
-            : matchPercentage >= 75
-            ? "#3b82f6" // blue-500
-            : "#f59e0b", // amber-500
-      }}
-    >
+    <Card className="overflow-hidden hover:shadow-md transition-shadow duration-200 border-t-[5px] relative   border-t-blue-500">
       {/* Match percentage badge - positioned absolutely in the top right */}
-      <div className="absolute top-3 right-4 z-10">
+      {/* <div className="absolute top-3 right-4 z-10">
         <Badge
           variant={
             matchPercentage >= 90
@@ -137,7 +130,7 @@ export function RecomUniversityCard({
         >
           {Math.round(matchPercentage)}% Match
         </Badge>
-      </div>
+      </div> */}
 
       <CardContent className="p-0">
         <div className="p-5 pt-6">
@@ -162,7 +155,7 @@ export function RecomUniversityCard({
               <h3 className="font-semibold text-xl line-clamp-1 pr-24">
                 {safeGet(() => university.university.name, "College")}
               </h3>
-              <div className="flex items-center text-sm text-muted-foreground mt-1">
+              {/* <div className="flex items-center text-sm text-muted-foreground mt-1">
                 <MapPin className="h-3.5 w-3.5 mr-1" />
                 <span>USA</span>
                 <Badge variant="outline" className="ml-2 text-xs">
@@ -171,7 +164,7 @@ export function RecomUniversityCard({
                     "Not available"
                   )}
                 </Badge>
-              </div>
+              </div> */}
             </div>
           </div>
 
@@ -209,7 +202,7 @@ export function RecomUniversityCard({
                 <XCircle className="h-3.5 w-3.5 text-red-500" />
               )}
             </Badge> */}
-            <Badge
+            {/* <Badge
               variant={
                 university.extra_data.location_match ? "outline" : "secondary"
               }
@@ -222,7 +215,7 @@ export function RecomUniversityCard({
               ) : (
                 <XCircle className="h-3.5 w-3.5 text-red-500" />
               )}
-            </Badge>
+            </Badge> */}
             {university.classification && (
               <Badge
                 variant="outline"
@@ -244,10 +237,7 @@ export function RecomUniversityCard({
                 <p className="text-xs text-muted-foreground">Acceptance</p>
                 <p className="font-medium">
                   {safeGet(
-                    () =>
-                      formatPercentage(
-                        university.acceptance_rate
-                      ),
+                    () => formatPercentage(university.acceptance_rate),
                     "Not available"
                   )}
                 </p>
@@ -425,7 +415,7 @@ export function RecomUniversityCard({
           <label
             htmlFor={`compare-${university.id}`}
             className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 3 
+              !university.isCompared && compareCount >= 3
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
             }`}

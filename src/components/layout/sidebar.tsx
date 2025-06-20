@@ -162,7 +162,7 @@ export function AppSidebar() {
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                // activeMatch={(item as any).activeMatch}
+                  // activeMatch={(item as any).activeMatch}
                 />
               ))}
             </SidebarMenu>
@@ -178,7 +178,7 @@ export function AppSidebar() {
                   href={item.href}
                   icon={item.icon}
                   title={item.title}
-                // activeMatch={(item as any).activeMatch}
+                  // activeMatch={(item as any).activeMatch}
                 />
               ))}
               <BillingMenuItem />
@@ -189,7 +189,7 @@ export function AppSidebar() {
       <SidebarFooter>
         <SidebarMenu>
           <HelpSupportMenuItem />
-          <SidebarMenuItem>
+          {/* <SidebarMenuItem>
             <SidebarMenuButton asChild>
               <Link
                 href="/logout"
@@ -199,7 +199,7 @@ export function AppSidebar() {
                 <span>Logout</span>
               </Link>
             </SidebarMenuButton>
-          </SidebarMenuItem>
+          </SidebarMenuItem> */}
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>
