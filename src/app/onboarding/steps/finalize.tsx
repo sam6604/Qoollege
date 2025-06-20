@@ -323,8 +323,8 @@ export default function Finalize({ onComplete, onBack }: any) {
                   }
                   className="w-full"
                 >
-                  <TabsList className="grid grid-cols-2 mb-6">
-                    <TabsTrigger value="MONTHLY">Monthly</TabsTrigger>
+                  <TabsList className="grid grid-cols-1 mb-6">
+                    {/* <TabsTrigger value="MONTHLY">Monthly</TabsTrigger> */}
                     <TabsTrigger value="YEARLY" className="relative">
                       Yearly
                       <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
