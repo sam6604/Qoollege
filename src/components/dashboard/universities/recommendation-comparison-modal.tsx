@@ -197,12 +197,13 @@ function RecommendationComparisonCard({
   };
 
   // Helper function to format percentage
-  const formatPercentage = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return "Not available";
+  const formatPercentage = (value: number) => {
+    const adjustedValue = value < 1 ? value : value / 100;
+
     return new Intl.NumberFormat("en-US", {
       style: "percent",
       maximumFractionDigits: 1,
-    }).format(value);
+    }).format(adjustedValue);
   };
 
   // Calculate match percentage
@@ -226,6 +227,41 @@ function RecommendationComparisonCard({
         ? "bg-blue-500"
         : "bg-amber-500";
 
+
+        const hasValidSAT = (() => {
+          const SAT = safeGet(() => university.admissions.SAT, null);
+          if (!SAT) return false;
+        
+          return (
+            (SAT.perc25 !== null && SAT.perc25 !== 0) ||
+            (SAT.perc50 !== null && SAT.perc50 !== 0) ||
+            (SAT.perc75 !== null && SAT.perc75 !== 0) 
+          );
+        })();
+
+        const hasValidACT = (() => {
+          const ACT = safeGet(() => university.admissions.ACT, null);
+          if (!ACT) return false;
+        
+          return (
+            (ACT.perc25 !== null && ACT.perc25 !== 0) ||
+            (ACT.perc50 !== null && ACT.perc50 !== 0) ||
+            (ACT.perc75 !== null && ACT.perc75 !== 0)
+          );
+        })();
+        
+        const hasValidDeadline = (() => {
+          const deadline = safeGet(() => university.academics.deadline, null);
+          if (!deadline) return false;
+        
+          return (
+            (deadline.early_action != null && deadline.early_action !== "") ||
+            (deadline.regular != null && deadline.regular !== "")
+          );
+        })();
+        
+
+        
   return (
     <div
       className={cn(
@@ -292,8 +328,7 @@ function RecommendationComparisonCard({
         <div className="flex justify-between text-sm mb-1">
           <span className="text-muted-foreground">Match Score</span>
           <span className="font-medium">
-            {safeGet(() => recommendation.user_score, 0)} /{" "}
-            {safeGet(() => Math.round(recommendation.max_score), 0)}
+            {safeGet(() => recommendation.user_score, 0)}
           </span>
         </div>
         <Progress
@@ -320,9 +355,9 @@ function RecommendationComparisonCard({
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Website</p>
-              {university.academics.application_methods?.common_app_url ? (
+              {commonAppUrl ? (
                 <a
-                  href={university.academics.application_methods.common_app_url}
+                  href={commonAppUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-blue-600 hover:underline flex items-center gap-1 font-medium text-sm"
@@ -348,12 +383,15 @@ function RecommendationComparisonCard({
                     Acceptance Rate
                   </span>
                   <span className="text-sm font-medium">
-                    {formatPercentage(university.academics.admission_rate)}
+                  {safeGet(
+                    () => formatPercentage(recommendation.acceptance_rate),
+                    "Not available"
+                  )}
                   </span>
                 </div>
                 <Progress
                   indicatorClassName="bg-blue-500"
-                  value={university.academics.admission_rate * 100}
+                  value={recommendation.acceptance_rate}
                   max={100}
                   className="h-2"
                 />
@@ -410,9 +448,10 @@ function RecommendationComparisonCard({
             />
 
             <div className="space-y-4">
-              {safeGet(() => university.admissions.SAT, null) && (
+              
                 <div>
                   <p className="text-sm font-medium mb-2">SAT Scores</p>
+                  {hasValidSAT && (
                   <div className="grid grid-cols-3 gap-2">
                     <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
@@ -437,6 +476,7 @@ function RecommendationComparisonCard({
                       </p>
                     </div>
                   </div>
+                  )}
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
                       Range:{" "}
@@ -448,9 +488,9 @@ function RecommendationComparisonCard({
                     </span>
                   </div>
                 </div>
-              )}
+              
 
-              {safeGet(() => university.admissions.ACT, null) && (
+              {hasValidACT && (
                 <div>
                   <p className="text-sm font-medium mb-2">ACT Scores</p>
                   <div className="grid grid-cols-3 gap-2">
@@ -502,7 +542,7 @@ function RecommendationComparisonCard({
                 </span>
               </div>
 
-              {safeGet(() => university.academics.deadline, null) && (
+              {hasValidDeadline && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
@@ -553,7 +593,10 @@ function RecommendationComparisonCard({
                   Acceptance Rate
                 </span>
                 <span className="text-sm font-medium">
-                  {formatPercentage(university.academics.admission_rate)}
+                {safeGet(
+                    () => formatPercentage(recommendation.acceptance_rate),
+                    "Not available"
+                  )}
                 </span>
               </div>
 
@@ -562,8 +605,7 @@ function RecommendationComparisonCard({
                   Your Match Score
                 </span>
                 <span className="text-sm font-medium">
-                  {recommendation.user_score} /{" "}
-                  {Math.round(recommendation.max_score)}
+                  {recommendation.user_score}
                 </span>
               </div>
 

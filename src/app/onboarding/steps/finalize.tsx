@@ -308,9 +308,9 @@ export default function Finalize({ onComplete, onBack }: any) {
                     {/* <TabsTrigger value="MONTHLY">Monthly</TabsTrigger> */}
                     <TabsTrigger value="YEARLY" className="relative">
                       Yearly
-                      <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
+                      {/* <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
                         Best Value
-                      </Badge>
+                      </Badge> */}
                     </TabsTrigger>
                   </TabsList>
 
@@ -336,9 +336,9 @@ export default function Finalize({ onComplete, onBack }: any) {
                           /{PLANS.YEARLY.period}
                         </span>
                       </h3>
-                      <p className="text-gray-600 mt-1">
+                      {/* <p className="text-gray-600 mt-1">
                         Save {PLANS.YEARLY.savings} compared to monthly billing
-                      </p>
+                      </p> */}
                     </div>
                   </TabsContent>
                 </Tabs>

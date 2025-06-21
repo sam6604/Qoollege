@@ -672,7 +672,7 @@ export default function BasicInfo({
               onChange={handleTAChange}
               rows={4}
               className={errors.aboutMe ? "border-red-500" : ""}
-              maxLength={200}
+              maxLength={1000}
             />
             {errors.aboutMe && (
               <p className="text-sm text-red-500 mt-1">{errors.aboutMe}</p>
