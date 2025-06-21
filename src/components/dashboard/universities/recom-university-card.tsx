@@ -27,6 +27,9 @@ import {
   Award,
   Lightbulb,
   Bookmark,
+  ShieldCheck,
+  Target,
+  Mountain
 } from "lucide-react";
 import type { UniversityRecommendation } from "@/types/recommendation";
 import toast from "react-hot-toast";
@@ -45,6 +48,31 @@ export function RecomUniversityCard({
   const router = useRouter();
   const [logoError, setLogoError] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+
+  const getClassificationStyle = (classification: string) => {
+    switch (classification.toLowerCase()) {
+      case "safe":
+        return {
+          color: "bg-green-100 text-green-800",
+          icon: <ShieldCheck className="w-4 h-4" />,
+        };
+      case "target":
+        return {
+          color: "bg-yellow-100 text-yellow-800",
+          icon: <Target className="w-4 h-4" />,
+        };
+      case "reach":
+        return {
+          color: "bg-red-100 text-red-800",
+          icon: <Mountain className="w-4 h-4" />,
+        };
+      default:
+        return {
+          color: "bg-gray-100 text-gray-800",
+          icon: <Award className="w-4 h-4" />,
+        };
+    }
+  };
 
   // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
@@ -216,15 +244,18 @@ export function RecomUniversityCard({
                 <XCircle className="h-3.5 w-3.5 text-red-500" />
               )}
             </Badge> */}
-            {university.classification && (
-              <Badge
-                variant="outline"
-                className="flex items-center gap-1 py-1 px-3"
-              >
-                <Award className="h-3.5 w-3.5" />
-                <span>{university.classification}</span>
-              </Badge>
-            )}
+            {university.classification && (() => {
+              const { color, icon } = getClassificationStyle(university.classification);
+              return (
+                <Badge
+                  variant="outline"
+                  className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${color}`}
+                >
+                  {icon}
+                  <span className="capitalize">{university.classification}</span>
+                </Badge>
+              );
+            })()}
           </div>
 
           {/* Key stats */}
@@ -254,8 +285,8 @@ export function RecomUniversityCard({
                     () =>
                       university.university.academics.graduation_rate
                         ? formatPercentage(
-                            university.university.academics.graduation_rate
-                          )
+                          university.university.academics.graduation_rate
+                        )
                         : "Not available",
                     "Not available"
                   )}
@@ -271,7 +302,7 @@ export function RecomUniversityCard({
 
                 <p className="font-medium">
                   {university.university.admissions.SAT.min &&
-                  university.university.admissions.SAT.max ? (
+                    university.university.admissions.SAT.max ? (
                     <span>
                       {university.university.admissions.SAT.min}-
                       {university.university.admissions.SAT.max}
@@ -329,75 +360,75 @@ export function RecomUniversityCard({
                 () => university.extra_data.reason.length > 0,
                 false
               ) && (
-                <div className="mb-5">
-                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <Award className="h-4 w-4 text-green-600" />
-                    Why This College Matches Your Profile
-                  </h4>
-                  <ul className="list-disc pl-5 space-y-2">
-                    {safeGet(() => university.extra_data.reason, []).map(
-                      (reason, index) => (
-                        <li
-                          key={index}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {reason}
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              )}
+                  <div className="mb-5">
+                    <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                      <Award className="h-4 w-4 text-green-600" />
+                      Why This College Matches Your Profile
+                    </h4>
+                    <ul className="list-disc pl-5 space-y-2">
+                      {safeGet(() => university.extra_data.reason, []).map(
+                        (reason, index) => (
+                          <li
+                            key={index}
+                            className="text-sm text-muted-foreground"
+                          >
+                            {reason}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
 
               {/* Programs */}
               {safeGet(
                 () => university.extra_data.programs?.length > 0,
                 false
               ) && (
-                <div className="mb-5">
-                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <Bookmark className="h-4 w-4 text-blue-600" />
-                    Available Programs
-                  </h4>
-                  <ul className="list-disc pl-5 space-y-2">
-                    {safeGet(() => university.extra_data.programs, []).map(
-                      (program, index) => (
-                        <li
-                          key={index}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {program}
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              )}
+                  <div className="mb-5">
+                    <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                      <Bookmark className="h-4 w-4 text-blue-600" />
+                      Available Programs
+                    </h4>
+                    <ul className="list-disc pl-5 space-y-2">
+                      {safeGet(() => university.extra_data.programs, []).map(
+                        (program, index) => (
+                          <li
+                            key={index}
+                            className="text-sm text-muted-foreground"
+                          >
+                            {program}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
 
               {/* Suggestions */}
               {safeGet(
                 () => university.extra_data.suggest.length > 0,
                 false
               ) && (
-                <div>
-                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <Lightbulb className="h-4 w-4 text-amber-600" />
-                    Recommendations for You
-                  </h4>
-                  <ul className="list-disc pl-5 space-y-2">
-                    {safeGet(() => university.extra_data.suggest, []).map(
-                      (suggestion, index) => (
-                        <li
-                          key={index}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {suggestion}
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              )}
+                  <div>
+                    <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                      <Lightbulb className="h-4 w-4 text-amber-600" />
+                      Recommendations for You
+                    </h4>
+                    <ul className="list-disc pl-5 space-y-2">
+                      {safeGet(() => university.extra_data.suggest, []).map(
+                        (suggestion, index) => (
+                          <li
+                            key={index}
+                            className="text-sm text-muted-foreground"
+                          >
+                            {suggestion}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  </div>
+                )}
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -414,11 +445,10 @@ export function RecomUniversityCard({
           />
           <label
             htmlFor={`compare-${university.id}`}
-            className={`text-sm font-medium leading-none ${
-              !university.isCompared && compareCount >= 3
+            className={`text-sm font-medium leading-none ${!university.isCompared && compareCount >= 3
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
-            }`}
+              }`}
             onClick={(e) => e.stopPropagation()}
           >
             Add to Compare
