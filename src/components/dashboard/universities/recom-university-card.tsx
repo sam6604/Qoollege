@@ -180,7 +180,7 @@ export function RecomUniversityCard({
               )}
             </div>
             <div className="flex-1 pt-1">
-              <h3 className="font-semibold text-xl line-clamp-1 pr-24">
+              <h3 className="font-semibold text-xl line-clamp-1 pr-2">
                 {safeGet(() => university.university.name, "College")}
               </h3>
               {/* <div className="flex items-center text-sm text-muted-foreground mt-1">

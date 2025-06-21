@@ -45,11 +45,16 @@ const formatCurrency = (amount: number) => {
   }).format(amount);
 };
 
-const formatPercentage = (value: number) => {
+const formatPercentage = (value: number | undefined | null) => {
+  if (value === undefined || value === null) return "0%";
+
+  // Clamp value to a maximum of 1
+  const clampedValue = Math.min(Math.max(value, 0), 1);
+
   return new Intl.NumberFormat("en-US", {
     style: "percent",
     maximumFractionDigits: 1,
-  }).format(value);
+  }).format(clampedValue);
 };
 
 export function UniversityCard({

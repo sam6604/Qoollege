@@ -303,6 +303,51 @@ function UniversityComparisonCard({
   // Get website URL
   const websiteUrl = ensureUrlProtocol(university.website);
 
+  const hasValidSAT = (() => {
+    if (!satScores) return false;
+  
+    return (
+      (satScores.perc25 !== null && satScores.perc25 !== 0) ||
+      (satScores.perc50 !== null && satScores.perc50 !== 0) ||
+      (satScores.perc75 !== null && satScores.perc75 !== 0) 
+    );
+  })();
+  
+  const hasValidACT = actScores &&
+  (
+    (actScores.perc25 !== null && actScores.perc25 !== 0) ||
+    (actScores.perc50 !== null && actScores.perc50 !== 0) ||
+    (actScores.perc75 !== null && actScores.perc75 !== 0) 
+  );
+
+  const hasValidCGPA = cgpaScores &&
+  (
+    (cgpaScores.perc25 !== null && cgpaScores.perc25 !== 0) ||
+    (cgpaScores.perc50 !== null && cgpaScores.perc50 !== 0) ||
+    (cgpaScores.perc75 !== null && cgpaScores.perc75 !== 0)
+  );
+
+  const hasValidDeadline = (() => {
+    const deadline = safeGet(() => university.academics?.deadline, null);
+    if (!deadline) return false;
+  
+    return (
+      (deadline.early_action != null && deadline.early_action !== "") ||
+      (deadline.regular != null && deadline.regular !== "") ||
+      (deadline.transfer != null && deadline.transfer !== "")
+    );
+  })();
+  
+  const hasValidApplicationMethods = (() => {
+    const methods = safeGet(() => university.academics?.application_methods, null);
+    if (!methods) return false;
+  
+    return (
+      (methods.common_app_url != null && methods.common_app_url !== "") ||
+      (methods.institution_url != null && methods.institution_url !== "")
+    );
+  })();
+  
   return (
     <div
       className={cn(
@@ -572,9 +617,10 @@ function UniversityComparisonCard({
             />
 
             <div className="space-y-4">
-              {satScores && (
+              
                 <div>
                   <p className="text-sm font-medium mb-2">SAT Scores</p>
+                  {hasValidSAT && (
                   <div className="grid grid-cols-3 gap-2">
                     <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
@@ -593,6 +639,7 @@ function UniversityComparisonCard({
                       <p className="text-sm font-medium">{satScores.perc75 != null ? satScores.perc75 : "Not available"}</p>
                     </div>
                   </div>
+                  )}
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
                       Range: {satScores.min != null && satScores.max != null
@@ -604,11 +651,12 @@ function UniversityComparisonCard({
                     </span>
                   </div>
                 </div>
-              )}
+              
 
-              {actScores && (
+              
                 <div>
                   <p className="text-sm font-medium mb-2">ACT Scores</p>
+                  {hasValidACT && (
                   <div className="grid grid-cols-3 gap-2">
                     <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
@@ -627,6 +675,7 @@ function UniversityComparisonCard({
                       <p className="text-sm font-medium">{actScores.perc75 != null ? actScores.perc75 : "Not available"}</p>
                     </div>
                   </div>
+                   )}
                   <div className="flex justify-between mt-1">
                     <span className="text-xs text-muted-foreground">
                       Range: {actScores.min != null && actScores.max != null
@@ -638,9 +687,9 @@ function UniversityComparisonCard({
                     </span>
                   </div>
                 </div>
-              )}
+             
 
-              {cgpaScores && (
+              {hasValidCGPA && (
                 <div>
                   <p className="text-sm font-medium mb-2">GPA (Unweighted)</p>
                   <div className="grid grid-cols-3 gap-2">
@@ -698,7 +747,7 @@ function UniversityComparisonCard({
                 </span>
               </div>
 
-              {safeGet(() => university.academics?.deadline, null) !== null ? (
+              {hasValidDeadline && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
@@ -735,14 +784,9 @@ function UniversityComparisonCard({
                     </div>
                   )}
                 </div>
-              ) : (
-                <p className="text-muted-foreground">
-                  No deadline information available
-                </p>
               )}
 
-              {safeGet(() => university.academics?.application_methods, null) !==
-                null && (
+              {hasValidApplicationMethods && (
                   <div className="space-y-2 mt-3">
                     <p className="text-sm font-medium">Application Methods</p>
 
