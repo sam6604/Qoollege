@@ -1,7 +1,12 @@
 "use client";
 
-import React, { use, useEffect } from "react";
-import { getYear, differenceInYears } from "date-fns";
+import React, { useEffect } from "react";
+import {
+  getYear,
+  differenceInYears,
+  format as formatDate,
+  parse,
+} from "date-fns";
 import OnboardingCard from "@/components/onboarding/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -26,8 +31,7 @@ import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import { useUserStore } from "@/store/userStore";
 
-import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog"
-
+import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void;
@@ -158,7 +162,8 @@ export default function BasicInfo({
 
   const calculateAge = (birthDate: string): number => {
     const today = new Date();
-    const birth = new Date(birthDate);
+    // Parse the stored YYYY-MM-DD string as a local date (no timezone shift)
+    const birth = new Date(`${birthDate}T00:00:00`);
     return differenceInYears(today, birth);
   };
 
@@ -173,19 +178,15 @@ export default function BasicInfo({
       return;
     }
 
-    // Create a date string in YYYY-MM-DDT00:00:00.000Z format
-    // This ensures the date is treated as UTC midnight and won't shift days
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    const dateString = `${year}-${month}-${day}T00:00:00.000Z`;
+    // Store the date as a plain YYYY-MM-DD string (local date, no timezone)
+    const dateString = formatDate(date, "yyyy-MM-dd");
 
     setFormData((prev) => ({
       ...prev,
       dateOfBirth: dateString,
     }));
     setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
-    // Check if user is under 18
+
     // Check if user is under 18
     const age = calculateAge(dateString);
     if (age < 18) {
@@ -226,15 +227,15 @@ export default function BasicInfo({
       }
 
       // Create a copy of the form data for validation
-      const dataToValidate = { ...formData }
+      const dataToValidate = { ...formData };
 
       // If parent email field is not shown, set it to null to bypass email validation
       if (!showParentEmail) {
-        dataToValidate.parentEmail = ""
+        dataToValidate.parentEmail = "";
       }
 
-      const validatedData = basicInfoSchema.safeParse(dataToValidate)
-      
+      const validatedData = basicInfoSchema.safeParse(dataToValidate);
+
       if (!validatedData.success) {
         // toast.error(validatedData.error)
         toast.error(validatedData.error.issues[0].message);
@@ -245,9 +246,7 @@ export default function BasicInfo({
         first_name: validatedData.data.firstName,
         last_name: validatedData.data.lastName,
         email: validatedData.data.email,
-        date_of_birth: validatedData.data.dateOfBirth
-          ? validatedData.data.dateOfBirth.split("T")[0]
-          : "", // Convert to YYYY-MM-DD
+        date_of_birth: validatedData.data.dateOfBirth || "", // Already in YYYY-MM-DD format
         gender: validatedData.data.gender,
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
@@ -266,49 +265,60 @@ export default function BasicInfo({
       if (!response.ok) {
         const status = response.status;
         console.error(`HTTP error: ${status}`);
-  
+
         let errorMessage = "An unexpected error occurred. Please try again.";
-  
+
         try {
           const errorData = await response.json();
-          
+
           switch (status) {
             case 400:
               // Bad request - validation errors
               if (errorData.message) {
                 errorMessage = errorData.message;
               } else if (errorData.errors && Array.isArray(errorData.errors)) {
-                errorMessage = errorData.errors[0]?.message || "Please check your input and try again.";
+                errorMessage =
+                  errorData.errors[0]?.message ||
+                  "Please check your input and try again.";
               } else {
                 errorMessage = "Please check your information and try again.";
               }
               break;
-  
+
             case 401:
               errorMessage = "Your session has expired. Please sign in again.";
               // Optionally redirect to login
               // window.location.href = "/sign-in";
               break;
-  
+
             case 403:
-              errorMessage = "You don't have permission to update this information.";
+              errorMessage =
+                "You don't have permission to update this information.";
               break;
-  
+
             case 404:
-              errorMessage = "Your account information could not be found. Please contact support.";
+              errorMessage =
+                "Your account information could not be found. Please contact support.";
               break;
-  
+
             case 409:
               // Conflict - usually duplicate data
               if (errorData.message && errorData.message.includes("email")) {
-                errorMessage = "This email address is already in use. Please use a different email.";
-              } else if (errorData.message && errorData.message.includes("phone")) {
-                errorMessage = "This phone number is already in use. Please use a different number.";
+                errorMessage =
+                  "This email address is already in use. Please use a different email.";
+              } else if (
+                errorData.message &&
+                errorData.message.includes("phone")
+              ) {
+                errorMessage =
+                  "This phone number is already in use. Please use a different number.";
               } else {
-                errorMessage = errorData.message || "This information conflicts with existing data. Please check your details.";
+                errorMessage =
+                  errorData.message ||
+                  "This information conflicts with existing data. Please check your details.";
               }
               break;
-  
+
             case 422:
               // Unprocessable entity - validation errors
               if (errorData.message) {
@@ -321,24 +331,29 @@ export default function BasicInfo({
                 errorMessage = "Please check your information and try again.";
               }
               break;
-  
+
             case 429:
-              errorMessage = "Too many requests. Please wait a moment and try again.";
+              errorMessage =
+                "Too many requests. Please wait a moment and try again.";
               break;
-  
+
             case 500:
-              errorMessage = "Our server encountered an error. Please try again in a few moments.";
+              errorMessage =
+                "Our server encountered an error. Please try again in a few moments.";
               break;
-  
+
             case 502:
             case 503:
             case 504:
-              errorMessage = "Our service is temporarily unavailable. Please try again in a few minutes.";
+              errorMessage =
+                "Our service is temporarily unavailable. Please try again in a few minutes.";
               break;
-  
+
             default:
               // Use server message if available, otherwise use generic message
-              errorMessage = errorData.message || "An unexpected error occurred. Please try again.";
+              errorMessage =
+                errorData.message ||
+                "An unexpected error occurred. Please try again.";
           }
         } catch (parseError) {
           console.error("Failed to parse error response:", parseError);
@@ -351,7 +366,8 @@ export default function BasicInfo({
               errorMessage = "Your session has expired. Please sign in again.";
               break;
             case 403:
-              errorMessage = "You don't have permission to update this information.";
+              errorMessage =
+                "You don't have permission to update this information.";
               break;
             case 404:
               errorMessage = "Your account information could not be found.";
@@ -363,21 +379,24 @@ export default function BasicInfo({
               errorMessage = "Please check your information and try again.";
               break;
             case 429:
-              errorMessage = "Too many requests. Please wait a moment and try again.";
+              errorMessage =
+                "Too many requests. Please wait a moment and try again.";
               break;
             case 500:
-              errorMessage = "Our server encountered an error. Please try again.";
+              errorMessage =
+                "Our server encountered an error. Please try again.";
               break;
             case 502:
             case 503:
             case 504:
-              errorMessage = "Our service is temporarily unavailable. Please try again later.";
+              errorMessage =
+                "Our service is temporarily unavailable. Please try again later.";
               break;
             default:
               errorMessage = "An unexpected error occurred. Please try again.";
           }
         }
-  
+
         toast.error(errorMessage);
         return;
       }
@@ -432,7 +451,10 @@ export default function BasicInfo({
   // }, []);
 
   const memoizedDate = React.useMemo(
-    () => (formData.dateOfBirth ? new Date(formData.dateOfBirth) : undefined),
+    () =>
+      formData.dateOfBirth
+        ? parse(formData.dateOfBirth, "yyyy-MM-dd", new Date())
+        : undefined,
     [formData.dateOfBirth]
   );
 
@@ -637,13 +659,11 @@ export default function BasicInfo({
       {/* Age Consent Dialog */}
       <ParentConsentDialog
         open={showConsentDialog}
-
         onOpenChange={setShowConsentDialog}
         onConfirm={handleConsentConfirm}
         onCancel={handleConsentCancel}
         showCancelButton={false}
       />
-
     </>
   );
 }

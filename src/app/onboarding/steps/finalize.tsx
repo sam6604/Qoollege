@@ -30,27 +30,10 @@ import { useSession } from "next-auth/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
+import { stripeConfig, PLANS } from "@/config/stripe";
 
 // Initialize Stripe
-const stripePromise = loadStripe(
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY!
-);
-
-// Plan options
-const PLANS = {
-  MONTHLY: {
-    id: "price_1R5mSSH0AZ0lbQpwsl1MZUEZ",
-    price: 99,
-    period: "month",
-    savings: null,
-  },
-  YEARLY: {
-    id: "price_1R5onQH0AZ0lbQpwPYl3YsGY",
-    price: 899,
-    period: "year",
-    savings: "25%", // Compared to paying monthly for a year
-  },
-};
+const stripePromise = loadStripe(stripeConfig.publishableKey);
 
 export default function Finalize({ onComplete, onBack }: any) {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -250,9 +233,7 @@ export default function Finalize({ onComplete, onBack }: any) {
 
           {/* Masked Universities Section */}
           <div className="space-y-4">
-            <h3 className="text-lg font-medium">
-              Your Recommended Colleges
-            </h3>
+            <h3 className="text-lg font-medium">Your Recommended Colleges</h3>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="relative rounded-lg overflow-hidden">
@@ -323,8 +304,8 @@ export default function Finalize({ onComplete, onBack }: any) {
                   }
                   className="w-full"
                 >
-                  <TabsList className="grid grid-cols-2 mb-6">
-                    <TabsTrigger value="MONTHLY">Monthly</TabsTrigger>
+                  <TabsList className="grid grid-cols-1 mb-6">
+                    {/* <TabsTrigger value="MONTHLY">Monthly</TabsTrigger> */}
                     <TabsTrigger value="YEARLY" className="relative">
                       Yearly
                       <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">

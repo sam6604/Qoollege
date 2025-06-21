@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -24,61 +24,7 @@ import {
 } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
-
-interface tUser {
-  id: string;
-  email: string;
-  first_name: string | null;
-  last_name?: string | null;
-  is_active: boolean;
-}
-
-interface TaskCategory {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-}
-
-interface TaskType {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-  category: TaskCategory;
-}
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  type_id: string;
-  status: string;
-  assigned_to: string;
-  assigned_by: string;
-  university_id: string | null;
-  created_at: string;
-  updated_at: string;
-  creator: tUser;
-  assignee: tUser;
-  task_type: TaskType;
-  university: any;
-}
-
-interface Comment {
-  id: string;
-  content: string;
-  task_id: string;
-  author_id: string;
-  created_at: string;
-  updated_at: string;
-  author: {
-    first_name: string;
-    last_name: string;
-    email: string;
-    id: string;
-  };
-}
+import type { Task, tUser, Comment } from "@/types/task";
 
 interface TaskDetailDialogProps {
   task: Task | null;
@@ -100,14 +46,9 @@ export function TaskDetailDialog({
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isPostingComment, setIsPostingComment] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
-  // Fetch comments when task changes
-  useEffect(() => {
-    if (task && isOpen) {
-      fetchComments();
-    }
-  }, [task, isOpen]);
 
-  const fetchComments = async () => {
+
+  const fetchComments = useCallback(async () => {
     if (!task) return;
 
     setIsLoadingComments(true);
@@ -131,7 +72,14 @@ export function TaskDetailDialog({
     } finally {
       setIsLoadingComments(false);
     }
-  };
+  }, [task, backendToken]);
+
+  // Fetch comments when task changes
+  useEffect(() => {
+    if (task && isOpen) {
+      fetchComments();
+    }
+  }, [task, isOpen, fetchComments]);
 
   const handlePostComment = async () => {
     if (!task || !newComment.trim()) return;

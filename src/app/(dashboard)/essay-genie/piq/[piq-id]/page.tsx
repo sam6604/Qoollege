@@ -191,7 +191,7 @@ export default function EssayGeneratorPage() {
               </div>
 
               {/* Sub Questions */}
-              <ScrollArea className="h-[400px]">
+              <ScrollArea className="h-[400px]" type="always">
                 <div className="space-y-6 pr-4">
                   {piqDetails?.ucqs?.map((question: Ucqs, index: number) => (
                     <div key={question.id} className="space-y-3">
@@ -263,7 +263,7 @@ export default function EssayGeneratorPage() {
                     ))}
                   </TabsList>
 
-                  <ScrollArea className="flex-1">
+                  <ScrollArea className="flex-1" type="always">
                     {drafts.map((draft, index) => (
                       <TabsContent
                         key={index}
