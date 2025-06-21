@@ -61,12 +61,16 @@ export default function UniversityProfile({
   // Helper function to format percentage
   const formatPercentage = (value: number | undefined | null) => {
     if (value === undefined || value === null) return "0%";
+  
+    // Clamp value to a maximum of 1
+    const clampedValue = Math.min(Math.max(value, 0), 1);
+  
     return new Intl.NumberFormat("en-US", {
       style: "percent",
       maximumFractionDigits: 1,
-    }).format(value);
+    }).format(clampedValue);
   };
-
+  
   // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
     try {
@@ -294,15 +298,21 @@ export default function UniversityProfile({
           <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-4 rounded-lg shadow-sm">
             <p className="text-sm text-muted-foreground">SAT Range</p>
             <p className="text-xl font-semibold">
-              {satScores?.min != null && satScores?.max != null
-                ? `${satScores.min}-${satScores.max}`
+              {satScores?.min != null 
+                ? `${satScores.min}`
                 : "Not available"}
+                -
+                { satScores?.max != null
+                ? `${satScores.max}`
+                : "1600"}
             </p>
             {satScores && (
               <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
                 <span>Min: {satScores.min}</span>
                 <span>Avg: {satScores.avg}</span>
-                <span>Max: {satScores.max}</span>
+                <span>Max: { satScores?.max != null
+                ? `${satScores.max}`
+                : "1600"}</span>
               </div>
             )}
           </div>

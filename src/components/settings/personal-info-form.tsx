@@ -439,7 +439,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
                         onChange={(e) => setData({ ...data, about: e.target.value })}
                         placeholder="Write something about yourself"
                         className="min-h-[120px]"
-                        maxLength={200}
+                        maxLength={1000}
                       />
                     )}
                   </div>
