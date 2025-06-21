@@ -21,7 +21,7 @@ import { fetchWithAuth } from "@/lib/api";
 import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog";
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
-import { ApiResponse, TransformedUniversity } from "@/types/essay-genie"
+import { ApiResponse, TransformedUniversity } from "@/types/essay-genie";
 
 // Pagination state interface
 interface PaginationState {
@@ -40,7 +40,9 @@ interface StatusOption {
 export default function University() {
   const router = useRouter();
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
-  const [selectedUniversityId, setSelectedUniversityId] = useState<string | null>(null);
+  const [selectedUniversityId, setSelectedUniversityId] = useState<
+    string | null
+  >(null);
   const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,15 +65,15 @@ export default function University() {
   const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
-  const [rawStates, setRawStates] = useState<string[]>([])
+  const [rawStates, setRawStates] = useState<string[]>([]);
   const [programsOptions, setProgramsOptions] = useState([
     { value: "has_programs", label: "Has Programs", checked: false },
     { value: "has_no_programs", label: "Has No Programs", checked: false },
-  ])
+  ]);
   const [athleticsOptions, setAthleticsOptions] = useState([
     { value: "has_athletics", label: "Has Athletics", checked: false },
     { value: "has_no_athletics", label: "Has No Athletics", checked: false },
-  ])
+  ]);
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -85,25 +87,30 @@ export default function University() {
     totalPages: 0,
   });
 
-  const statusFilterString = useMemo(() =>
-    statusOptions.map(opt => opt.checked).join(","),
-    [statusOptions]);
+  const statusFilterString = useMemo(
+    () => statusOptions.map((opt) => opt.checked).join(","),
+    [statusOptions]
+  );
 
-  const stateFilterString = useMemo(() =>
-    stateOptions.find(opt => opt.checked)?.value,
-    [stateOptions]);
+  const stateFilterString = useMemo(
+    () => stateOptions.find((opt) => opt.checked)?.value,
+    [stateOptions]
+  );
 
-  const assigneeFilterString = useMemo(() =>
-    assigneeOptions.find(opt => opt.checked)?.value,
-    [assigneeOptions]);
+  const assigneeFilterString = useMemo(
+    () => assigneeOptions.find((opt) => opt.checked)?.value,
+    [assigneeOptions]
+  );
 
-  const programsFilterString = useMemo(() =>
-    programsOptions.find(opt => opt.checked)?.value,
-    [programsOptions]);
+  const programsFilterString = useMemo(
+    () => programsOptions.find((opt) => opt.checked)?.value,
+    [programsOptions]
+  );
 
-  const athleticsFilterString = useMemo(() =>
-    athleticsOptions.find(opt => opt.checked)?.value,
-    [athleticsOptions]);
+  const athleticsFilterString = useMemo(
+    () => athleticsOptions.find((opt) => opt.checked)?.value,
+    [athleticsOptions]
+  );
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -154,23 +161,23 @@ export default function University() {
       if (selectedPrograms.length > 0) {
         const selectedValues = selectedPrograms.map((item) => item.value);
         if (selectedValues.includes("has_programs")) {
-          url += `&has_programs=true`
+          url += `&has_programs=true`;
         } else if (selectedValues.includes("has_no_programs")) {
-          url += `&has_programs=false`
+          url += `&has_programs=false`;
         }
-        console.log(url, "pro url")
+        console.log(url, "pro url");
       }
 
-      const selectedAthletics = getFilteredAthleticsOptions()
+      const selectedAthletics = getFilteredAthleticsOptions();
       if (selectedAthletics.length > 0) {
         const selectedValues = selectedAthletics.map((item) => item.value);
         // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
         if (selectedValues.includes("has_athletics")) {
-          url += `&has_athletics=true`
+          url += `&has_athletics=true`;
         } else if (selectedValues.includes("has_no_athletics")) {
-          url += `&has_athletics=false`
+          url += `&has_athletics=false`;
         }
-        console.log(url, "athe url")
+        console.log(url, "athe url");
       }
 
       const response = await fetchWithAuth(url);
@@ -240,9 +247,9 @@ export default function University() {
   useEffect(() => {
     if (rawStates.length === 0) return;
 
-    setStateOptions(prev =>
-      rawStates.map(state => {
-        const existing = prev.find(opt => opt.value === state);
+    setStateOptions((prev) =>
+      rawStates.map((state) => {
+        const existing = prev.find((opt) => opt.value === state);
         return {
           value: state,
           label: state,
@@ -254,10 +261,13 @@ export default function University() {
 
   // Count occurrences of each status
   const countStatuses = (data: TransformedUniversity[]) => {
-    return data.reduce((acc, uni) => {
-      acc[uni.status] = (acc[uni.status] || 0) + 1;
-      return acc;
-    }, {} as Record<string, number>);
+    return data.reduce(
+      (acc, uni) => {
+        acc[uni.status] = (acc[uni.status] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
   };
 
   useEffect(() => {
@@ -279,8 +289,9 @@ export default function University() {
         setAssigneeOptions(
           result.data.map((user: User) => ({
             value: user.id,
-            label: `${user.first_name || "Unnamed"} ${user.last_name || "User"
-              }`,
+            label: `${user.first_name || "Unnamed"} ${
+              user.last_name || "User"
+            }`,
             checked: user.id === session?.user?.sub,
           }))
         );
@@ -312,7 +323,7 @@ export default function University() {
     statusFilterString,
     assigneeFilterString,
     programsFilterString,
-    athleticsFilterString
+    athleticsFilterString,
   ]);
 
   useEffect(() => {
@@ -321,8 +332,16 @@ export default function University() {
       pagination.pageSize,
       debouncedSearchQuery
     );
-  }, [pagination.pageIndex, pagination.pageSize, debouncedSearchQuery, statusFilterString, stateFilterString, assigneeFilterString, programsFilterString, athleticsFilterString]);
-
+  }, [
+    pagination.pageIndex,
+    pagination.pageSize,
+    debouncedSearchQuery,
+    statusFilterString,
+    stateFilterString,
+    assigneeFilterString,
+    programsFilterString,
+    athleticsFilterString,
+  ]);
 
   const handlePageChange = (newPage: number) => {
     setPagination((prev) => ({
@@ -415,8 +434,8 @@ export default function University() {
   };
 
   const handleView = (id: string) => {
-    router.push(`/admin/universities/${id}?view=true`)
-  }
+    router.push(`/admin/universities/${id}?view=true`);
+  };
 
   // Handle status filter checkbox change
   const handleStatusFilterChange = (value: string, checked: boolean) => {
@@ -442,7 +461,6 @@ export default function University() {
       option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
     );
   };
-
 
   // Function to handle approving a university
   const handleApprove = async (id: string) => {
@@ -504,8 +522,7 @@ export default function University() {
     toast.error("The university has been rejected.");
 
     // In a real implementation, you would make an API call here
-  }
-
+  };
 
   // Get selected university IDs
   const getSelectedUniversityIds = (): string[] => {
@@ -647,12 +664,12 @@ export default function University() {
         >
           {row.original.updated_at
             ? new Date(row.original.updated_at).toLocaleString("en-GB", {
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
             : "N/A"}
         </div>
       ),

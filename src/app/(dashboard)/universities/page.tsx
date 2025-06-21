@@ -19,12 +19,22 @@ function buildApiUrl(params: UniversityFilterParams): string {
   // Convert params object to URLSearchParams
   const searchParams = new URLSearchParams();
 
-  // Add each parameter if it exists
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      searchParams.append(key, value.toString());
-    }
-  });
+  // If name_search exists, only use that parameter and ignore all others
+  if (params.name_search && params.name_search.trim() !== "") {
+    searchParams.append("name_search", params.name_search);
+  } else {
+    // Add each parameter if it exists (excluding name_search since it's empty)
+    Object.entries(params).forEach(([key, value]) => {
+      if (
+        key !== "name_search" &&
+        value !== undefined &&
+        value !== null &&
+        value !== ""
+      ) {
+        searchParams.append(key, value.toString());
+      }
+    });
+  }
 
   return `${baseUrl}?${searchParams.toString()}`;
 }
@@ -34,7 +44,7 @@ async function getUniversities(
 ): Promise<{ data: UniversityApiResponse | null; error: string | null }> {
   try {
     const apiUrl = buildApiUrl(params);
-
+    console.log(apiUrl, "apiUrl");
     const response = await fetch(apiUrl, { cache: "no-store" });
 
     if (!response.ok) {
