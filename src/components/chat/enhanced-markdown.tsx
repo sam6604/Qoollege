@@ -68,19 +68,54 @@ interface JsonBlock {
 function parseJsonBlocks(content: string): JsonBlock[] {
   const jsonBlocks: JsonBlock[] = [];
 
-  // Find all JSON blocks (both ```json and ```university formats)
+  // More robust regex to handle various formats
   const jsonRegex =
-    /```(?:json|university|recommendations)\s*\n([\s\S]*?)\n```/g;
+    /```(?:json|university|recommendations)\s*\n?([\s\S]*?)```/g;
   let match;
 
   while ((match = jsonRegex.exec(content)) !== null) {
     try {
       let jsonString = match[1].trim();
 
-      // Remove any extra backticks or formatting
-      jsonString = jsonString.replace(/^```json\s*/, "").replace(/\s*```$/, "");
+      // Remove any extra backticks or formatting that might be captured
+      jsonString = jsonString.replace(/^```\w*\s*/, "").replace(/\s*```$/, "");
 
-      const jsonData = JSON.parse(jsonString);
+      // Find the complete JSON object by matching braces
+      const firstBraceIndex = jsonString.indexOf("{");
+      if (firstBraceIndex === -1) {
+        console.warn("No opening brace found in JSON block");
+        continue;
+      }
+
+      // Count braces to find the complete JSON object
+      let braceCount = 0;
+      let endIndex = firstBraceIndex;
+
+      for (let i = firstBraceIndex; i < jsonString.length; i++) {
+        if (jsonString[i] === "{") {
+          braceCount++;
+        } else if (jsonString[i] === "}") {
+          braceCount--;
+          if (braceCount === 0) {
+            endIndex = i;
+            break;
+          }
+        }
+      }
+
+      // Extract the complete JSON object
+      const cleanJsonString = jsonString.substring(
+        firstBraceIndex,
+        endIndex + 1
+      );
+
+      // Validate that we have a complete JSON object
+      if (braceCount !== 0) {
+        console.warn("Incomplete JSON object detected, skipping");
+        continue;
+      }
+
+      const jsonData = JSON.parse(cleanJsonString);
 
       jsonBlocks.push({
         type: jsonData.type || "unknown",
@@ -91,7 +126,67 @@ function parseJsonBlocks(content: string): JsonBlock[] {
       });
     } catch (error) {
       console.error("Error parsing JSON block:", error);
-      // Skip invalid JSON blocks
+      console.error("Original match length:", match[0].length);
+
+      // Enhanced fallback parsing for various edge cases
+      try {
+        const jsonString = match[1].trim();
+
+        // Method 1: Look for type field to identify the JSON structure
+        const typeMatch = jsonString.match(
+          /"type":\s*"(university_info|university_recommendations)"/
+        );
+        if (typeMatch) {
+          console.log("Found type in fallback:", typeMatch[1]);
+
+          // Method 2: Try to find a complete JSON object more carefully
+          let bestJsonString = "";
+          let maxValidLength = 0;
+
+          // Try different potential end points
+          const possibleEnds = [
+            jsonString.lastIndexOf("}}"),
+            jsonString.lastIndexOf("}"),
+            jsonString.indexOf("}}") + 2,
+            jsonString.indexOf("}") + 1,
+          ];
+
+          for (const endPos of possibleEnds) {
+            if (endPos > 0) {
+              const testJson = jsonString.substring(0, endPos);
+              const startBrace = testJson.indexOf("{");
+              if (startBrace >= 0) {
+                const candidateJson = testJson.substring(startBrace);
+                try {
+                  const parsed = JSON.parse(candidateJson);
+                  if (parsed.type && candidateJson.length > maxValidLength) {
+                    bestJsonString = candidateJson;
+                    maxValidLength = candidateJson.length;
+                  }
+                } catch (e) {
+                  // This candidate didn't work, try next
+                }
+              }
+            }
+          }
+
+          if (bestJsonString) {
+            const jsonData = JSON.parse(bestJsonString);
+            jsonBlocks.push({
+              type: jsonData.type,
+              data: jsonData,
+              start: match.index!,
+              end: match.index! + match[0].length,
+              fullMatch: match[0],
+            });
+            console.log("Successfully parsed with enhanced fallback method");
+            continue;
+          }
+        }
+      } catch (fallbackError) {
+        console.error("Enhanced fallback parsing also failed:", fallbackError);
+        // Skip invalid JSON blocks
+      }
     }
   }
 
