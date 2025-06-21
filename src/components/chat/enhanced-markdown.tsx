@@ -130,7 +130,7 @@ function parseJsonBlocks(content: string): JsonBlock[] {
 
       // Enhanced fallback parsing for various edge cases
       try {
-        let jsonString = match[1].trim();
+        const jsonString = match[1].trim();
 
         // Method 1: Look for type field to identify the JSON structure
         const typeMatch = jsonString.match(
