@@ -48,6 +48,17 @@ export default function UniversityProgramSelector({
   const [isLoadingUniversities, setIsLoadingUniversities] = useState(false);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState(false);
 
+  const LEVEL_DESIGNATION_MAPPING = {
+    1: "Undergraduate Certificate or Diploma",
+    2: "Associate's Degree",
+    3: "Bachelor's Degree",
+    4: "Post-baccalaureate Certificate",
+    5: "Master's Degree",
+    6: "Doctoral Degree",
+    7: "First Professional Degree",
+    8: "Graduate/Professional Certificate",
+  } as const;
+
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
   const fetchUniversities = async (search?: string) => {
@@ -109,8 +120,15 @@ export default function UniversityProgramSelector({
 
     const result = await data.json();
 
-    console.log(result, "Programs Data from API");
-    setPrograms(result.programs || []);
+    const mappedPrograms = (result.programs || []).map((program: any) => ({
+      ...program,
+      designation:
+        program.designation?.trim() ||
+        LEVEL_DESIGNATION_MAPPING[program.level as keyof typeof LEVEL_DESIGNATION_MAPPING] ||
+        "",
+    }));
+
+    setPrograms(mappedPrograms);
     setIsLoadingPrograms(false);
   };
 
