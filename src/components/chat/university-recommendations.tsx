@@ -9,6 +9,7 @@ import {
   DollarSign,
   GraduationCap,
   ChevronRight,
+  ExternalLink,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -16,6 +17,7 @@ interface UniversityRecommendation {
   id?: string;
   name: string;
   location?: string;
+  website?: string;
   classification: string;
   reasons: string[];
   admissionRate?: number;
@@ -61,6 +63,15 @@ const formatAdmissionRate = (rate?: number) => {
   return `${Math.round(rate * 100)}%`;
 };
 
+const formatWebsiteUrl = (url?: string) => {
+  if (!url) return "";
+  // If URL doesn't start with http:// or https://, add https://
+  if (!url.startsWith("http://") && !url.startsWith("https://")) {
+    return `https://${url}`;
+  }
+  return url;
+};
+
 export default function UniversityRecommendations({
   recommendations,
   profileSummary,
@@ -88,9 +99,22 @@ export default function UniversityRecommendations({
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
-                  <CardTitle className="text-base font-semibold text-gray-900 mb-1">
-                    {university.name}
-                  </CardTitle>
+                  <div className="flex items-center gap-2 mb-1">
+                    <CardTitle className="text-base font-semibold text-gray-900">
+                      {university.name}
+                    </CardTitle>
+                    {university.website && (
+                      <a
+                        href={formatWebsiteUrl(university.website)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                        title="Visit university website"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    )}
+                  </div>
                   <div className="flex items-center gap-3 text-xs text-gray-600 mb-1">
                     {university.location && (
                       <div className="flex items-center gap-1">
@@ -107,6 +131,7 @@ export default function UniversityRecommendations({
                     )} */}
                   </div>
                 </div>
+
                 <Badge
                   className={getClassificationColor(university.classification)}
                 >
@@ -192,6 +217,24 @@ export default function UniversityRecommendations({
                   <ChevronRight className="w-3 h-3 ml-1" />
                 </Link>
               </Button>
+
+              {university.website && (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="sm"
+                  className="w-full h-8 mt-2"
+                >
+                  <a
+                    href={formatWebsiteUrl(university.website)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Visit Website
+                    <ExternalLink className="w-3 h-3 ml-1" />
+                  </a>
+                </Button>
+              )}
             </CardContent>
           </Card>
         ))}

@@ -118,7 +118,7 @@ export default async function RootLayout({
       <Header user={session.user} />
       <AppSidebar />
       <SidebarInset>
-        <main className=" h-full p-2 md:px-4 md:py-2 mt-12">{children}</main>
+        <main className=" h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

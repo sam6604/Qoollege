@@ -5,7 +5,6 @@ import { format } from "date-fns";
 import { Send, AlertCircle, User, Sparkles, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Markdown } from "@/components/chat/markdown";
 import type { Session } from "next-auth";
 import { useChat, type Message } from "@ai-sdk/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -324,19 +323,22 @@ export default function ChatUi({
                     </div>
 
                     <div
-                      className={`group max-w-[85%] md:max-w-[70%] ${
+                      className={`group max-w-[85%] md:max-w-[70%] overflow-hidden ${
                         message.role === "user" ? "text-right" : ""
                       }`}
                     >
                       <div
-                        className={`rounded-2xl px-4 py-3 ${
+                        className={`rounded-2xl px-4 py-3 overflow-hidden ${
                           message.role === "user"
                             ? "bg-blue-600 text-white rounded-br-sm"
                             : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
                         }`}
                       >
-                        <div className="text-sm leading-relaxed">
+                        <div className="text-sm leading-relaxed overflow-hidden">
                           <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
+                          {/* <pre className="whitespace-pre-wrap break-words overflow-hidden text-wrap max-w-full">
+                            {JSON.stringify(message.content, null, 2)}
+                          </pre> */}
                         </div>
                       </div>
 

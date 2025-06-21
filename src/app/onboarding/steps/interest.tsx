@@ -26,7 +26,7 @@ export default function Interest({ onComplete, onBack }: any) {
     const fetchInterests = async () => {
       try {
         let interestsResponse;
-        
+
         // Fetch interests data
         try {
           interestsResponse = await fetch(
@@ -34,56 +34,70 @@ export default function Interest({ onComplete, onBack }: any) {
           );
         } catch (fetchError) {
           console.error("Network error fetching interests:", fetchError);
-          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          toast.error(
+            "Unable to connect to the server. Please check your internet connection and try again."
+          );
           return;
         }
-    
+
         // Handle interests API HTTP errors
         if (!interestsResponse.ok) {
           const status = interestsResponse.status;
           console.error(`HTTP error fetching interests: ${status}`);
-    
+
           let errorMessage = "Failed to load interests. Please try again.";
-    
+
           try {
             const errorData = await interestsResponse.json();
-            
+
             switch (status) {
               case 400:
-                errorMessage = "Invalid request. Please refresh the page and try again.";
+                errorMessage =
+                  "Invalid request. Please refresh the page and try again.";
                 break;
               case 401:
-                errorMessage = "Your session has expired. Please sign in again.";
+                errorMessage =
+                  "Your session has expired. Please sign in again.";
                 break;
               case 403:
-                errorMessage = "You don't have permission to access interests data.";
+                errorMessage =
+                  "You don't have permission to access interests data.";
                 break;
               case 404:
-                errorMessage = "Interests data not found. Please contact support.";
+                errorMessage =
+                  "Interests data not found. Please contact support.";
                 break;
               case 429:
-                errorMessage = "Too many requests. Please wait a moment and try again.";
+                errorMessage =
+                  "Too many requests. Please wait a moment and try again.";
                 break;
               case 500:
-                errorMessage = "Server error while loading interests. Please try again.";
+                errorMessage =
+                  "Server error while loading interests. Please try again.";
                 break;
               case 502:
               case 503:
               case 504:
-                errorMessage = "Service temporarily unavailable. Please try again in a few minutes.";
+                errorMessage =
+                  "Service temporarily unavailable. Please try again in a few minutes.";
                 break;
               default:
-                errorMessage = errorData.message || "Failed to load interests. Please try again.";
+                errorMessage =
+                  errorData.message ||
+                  "Failed to load interests. Please try again.";
             }
           } catch (parseError) {
-            console.error("Failed to parse interests error response:", parseError);
+            console.error(
+              "Failed to parse interests error response:",
+              parseError
+            );
             // Keep the default error message based on status
           }
-    
+
           toast.error(errorMessage);
           return;
         }
-    
+
         // Parse interests response
         let interestsData;
         try {
@@ -93,16 +107,18 @@ export default function Interest({ onComplete, onBack }: any) {
           toast.error("Failed to process interests data. Please try again.");
           return;
         }
-    
+
         // Validate interests data structure
         if (!Array.isArray(interestsData)) {
           console.error("Invalid interests data format:", interestsData);
-          toast.error("Received invalid interests data. Please refresh the page.");
+          toast.error(
+            "Received invalid interests data. Please refresh the page."
+          );
           return;
         }
-    
+
         let selectedResponse;
-        
+
         // Fetch user's selected interests
         try {
           selectedResponse = await fetchWithAuth(
@@ -110,33 +126,41 @@ export default function Interest({ onComplete, onBack }: any) {
           );
         } catch (fetchError) {
           console.error("Network error fetching user interests:", fetchError);
-          toast.error("Unable to load your selected interests. Please check your connection and try again.");
+          toast.error(
+            "Unable to load your selected interests. Please check your connection and try again."
+          );
           return;
         }
-    
+
         // Handle user interests API HTTP errors
         if (!selectedResponse.ok) {
           const status = selectedResponse.status;
           console.error(`HTTP error fetching user interests: ${status}`);
-    
-          let errorMessage = "Failed to load your selected interests. Please try again.";
-    
+
+          let errorMessage =
+            "Failed to load your selected interests. Please try again.";
+
           try {
             const errorData = await selectedResponse.json();
-            
+
             switch (status) {
               case 400:
-                errorMessage = "Invalid request for user interests. Please refresh the page.";
+                errorMessage =
+                  "Invalid request for user interests. Please refresh the page.";
                 break;
               case 401:
-                errorMessage = "Your session has expired. Please sign in again.";
+                errorMessage =
+                  "Your session has expired. Please sign in again.";
                 break;
               case 403:
-                errorMessage = "You don't have permission to access your interests data.";
+                errorMessage =
+                  "You don't have permission to access your interests data.";
                 break;
               case 404:
                 // 404 might be normal if user has no interests selected yet
-                console.log("No user interests found - this might be normal for new users");
+                console.log(
+                  "No user interests found - this might be normal for new users"
+                );
                 // Set empty selected data and continue
                 const mergedTagsEmpty = interestsData.map(
                   (item: { id: string; name: string }) => ({
@@ -147,45 +171,57 @@ export default function Interest({ onComplete, onBack }: any) {
                 setTags(mergedTagsEmpty);
                 return;
               case 429:
-                errorMessage = "Too many requests. Please wait a moment and try again.";
+                errorMessage =
+                  "Too many requests. Please wait a moment and try again.";
                 break;
               case 500:
-                errorMessage = "Server error while loading your interests. Please try again.";
+                errorMessage =
+                  "Server error while loading your interests. Please try again.";
                 break;
               case 502:
               case 503:
               case 504:
-                errorMessage = "Service temporarily unavailable. Please try again in a few minutes.";
+                errorMessage =
+                  "Service temporarily unavailable. Please try again in a few minutes.";
                 break;
               default:
-                errorMessage = errorData.message || "Failed to load your selected interests. Please try again.";
+                errorMessage =
+                  errorData.message ||
+                  "Failed to load your selected interests. Please try again.";
             }
           } catch (parseError) {
-            console.error("Failed to parse user interests error response:", parseError);
+            console.error(
+              "Failed to parse user interests error response:",
+              parseError
+            );
             // Keep the default error message based on status
           }
-    
+
           toast.error(errorMessage);
           return;
         }
-    
+
         // Parse user interests response
         let selectedData;
         try {
           selectedData = await selectedResponse.json();
         } catch (parseError) {
           console.error("Failed to parse user interests response:", parseError);
-          toast.error("Failed to process your interests data. Please try again.");
+          toast.error(
+            "Failed to process your interests data. Please try again."
+          );
           return;
         }
-    
+
         // Validate selected data structure
         if (!Array.isArray(selectedData)) {
           console.error("Invalid user interests data format:", selectedData);
-          toast.error("Received invalid user interests data. Please refresh the page.");
+          toast.error(
+            "Received invalid user interests data. Please refresh the page."
+          );
           return;
         }
-    
+
         // Process and merge the data
         try {
           const selectedIds = new Set(
@@ -197,22 +233,27 @@ export default function Interest({ onComplete, onBack }: any) {
               selected: selectedIds.has(item.id),
             })
           );
-    
+
           setTags(mergedTags);
         } catch (processingError) {
           console.error("Error processing interests data:", processingError);
-          toast.error("Failed to process interests data. Please refresh the page.");
+          toast.error(
+            "Failed to process interests data. Please refresh the page."
+          );
           return;
         }
-    
       } catch (error: any) {
         console.error("Unexpected error in fetchInterests:", error);
-        
+
         // Check if it's a network error
         if (error instanceof TypeError && error.message.includes("fetch")) {
-          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          toast.error(
+            "Unable to connect to the server. Please check your internet connection and try again."
+          );
         } else {
-          toast.error("An unexpected error occurred while loading interests. Please try again.");
+          toast.error(
+            "An unexpected error occurred while loading interests. Please try again."
+          );
         }
       } finally {
         setTagLoading(false);
@@ -231,55 +272,56 @@ export default function Interest({ onComplete, onBack }: any) {
       const method = tag.selected ? "DELETE" : "POST";
       const action = tag.selected ? "unselect" : "select";
       const actionPast = tag.selected ? "unselected" : "selected";
-  
+
       let response;
-      
+
       try {
-        response = await fetchWithAuth(
-          process.env.NEXT_PUBLIC_API_URL + url,
-          {
-            method,
-            body: JSON.stringify([tag.id]),
-          }
-        );
+        response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + url, {
+          method,
+          body: JSON.stringify([tag.id]),
+        });
       } catch (fetchError) {
         console.error(`Network error ${action}ing interest:`, fetchError);
-        toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+        toast.error(
+          "Unable to connect to the server. Please check your internet connection and try again."
+        );
         return;
       }
-  
+
       // Handle HTTP status errors with user-friendly messages
       if (!response.ok) {
         const status = response.status;
         console.error(`HTTP error ${action}ing interest: ${status}`);
-  
+
         let errorMessage = `Failed to ${action} interest. Please try again.`;
-  
+
         try {
           const errorData = await response.json();
-          
+
           switch (status) {
             case 400:
               // Bad request - invalid data
               if (errorData.message && errorData.message.includes("already")) {
-                errorMessage = tag.selected 
+                errorMessage = tag.selected
                   ? "This interest is already unselected."
                   : "This interest is already selected.";
               } else {
-                errorMessage = errorData.message || "Invalid request. Please try again.";
+                errorMessage =
+                  errorData.message || "Invalid request. Please try again.";
               }
               break;
-  
+
             case 401:
               errorMessage = "Your session has expired. Please sign in again.";
               // Optionally redirect to login
               // window.location.href = "/sign-in";
               break;
-  
+
             case 403:
-              errorMessage = "You don't have permission to modify your interests.";
+              errorMessage =
+                "You don't have permission to modify your interests.";
               break;
-  
+
             case 404:
               if (errorData.message && errorData.message.includes("interest")) {
                 errorMessage = "This interest is no longer available.";
@@ -287,14 +329,14 @@ export default function Interest({ onComplete, onBack }: any) {
                 errorMessage = "Interest not found. Please refresh the page.";
               }
               break;
-  
+
             case 409:
               // Conflict - usually duplicate action
-              errorMessage = tag.selected 
+              errorMessage = tag.selected
                 ? "This interest is already unselected."
                 : "This interest is already selected.";
               break;
-  
+
             case 422:
               // Unprocessable entity - validation errors
               if (errorData.message) {
@@ -306,24 +348,28 @@ export default function Interest({ onComplete, onBack }: any) {
                 errorMessage = "Invalid interest selection. Please try again.";
               }
               break;
-  
+
             case 429:
-              errorMessage = "Too many requests. Please wait a moment before making changes.";
+              errorMessage =
+                "Too many requests. Please wait a moment before making changes.";
               break;
-  
+
             case 500:
               errorMessage = `Server error while ${action}ing interest. Please try again.`;
               break;
-  
+
             case 502:
             case 503:
             case 504:
-              errorMessage = "Service temporarily unavailable. Please try again in a few minutes.";
+              errorMessage =
+                "Service temporarily unavailable. Please try again in a few minutes.";
               break;
-  
+
             default:
               // Use server message if available, otherwise use generic message
-              errorMessage = errorData.message || `Failed to ${action} interest. Please try again.`;
+              errorMessage =
+                errorData.message ||
+                `Failed to ${action} interest. Please try again.`;
           }
         } catch (parseError) {
           console.error("Failed to parse error response:", parseError);
@@ -336,13 +382,14 @@ export default function Interest({ onComplete, onBack }: any) {
               errorMessage = "Your session has expired. Please sign in again.";
               break;
             case 403:
-              errorMessage = "You don't have permission to modify your interests.";
+              errorMessage =
+                "You don't have permission to modify your interests.";
               break;
             case 404:
               errorMessage = "Interest not found. Please refresh the page.";
               break;
             case 409:
-              errorMessage = tag.selected 
+              errorMessage = tag.selected
                 ? "This interest is already unselected."
                 : "This interest is already selected.";
               break;
@@ -358,34 +405,41 @@ export default function Interest({ onComplete, onBack }: any) {
             case 502:
             case 503:
             case 504:
-              errorMessage = "Service temporarily unavailable. Please try again later.";
+              errorMessage =
+                "Service temporarily unavailable. Please try again later.";
               break;
             default:
               errorMessage = `Failed to ${action} interest. Please try again.`;
           }
         }
-  
+
         toast.error(errorMessage);
         return;
       }
-    
+
       // Update local state optimistically
       setTags(
         tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
       );
-  
+
       // Show success message
       toast.success(`Interest ${actionPast} successfully!`);
-  
     } catch (error: any) {
-      console.error(`Unexpected error ${tag.selected ? "unselecting" : "selecting"} interest:`, error);
-      
+      console.error(
+        `Unexpected error ${tag.selected ? "unselecting" : "selecting"} interest:`,
+        error
+      );
+
       // Check if it's a network error
       if (error instanceof TypeError && error.message.includes("fetch")) {
-        toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+        toast.error(
+          "Unable to connect to the server. Please check your internet connection and try again."
+        );
       } else {
         const action = tag.selected ? "unselect" : "select";
-        toast.error(`An unexpected error occurred while trying to ${action} this interest. Please try again.`);
+        toast.error(
+          `An unexpected error occurred while trying to ${action} this interest. Please try again.`
+        );
       }
     } finally {
       setIsUpdating(false);
@@ -399,7 +453,8 @@ export default function Interest({ onComplete, onBack }: any) {
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL
+        `${
+          process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -437,11 +492,14 @@ export default function Interest({ onComplete, onBack }: any) {
   };
 
   const filteredTags = tags
-    .filter(
-      (tag) =>
-        !tag.selected &&
-        tag.name.toLowerCase().includes(searchTag.toLowerCase())
-    )
+    .filter((tag) => {
+      if (tag.selected) return false;
+
+      const searchTerms = searchTag.toLowerCase().trim().split(/\s+/);
+      const interestName = tag.name.toLowerCase();
+
+      return searchTerms.every((term) => interestName.includes(term));
+    })
     .slice(0, 15);
 
   const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
@@ -473,7 +531,11 @@ export default function Interest({ onComplete, onBack }: any) {
               value={searchTag}
               onChange={(e) => setSearchTag(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter" && searchTag.trim() && filteredTags.length === 0) {
+                if (
+                  e.key === "Enter" &&
+                  searchTag.trim() &&
+                  filteredTags.length === 0
+                ) {
                   createInterest();
                 }
               }}

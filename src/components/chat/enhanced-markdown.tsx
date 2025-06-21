@@ -57,6 +57,47 @@ const markdownComponents = {
   },
 };
 
+interface JsonBlock {
+  type: "university_info" | "university_recommendations" | "unknown";
+  data: any;
+  start: number;
+  end: number;
+  fullMatch: string;
+}
+
+function parseJsonBlocks(content: string): JsonBlock[] {
+  const jsonBlocks: JsonBlock[] = [];
+
+  // Find all JSON blocks (both ```json and ```university formats)
+  const jsonRegex =
+    /```(?:json|university|recommendations)\s*\n([\s\S]*?)\n```/g;
+  let match;
+
+  while ((match = jsonRegex.exec(content)) !== null) {
+    try {
+      let jsonString = match[1].trim();
+
+      // Remove any extra backticks or formatting
+      jsonString = jsonString.replace(/^```json\s*/, "").replace(/\s*```$/, "");
+
+      const jsonData = JSON.parse(jsonString);
+
+      jsonBlocks.push({
+        type: jsonData.type || "unknown",
+        data: jsonData,
+        start: match.index!,
+        end: match.index! + match[0].length,
+        fullMatch: match[0],
+      });
+    } catch (error) {
+      console.error("Error parsing JSON block:", error);
+      // Skip invalid JSON blocks
+    }
+  }
+
+  return jsonBlocks.sort((a, b) => a.start - b.start);
+}
+
 export default function EnhancedMarkdown({ children }: EnhancedMarkdownProps) {
   // If the content is just JSON without any text, show a thinking indicator
   const isOnlyJson =
@@ -77,132 +118,81 @@ export default function EnhancedMarkdown({ children }: EnhancedMarkdownProps) {
     );
   }
 
-  // Check if the content contains recommendations (handle both ```recommendations and ```json with recommendations)
-  const recommendationsMatch = children.match(
-    /```(?:recommendations|json)\s*\n([\s\S]*?)\n```/
-  );
+  const jsonBlocks = parseJsonBlocks(children);
 
-  // Check if the content contains university info (handle both ```university and ```json with university)
-  const universityInfoMatch = children.match(
-    /```(?:university|json)\s*\n([\s\S]*?)\n```/
-  );
+  // If no JSON blocks found, render as regular markdown
+  if (jsonBlocks.length === 0) {
+    return (
+      <div className="prose prose-sm max-w-none">
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          components={markdownComponents}
+        >
+          {children}
+        </ReactMarkdown>
+      </div>
+    );
+  }
 
-  // Try to parse recommendations first
-  if (recommendationsMatch) {
-    try {
-      let jsonString = recommendationsMatch[1].trim();
+  // Render content with JSON blocks replaced by components
+  const segments = [];
+  let lastIndex = 0;
 
-      // Remove any extra backticks or formatting
-      jsonString = jsonString.replace(/^```json\s*/, "").replace(/\s*```$/, "");
-
-      const jsonData = JSON.parse(jsonString);
-
-      if (jsonData.type === "university_recommendations") {
-        // Split the content to render before and after the recommendations
-        const beforeRecommendations = children.substring(
-          0,
-          recommendationsMatch.index
-        );
-        const afterRecommendations = children.substring(
-          (recommendationsMatch.index || 0) + recommendationsMatch[0].length
-        );
-
-        return (
-          <>
-            {beforeRecommendations && (
-              <div className="prose prose-sm max-w-none">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={markdownComponents}
-                >
-                  {beforeRecommendations}
-                </ReactMarkdown>
-              </div>
-            )}
-            <UniversityRecommendations
-              recommendations={jsonData.data.recommendations}
-              profileSummary={jsonData.data.profileSummary}
-            />
-            {afterRecommendations && (
-              <div className="prose prose-sm max-w-none">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={markdownComponents}
-                >
-                  {afterRecommendations}
-                </ReactMarkdown>
-              </div>
-            )}
-          </>
+  for (const block of jsonBlocks) {
+    // Add text content before this JSON block
+    if (block.start > lastIndex) {
+      const textContent = children.substring(lastIndex, block.start).trim();
+      if (textContent) {
+        segments.push(
+          <div key={`text-${lastIndex}`} className="prose prose-sm max-w-none">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={markdownComponents}
+            >
+              {textContent}
+            </ReactMarkdown>
+          </div>
         );
       }
-    } catch (error) {
-      console.error("Error parsing recommendations data:", error);
-      // Fall back to regular markdown if parsing fails
+    }
+
+    // Add the appropriate component for this JSON block
+    if (block.type === "university_recommendations") {
+      segments.push(
+        <UniversityRecommendations
+          key={`rec-${block.start}`}
+          recommendations={block.data.data.recommendations}
+          profileSummary={block.data.data.profileSummary}
+        />
+      );
+    } else if (block.type === "university_info") {
+      segments.push(
+        <UniversityInfoCard
+          key={`uni-${block.start}`}
+          university={block.data.data.university}
+        />
+      );
+    }
+
+    lastIndex = block.end;
+  }
+
+  // Add any remaining text content after the last JSON block
+  if (lastIndex < children.length) {
+    const textContent = children.substring(lastIndex).trim();
+    if (textContent) {
+      segments.push(
+        <div key={`text-${lastIndex}`} className="prose prose-sm max-w-none">
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            components={markdownComponents}
+          >
+            {textContent}
+          </ReactMarkdown>
+        </div>
+      );
     }
   }
 
-  // Try to parse university info if no recommendations found
-  if (universityInfoMatch && !recommendationsMatch) {
-    try {
-      let jsonString = universityInfoMatch[1].trim();
-
-      // Remove any extra backticks or formatting
-      jsonString = jsonString.replace(/^```json\s*/, "").replace(/\s*```$/, "");
-
-      const jsonData = JSON.parse(jsonString);
-
-      if (jsonData.type === "university_info") {
-        // Split the content to render before and after the university info
-        const beforeUniversityInfo = children.substring(
-          0,
-          universityInfoMatch.index
-        );
-        const afterUniversityInfo = children.substring(
-          (universityInfoMatch.index || 0) + universityInfoMatch[0].length
-        );
-
-        return (
-          <>
-            {beforeUniversityInfo && (
-              <div className="prose prose-sm max-w-none">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={markdownComponents}
-                >
-                  {beforeUniversityInfo}
-                </ReactMarkdown>
-              </div>
-            )}
-            <UniversityInfoCard university={jsonData.data.university} />
-            {afterUniversityInfo && (
-              <div className="prose prose-sm max-w-none">
-                <ReactMarkdown
-                  remarkPlugins={[remarkGfm]}
-                  components={markdownComponents}
-                >
-                  {afterUniversityInfo}
-                </ReactMarkdown>
-              </div>
-            )}
-          </>
-        );
-      }
-    } catch (error) {
-      console.error("Error parsing university info data:", error);
-      // Fall back to regular markdown if parsing fails
-    }
-  }
-
-  // Default to regular markdown with proper spacing
-  return (
-    <div className="prose prose-sm max-w-none">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
-        components={markdownComponents}
-      >
-        {children}
-      </ReactMarkdown>
-    </div>
-  );
+  return <>{segments}</>;
 }
