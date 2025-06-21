@@ -437,12 +437,13 @@ export default function Interest({ onComplete, onBack }: any) {
   };
 
   const filteredTags = tags
-    .filter(
-      (tag) =>
-        !tag.selected &&
-        tag.name.toLowerCase().includes(searchTag.toLowerCase())
-    )
-    .slice(0, 15);
+    .filter((tag) => {
+      if (tag.selected) return false;
+      const words = searchTag.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length === 0) return true;
+      return words.every((word) => tag.name.toLowerCase().includes(word));
+    })
+    .slice(0, 20);
 
   const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
 
@@ -456,8 +457,8 @@ export default function Interest({ onComplete, onBack }: any) {
 
   return (
     <OnboardingCard
-      heading="Interests"
-      subHeading="Tell us about your interests"
+      heading="Non-Academic Interests"
+      subHeading="Tell us about your hobbies, passions, and interests outside academics"
       onNext={onComplete}
       onBack={onBack}
       isLoading={tagLoading}
