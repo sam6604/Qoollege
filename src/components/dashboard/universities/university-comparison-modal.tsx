@@ -326,6 +326,27 @@ function UniversityComparisonCard({
     (cgpaScores.perc50 !== null && cgpaScores.perc50 !== 0) ||
     (cgpaScores.perc75 !== null && cgpaScores.perc75 !== 0)
   );
+
+  const hasValidDeadline = (() => {
+    const deadline = safeGet(() => university.academics?.deadline, null);
+    if (!deadline) return false;
+  
+    return (
+      (deadline.early_action != null && deadline.early_action !== "") ||
+      (deadline.regular != null && deadline.regular !== "") ||
+      (deadline.transfer != null && deadline.transfer !== "")
+    );
+  })();
+  
+  const hasValidApplicationMethods = (() => {
+    const methods = safeGet(() => university.academics?.application_methods, null);
+    if (!methods) return false;
+  
+    return (
+      (methods.common_app_url != null && methods.common_app_url !== "") ||
+      (methods.institution_url != null && methods.institution_url !== "")
+    );
+  })();
   
   return (
     <div
@@ -726,7 +747,7 @@ function UniversityComparisonCard({
                 </span>
               </div>
 
-              {safeGet(() => university.academics?.deadline, null) !== null ? (
+              {hasValidDeadline && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
@@ -763,14 +784,9 @@ function UniversityComparisonCard({
                     </div>
                   )}
                 </div>
-              ) : (
-                <p className="text-muted-foreground">
-                  No deadline information available
-                </p>
               )}
 
-              {safeGet(() => university.academics?.application_methods, null) !==
-                null && (
+              {hasValidApplicationMethods && (
                   <div className="space-y-2 mt-3">
                     <p className="text-sm font-medium">Application Methods</p>
 

@@ -250,6 +250,16 @@ function RecommendationComparisonCard({
           );
         })();
         
+        const hasValidDeadline = (() => {
+          const deadline = safeGet(() => university.academics.deadline, null);
+          if (!deadline) return false;
+        
+          return (
+            (deadline.early_action != null && deadline.early_action !== "") ||
+            (deadline.regular != null && deadline.regular !== "")
+          );
+        })();
+        
 
         
   return (
@@ -532,7 +542,7 @@ function RecommendationComparisonCard({
                 </span>
               </div>
 
-              {safeGet(() => university.academics.deadline, null) && (
+              {hasValidDeadline && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
@@ -583,7 +593,10 @@ function RecommendationComparisonCard({
                   Acceptance Rate
                 </span>
                 <span className="text-sm font-medium">
-                  {formatPercentage(university.academics.admission_rate)}
+                {safeGet(
+                    () => formatPercentage(recommendation.acceptance_rate),
+                    "Not available"
+                  )}
                 </span>
               </div>
 
