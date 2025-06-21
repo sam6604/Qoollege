@@ -54,7 +54,6 @@ export default function UniversityListWithComparison({
     []
   );
 
-
   // Track if comparison mode is active
   const isComparisonActive = comparedUniversities.length > 0;
 
@@ -128,7 +127,7 @@ export default function UniversityListWithComparison({
     if (pagination.totalPages <= 1) return null;
 
     return (
-      <div className="my-3 md:my-2">
+      <div className="">
         <Pagination>
           <PaginationContent>
             <PaginationItem>
@@ -252,33 +251,31 @@ export default function UniversityListWithComparison({
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-8 p-6">
+    <div className="flex flex-col md:flex-row gap-8">
       <div className="flex-1">
         {/* Sticky header section */}
         <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-gray-200/60">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 md:flex-col md:items-start lg:flex-row">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
+            <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
+              <span className="whitespace-nowrap">College List</span>
+              {/* <Badge variant="secondary" className="ml-2 font-normal">
+                {universities.length} of {pagination.totalCount}
+              </Badge> */}
+            </h2>
 
-            <div className="mt-3 w-full">
-              <h2 className="text-lg sm:text-xl font-medium flex sm:flex-wrap gap-2 items-center justify-between sm:justify-normal md:justify-between lg:justify-normal">
-                <span className="whitespace-nowrap">College List</span>
-                <Badge variant="secondary" className=" font-normal sm:ml-0">
-                  {universities.length} of {pagination.totalCount}
-                </Badge>
-              </h2>
-            </div>
+            <PaginationControls />
 
-            <div className="w-full flex items-center flex-col gap-1 md:flex-col sm:items-start md:items-center lg:items-end">
-              <PaginationControls />
-
-              {comparedUniversities.length > 0 && (
-                <ComparisonButton
-                  universityIds={comparedUniversities}
-                  size="sm"
-                  className="sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2 md:my-3"
-                  disabled={comparedUniversities.length > 3 || comparedUniversities.length === 1}
-                />
-              )}
-            </div>
+            {comparedUniversities.length > 0 && (
+              <ComparisonButton
+                universityIds={comparedUniversities}
+                size="sm"
+                className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
+                disabled={
+                  comparedUniversities.length > 3 ||
+                  comparedUniversities.length === 1
+                }
+              />
+            )}
           </div>
         </div>
 

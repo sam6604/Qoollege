@@ -246,6 +246,7 @@ export async function POST(request: NextRequest) {
                           .map((p: any) => p.title)
                       : [],
                     matchScore: r.user_score,
+                    website: r.university.website,
                   })),
                 profileSummary: formattedUserData
                   ? {

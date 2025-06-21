@@ -27,9 +27,11 @@ import {
   Award,
   Lightbulb,
   Bookmark,
-  ShieldCheck,
+  Shield,
   Target,
-  Mountain
+  TrendingUp,
+  Mountain,
+  ShieldCheck,
 } from "lucide-react";
 import type { UniversityRecommendation } from "@/types/recommendation";
 import toast from "react-hot-toast";
@@ -45,34 +47,11 @@ export function RecomUniversityCard({
   onToggleCompare,
   compareCount,
 }: RecomUniversityCardProps) {
+  // console.log("university", university);
   const router = useRouter();
+
   const [logoError, setLogoError] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-
-  const getClassificationStyle = (classification: string) => {
-    switch (classification.toLowerCase()) {
-      case "safe":
-        return {
-          color: "bg-green-100 text-green-800",
-          icon: <ShieldCheck className="w-4 h-4" />,
-        };
-      case "target":
-        return {
-          color: "bg-yellow-100 text-yellow-800",
-          icon: <Target className="w-4 h-4" />,
-        };
-      case "reach":
-        return {
-          color: "bg-red-100 text-red-800",
-          icon: <Mountain className="w-4 h-4" />,
-        };
-      default:
-        return {
-          color: "bg-gray-100 text-gray-800",
-          icon: <Award className="w-4 h-4" />,
-        };
-    }
-  };
 
   // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
@@ -110,17 +89,70 @@ export function RecomUniversityCard({
     }).format(adjustedValue);
   };
 
-  // Calculate match percentage
-  const matchPercentage = Math.min(
-    100,
-    safeGet(() => university.user_score, 0)
+  // Get acceptance rate
+  const acceptanceRate = safeGet(() => university.acceptance_rate, 0);
+
+  // Get acceptance rate styling
+  const getAcceptanceRateStyle = (rate: number) => {
+    // Convert to percentage if needed (assuming rate is between 0-1)
+    const percentage = rate < 1 ? rate * 100 : rate;
+
+    if (percentage >= 80) {
+      return {
+        badgeClass: "bg-green-600 hover:bg-green-700 text-white",
+        borderClass: "border-t-green-500",
+      };
+    } else if (percentage >= 50) {
+      return {
+        badgeClass: "bg-blue-600 hover:bg-blue-700 text-white",
+        borderClass: "border-t-blue-500",
+      };
+    } else {
+      return {
+        badgeClass: "bg-yellow-700 hover:bg-yellow-800 text-white",
+        borderClass: "border-t-yellow-500",
+      };
+    }
+  };
+
+  const acceptanceStyle = getAcceptanceRateStyle(acceptanceRate);
+
+  // Get classification styling
+  const getClassificationStyle = (classification: string) => {
+    switch (classification?.toLowerCase()) {
+      case "safe":
+        return {
+          variant: "default" as const,
+          className:
+            "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800 hover:bg-green-200",
+          icon: Shield,
+        };
+      case "target":
+        return {
+          variant: "default" as const,
+          className:
+            "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800 hover:bg-blue-200",
+          icon: Target,
+        };
+      case "reach":
+        return {
+          variant: "default" as const,
+          className:
+            "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800 hover:bg-amber-200",
+          icon: TrendingUp,
+        };
+      default:
+        return {
+          variant: "outline" as const,
+          className: "",
+          icon: Award,
+        };
+    }
+  };
+
+  const classificationStyle = getClassificationStyle(
+    university.classification || ""
   );
-  // const matchColor =
-  //   matchPercentage >= 90
-  //     ? "bg-green-500"
-  //     : matchPercentage >= 75
-  //       ? "bg-blue-500"
-  //       : "bg-amber-500";
 
   // Handle card click
   const handleCardClick = () => {
@@ -143,23 +175,9 @@ export function RecomUniversityCard({
   };
 
   return (
-    <Card className="overflow-hidden hover:shadow-md transition-shadow duration-200 border-t-[5px] relative   border-t-blue-500">
-      {/* Match percentage badge - positioned absolutely in the top right */}
-      {/* <div className="absolute top-3 right-4 z-10">
-        <Badge
-          variant={
-            matchPercentage >= 90
-              ? "success"
-              : matchPercentage >= 75
-              ? "default"
-              : "secondary"
-          }
-          className="text-sm px-2.5 py-1 font-bold"
-        >
-          {Math.round(matchPercentage)}% Match
-        </Badge>
-      </div> */}
-
+    <Card
+      className={`overflow-hidden hover:shadow-md transition-shadow duration-200 border-t-[5px] ${acceptanceStyle.borderClass}`}
+    >
       <CardContent className="p-0">
         <div className="p-5 pt-6">
           {/* University header */}
@@ -180,19 +198,32 @@ export function RecomUniversityCard({
               )}
             </div>
             <div className="flex-1 pt-1">
-              <h3 className="font-semibold text-xl line-clamp-1 pr-2">
-                {safeGet(() => university.university.name, "College")}
-              </h3>
-              {/* <div className="flex items-center text-sm text-muted-foreground mt-1">
-                <MapPin className="h-3.5 w-3.5 mr-1" />
-                <span>USA</span>
-                <Badge variant="outline" className="ml-2 text-xs">
-                  {safeGet(
-                    () => university.university.academics.ownership,
-                    "Not available"
-                  )}
+              <div className="flex items-center justify-between mb-1">
+                <h3 className="font-semibold text-xl line-clamp-1">
+                  {safeGet(() => university.university.name, "College")}
+                </h3>
+                <Badge
+                  variant="default"
+                  className={`text-sm px-3 py-1.5 font-bold flex-shrink-0 ${acceptanceStyle.badgeClass}`}
+                >
+                  {formatPercentage(acceptanceRate)} chances
                 </Badge>
-              </div> */}
+              </div>
+              <div className="flex items-center gap-2">
+                {university.classification && (
+                  <Badge
+                    variant={classificationStyle.variant}
+                    className={`flex items-center gap-1 py-1 px-2 text-xs font-medium ${classificationStyle.className}`}
+                  >
+                    <classificationStyle.icon className="h-3 w-3" />
+                    {university.classification}
+                  </Badge>
+                )}
+                {/* <div className="flex items-center text-sm text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5 mr-1" />
+                  <span>USA</span>
+                </div> */}
+              </div>
             </div>
           </div>
 
@@ -214,49 +245,7 @@ export function RecomUniversityCard({
             />
           </div> */}
 
-          {/* Match indicators */}
-          <div className="flex flex-wrap gap-2 mb-5">
-            {/* <Badge
-              variant={
-                university.extra_data.budget_match ? "outline" : "secondary"
-              }
-              className="flex items-center gap-1 py-1 px-3"
-            >
-              <DollarSign className="h-3.5 w-3.5" />
-              <span className="mr-1">Budget:</span>
-              {university.extra_data.budget_match ? (
-                <CheckCircle className="h-3.5 w-3.5 text-green-500" />
-              ) : (
-                <XCircle className="h-3.5 w-3.5 text-red-500" />
-              )}
-            </Badge> */}
-            {/* <Badge
-              variant={
-                university.extra_data.location_match ? "outline" : "secondary"
-              }
-              className="flex items-center gap-1 py-1 px-3"
-            >
-              <MapPin className="h-3.5 w-3.5" />
-              <span className="mr-1">Location:</span>
-              {university.extra_data.location_match ? (
-                <CheckCircle className="h-3.5 w-3.5 text-green-500" />
-              ) : (
-                <XCircle className="h-3.5 w-3.5 text-red-500" />
-              )}
-            </Badge> */}
-            {university.classification && (() => {
-              const { color, icon } = getClassificationStyle(university.classification);
-              return (
-                <Badge
-                  variant="outline"
-                  className={`flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium ${color}`}
-                >
-                  {icon}
-                  <span className="capitalize">{university.classification}</span>
-                </Badge>
-              );
-            })()}
-          </div>
+          {/* Match indicators - removed since classification is now next to the name */}
 
           {/* Key stats */}
           <div className="grid grid-cols-2 gap-x-6 gap-y-4 mb-5">
@@ -285,8 +274,8 @@ export function RecomUniversityCard({
                     () =>
                       university.university.academics.graduation_rate
                         ? formatPercentage(
-                          university.university.academics.graduation_rate
-                        )
+                            university.university.academics.graduation_rate
+                          )
                         : "Not available",
                     "Not available"
                   )}
@@ -302,7 +291,7 @@ export function RecomUniversityCard({
 
                 <p className="font-medium">
                   {university.university.admissions.SAT.min &&
-                    university.university.admissions.SAT.max ? (
+                  university.university.admissions.SAT.max ? (
                     <span>
                       {university.university.admissions.SAT.min}-
                       {university.university.admissions.SAT.max}
@@ -360,75 +349,75 @@ export function RecomUniversityCard({
                 () => university.extra_data.reason.length > 0,
                 false
               ) && (
-                  <div className="mb-5">
-                    <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                      <Award className="h-4 w-4 text-green-600" />
-                      Why This College Matches Your Profile
-                    </h4>
-                    <ul className="list-disc pl-5 space-y-2">
-                      {safeGet(() => university.extra_data.reason, []).map(
-                        (reason, index) => (
-                          <li
-                            key={index}
-                            className="text-sm text-muted-foreground"
-                          >
-                            {reason}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                )}
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-green-600" />
+                    Why This College Matches Your Profile
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {safeGet(() => university.extra_data.reason, []).map(
+                      (reason, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {reason}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
 
               {/* Programs */}
               {safeGet(
                 () => university.extra_data.programs?.length > 0,
                 false
               ) && (
-                  <div className="mb-5">
-                    <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                      <Bookmark className="h-4 w-4 text-blue-600" />
-                      Available Programs
-                    </h4>
-                    <ul className="list-disc pl-5 space-y-2">
-                      {safeGet(() => university.extra_data.programs, []).map(
-                        (program, index) => (
-                          <li
-                            key={index}
-                            className="text-sm text-muted-foreground"
-                          >
-                            {program}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                )}
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Bookmark className="h-4 w-4 text-blue-600" />
+                    Available Programs
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {safeGet(() => university.extra_data.programs, []).map(
+                      (program, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {program}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
 
               {/* Suggestions */}
               {safeGet(
                 () => university.extra_data.suggest.length > 0,
                 false
               ) && (
-                  <div>
-                    <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                      <Lightbulb className="h-4 w-4 text-amber-600" />
-                      Recommendations for You
-                    </h4>
-                    <ul className="list-disc pl-5 space-y-2">
-                      {safeGet(() => university.extra_data.suggest, []).map(
-                        (suggestion, index) => (
-                          <li
-                            key={index}
-                            className="text-sm text-muted-foreground"
-                          >
-                            {suggestion}
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                )}
+                <div>
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Lightbulb className="h-4 w-4 text-amber-600" />
+                    Recommendations for You
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {safeGet(() => university.extra_data.suggest, []).map(
+                      (suggestion, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {suggestion}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
             </div>
           </CollapsibleContent>
         </Collapsible>
@@ -445,10 +434,11 @@ export function RecomUniversityCard({
           />
           <label
             htmlFor={`compare-${university.id}`}
-            className={`text-sm font-medium leading-none ${!university.isCompared && compareCount >= 3
+            className={`text-sm font-medium leading-none ${
+              !university.isCompared && compareCount >= 3
                 ? "cursor-not-allowed opacity-70"
                 : "cursor-pointer"
-              }`}
+            }`}
             onClick={(e) => e.stopPropagation()}
           >
             Add to Compare

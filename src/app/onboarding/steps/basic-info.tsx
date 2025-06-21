@@ -46,6 +46,7 @@ export default function BasicInfo({
   data,
   isLoading,
 }: BasicInfoProps) {
+  console.log("data", data);
   const [formData, setFormData] = React.useState<BasicInfoData>({
     firstName: data.firstName || "",
     lastName: data.lastName || "",
@@ -63,6 +64,15 @@ export default function BasicInfo({
 
   const [showParentEmail, setShowParentEmail] = React.useState(false);
   const [showConsentDialog, setShowConsentDialog] = React.useState(false);
+  const [consentGiven, setConsentGiven] = React.useState(false);
+
+  // Check localStorage for consent on component mount
+  useEffect(() => {
+    const storedConsent = localStorage.getItem("parentalConsentGiven");
+    if (storedConsent === "true") {
+      setConsentGiven(true);
+    }
+  }, []);
 
   useEffect(() => {
     // Check if all required fields are filled
@@ -96,6 +106,11 @@ export default function BasicInfo({
       const age = calculateAge(data.dateOfBirth);
       if (age < 18) {
         setShowParentEmail(true);
+        // Set consent as given if parent email already exists and user is under 18
+        if (data.parentEmail && data.parentEmail.trim() !== "") {
+          setConsentGiven(true);
+          localStorage.setItem("parentalConsentGiven", "true");
+        }
       }
     }
   }, [data.parentEmail, data.dateOfBirth]);
@@ -190,7 +205,13 @@ export default function BasicInfo({
     // Check if user is under 18
     const age = calculateAge(dateString);
     if (age < 18) {
-      setShowConsentDialog(true);
+      // Only show consent dialog if consent hasn't been given before
+      if (!consentGiven) {
+        setShowConsentDialog(true);
+      } else {
+        // If consent was already given, just show parent email field
+        setShowParentEmail(true);
+      }
     } else {
       // If user is 18+, clear parent email and hide the field
       setFormData((prev) => ({ ...prev, parentEmail: "" }));
@@ -199,13 +220,16 @@ export default function BasicInfo({
   };
 
   const handleConsentConfirm = () => {
+    // Store consent in localStorage
+    localStorage.setItem("parentalConsentGiven", "true");
+    setConsentGiven(true);
     setShowParentEmail(true);
     setShowConsentDialog(false);
   };
 
   const handleConsentCancel = () => {
     // Reset the date of birth
-    setFormData((prev) => ({ ...prev, dateOfBirth: "" }));
+    setFormData((prev) => ({ ...prev, dateOfBirth: data.dateOfBirth || "" }));
     setShowConsentDialog(false);
     // Clear parent email and hide the field
     setFormData((prev) => ({ ...prev, parentEmail: "" }));
@@ -564,7 +588,7 @@ export default function BasicInfo({
               </Label>
               <DatePicker
                 className="mt-1"
-                // selectedDate={}
+                selectedDate={memoizedDate}
                 setDateFn={handleDateChange}
                 startYear={getYear(new Date()) - 100}
                 endYear={getYear(new Date())}

@@ -17,7 +17,7 @@ export const systemInstruction = `
   - User: "What universities should I apply to?"
   - You: Call getRecommendations tool
   - Tool returns: [list of universities with data]
-  - You: MUST then say something like "Based on your profile, I found some great matches! Here are my top recommendations..." and explain each one
+  - You: MUST then say something like "Based on your profile, I found some great matches! Here are my top recommendations..." and explain each one. The data returned from the tool may have gaps, thus you should always acknowledge that. YOU MUST ALSO INFORM the user that our team is always working on improving the data, although for now, we recommend you to refer to the website for the latest information.
 
   This is essential for providing value to students. Tool calls without follow-up responses are useless.
 
