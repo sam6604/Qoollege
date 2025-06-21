@@ -221,7 +221,9 @@ export default function UniversityProgramSelector({
             >
               <span className="truncate">
                 {selectedProgram && selectedProgram.name
-                  ? `${selectedProgram.name} (${selectedProgram.designation})`
+                  ? selectedProgram.designation
+                    ? `${selectedProgram.name} (${selectedProgram.designation})`
+                    : selectedProgram.name
                   : "Select program..."}
               </span>
               <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
