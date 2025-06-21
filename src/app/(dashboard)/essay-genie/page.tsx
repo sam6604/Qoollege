@@ -69,7 +69,9 @@ export default function EssayGeniePage() {
   }, []);
 
   // Add handler for university selection that resets program
-  const handleUniversitySelect = (university: { id: string; name: string } | null) => {
+  const handleUniversitySelect = (
+    university: { id: string; name: string } | null
+  ) => {
     setSelectedUniversity(university);
     // Reset program when university changes
     setSelectedProgram(null);
@@ -97,8 +99,8 @@ export default function EssayGeniePage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="container mx-auto py-8 px-4">
+    <div className="min-h-[calc(100vh-5rem)]">
+      <div className="py-8 px-4">
         {/* Header */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
@@ -132,7 +134,9 @@ export default function EssayGeniePage() {
             <div className="flex justify-center mt-6">
               <Button
                 onClick={handleStart}
-                disabled={!selectedUniversity?.id || !selectedProgram?.id || isStarting}
+                disabled={
+                  !selectedUniversity?.id || !selectedProgram?.id || isStarting
+                }
                 className="px-8 py-3 text-lg font-semibold bg-primary text-primary-foreground hover:bg-transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
               >
                 {isStarting ? (
@@ -152,24 +156,22 @@ export default function EssayGeniePage() {
         </Card>
 
         {/* Dashboard */}
-        {
-          universityProgramStats.length > 0 && (
-            <Card className="mb-8 shadow-lg border bg-white">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <BookOpen className="h-5 w-5 text-blue-600" />
-                  Your Essay Journey
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <EssayGenieDashboard
-                  data={universityProgramStats}
-                  isLoading={isLoadingStats}
-                />
-              </CardContent>
-            </Card>
-          )
-        }
+        {universityProgramStats.length > 0 && (
+          <Card className="mb-8 shadow-lg border bg-white">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <BookOpen className="h-5 w-5 text-blue-600" />
+                Your Essay Journey
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <EssayGenieDashboard
+                data={universityProgramStats}
+                isLoading={isLoadingStats}
+              />
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );
