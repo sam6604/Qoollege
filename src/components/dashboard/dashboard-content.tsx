@@ -156,6 +156,8 @@ export function DashboardContent() {
         response.json()
       );
 
+      console.log(jsonData);
+
       if (parseError) {
         throw new Error(`Failed to parse response: ${parseError.message}`);
       }
@@ -387,10 +389,15 @@ export function DashboardContent() {
             <AlertTitle>Profile Issue Detected</AlertTitle>
             <AlertDescription>
               There seems to be an issue with loading your preferences. Please
-              try updating your preferences to get personalized recommendations.
+              ensure you have added your education details, with a CGPA. You may
+              also try update your preferences to get personalized
+              recommendations.
             </AlertDescription>
           </Alert>
           <div className="flex justify-center mt-4">
+            <Button asChild variant="outline" className="mr-2">
+              <Link href="/settings">Update Education Details</Link>
+            </Button>
             <Button asChild variant="outline" className="mr-2">
               <Link href="/preferences">Update Preferences</Link>
             </Button>
