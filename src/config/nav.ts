@@ -48,11 +48,11 @@ export const navigationItems: NavItem[] = [
   //   href: "/help",
   //   icon: HelpCircle,
   // },
-  {
-    title: "Taskboard",
-    href: "/counsellor-tasks",
-    icon: Clipboard,
-  }
+  // {
+  //   title: "Taskboard",
+  //   href: "/counsellor-tasks",
+  //   icon: Clipboard,
+  // }
 ];
 
 export const accountItems: NavItem[] = [

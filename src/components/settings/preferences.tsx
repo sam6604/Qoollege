@@ -29,7 +29,7 @@ export default function PreferencesContent() {
         // Fetch interests data
         try {
           interestsResponse = await fetch(
-            process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests`
+            process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`
           );
         } catch (fetchError) {
           console.error("Network error fetching interests:", fetchError);
@@ -86,7 +86,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                    "Failed to load interests. Please try again."
+                  "Failed to load interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -190,7 +190,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                    "Failed to load your selected interests. Please try again."
+                  "Failed to load your selected interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -308,8 +308,7 @@ export default function PreferencesContent() {
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${
-          process.env.NEXT_PUBLIC_API_URL
+        `${process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -347,23 +346,31 @@ export default function PreferencesContent() {
   };
 
   const filteredTags = tags
-    .filter(
-      (tag) =>
-        !tag.selected &&
-        tag.name.toLowerCase().includes(searchTag.toLowerCase())
-    )
-    .slice(0, 15);
+    .filter((tag) => {
+      if (tag.selected) return false;
+      const words = searchTag.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      if (words.length === 0) return true;
+      return words.every((word) => tag.name.toLowerCase().includes(word));
+    })
+    .slice(0, 25);
 
   const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
 
   return (
     <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-6">
+      {/* Non-Academic Interests subtitle and description */}
+      <div>
+        <h2 className="text-xl font-semibold">Non-Academic Interests</h2>
+        <p className="text-gray-600 text-sm">
+          Tell us about your hobbies, passions, and interests outside academics.
+        </p>
+      </div>
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
           <Input
             type="text"
-            placeholder="Search"
+            placeholder="Search or add non-academic interest"
             className="pl-9 w-full"
             value={searchTag}
             onChange={(e) => setSearchTag(e.target.value)}

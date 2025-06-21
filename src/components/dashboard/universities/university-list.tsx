@@ -280,7 +280,7 @@ export default function UniversityListWithComparison({
         </div>
 
         <div className="grid gap-4 xl:grid-cols-2">
-          {universities.map((university) => (
+          {universitiesWithCompareState.map((university) => (
             <UniversityCard
               key={university.id}
               university={university}

@@ -514,8 +514,8 @@ export default function Interest({ onComplete, onBack }: any) {
 
   return (
     <OnboardingCard
-      heading="Interests"
-      subHeading="Tell us about your interests"
+      heading="Non-Academic Interests"
+      subHeading="Tell us about your hobbies, passions, and interests outside academics"
       onNext={onComplete}
       onBack={onBack}
       isLoading={tagLoading}

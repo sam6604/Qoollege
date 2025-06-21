@@ -244,15 +244,6 @@ export default function SATCoachQnASection({
             <Card className={`mb-8 shadow-lg border border-gray-200 bg-gray-50`}>
                 <CardContent className="py-12 px-8">
                     <div className="flex flex-col items-center text-center space-y-4">
-                        <div className="space-y-2">
-                            <h3 className={`text-lg font-semibold`}>
-                                Unable to Load Questions
-                            </h3>
-                            <p className={`text-sm max-w-md`}>
-                                We encountered an issue while loading your SAT questions.
-                            </p>
-                        </div>
-
                         <div className="mt-3 p-3 bg-white rounded-md border max-w-md">
                             <p className={`text-sm max-w-md`}>
                                 {fetchQuestionsError.message}

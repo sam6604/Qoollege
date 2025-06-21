@@ -30,6 +30,8 @@ import {
   Shield,
   Target,
   TrendingUp,
+  Mountain,
+  ShieldCheck,
 } from "lucide-react";
 import type { UniversityRecommendation } from "@/types/recommendation";
 import toast from "react-hot-toast";
