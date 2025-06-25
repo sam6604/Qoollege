@@ -48,7 +48,7 @@ export default function EssayGeniePage() {
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/overview`
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/overview`
       )
     );
 
