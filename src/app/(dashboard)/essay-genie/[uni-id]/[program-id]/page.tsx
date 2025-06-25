@@ -37,7 +37,7 @@ export default function EssayPIQPage() {
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/piq`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/piq`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -79,7 +79,7 @@ export default function EssayPIQPage() {
   const handleAddPIQ = async (question: string, wordLimit: number) => {
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/add_piq`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/add_piq`,
         {
           method: "POST",
           body: JSON.stringify({

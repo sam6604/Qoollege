@@ -44,7 +44,7 @@ export default function EssayGeneratorPage() {
 
       const { data, error } = await tryCatch(
         fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/generate_ucq`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/generate_ucq`,
           {
             method: "POST",
             body: JSON.stringify({ piq_id: piqId }),
@@ -111,7 +111,7 @@ export default function EssayGeneratorPage() {
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/submit_answers_and_generate_drafts`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/submit_answers_and_generate_drafts`,
         {
           method: "POST",
           body: JSON.stringify({
