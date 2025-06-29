@@ -16,8 +16,14 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import Loader from "../ui/loader";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select";
+import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../ui/select";
 
 interface School {
   id: string;
@@ -33,7 +39,9 @@ interface educationProps {
 
 export default function EducationContent({ userData }: educationProps) {
   const [educations, setEducations] = useState<EducationData["educations"]>([]);
-  const [orginalEducations, setOriginalEducations] = useState<EducationData["educations"]>([]);
+  const [orginalEducations, setOriginalEducations] = useState<
+    EducationData["educations"]
+  >([]);
   const [isAdding, setIsAdding] = useState(false);
   const [isDisable, setIsDisable] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -50,16 +58,19 @@ export default function EducationContent({ userData }: educationProps) {
   const [loading, setLoading] = useState(true);
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
   const [isFormModified, setIsFormModified] = useState(false);
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false)
-  const [workToDelete, setWorkToDelete] = useState<string | null>(null)
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [workToDelete, setWorkToDelete] = useState<string | null>(null);
 
   const currentYear = new Date().getFullYear() + 5;
-  const years = Array.from({ length: currentYear - 2016 + 1 }, (_, i) => 2016 + i);
+  const years = Array.from(
+    { length: currentYear - 2016 + 1 },
+    (_, i) => 2016 + i
+  );
 
   useEffect(() => {
     if (editingId) {
       // Find the original education being edited
-      const originalEducation = educations.find((edu) => edu.id === editingId)
+      const originalEducation = educations.find((edu) => edu.id === editingId);
 
       if (originalEducation) {
         // Check if any field has been modified
@@ -69,17 +80,18 @@ export default function EducationContent({ userData }: educationProps) {
           originalEducation.gpa !== formData.gpa ||
           originalEducation.currentlyStudying !== formData.currentlyStudying ||
           originalEducation.act !== formData.act ||
-          originalEducation.sat !== formData.sat
+          originalEducation.sat !== formData.sat;
 
-        setIsFormModified(isModified)
+        setIsFormModified(isModified);
       }
     } else {
       // For new entries, check if required fields are filled
-      const isValid = formData.school !== null && formData.graduationYear !== ""
+      const isValid =
+        formData.school !== null && formData.graduationYear !== "";
 
-      setIsFormModified(isValid)
+      setIsFormModified(isValid);
     }
-  }, [formData, editingId, educations])
+  }, [formData, editingId, educations]);
   useEffect(() => {
     const fetchEducations = async () => {
       try {
@@ -93,8 +105,13 @@ export default function EducationContent({ userData }: educationProps) {
             }
           );
         } catch (fetchError) {
-          console.error("Network error fetching education details:", fetchError);
-          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          console.error(
+            "Network error fetching education details:",
+            fetchError
+          );
+          toast.error(
+            "Unable to connect to the server. Please check your internet connection and try again."
+          );
           return;
         }
 
@@ -109,7 +126,9 @@ export default function EducationContent({ userData }: educationProps) {
               toast.error("Your session has expired. Please sign in again.");
               break;
             case 403:
-              toast.error("You don't have permission to access your education details.");
+              toast.error(
+                "You don't have permission to access your education details."
+              );
               break;
             case 404:
               toast.error("Education records not found.");
@@ -119,18 +138,26 @@ export default function EducationContent({ userData }: educationProps) {
               setIsAdding(true);
               return;
             case 429:
-              toast.error("Too many requests. Please wait a moment and try again.");
+              toast.error(
+                "Too many requests. Please wait a moment and try again."
+              );
               break;
             case 500:
-              toast.error("Server error while loading your education details. Please try again.");
+              toast.error(
+                "Server error while loading your education details. Please try again."
+              );
               break;
             case 502:
             case 503:
             case 504:
-              toast.error("Service temporarily unavailable. Please try again in a few minutes.");
+              toast.error(
+                "Service temporarily unavailable. Please try again in a few minutes."
+              );
               break;
             default:
-              toast.error("Failed to load your education details. Please try again.");
+              toast.error(
+                "Failed to load your education details. Please try again."
+              );
           }
           setLoading(false);
           return;
@@ -141,7 +168,9 @@ export default function EducationContent({ userData }: educationProps) {
         // Check if result has the expected structure
         if (!result || !result.data || !Array.isArray(result.data)) {
           console.error("Invalid education data format:", result);
-          toast.error("Received invalid education data. Please refresh the page.");
+          toast.error(
+            "Received invalid education data. Please refresh the page."
+          );
           setLoading(false);
           return;
         }
@@ -158,7 +187,7 @@ export default function EducationContent({ userData }: educationProps) {
             gpa: education.cgpa !== null ? Number(education.cgpa) : null,
             currentlyStudying: education.currently_studying || false,
             act: education.act !== null ? Number(education.act) : null,
-            sat: education.sat !== null ? Number(education.sat) : null
+            sat: education.sat !== null ? Number(education.sat) : null,
           }))
         );
 
@@ -171,9 +200,13 @@ export default function EducationContent({ userData }: educationProps) {
 
         // Check if it's a network error
         if (error instanceof TypeError && error.message.includes("fetch")) {
-          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          toast.error(
+            "Unable to connect to the server. Please check your internet connection and try again."
+          );
         } else {
-          toast.error("An unexpected error occurred while loading your education details. Please try again.");
+          toast.error(
+            "An unexpected error occurred while loading your education details. Please try again."
+          );
         }
 
         setLoading(false);
@@ -186,14 +219,16 @@ export default function EducationContent({ userData }: educationProps) {
 
         try {
           response = await fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/`,
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`,
             {
               method: "GET",
             }
           );
         } catch (fetchError) {
           console.error("Network error fetching highschools:", fetchError);
-          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          toast.error(
+            "Unable to connect to the server. Please check your internet connection and try again."
+          );
           setSchools([]);
           return;
         }
@@ -209,26 +244,33 @@ export default function EducationContent({ userData }: educationProps) {
               toast.error("Your session has expired. Please sign in again.");
               break;
             case 403:
-              toast.error("You don't have permission to access the schools list.");
+              toast.error(
+                "You don't have permission to access the schools list."
+              );
               break;
             case 404:
               toast.error("School list not found. Please contact support.");
               break;
             case 429:
-              toast.error("Too many requests. Please wait a moment and try again.");
+              toast.error(
+                "Too many requests. Please wait a moment and try again."
+              );
               break;
             case 500:
-              toast.error("Server error while loading schools. Please try again.");
+              toast.error(
+                "Server error while loading schools. Please try again."
+              );
               break;
             case 502:
             case 503:
             case 504:
-              toast.error("Service temporarily unavailable. Please try again in a few minutes.");
+              toast.error(
+                "Service temporarily unavailable. Please try again in a few minutes."
+              );
               break;
             default:
               toast.error("Failed to load schools list. Please try again.");
           }
-
 
           setSchools([]);
           return;
@@ -239,7 +281,9 @@ export default function EducationContent({ userData }: educationProps) {
         // Check if result has the expected structure
         if (!Array.isArray(result)) {
           console.error("Invalid highschools data format:", result);
-          toast.error("Received invalid schools data. Please refresh the page.");
+          toast.error(
+            "Received invalid schools data. Please refresh the page."
+          );
           setSchools([]);
           return;
         }
@@ -250,9 +294,13 @@ export default function EducationContent({ userData }: educationProps) {
 
         // Check if it's a network error
         if (error instanceof TypeError && error.message.includes("fetch")) {
-          toast.error("Unable to connect to the server. Please check your internet connection and try again.");
+          toast.error(
+            "Unable to connect to the server. Please check your internet connection and try again."
+          );
         } else {
-          toast.error("An unexpected error occurred while loading schools. Please try again.");
+          toast.error(
+            "An unexpected error occurred while loading schools. Please try again."
+          );
         }
 
         setSchools([]);
@@ -277,7 +325,7 @@ export default function EducationContent({ userData }: educationProps) {
         },
         gpa: formData.gpa,
         act: formData.act,
-        sat: formData.sat
+        sat: formData.sat,
       });
       setErrors({});
       return singleEducation;
@@ -334,7 +382,7 @@ export default function EducationContent({ userData }: educationProps) {
               act: "",
             }));
           } else if (name === "act") {
-            const clampedValue = parsedValue > 36 ? 36 : parsedValue
+            const clampedValue = parsedValue > 36 ? 36 : parsedValue;
             setFormData((prev) => ({
               ...prev,
               [name]: clampedValue,
@@ -344,9 +392,8 @@ export default function EducationContent({ userData }: educationProps) {
               ...prev,
               act: "",
             }));
-
           } else if (name === "sat") {
-            const clampedValue = parsedValue > 1600 ? 1600 : parsedValue
+            const clampedValue = parsedValue > 1600 ? 1600 : parsedValue;
 
             setFormData((prev) => ({
               ...prev,
@@ -390,8 +437,8 @@ export default function EducationContent({ userData }: educationProps) {
     setIsCreatingSchool(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
-        schoolName,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
+          schoolName,
         {
           method: "POST",
         }
@@ -468,18 +515,19 @@ export default function EducationContent({ userData }: educationProps) {
       gpa: education.gpa !== null ? Number(education.gpa) : null,
       currentlyStudying: education.currentlyStudying || false,
       act: education.act !== null ? Number(education.act) : null,
-      sat: education.sat !== null ? Number(education.sat) : null
+      sat: education.sat !== null ? Number(education.sat) : null,
     });
 
     // Set editing ID and show the form
     setEditingId(education.id);
     setIsAdding(true);
     setErrors({});
-    setIsFormModified(false) // Reset modification state
+    setIsFormModified(false); // Reset modification state
   };
 
-
-  const handleGraduationYearChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleGraduationYearChange = (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     // Always allow the input to be set without restriction
     handleChange(e);
   };
@@ -490,21 +538,23 @@ export default function EducationContent({ userData }: educationProps) {
       setErrors((prevErrors) => ({
         ...prevErrors,
         graduationYear: "",
-      }))
-      return true
+      }));
+      return true;
     }
 
     // If graduation year is empty and currently studying, it's valid
     if (formData.currentlyStudying && formData.graduationYear === "") {
-      return true
+      return true;
     }
 
     const graduationYear = parseInt(formData.graduationYear, 10);
     const birthYear = new Date(userData.date_of_birth).getFullYear() + 10;
     const currentYear = new Date().getFullYear() + 3;
     // Validate if graduation year is after birth year
-    if (!isNaN(graduationYear) && graduationYear <= birthYear || graduationYear > currentYear) {
-
+    if (
+      (!isNaN(graduationYear) && graduationYear <= birthYear) ||
+      graduationYear > currentYear
+    ) {
       setErrors((prevErrors) => ({
         ...prevErrors,
         graduationYear: `Graduation year must be between ${birthYear} & ${currentYear}`,
@@ -520,7 +570,6 @@ export default function EducationContent({ userData }: educationProps) {
   };
 
   const handleAdd = async () => {
-
     const validatedEducation = validateForm();
 
     const validateGrad = validateGraduationYear();
@@ -539,11 +588,14 @@ export default function EducationContent({ userData }: educationProps) {
     try {
       const educationData = {
         highschool_id: formData.school?.id,
-        graduation_year: formData.currentlyStudying && !formData.graduationYear ? null : formData.graduationYear,
+        graduation_year:
+          formData.currentlyStudying && !formData.graduationYear
+            ? null
+            : formData.graduationYear,
         cgpa: formData.gpa,
         currently_studying: formData.currentlyStudying,
         act: formData.act,
-        sat: formData.sat
+        sat: formData.sat,
       };
 
       let response;
@@ -569,7 +621,7 @@ export default function EducationContent({ userData }: educationProps) {
       if (!response.ok) {
         throw new Error(
           result.message ||
-          `Failed to ${editingId ? "update" : "save"} education details`
+            `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -582,9 +634,9 @@ export default function EducationContent({ userData }: educationProps) {
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                ...validatedEducation,
-                id: editingId,
-              }
+                  ...validatedEducation,
+                  id: editingId,
+                }
               : edu
           )
         );
@@ -607,7 +659,7 @@ export default function EducationContent({ userData }: educationProps) {
         gpa: null,
         currentlyStudying: false,
         act: null,
-        sat: null
+        sat: null,
       });
       // Log the updated educations state
       console.log("Updated educations:", educations);
@@ -644,18 +696,17 @@ export default function EducationContent({ userData }: educationProps) {
     </div>
   );
 
-
   const handleConfirmDelete = (id: string) => {
-    setWorkToDelete(id)
-    setConfirmDialogOpen(true)
-  }
+    setWorkToDelete(id);
+    setConfirmDialogOpen(true);
+  };
 
   const confirmDelete = () => {
     if (workToDelete) {
-      handleDelete(workToDelete)
-      setWorkToDelete(null)
+      handleDelete(workToDelete);
+      setWorkToDelete(null);
     }
-  }
+  };
 
   useEffect(() => {
     console.log("Educations state updated:", educations);
@@ -669,26 +720,37 @@ export default function EducationContent({ userData }: educationProps) {
           <div className="space-y-6 mt-8">
             <>
               {educations.map((education) => (
-                <div key={education.id} className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0">
+                <div
+                  key={education.id}
+                  className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0"
+                >
                   <div className="flex flex-col sm:flex-row gap-4 w-full">
-
-
                     <div className="space-y-2 sm:space-y-3 w-full">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
                           <div className="p-3 sm:p-4 bg-main/10 rounded-lg flex items-center justify-center">
                             <GraduationCap className="size-6 sm:size-7 text-primary" />
                           </div>
-                          <h3 className="font-semibold text-sm sm:text-base md:text-lg">{education.school.name}</h3>
+                          <h3 className="font-semibold text-sm sm:text-base md:text-lg">
+                            {education.school.name}
+                          </h3>
                         </div>
 
                         {/* Mobile action buttons */}
                         <div className="flex gap-1 sm:hidden">
-                          <Button variant="ghost" size="sm" onClick={() => handleEdit(education)}>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleEdit(education)}
+                          >
                             <Edit className="h-3.5 w-3.5" />
                           </Button>
                           {educations.length !== 1 && (
-                            <Button variant="ghost" size="sm" onClick={() => handleConfirmDelete(education.id)}>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleConfirmDelete(education.id)}
+                            >
                               <X className="h-3.5 w-3.5" />
                             </Button>
                           )}
@@ -697,15 +759,22 @@ export default function EducationContent({ userData }: educationProps) {
 
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-x-8 lg:gap-x-12">
                         <div>
-                          <p className="font-medium text-xs sm:text-sm">Graduation Year</p>
+                          <p className="font-medium text-xs sm:text-sm">
+                            Graduation Year
+                          </p>
                           <p className="text-xs sm:text-sm text-muted-foreground">
-                            {education.graduationYear && education.graduationYear !== "null" ? education.graduationYear : "N/A"}
+                            {education.graduationYear &&
+                            education.graduationYear !== "null"
+                              ? education.graduationYear
+                              : "N/A"}
                           </p>
                         </div>
                         <div>
                           <p className="font-medium text-xs sm:text-sm">GPA</p>
                           <p className="text-xs sm:text-sm text-muted-foreground">
-                            {education.gpa !== null ? education.gpa.toFixed(2) : "N/A"}
+                            {education.gpa !== null
+                              ? education.gpa.toFixed(2)
+                              : "N/A"}
                           </p>
                         </div>
                         <div>
@@ -726,11 +795,19 @@ export default function EducationContent({ userData }: educationProps) {
 
                   {/* Desktop action buttons */}
                   <div className="hidden sm:flex gap-2 ml-2">
-                    <Button variant="ghost" size="icon" onClick={() => handleEdit(education)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleEdit(education)}
+                    >
                       <Edit className="h-4 w-4" />
                     </Button>
                     {educations.length !== 1 && (
-                      <Button variant="ghost" size="icon" onClick={() => handleConfirmDelete(education.id)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleConfirmDelete(education.id)}
+                      >
                         <X className="h-4 w-4" />
                       </Button>
                     )}
@@ -741,7 +818,9 @@ export default function EducationContent({ userData }: educationProps) {
             {isAdding && (
               <div className="space-y-4 p-6 rounded-lg border">
                 <div>
-                  <Label htmlFor="school">High School <span className="text-red-500">*</span></Label>
+                  <Label htmlFor="school">
+                    High School <span className="text-red-500">*</span>
+                  </Label>
                   <CreatableSelect
                     id="school"
                     isClearable
@@ -760,12 +839,12 @@ export default function EducationContent({ userData }: educationProps) {
                       // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
-                          id: newValue.value,
-                          name: newValue.label,
-                          city: newValue.city,
-                          state: newValue.state,
-                          website: newValue.website,
-                        }
+                            id: newValue.value,
+                            name: newValue.label,
+                            city: newValue.city,
+                            state: newValue.state,
+                            website: newValue.website,
+                          }
                         : null;
                       handleSchoolChange(selectedSchool);
                     }}
@@ -773,9 +852,9 @@ export default function EducationContent({ userData }: educationProps) {
                     value={
                       formData.school
                         ? {
-                          value: formData.school.id,
-                          label: formData.school.name,
-                        }
+                            value: formData.school.id,
+                            label: formData.school.name,
+                          }
                         : null
                     }
                     unstyled
@@ -798,11 +877,11 @@ export default function EducationContent({ userData }: educationProps) {
                           "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
-                          !isSelected &&
-                          "bg-accent text-accent-foreground",
+                            !isSelected &&
+                            "bg-accent text-accent-foreground",
                           !isFocused &&
-                          !isSelected &&
-                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                            !isSelected &&
+                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                         ),
                       singleValue: () => "text-foreground",
                       valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -861,13 +940,14 @@ export default function EducationContent({ userData }: educationProps) {
               </div> */}
                   <div>
                     <Label htmlFor="Graduation Year">
-                      {formData.currentlyStudying
-                        ? "Graduation Year (Tentative)"
-                        : (
-                          <>
-                            Graduation Year <span className="text-red-500">*</span>
-                          </>
-                        )}
+                      {formData.currentlyStudying ? (
+                        "Graduation Year (Tentative)"
+                      ) : (
+                        <>
+                          Graduation Year{" "}
+                          <span className="text-red-500">*</span>
+                        </>
+                      )}
                     </Label>
                     <Select
                       onValueChange={(value) =>
@@ -895,13 +975,13 @@ export default function EducationContent({ userData }: educationProps) {
                   </div>
                   <div>
                     <Label htmlFor="gpa">
-                      {formData.currentlyStudying
-                        ? "Current GPA (if known)"
-                        : (
-                          <>
-                            GPA <span className="text-red-500">*</span>
-                          </>
-                        )}
+                      {formData.currentlyStudying ? (
+                        "Current GPA (if known)"
+                      ) : (
+                        <>
+                          GPA <span className="text-red-500">*</span>
+                        </>
+                      )}
                     </Label>
                     <Input
                       id="gpa"
@@ -925,13 +1005,13 @@ export default function EducationContent({ userData }: educationProps) {
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="act">
-                      {formData.currentlyStudying
-                        ? "Current ACT (if known)"
-                        : (
-                          <>
-                            ACT <span className="text-red-500">*</span>
-                          </>
-                        )}
+                      {formData.currentlyStudying ? (
+                        "Current ACT (if known)"
+                      ) : (
+                        <>
+                          ACT <span className="text-red-500">*</span>
+                        </>
+                      )}
                     </Label>
                     <Input
                       id="act"
@@ -940,7 +1020,6 @@ export default function EducationContent({ userData }: educationProps) {
                       onChange={handleChange}
                       placeholder="Enter ACT"
                       type="number"
-
                       className={errors.act ? "border-destructive" : ""}
                     />
                     {errors.act && (
@@ -951,13 +1030,13 @@ export default function EducationContent({ userData }: educationProps) {
                   </div>
                   <div>
                     <Label htmlFor="sat">
-                      {formData.currentlyStudying
-                        ? "Current SAT (if known)"
-                        : (
-                          <>
-                            SAT <span className="text-red-500">*</span>
-                          </>
-                        )}
+                      {formData.currentlyStudying ? (
+                        "Current SAT (if known)"
+                      ) : (
+                        <>
+                          SAT <span className="text-red-500">*</span>
+                        </>
+                      )}
                     </Label>
                     <Input
                       id="sat"
@@ -966,7 +1045,6 @@ export default function EducationContent({ userData }: educationProps) {
                       onChange={handleChange}
                       placeholder="Enter SAT"
                       type="number"
-
                       className={errors.sat ? "border-destructive" : ""}
                     />
                     {errors.sat && (
@@ -991,7 +1069,7 @@ export default function EducationContent({ userData }: educationProps) {
                         gpa: null,
                         currentlyStudying: false,
                         act: null,
-                        sat: null
+                        sat: null,
                       });
                     }}
                   >
