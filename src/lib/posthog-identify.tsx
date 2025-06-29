@@ -25,8 +25,6 @@ export function PostHogIdentifySession() {
         ).then(({ error }) => {
           if (error) {
             console.error("Failed to identify user with PostHog:", error);
-          } else {
-            console.log("User identified with PostHog:", user.id || user.email);
           }
         });
       }
