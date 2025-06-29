@@ -20,7 +20,7 @@ export async function POST(request: Request) {
       discounts: promotekitReferral
         ? [
             {
-              coupon: "AFF-100",
+              coupon: "TEST-FULL",
             },
           ]
         : [],
