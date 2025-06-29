@@ -35,6 +35,12 @@ import { stripeConfig, PLANS } from "@/config/stripe";
 // Initialize Stripe
 const stripePromise = loadStripe(stripeConfig.publishableKey);
 
+declare global {
+  interface Window {
+    promotekit_referral: any;
+  }
+}
+
 export default function Finalize({ onComplete, onBack }: any) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
@@ -140,7 +146,6 @@ export default function Finalize({ onComplete, onBack }: any) {
         body: JSON.stringify({
           priceId: PLANS[selectedPlan].id,
           email: session?.user?.email,
-          // @ts-ignore
           promotekitReferral: window.promotekit_referral,
         }),
       });

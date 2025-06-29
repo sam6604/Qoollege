@@ -20,16 +20,16 @@ export async function POST(request: Request) {
       discounts: promotekitReferral
         ? [
             {
-              coupon: "TEST-FULL",
+              coupon: "Mrlc91o9",
             },
           ]
-        : [],
+        : undefined,
       metadata: {
         promotekit_referral: promotekitReferral,
       },
 
       mode: "subscription",
-      allow_promotion_codes: true,
+      allow_promotion_codes: promotekitReferral ? undefined : true,
       // Use a special return_url that will be handled client-side
       return_url: `${request.headers.get(
         "origin"
