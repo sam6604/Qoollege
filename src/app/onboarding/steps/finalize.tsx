@@ -140,6 +140,8 @@ export default function Finalize({ onComplete, onBack }: any) {
         body: JSON.stringify({
           priceId: PLANS[selectedPlan].id,
           email: session?.user?.email,
+          // @ts-ignore
+          promotekitReferral: window.promotekit_referral,
         }),
       });
 

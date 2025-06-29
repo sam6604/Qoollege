@@ -43,7 +43,7 @@ export default async function ChatContainerPage() {
   } else {
     const { data: response, error: fetchError } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/ChatMessages/?skip=0&limit=100`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/chat-messages/?skip=0&limit=100`,
         { method: "GET" },
         session.backendToken
       )

@@ -3,7 +3,7 @@ import { stripe } from "@/lib/stripe";
 
 export async function POST(request: Request) {
   try {
-    const { priceId, email } = await request.json();
+    const { priceId, email, promotekitReferral } = await request.json();
 
     // Create a checkout session with client-side redirect handling
     const session = await stripe.checkout.sessions.create({
@@ -17,6 +17,16 @@ export async function POST(request: Request) {
           quantity: 1,
         },
       ],
+      discounts: promotekitReferral
+        ? [
+            {
+              coupon: "AFF-100",
+            },
+          ]
+        : [],
+      metadata: {
+        promotekit_referral: promotekitReferral,
+      },
 
       mode: "subscription",
       allow_promotion_codes: true,

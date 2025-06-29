@@ -218,7 +218,7 @@ export function DashboardContent() {
     },
     enabled:
       !!session?.backendToken && recommendationsData?.status === "processing",
-    refetchInterval: 3000, // Poll every 3 seconds
+    refetchInterval: 8000, // Poll every 8 seconds
     refetchOnWindowFocus: false,
   });
 

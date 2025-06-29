@@ -9,6 +9,7 @@ import NextTopLoader from "nextjs-toploader";
 import Head from "next/head";
 import { Figtree } from "next/font/google";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
+import Script from "next/script";
 
 const figtree = Figtree({
   subsets: ["latin"],
@@ -45,6 +46,11 @@ export default function RootLayout({
             <Toaster />
             <QueryProvider>{children}</QueryProvider>
           </SessionProvider>
+          <Script
+            async
+            src="https://cdn.promotekit.com/promotekit.js"
+            data-promotekit="2bb91411-0117-4f33-b406-af1563bdadb3"
+          />
         </body>
       </CSPostHogProvider>
     </html>
