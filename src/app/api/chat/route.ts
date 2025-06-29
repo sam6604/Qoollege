@@ -10,7 +10,7 @@ import type { University } from "@/types/university";
 
 export const maxDuration = 60;
 
-const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/ChatMessages/";
+const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/chat-messages/";
 const RECOMMENDATIONS_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL +
   "/api/v1/recommendations/get-latest-recommendation";
