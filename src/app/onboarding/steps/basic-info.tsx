@@ -32,6 +32,7 @@ import toast from "react-hot-toast";
 import { useUserStore } from "@/store/userStore";
 
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
+import GradeSelector from "@/components/ui/grade-selector";
 
 interface BasicInfoProps {
   onComplete: (data: BasicInfoData) => void;
@@ -56,6 +57,7 @@ export default function BasicInfo({
     email: data.email || "",
     parentEmail: data.parentEmail || "",
     aboutMe: data.aboutMe || "",
+    currentGrade: data.currentGrade || "",
   });
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof BasicInfoData, string>>
@@ -275,6 +277,9 @@ export default function BasicInfo({
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
         parent_email: showParentEmail ? validatedData.data.parentEmail : null,
+        current_grade: validatedData.data.currentGrade && validatedData.data.currentGrade !== "not_a_student" 
+          ? parseInt(validatedData.data.currentGrade, 10) 
+          : null,
       };
 
       // console.log("Request Data:", JSON.stringify(requestData, null, 2))
@@ -600,6 +605,16 @@ export default function BasicInfo({
                 </p>
               )}
             </div>
+          </div>
+          <div className="grid md:grid-cols-2 gap-4">
+            <GradeSelector
+              value={formData.currentGrade}
+              onValueChange={handleSelectChange("currentGrade")}
+              error={errors.currentGrade}
+              label="What grade are you in?"
+              placeholder="Select your current grade"
+            />
+            <div></div>
           </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div>

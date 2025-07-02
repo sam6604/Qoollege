@@ -11,4 +11,5 @@ export interface User {
   phone_number?: string;
   gender?: "male" | "female" | "other"; // Assuming a fixed set of gender values
   state?: string; // If "state" has predefined values, consider using an enum
+  current_grade?: number | null;
 }
