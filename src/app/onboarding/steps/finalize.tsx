@@ -30,10 +30,60 @@ import { useSession } from "next-auth/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import Image from "next/image";
-import { stripeConfig, PLANS } from "@/config/stripe";
+import { stripeConfig, PLANS, BUNDLES } from "@/config/stripe";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { fetchWithAuth } from "@/lib/api";
+import type { User } from "@/types/user";
 
 // Initialize Stripe
 const stripePromise = loadStripe(stripeConfig.publishableKey);
+
+// Bundle pricing based on grade
+const getBundlePrice = (grade: string): number => {
+  const bundleMap: Record<string, number> = {
+    "9": BUNDLES.GRADE_9.price,
+    "10": BUNDLES.GRADE_10.price,
+    "11": BUNDLES.GRADE_11.price,
+    "12": BUNDLES.GRADE_12.price,
+  };
+  return bundleMap[grade] || 599;
+};
+
+// Get discount percentage for bundle
+const getBundleDiscount = (grade: string): number => {
+  const discountMap: Record<string, number> = {
+    "9": 15,
+    "10": 12,
+    "11": 10,
+    "12": 0, // No discount for Grade 12
+  };
+  return discountMap[grade] || 0;
+};
+
+// Get original price (before discount)
+const getOriginalPrice = (grade: string): number => {
+  const bundlePrice = getBundlePrice(grade);
+  const discount = getBundleDiscount(grade);
+  if (discount === 0) return bundlePrice;
+  return Math.round(bundlePrice / (1 - discount / 100));
+};
+
+// Get bundle ID based on grade
+const getBundleId = (grade: string): string => {
+  const bundleIdMap: Record<string, string> = {
+    "9": BUNDLES.GRADE_9.id,
+    "10": BUNDLES.GRADE_10.id,
+    "11": BUNDLES.GRADE_11.id,
+    "12": BUNDLES.GRADE_12.id,
+  };
+  return bundleIdMap[grade] || "";
+};
 
 declare global {
   interface Window {
@@ -49,13 +99,78 @@ export default function Finalize({ onComplete, onBack }: any) {
     "idle" | "processing" | "success" | "error"
   >("idle");
   const [paymentError, setPaymentError] = useState<string | null>(null);
-  const [selectedPlan, setSelectedPlan] = useState<"MONTHLY" | "YEARLY">(
-    "YEARLY"
-  ); // Default to yearly
+  const [selectedGrade, setSelectedGrade] = useState<string>("");
+  const [paymentOption, setPaymentOption] = useState<"subscription" | "bundle">(
+    "bundle" // Changed default to bundle as it should be recommended
+  );
 
   const searchParams = useSearchParams();
   const router = useRouter();
   const { data: session, update } = useSession();
+
+  // Fetch user data to get grade
+  useEffect(() => {
+    const fetchUserData = async () => {
+      if (session?.backendToken) {
+        try {
+          const response = await fetchWithAuth(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+            { method: "GET" },
+            session.backendToken
+          );
+          if (response.ok) {
+            const userData: User = await response.json();
+            if (userData.current_grade) {
+              const grade = String(userData.current_grade);
+              setSelectedGrade(grade);
+              // For Grade 12, only bundle is available
+              if (grade === "12") {
+                setPaymentOption("bundle");
+              }
+            }
+          }
+        } catch (error) {
+          console.error("Failed to fetch user data:", error);
+        }
+      }
+    };
+    fetchUserData();
+  }, [session]);
+
+  // Save grade to backend when changed
+  const handleGradeChange = async (newGrade: string) => {
+    setSelectedGrade(newGrade);
+    
+    // Auto-select bundle for Grade 12
+    if (newGrade === "12") {
+      setPaymentOption("bundle");
+    }
+
+    // Save grade to backend
+    if (session?.backendToken) {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me/grade`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ current_grade: newGrade }),
+          },
+          session.backendToken
+        );
+
+        if (response.ok) {
+          console.log("Grade updated successfully");
+          toast.success("Grade updated successfully");
+        } else {
+          console.error("Failed to update grade:", response.status);
+          toast.error("Failed to update grade");
+        }
+      } catch (error) {
+        console.error("Error updating grade:", error);
+        toast.error("Error updating grade");
+      }
+    }
+  };
 
   // Check for session_id in URL (after Stripe redirect)
   useEffect(() => {
@@ -144,9 +259,11 @@ export default function Finalize({ onComplete, onBack }: any) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          priceId: PLANS[selectedPlan].id,
+          priceId: paymentOption === "subscription" ? PLANS.YEARLY.id : getBundleId(selectedGrade),
           email: session?.user?.email,
           promotekitReferral: window.promotekit_referral,
+          paymentMode: paymentOption === "subscription" ? "subscription" : "payment",
+          grade: selectedGrade,
         }),
       });
 
@@ -213,6 +330,7 @@ export default function Finalize({ onComplete, onBack }: any) {
         hideNextButton={true}
       >
         <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-8">
+
           {/* Payment Status Alerts */}
           {paymentStatus === "success" && (
             <Alert className="bg-green-50 border-green-200">
@@ -238,42 +356,28 @@ export default function Finalize({ onComplete, onBack }: any) {
             </Alert>
           )}
 
-          {/* Masked Universities Section */}
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium">Your Recommended Colleges</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="relative rounded-lg overflow-hidden">
-                  <div className="aspect-[16/9] md:aspect-[4/3] bg-gray-200 relative">
-                    {/* <Image
-                      src={`/placeholder.svg?height=150&width=200`}
-                      alt="College"
-                      width={200}
-                      height={150}
-                      className="w-full h-full object-cover"
-                    /> */}
-                    {/* Blur overlay */}
-                    <div className="absolute inset-0 backdrop-blur-md bg-white/30 flex items-center justify-center">
-                      <Lock className="h-10 w-10 text-gray-700" />
-                    </div>
-                  </div>
-                  <div className="p-2 bg-white border border-gray-200 rounded-b-lg">
-                    <div className="h-4 w-3/4 bg-gray-200 rounded mb-1"></div>
-                    <div className="h-3 w-1/2 bg-gray-200 rounded"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <p className="text-sm text-gray-500 italic text-center">
-              Plus many more recommendations tailored to your profile!
-            </p>
-          </div>
-
           {/* Subscription Box */}
           <div className="border border-gray-200 rounded-xl p-6 bg-white shadow-sm">
             <div className="flex flex-col md:flex-row gap-8">
               {/* Features */}
               <div className="flex-1 space-y-4">
+          {/* Grade Selection */}
+          <div className="w-full max-w-md">
+            <label className="text-sm font-medium text-gray-700 block mb-2">
+              Your Current Grade
+            </label>
+            <Select value={selectedGrade} onValueChange={handleGradeChange}>
+              <SelectTrigger className="w-full">
+                <SelectValue placeholder="Choose your current grade" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="9">Grade 9</SelectItem>
+                <SelectItem value="10">Grade 10</SelectItem>
+                <SelectItem value="11">Grade 11</SelectItem>
+                <SelectItem value="12">Grade 12</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
                 <h3 className="text-xl font-semibold">
                   Premium Membership Benefits
                 </h3>
@@ -303,52 +407,103 @@ export default function Finalize({ onComplete, onBack }: any) {
               <div className="flex-1 flex flex-col justify-center items-center text-center space-y-4 p-4 bg-gray-50 rounded-lg">
                 <h3 className="text-xl font-semibold mb-2">Choose Your Plan</h3>
 
-                <Tabs
-                  defaultValue="YEARLY"
-                  value={selectedPlan}
-                  onValueChange={(value) =>
-                    setSelectedPlan(value as "MONTHLY" | "YEARLY")
-                  }
-                  className="w-full"
-                >
-                  <TabsList className="grid grid-cols-1 mb-6">
-                    {/* <TabsTrigger value="MONTHLY">Monthly</TabsTrigger> */}
-                    <TabsTrigger value="YEARLY" className="relative">
-                      Yearly
-                      {/* <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
-                        Best Value
-                      </Badge> */}
-                    </TabsTrigger>
-                  </TabsList>
+                {/* Payment Option Selection */}
+                {selectedGrade && (
+                  <Tabs
+                    value={paymentOption}
+                    onValueChange={(value) =>
+                      setPaymentOption(value as "subscription" | "bundle")
+                    }
+                    className="w-full"
+                  >
+                    {selectedGrade === "12" ? (
+                      <div className="text-center mb-4">
+                        <p className="text-lg font-semibold text-gray-700">
+                          As a Grade 12 student, you get our one-time package
+                        </p>
+                      </div>
+                    ) : (
+                      <>
+                        <TabsList className="grid grid-cols-2 mb-4">
+                          <TabsTrigger value="bundle" className="relative">
+                            Grade {selectedGrade} Bundle
+                            <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
+                              Recommended
+                            </Badge>
+                          </TabsTrigger>
+                          <TabsTrigger value="subscription">
+                            Yearly Subscription
+                          </TabsTrigger>
+                        </TabsList>
+                      </>
+                    )}
 
-                  <TabsContent value="MONTHLY" className="mt-0">
-                    <div className="text-center mb-4">
-                      <h3 className="text-2xl font-bold">
-                        ${PLANS.MONTHLY.price}
-                        <span className="text-lg font-normal text-gray-500">
-                          /{PLANS.MONTHLY.period}
-                        </span>
-                      </h3>
-                      <p className="text-gray-600 mt-1">
-                        Unlock all premium features with monthly billing
-                      </p>
-                    </div>
-                  </TabsContent>
+                    {(selectedGrade === "12" || paymentOption === "bundle") && (
+                      <TabsContent value="bundle" className="mt-0">
+                        <div className="text-center mb-4">
+                          {getBundleDiscount(selectedGrade) > 0 && (
+                            <div className="mb-2">
+                              <span className="text-sm text-gray-500 line-through">
+                                ${getOriginalPrice(selectedGrade)}
+                              </span>
+                              <Badge className="ml-2 bg-green-600 text-white">
+                                {getBundleDiscount(selectedGrade)}% OFF
+                              </Badge>
+                            </div>
+                          )}
+                          <h3 className="text-2xl font-bold">
+                            ${getBundlePrice(selectedGrade)}
+                            <span className="text-lg font-normal text-gray-500">
+                              one-time
+                            </span>
+                          </h3>
+                          <p className="text-gray-600 mt-1">
+                            Complete Grade {selectedGrade} package
+                          </p>
+                          {getBundleDiscount(selectedGrade) > 0 && (
+                            <p className="text-sm text-green-600 font-medium mt-1">
+                              You save ${Math.floor(getOriginalPrice(selectedGrade) - getBundlePrice(selectedGrade))}!
+                            </p>
+                          )}
+                          <p className="text-sm text-gray-500 mt-2">
+                            • All Grade {selectedGrade} resources<br/>
+                            • College prep materials<br/>
+                            • Valid until graduation<br/>
+                            • No recurring charges
+                          </p>
+                        </div>
+                      </TabsContent>
+                    )}
 
-                  <TabsContent value="YEARLY" className="mt-0">
-                    <div className="text-center mb-4">
-                      <h3 className="text-2xl font-bold">
-                        ${PLANS.YEARLY.price}
-                        <span className="text-lg font-normal text-gray-500">
-                          /{PLANS.YEARLY.period}
-                        </span>
-                      </h3>
-                      {/* <p className="text-gray-600 mt-1">
-                        Save {PLANS.YEARLY.savings} compared to monthly billing
-                      </p> */}
-                    </div>
-                  </TabsContent>
-                </Tabs>
+                    {selectedGrade !== "12" && (
+                      <TabsContent value="subscription" className="mt-0">
+                        <div className="text-center mb-4">
+                          <h3 className="text-2xl font-bold">
+                            ${PLANS.YEARLY.price}
+                            <span className="text-lg font-normal text-gray-500">
+                              /year
+                            </span>
+                          </h3>
+                          <p className="text-gray-600 mt-1">
+                            Full access to all features with yearly billing
+                          </p>
+                          <p className="text-sm text-gray-500 mt-2">
+                            • Unlimited college recommendations<br/>
+                            • 24/7 AI assistant access<br/>
+                            • Expert mentorship sessions<br/>
+                            • Auto-renews annually
+                          </p>
+                        </div>
+                      </TabsContent>
+                    )}
+                  </Tabs>
+                )}
+
+                {!selectedGrade && (
+                  <p className="text-sm text-gray-500 italic">
+                    Please select your grade to see available plans
+                  </p>
+                )}
 
                 <motion.div
                   // whileHover={{ scale: 1.05 }}
@@ -358,9 +513,9 @@ export default function Finalize({ onComplete, onBack }: any) {
                   <Button
                     onClick={handlePayment}
                     className="w-full py-6 text-lg bg-main hover:bg-main/90 rounded-full"
-                    disabled={isProcessing || paymentStatus === "success"}
+                    disabled={isProcessing || paymentStatus === "success" || !selectedGrade}
                   >
-                    {isProcessing ? "Processing..." : "Unlock Premium Access"}
+                    {isProcessing ? "Processing..." : !selectedGrade ? "Select Grade First" : "Unlock Premium Access"}
                   </Button>
                 </motion.div>
                 <p className="text-xs text-gray-500">
