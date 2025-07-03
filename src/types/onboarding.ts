@@ -19,6 +19,7 @@ export type BasicInfoData = {
   email: string;
   parentEmail?: string;
   aboutMe?: string;
+  currentGrade?: string;
 };
 export const basicInfoSchema = z
   .object({
@@ -30,6 +31,10 @@ export const basicInfoSchema = z
     email: z.string().email("Invalid email address"),
     parentEmail: z.string().optional(),
     aboutMe: z.string().optional(),
+    currentGrade: z.string().refine(
+      (val) => val === "" || ["9", "10", "11", "12"].includes(val),
+      "Please select a valid grade option"
+    ).optional(),
   })
   .refine(
     (data) => {
