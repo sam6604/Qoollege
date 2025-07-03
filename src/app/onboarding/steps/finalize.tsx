@@ -323,8 +323,6 @@ export default function Finalize({ onComplete, onBack }: any) {
   return (
     <>
       <OnboardingCard
-        heading="Unlock Your Personalized Recommendations"
-        subHeading="We've found colleges that match your profile"
         onNext={onComplete}
         onBack={onBack}
         hideNextButton={true}
