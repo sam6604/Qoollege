@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, Lock, Info, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Check, Lock, Info, AlertCircle, CheckCircle2, Shield, CreditCard, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OnboardingCard from "@/components/onboarding/card";
 import { motion } from "framer-motion";
@@ -417,22 +417,35 @@ export default function Finalize({ onComplete, onBack }: any) {
                     className="w-full"
                   >
                     {selectedGrade === "12" ? (
-                      <div className="text-center mb-4">
-                        <p className="text-lg font-semibold text-gray-700">
-                          As a Grade 12 student, you get our one-time package
+                      <div className="text-center mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                        <div className="flex items-center justify-center mb-2">
+                          <Zap className="h-5 w-5 text-blue-600 mr-2" />
+                          <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">Final Year Special</span>
+                        </div>
+                        <p className="text-lg font-semibold text-gray-800">
+                          Last chance before graduation!
+                        </p>
+                        <p className="text-sm text-gray-600 mt-1">
+                          Get everything you need for your final year - one payment, lifetime access
                         </p>
                       </div>
                     ) : (
                       <>
                         <TabsList className="grid grid-cols-2 mb-4">
                           <TabsTrigger value="bundle" className="relative">
-                            Grade {selectedGrade} Bundle
+                            <div className="flex items-center">
+                              <CreditCard className="h-4 w-4 mr-2" />
+                              Grade {selectedGrade} Bundle
+                            </div>
                             <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
-                              Recommended
+                              💰 Best Value
                             </Badge>
                           </TabsTrigger>
                           <TabsTrigger value="subscription">
-                            Yearly Subscription
+                            <div className="flex items-center">
+                              <Lock className="h-4 w-4 mr-2" />
+                              Yearly Plan
+                            </div>
                           </TabsTrigger>
                         </TabsList>
                       </>
@@ -442,13 +455,23 @@ export default function Finalize({ onComplete, onBack }: any) {
                       <TabsContent value="bundle" className="mt-0">
                         <div className="text-center mb-4">
                           {getBundleDiscount(selectedGrade) > 0 && (
-                            <div className="mb-2">
-                              <span className="text-sm text-gray-500 line-through">
-                                ${getOriginalPrice(selectedGrade)}
-                              </span>
-                              <Badge className="ml-2 bg-green-600 text-white">
-                                {getBundleDiscount(selectedGrade)}% OFF
-                              </Badge>
+                            <div className="mb-3 p-3 bg-green-50 rounded-lg border border-green-200">
+                              <div className="flex items-center justify-center mb-2">
+                                <span className="text-lg text-gray-500 line-through mr-3">
+                                  ${getOriginalPrice(selectedGrade)}
+                                </span>
+                                <Badge className="bg-green-600 text-white px-3 py-1 text-sm font-bold">
+                                  {getBundleDiscount(selectedGrade)}% OFF
+                                </Badge>
+                              </div>
+                              <div className="text-center">
+                                <p className="text-green-700 font-semibold text-lg">
+                                  🎉 You save ${Math.floor(getOriginalPrice(selectedGrade) - getBundlePrice(selectedGrade))}!
+                                </p>
+                                <p className="text-green-600 text-sm mt-1">
+                                  Limited time grade-based discount
+                                </p>
+                              </div>
                             </div>
                           )}
                           <h3 className="text-2xl font-bold">
@@ -460,11 +483,6 @@ export default function Finalize({ onComplete, onBack }: any) {
                           <p className="text-gray-600 mt-1">
                             Complete Grade {selectedGrade} package
                           </p>
-                          {getBundleDiscount(selectedGrade) > 0 && (
-                            <p className="text-sm text-green-600 font-medium mt-1">
-                              You save ${Math.floor(getOriginalPrice(selectedGrade) - getBundlePrice(selectedGrade))}!
-                            </p>
-                          )}
                           <p className="text-sm text-gray-500 mt-2">
                             • All Grade {selectedGrade} resources<br/>
                             • College prep materials<br/>
@@ -512,14 +530,40 @@ export default function Finalize({ onComplete, onBack }: any) {
                 >
                   <Button
                     onClick={handlePayment}
-                    className="w-full py-6 text-lg bg-main hover:bg-main/90 rounded-full"
+                    className="w-full py-6 text-lg bg-main hover:bg-main/90 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
                     disabled={isProcessing || paymentStatus === "success" || !selectedGrade}
                   >
-                    {isProcessing ? "Processing..." : !selectedGrade ? "Select Grade First" : "Unlock Premium Access"}
+                    {isProcessing ? (
+                      <div className="flex items-center">
+                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
+                        Processing Payment...
+                      </div>
+                    ) : !selectedGrade ? (
+                      "Select Your Grade First"
+                    ) : paymentOption === "bundle" ? (
+                      selectedGrade === "12" ? "Get Your Final Year Package" : `Get Grade ${selectedGrade} Bundle - Save ${getBundleDiscount(selectedGrade)}%`
+                    ) : (
+                      "Start Yearly Subscription"
+                    )}
                   </Button>
                 </motion.div>
-                <p className="text-xs text-gray-500">
-                  Cancel anytime. No long-term commitment required.
+                {/* Trust Indicators */}
+                <div className="flex items-center justify-center space-x-4 text-xs text-gray-500 mt-3">
+                  <div className="flex items-center">
+                    <Shield className="h-4 w-4 mr-1 text-green-500" />
+                    Secure Payment
+                  </div>
+                  <div className="flex items-center">
+                    <CreditCard className="h-4 w-4 mr-1 text-blue-500" />
+                    Powered by Stripe
+                  </div>
+                  <div className="flex items-center">
+                    <Check className="h-4 w-4 mr-1 text-green-500" />
+                    30-Day Guarantee
+                  </div>
+                </div>
+                <p className="text-xs text-gray-500 mt-2 text-center">
+                  {paymentOption === "bundle" ? "One-time payment • No recurring charges" : "Cancel anytime • No long-term commitment"}
                 </p>
               </div>
             </div>
