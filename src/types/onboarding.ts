@@ -32,7 +32,7 @@ export const basicInfoSchema = z
     parentEmail: z.string().optional(),
     aboutMe: z.string().optional(),
     currentGrade: z.string().refine(
-      (val) => val === "" || ["9", "10", "11", "12", "not_a_student"].includes(val),
+      (val) => val === "" || ["9", "10", "11", "12"].includes(val),
       "Please select a valid grade option"
     ).optional(),
   })

@@ -277,7 +277,7 @@ export default function BasicInfo({
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
         parent_email: showParentEmail ? validatedData.data.parentEmail : null,
-        current_grade: validatedData.data.currentGrade && validatedData.data.currentGrade !== "not_a_student" 
+        current_grade: validatedData.data.currentGrade 
           ? parseInt(validatedData.data.currentGrade, 10) 
           : null,
       };

@@ -25,7 +25,6 @@ const GRADE_OPTIONS = [
   { value: "10", label: "10th Grade" },
   { value: "11", label: "11th Grade" },
   { value: "12", label: "12th Grade" },
-  { value: "not_a_student", label: "Not a student" },
 ];
 
 export default function GradeSelector({
