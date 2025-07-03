@@ -272,6 +272,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
               email: basicDetails?.email!,
               parentEmail: basicDetails?.parent_email!,
               aboutMe: basicDetails?.about!,
+              currentGrade: basicDetails?.current_grade ? String(basicDetails.current_grade) : "",
             }}
           />
         );
