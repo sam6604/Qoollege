@@ -22,7 +22,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { ScrollArea } from "@/components/ui/scroll-area"
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useQuery } from "@tanstack/react-query"
 import { tryCatch } from "@/lib/try-catch"
@@ -72,16 +72,6 @@ export default function UsersDashboard() {
             setSelectedUser(usersData[0])
         }
     }, [usersData, selectedUser])
-
-    const getServiceColor = (service: string) => {
-        const colors = {
-            "Recommended Colleges": "bg-blue-100 text-blue-800 hover:bg-blue-200",
-            Ollie: "bg-green-100 text-green-800 hover:bg-green-200",
-            "SAT Coach": "bg-purple-100 text-purple-800 hover:bg-purple-200",
-            "Essay Genie": "bg-orange-100 text-orange-800 hover:bg-orange-200",
-        }
-        return colors[service as keyof typeof colors] || "bg-gray-100 text-gray-800"
-    }
 
     return (
         <div className="min-h-screen p-6">
@@ -159,23 +149,26 @@ export default function UsersDashboard() {
                         {/* Tabs Section - Separate from User Details */}
 
                         <Tabs defaultValue="details" className="w-full pb-4 h-[600px]">
-                            <TabsList className="grid w-full grid-cols-5 mb-6 h-10">
-                                <TabsTrigger value="details" className="text-xs">
+                        <ScrollArea className="w-full">
+                            <TabsList className="flex  w-full justify-evenly mb-6 h-10 ">
+                                <TabsTrigger value="details" className="text-xs w-full md:text-md">
                                     Details
                                 </TabsTrigger>
-                                <TabsTrigger value="recommended-colleges" className="text-xs">
+                                <TabsTrigger value="recommended-colleges" className="text-xs w-full md:text-md">
                                     Recommended Colleges
                                 </TabsTrigger>
-                                <TabsTrigger value="ollie" className="text-xs">
+                                <TabsTrigger value="ollie" className="text-xs w-full md:text-md">
                                     Ollie
                                 </TabsTrigger>
-                                <TabsTrigger value="sat-coach" className="text-xs">
+                                <TabsTrigger value="sat-coach" className="text-xs w-full md:text-md">
                                     SAT Coach
                                 </TabsTrigger>
-                                <TabsTrigger value="essay-genie" className="text-xs">
+                                <TabsTrigger value="essay-genie" className="text-xs w-full md:text-md">
                                     Essay Genie
                                 </TabsTrigger>
                             </TabsList>
+                            <ScrollBar orientation="horizontal" />
+                        </ScrollArea>
 
                             <TabsContent value="details" className="mt-0">
                                 {selectedUser && <DetailsTab userDetails={selectedUser} />}
