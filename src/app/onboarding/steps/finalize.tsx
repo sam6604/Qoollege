@@ -1,17 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, Lock, Info, AlertCircle, CheckCircle2, Shield, CreditCard, Zap } from "lucide-react";
+import { Check, AlertCircle, CheckCircle2, Shield, CreditCard, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OnboardingCard from "@/components/onboarding/card";
-import { motion } from "framer-motion";
 import toast from "react-hot-toast";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -27,9 +20,7 @@ import {
 import { useSearchParams, useRouter } from "next/navigation";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { useSession } from "next-auth/react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import Image from "next/image";
 import { stripeConfig, PLANS, BUNDLES } from "@/config/stripe";
 import {
   Select,
@@ -83,6 +74,39 @@ const getBundleId = (grade: string): string => {
     "12": BUNDLES.GRADE_12.id,
   };
   return bundleIdMap[grade] || "";
+};
+
+// Get grades covered by bundle
+const getBundleCoverage = (grade: string): string => {
+  const gradeNum = parseInt(grade);
+  if (gradeNum === 12) return "Grade 12";
+  
+  const endGrade = 12;
+  const grades = [];
+  for (let i = gradeNum; i <= endGrade; i++) {
+    grades.push(`${i}th`);
+  }
+  return grades.join(", ");
+};
+
+// Get current academic year description
+const getCurrentAcademicYear = (): string => {
+  const currentDate = new Date();
+  const currentYear = currentDate.getFullYear();
+  const currentMonth = currentDate.getMonth() + 1; // JavaScript months are 0-indexed
+  
+  // Academic year typically starts in July/August and ends in June/July
+  if (currentMonth >= 7) {
+    return `${currentYear}-${currentYear + 1}`;
+  } else {
+    return `${currentYear - 1}-${currentYear}`;
+  }
+};
+
+// Calculate monthly payment for buy now pay later (24 months)
+const getMonthlyPayment = (totalPrice: number): string => {
+  const monthlyAmount = totalPrice / 24;
+  return monthlyAmount.toFixed(2);
 };
 
 declare global {
@@ -140,7 +164,7 @@ export default function Finalize({ onComplete, onBack }: any) {
   // Save grade to backend when changed
   const handleGradeChange = async (newGrade: string) => {
     setSelectedGrade(newGrade);
-    
+
     // Auto-select bundle for Grade 12
     if (newGrade === "12") {
       setPaymentOption("bundle");
@@ -222,7 +246,7 @@ export default function Finalize({ onComplete, onBack }: any) {
             setPaymentStatus("error");
             setPaymentError(
               data.message ||
-                "Payment could not be completed. Please try again."
+              "Payment could not be completed. Please try again."
             );
           }
         })
@@ -248,7 +272,9 @@ export default function Finalize({ onComplete, onBack }: any) {
     }
   }, [searchParams, onComplete, router, update]);
 
-  const handlePayment = async () => {
+  const handlePayment = async (selectedPaymentOption?: "subscription" | "bundle") => {
+    const currentPaymentOption = selectedPaymentOption || paymentOption;
+    setPaymentOption(currentPaymentOption);
     setIsProcessing(true);
     setPaymentStatus("processing");
 
@@ -259,10 +285,10 @@ export default function Finalize({ onComplete, onBack }: any) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          priceId: paymentOption === "subscription" ? PLANS.YEARLY.id : getBundleId(selectedGrade),
+          priceId: currentPaymentOption === "subscription" ? PLANS.YEARLY.id : getBundleId(selectedGrade),
           email: session?.user?.email,
           promotekitReferral: window.promotekit_referral,
-          paymentMode: paymentOption === "subscription" ? "subscription" : "payment",
+          paymentMode: currentPaymentOption === "subscription" ? "subscription" : "payment",
           grade: selectedGrade,
         }),
       });
@@ -292,43 +318,16 @@ export default function Finalize({ onComplete, onBack }: any) {
     setIsCheckoutOpen(false);
   };
 
-  const benefits = [
-    {
-      title: "Smart Recommendations That Matter",
-      description:
-        "Our advanced algorithm analyzes your unique profile to deliver truly relevant recommendations that align with your academic strengths, interests, and goals.",
-    },
-    {
-      title: "Your 24/7 AI Companion",
-      description:
-        "Connect with your personal AI assistant anytime for instant guidance, thoughtful recommendations, and answers to all your educational questions.",
-    },
-    {
-      title: "Expert Mentorship",
-      description:
-        "Receive customized advice from experienced mentors who understand your aspirations and can help navigate your educational path with confidence.",
-    },
-    {
-      title: "Unlimited College Insights",
-      description:
-        "Access comprehensive profiles, admission statistics, and insider information for all colleges in our extensive database.",
-    },
-    {
-      title: "Strategic Application Planning",
-      description:
-        "Get monthly strategy sessions to refine your application approach and maximize your chances of acceptance.",
-    },
-  ];
-
   return (
     <>
       <OnboardingCard
+        heading="Finalize Your Subscription"
+        subHeading="Choose your plan and complete your payment to unlock premium features."
         onNext={onComplete}
         onBack={onBack}
         hideNextButton={true}
       >
-        <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-8">
-
+        <div className="w-full max-w-8xl mx-auto px-2 py-1 space-y-4">
           {/* Payment Status Alerts */}
           {paymentStatus === "success" && (
             <Alert className="bg-green-50 border-green-200">
@@ -354,215 +353,237 @@ export default function Finalize({ onComplete, onBack }: any) {
             </Alert>
           )}
 
-          {/* Subscription Box */}
-          <div className="border border-gray-200 rounded-xl p-6 bg-white shadow-sm">
-            <div className="flex flex-col md:flex-row gap-8">
-              {/* Features */}
-              <div className="flex-1 space-y-4">
-          {/* Grade Selection */}
-          <div className="w-full max-w-md">
-            <label className="text-sm font-medium text-gray-700 block mb-2">
-              Your Current Grade
-            </label>
-            <Select value={selectedGrade} onValueChange={handleGradeChange}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Choose your current grade" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="9">Grade 9</SelectItem>
-                <SelectItem value="10">Grade 10</SelectItem>
-                <SelectItem value="11">Grade 11</SelectItem>
-                <SelectItem value="12">Grade 12</SelectItem>
-              </SelectContent>
-            </Select>
+          {/* Grade Selection - Centered */}
+          <div className="w-full flex justify-center">
+            <div className="w-full max-w-md border-t border-gray-300 my-4">
+              <label className="text-sm font-medium text-gray-700 block mb-2 text-center pt-4">
+                Your Current Grade
+              </label>
+              <Select value={selectedGrade} onValueChange={handleGradeChange}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Choose your current grade" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="9">Grade 9</SelectItem>
+                  <SelectItem value="10">Grade 10</SelectItem>
+                  <SelectItem value="11">Grade 11</SelectItem>
+                  <SelectItem value="12">Grade 12</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-                <h3 className="text-xl font-semibold">
-                  Premium Membership Benefits
-                </h3>
-                <TooltipProvider>
-                  <ul className="space-y-3">
-                    {benefits.map((benefit, index) => (
-                      <li key={index} className="flex items-start gap-2">
-                        <Check className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
-                        <Tooltip delayDuration={300}>
-                          <TooltipTrigger asChild>
-                            <div className="flex items-center gap-1 cursor-help">
-                              <span>{benefit.title}</span>
-                              <Info className="h-4 w-4 text-gray-400" />
-                            </div>
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs p-3">
-                            <p>{benefit.description}</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </li>
-                    ))}
-                  </ul>
-                </TooltipProvider>
+
+          {/* Pricing Table */}
+          <div className="w-full">
+            {selectedGrade === "12" && (
+              <div className="text-center mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 max-w-2xl mx-auto">
+                <div className="flex items-center justify-center mb-2">
+                  <Zap className="h-5 w-5 text-blue-600 mr-2" />
+                  <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">Final Year Special</span>
+                </div>
+                <p className="text-lg font-semibold text-gray-800">
+                  Last chance before graduation!
+                </p>
+                <p className="text-sm text-gray-600 mt-1">
+                  Get everything you need for your final year - one payment, lifetime access
+                </p>
               </div>
+            )}
 
-              {/* Payment Plans */}
-              <div className="flex-1 flex flex-col justify-center items-center text-center space-y-4 p-4 bg-gray-50 rounded-lg">
-                <h3 className="text-xl font-semibold mb-2">Choose Your Plan</h3>
-
-                {/* Payment Option Selection */}
-                {selectedGrade && (
-                  <Tabs
-                    value={paymentOption}
-                    onValueChange={(value) =>
-                      setPaymentOption(value as "subscription" | "bundle")
-                    }
-                    className="w-full"
-                  >
-                    {selectedGrade === "12" ? (
-                      <div className="text-center mb-4 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
-                        <div className="flex items-center justify-center mb-2">
-                          <Zap className="h-5 w-5 text-blue-600 mr-2" />
-                          <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">Final Year Special</span>
-                        </div>
-                        <p className="text-lg font-semibold text-gray-800">
-                          Last chance before graduation!
-                        </p>
-                        <p className="text-sm text-gray-600 mt-1">
-                          Get everything you need for your final year - one payment, lifetime access
-                        </p>
-                      </div>
-                    ) : (
-                      <>
-                        <TabsList className="grid grid-cols-2 mb-4">
-                          <TabsTrigger value="bundle" className="relative">
-                            <div className="flex items-center">
-                              <CreditCard className="h-4 w-4 mr-2" />
-                              Grade {selectedGrade} Bundle
-                            </div>
-                            <Badge className="absolute -top-3 -right-3 bg-green-600 text-white text-xs px-2 py-0.5">
-                              💰 Best Value
-                            </Badge>
-                          </TabsTrigger>
-                          <TabsTrigger value="subscription">
-                            <div className="flex items-center">
-                              <Lock className="h-4 w-4 mr-2" />
-                              Yearly Plan
-                            </div>
-                          </TabsTrigger>
-                        </TabsList>
-                      </>
-                    )}
-
-                    {(selectedGrade === "12" || paymentOption === "bundle") && (
-                      <TabsContent value="bundle" className="mt-0">
-                        <div className="text-center mb-4">
+            {selectedGrade ? (
+              <div className="overflow-x-auto overflow-y-visible">
+                <table className="w-full max-w-4xl mx-auto border-collapse relative">
+                  <thead>
+                    <tr>
+                      <th className="border border-gray-200 px-6 py-4 bg-gray-50 text-left font-semibold text-gray-700">Features</th>
+                      <th className={`border border-gray-200 px-6 py-4 ${paymentOption === 'bundle' ? 'bg-blue-50' : 'bg-gray-50'} text-center relative overflow-visible`}>
+                        <div className="font-semibold text-gray-700">Grade {selectedGrade} Bundle</div>
+                      </th>
+                      {selectedGrade !== "12" && (
+                        <th className={`border border-gray-200 px-6 py-4 ${paymentOption === 'subscription' ? 'bg-blue-50' : 'bg-gray-50'} text-center`}>
+                          <div className="font-semibold text-gray-700">Yearly Subscription</div>
+                        </th>
+                      )}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {/* Pricing Row */}
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-4 font-medium">Price</td>
+                      <td className={`border border-gray-200 px-6 py-4 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/50' : ''}`}>
+                        <div>
                           {getBundleDiscount(selectedGrade) > 0 && (
-                            <div className="mb-3 p-3 bg-green-50 rounded-lg border border-green-200">
-                              <div className="flex items-center justify-center mb-2">
-                                <span className="text-lg text-gray-500 line-through mr-3">
-                                  ${getOriginalPrice(selectedGrade)}
-                                </span>
-                                <Badge className="bg-green-600 text-white px-3 py-1 text-sm font-bold">
-                                  {getBundleDiscount(selectedGrade)}% OFF
-                                </Badge>
-                              </div>
-                              <div className="text-center">
-                                <p className="text-green-700 font-semibold text-lg">
-                                  🎉 You save ${Math.floor(getOriginalPrice(selectedGrade) - getBundlePrice(selectedGrade))}!
-                                </p>
-                                <p className="text-green-600 text-sm mt-1">
-                                  Limited time grade-based discount
-                                </p>
-                              </div>
+                            <div className="mb-2">
+                              <span className="text-gray-500 line-through text-sm">${getOriginalPrice(selectedGrade)}</span>
+                              <Badge className="ml-2 bg-green-600 text-white text-xs px-2 py-0.5">
+                                {getBundleDiscount(selectedGrade)}% OFF
+                              </Badge>
                             </div>
                           )}
-                          <h3 className="text-2xl font-bold">
-                            ${getBundlePrice(selectedGrade)}
-                            <span className="text-lg font-normal text-gray-500">
-                              one-time
-                            </span>
-                          </h3>
-                          <p className="text-gray-600 mt-1">
-                            Complete Grade {selectedGrade} package
-                          </p>
-                          <p className="text-sm text-gray-500 mt-2">
-                            • All Grade {selectedGrade} resources<br/>
-                            • College prep materials<br/>
-                            • Valid until graduation<br/>
-                            • No recurring charges
-                          </p>
+                          <div className="text-2xl font-bold">${getBundlePrice(selectedGrade)}</div>
+                          <div className="text-sm text-gray-600">one-time payment</div>
+                          {getBundleDiscount(selectedGrade) > 0 && (
+                            <div className="text-sm text-green-600 mt-1">Save ${(getOriginalPrice(selectedGrade) - getBundlePrice(selectedGrade)).toFixed(2)}!</div>
+                          )}
                         </div>
-                      </TabsContent>
-                    )}
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-4 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/50' : ''}`}>
+                          <div className="text-2xl font-bold">${PLANS.YEARLY.price}</div>
+                          <div className="text-sm text-gray-600">per year</div>
+                        </td>
+                      )}
+                    </tr>
 
-                    {selectedGrade !== "12" && (
-                      <TabsContent value="subscription" className="mt-0">
-                        <div className="text-center mb-4">
-                          <h3 className="text-2xl font-bold">
-                            ${PLANS.YEARLY.price}
-                            <span className="text-lg font-normal text-gray-500">
-                              /year
-                            </span>
-                          </h3>
-                          <p className="text-gray-600 mt-1">
-                            Full access to all features with yearly billing
-                          </p>
-                          <p className="text-sm text-gray-500 mt-2">
-                            • Unlimited college recommendations<br/>
-                            • 24/7 AI assistant access<br/>
-                            • Expert mentorship sessions<br/>
-                            • Auto-renews annually
-                          </p>
+                    {/* Feature Rows */}
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">Smart Recommendations</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        <Check className="h-5 w-5 text-green-500 mx-auto" />
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          <Check className="h-5 w-5 text-green-500 mx-auto" />
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">24/7 AI Assistant</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        <Check className="h-5 w-5 text-green-500 mx-auto" />
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          <Check className="h-5 w-5 text-green-500 mx-auto" />
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">Expert Mentorship</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        <Check className="h-5 w-5 text-green-500 mx-auto" />
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          <Check className="h-5 w-5 text-green-500 mx-auto" />
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">College Insights Database</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        <Check className="h-5 w-5 text-green-500 mx-auto" />
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          <Check className="h-5 w-5 text-green-500 mx-auto" />
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">Coverage</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        {getBundleCoverage(selectedGrade)}
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          Current Grade ({getCurrentAcademicYear()})
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">Valid Until</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        Graduation
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          1 Year (Auto-renews)
+                        </td>
+                      )}
+                    </tr>
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-3">Payment Type</td>
+                      <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        One-time
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          Recurring
+                        </td>
+                      )}
+                    </tr>
+
+                    {/* Action Row */}
+                    <tr>
+                      <td className="border border-gray-200 px-6 py-6"></td>
+                      <td className={`border border-gray-200 px-6 py-6 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                        <Button
+                          onClick={() => handlePayment("bundle")}
+                          className={`w-full ${paymentOption === 'bundle' ? 'bg-main hover:bg-main/90' : 'bg-gray-600 hover:bg-gray-700'}`}
+                          disabled={isProcessing || paymentStatus === "success"}
+                        >
+                          {isProcessing && paymentOption === 'bundle' ? (
+                            <div className="flex items-center justify-center">
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                              Processing...
+                            </div>
+                          ) : selectedGrade === "12" ? (
+                            "Get Final Year Package"
+                          ) : (
+                            "Choose Bundle"
+                          )}
+                        </Button>
+                        <div className="text-xs text-gray-500 mt-2">
+                          Buy now, pay later with Affirm or Klarna<br />
+                          As low as ${getMonthlyPayment(getBundlePrice(selectedGrade))}/month
                         </div>
-                      </TabsContent>
-                    )}
-                  </Tabs>
-                )}
+                      </td>
+                      {selectedGrade !== "12" && (
+                        <td className={`border border-gray-200 px-6 py-6 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                          <Button
+                            onClick={() => handlePayment("subscription")}
+                            className={`w-full ${paymentOption === 'subscription' ? 'bg-main hover:bg-main/90' : 'bg-gray-600 hover:bg-gray-700'}`}
+                            disabled={isProcessing || paymentStatus === "success"}
+                          >
+                            {isProcessing && paymentOption === 'subscription' ? (
+                              <div className="flex items-center justify-center">
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                Processing...
+                              </div>
+                            ) : (
+                              "Choose Yearly"
+                            )}
+                          </Button>
+                          <div className="text-xs text-gray-500 mt-2">
+                            Buy now, pay later with Affirm or Klarna<br />
+                            As low as ${getMonthlyPayment(PLANS.YEARLY.price)}/month
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-center text-gray-500 italic">
+                Please select your grade to see available plans
+              </p>
+            )}
 
-                {!selectedGrade && (
-                  <p className="text-sm text-gray-500 italic">
-                    Please select your grade to see available plans
-                  </p>
-                )}
-
-                <motion.div
-                  // whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="w-full"
-                >
-                  <Button
-                    onClick={handlePayment}
-                    className="w-full py-6 text-lg bg-main hover:bg-main/90 rounded-full font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
-                    disabled={isProcessing || paymentStatus === "success" || !selectedGrade}
-                  >
-                    {isProcessing ? (
-                      <div className="flex items-center">
-                        <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                        Processing Payment...
-                      </div>
-                    ) : !selectedGrade ? (
-                      "Select Your Grade First"
-                    ) : paymentOption === "bundle" ? (
-                      selectedGrade === "12" ? "Get Your Final Year Package" : `Get Grade ${selectedGrade} Bundle - Save ${getBundleDiscount(selectedGrade)}%`
-                    ) : (
-                      "Start Yearly Subscription"
-                    )}
-                  </Button>
-                </motion.div>
-                {/* Trust Indicators */}
-                <div className="flex items-center justify-center space-x-4 text-xs text-gray-500 mt-3">
-                  <div className="flex items-center">
-                    <Shield className="h-4 w-4 mr-1 text-green-500" />
-                    Secure Payment
-                  </div>
-                  <div className="flex items-center">
-                    <CreditCard className="h-4 w-4 mr-1 text-blue-500" />
-                    Powered by Stripe
-                  </div>
-                  <div className="flex items-center">
-                    <Check className="h-4 w-4 mr-1 text-green-500" />
-                    30-Day Guarantee
-                  </div>
-                </div>
-                <p className="text-xs text-gray-500 mt-2 text-center">
-                  {paymentOption === "bundle" ? "One-time payment • No recurring charges" : "Cancel anytime • No long-term commitment"}
-                </p>
+            {/* Trust Indicators */}
+            <div className="flex items-center justify-center space-x-4 text-xs text-gray-500 mt-6">
+              <div className="flex items-center">
+                <Shield className="h-4 w-4 mr-1 text-green-500" />
+                Secure Payment
+              </div>
+              <div className="flex items-center">
+                <CreditCard className="h-4 w-4 mr-1 text-blue-500" />
+                Powered by Stripe
+              </div>
+              <div className="flex items-center">
+                <Check className="h-4 w-4 mr-1 text-green-500" />
+                30-Day Guarantee
               </div>
             </div>
           </div>
