@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Check, AlertCircle, CheckCircle2, Shield, CreditCard, Zap } from "lucide-react";
+import {
+  Check,
+  AlertCircle,
+  CheckCircle2,
+  Shield,
+  CreditCard,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import OnboardingCard from "@/components/onboarding/card";
 import toast from "react-hot-toast";
@@ -80,7 +87,7 @@ const getBundleId = (grade: string): string => {
 const getBundleCoverage = (grade: string): string => {
   const gradeNum = parseInt(grade);
   if (gradeNum === 12) return "Grade 12";
-  
+
   const endGrade = 12;
   const grades = [];
   for (let i = gradeNum; i <= endGrade; i++) {
@@ -94,7 +101,7 @@ const getCurrentAcademicYear = (): string => {
   const currentDate = new Date();
   const currentYear = currentDate.getFullYear();
   const currentMonth = currentDate.getMonth() + 1; // JavaScript months are 0-indexed
-  
+
   // Academic year typically starts in July/August and ends in June/July
   if (currentMonth >= 7) {
     return `${currentYear}-${currentYear + 1}`;
@@ -246,7 +253,7 @@ export default function Finalize({ onComplete, onBack }: any) {
             setPaymentStatus("error");
             setPaymentError(
               data.message ||
-              "Payment could not be completed. Please try again."
+                "Payment could not be completed. Please try again."
             );
           }
         })
@@ -272,7 +279,9 @@ export default function Finalize({ onComplete, onBack }: any) {
     }
   }, [searchParams, onComplete, router, update]);
 
-  const handlePayment = async (selectedPaymentOption?: "subscription" | "bundle") => {
+  const handlePayment = async (
+    selectedPaymentOption?: "subscription" | "bundle"
+  ) => {
     const currentPaymentOption = selectedPaymentOption || paymentOption;
     setPaymentOption(currentPaymentOption);
     setIsProcessing(true);
@@ -285,10 +294,16 @@ export default function Finalize({ onComplete, onBack }: any) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          priceId: currentPaymentOption === "subscription" ? PLANS.YEARLY.id : getBundleId(selectedGrade),
+          priceId:
+            currentPaymentOption === "subscription"
+              ? PLANS.YEARLY.id
+              : getBundleId(selectedGrade),
           email: session?.user?.email,
           promotekitReferral: window.promotekit_referral,
-          paymentMode: currentPaymentOption === "subscription" ? "subscription" : "payment",
+          paymentMode:
+            currentPaymentOption === "subscription"
+              ? "subscription"
+              : "payment",
           grade: selectedGrade,
         }),
       });
@@ -379,13 +394,16 @@ export default function Finalize({ onComplete, onBack }: any) {
               <div className="text-center mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 max-w-2xl mx-auto">
                 <div className="flex items-center justify-center mb-2">
                   <Zap className="h-5 w-5 text-blue-600 mr-2" />
-                  <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">Final Year Special</span>
+                  <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">
+                    Final Year Special
+                  </span>
                 </div>
                 <p className="text-lg font-semibold text-gray-800">
                   Last chance before graduation!
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
-                  Get everything you need for your final year - one payment, lifetime access
+                  Get everything you need for your final year - one payment,
+                  lifetime access
                 </p>
               </div>
             )}
@@ -395,13 +413,23 @@ export default function Finalize({ onComplete, onBack }: any) {
                 <table className="w-full max-w-4xl mx-auto border-collapse relative">
                   <thead>
                     <tr>
-                      <th className="border border-gray-200 px-6 py-4 bg-gray-50 text-left font-semibold text-gray-700">Features</th>
-                      <th className={`border border-gray-200 px-6 py-4 ${paymentOption === 'bundle' ? 'bg-blue-50' : 'bg-gray-50'} text-center relative overflow-visible`}>
-                        <div className="font-semibold text-gray-700">Grade {selectedGrade} Bundle</div>
+                      <th className="border border-gray-200 px-6 py-4 bg-gray-50 text-left font-semibold text-gray-700">
+                        Features
+                      </th>
+                      <th
+                        className={`border border-gray-200 px-6 py-4 ${paymentOption === "bundle" ? "bg-blue-50" : "bg-gray-50"} text-center relative overflow-visible`}
+                      >
+                        <div className="font-semibold text-gray-700">
+                          Grade {selectedGrade} Bundle
+                        </div>
                       </th>
                       {selectedGrade !== "12" && (
-                        <th className={`border border-gray-200 px-6 py-4 ${paymentOption === 'subscription' ? 'bg-blue-50' : 'bg-gray-50'} text-center`}>
-                          <div className="font-semibold text-gray-700">Yearly Subscription</div>
+                        <th
+                          className={`border border-gray-200 px-6 py-4 ${paymentOption === "subscription" ? "bg-blue-50" : "bg-gray-50"} text-center`}
+                        >
+                          <div className="font-semibold text-gray-700">
+                            Yearly Subscription
+                          </div>
                         </th>
                       )}
                     </tr>
@@ -409,27 +437,48 @@ export default function Finalize({ onComplete, onBack }: any) {
                   <tbody>
                     {/* Pricing Row */}
                     <tr>
-                      <td className="border border-gray-200 px-6 py-4 font-medium">Price</td>
-                      <td className={`border border-gray-200 px-6 py-4 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/50' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-4 font-medium">
+                        Price
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-4 text-center ${paymentOption === "bundle" ? "bg-blue-50/50" : ""}`}
+                      >
                         <div>
                           {getBundleDiscount(selectedGrade) > 0 && (
                             <div className="mb-2">
-                              <span className="text-gray-500 line-through text-sm">${getOriginalPrice(selectedGrade)}</span>
+                              <span className="text-gray-500 line-through text-sm">
+                                ${getOriginalPrice(selectedGrade)}
+                              </span>
                               <Badge className="ml-2 bg-green-600 text-white text-xs px-2 py-0.5">
                                 {getBundleDiscount(selectedGrade)}% OFF
                               </Badge>
                             </div>
                           )}
-                          <div className="text-2xl font-bold">${getBundlePrice(selectedGrade)}</div>
-                          <div className="text-sm text-gray-600">one-time payment</div>
+                          <div className="text-2xl font-bold">
+                            ${getBundlePrice(selectedGrade)}
+                          </div>
+                          <div className="text-sm text-gray-600">
+                            one-time payment
+                          </div>
                           {getBundleDiscount(selectedGrade) > 0 && (
-                            <div className="text-sm text-green-600 mt-1">Save ${(getOriginalPrice(selectedGrade) - getBundlePrice(selectedGrade)).toFixed(2)}!</div>
+                            <div className="text-sm text-green-600 mt-1">
+                              Save $
+                              {(
+                                getOriginalPrice(selectedGrade) -
+                                getBundlePrice(selectedGrade)
+                              ).toFixed(2)}
+                              !
+                            </div>
                           )}
                         </div>
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-4 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/50' : ''}`}>
-                          <div className="text-2xl font-bold">${PLANS.YEARLY.price}</div>
+                        <td
+                          className={`border border-gray-200 px-6 py-4 text-center ${paymentOption === "subscription" ? "bg-blue-50/50" : ""}`}
+                        >
+                          <div className="text-2xl font-bold">
+                            ${PLANS.YEARLY.price}
+                          </div>
                           <div className="text-sm text-gray-600">per year</div>
                         </td>
                       )}
@@ -437,78 +486,120 @@ export default function Finalize({ onComplete, onBack }: any) {
 
                     {/* Feature Rows */}
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">Smart Recommendations</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        Smart Recommendations
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         <Check className="h-5 w-5 text-green-500 mx-auto" />
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           <Check className="h-5 w-5 text-green-500 mx-auto" />
                         </td>
                       )}
                     </tr>
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">24/7 AI Assistant</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        24/7 AI Assistant
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         <Check className="h-5 w-5 text-green-500 mx-auto" />
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           <Check className="h-5 w-5 text-green-500 mx-auto" />
                         </td>
                       )}
                     </tr>
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">Expert Mentorship</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        Expert Mentorship
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         <Check className="h-5 w-5 text-green-500 mx-auto" />
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           <Check className="h-5 w-5 text-green-500 mx-auto" />
                         </td>
                       )}
                     </tr>
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">College Insights Database</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        College Insights Database
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         <Check className="h-5 w-5 text-green-500 mx-auto" />
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           <Check className="h-5 w-5 text-green-500 mx-auto" />
                         </td>
                       )}
                     </tr>
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">Coverage</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        Coverage
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         {getBundleCoverage(selectedGrade)}
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           Current Grade ({getCurrentAcademicYear()})
                         </td>
                       )}
                     </tr>
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">Valid Until</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        Valid Until
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         Graduation
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           1 Year (Auto-renews)
                         </td>
                       )}
                     </tr>
                     <tr>
-                      <td className="border border-gray-200 px-6 py-3">Payment Type</td>
-                      <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td className="border border-gray-200 px-6 py-3">
+                        Payment Type
+                      </td>
+                      <td
+                        className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         One-time
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           Recurring
                         </td>
                       )}
@@ -517,13 +608,15 @@ export default function Finalize({ onComplete, onBack }: any) {
                     {/* Action Row */}
                     <tr>
                       <td className="border border-gray-200 px-6 py-6"></td>
-                      <td className={`border border-gray-200 px-6 py-6 text-center ${paymentOption === 'bundle' ? 'bg-blue-50/30' : ''}`}>
+                      <td
+                        className={`border border-gray-200 px-6 py-6 text-center ${paymentOption === "bundle" ? "bg-blue-50/30" : ""}`}
+                      >
                         <Button
                           onClick={() => handlePayment("bundle")}
-                          className={`w-full ${paymentOption === 'bundle' ? 'bg-main hover:bg-main/90' : 'bg-gray-600 hover:bg-gray-700'}`}
+                          className={`w-full ${paymentOption === "bundle" ? "bg-main hover:bg-main/90" : "bg-gray-600 hover:bg-gray-700"}`}
                           disabled={isProcessing || paymentStatus === "success"}
                         >
-                          {isProcessing && paymentOption === 'bundle' ? (
+                          {isProcessing && paymentOption === "bundle" ? (
                             <div className="flex items-center justify-center">
                               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                               Processing...
@@ -535,18 +628,26 @@ export default function Finalize({ onComplete, onBack }: any) {
                           )}
                         </Button>
                         <div className="text-xs text-gray-500 mt-2">
-                          Buy now, pay later with Affirm or Klarna<br />
-                          As low as ${getMonthlyPayment(getBundlePrice(selectedGrade))}/month
+                          Buy now, pay later with Affirm or Klarna
+                          <br />
+                          As low as $
+                          {getMonthlyPayment(getBundlePrice(selectedGrade))}
+                          /month
                         </div>
                       </td>
                       {selectedGrade !== "12" && (
-                        <td className={`border border-gray-200 px-6 py-6 text-center ${paymentOption === 'subscription' ? 'bg-blue-50/30' : ''}`}>
+                        <td
+                          className={`border border-gray-200 px-6 py-6 text-center ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
+                        >
                           <Button
                             onClick={() => handlePayment("subscription")}
-                            className={`w-full ${paymentOption === 'subscription' ? 'bg-main hover:bg-main/90' : 'bg-gray-600 hover:bg-gray-700'}`}
-                            disabled={isProcessing || paymentStatus === "success"}
+                            className={`w-full ${paymentOption === "subscription" ? "bg-main hover:bg-main/90" : "bg-gray-600 hover:bg-gray-700"}`}
+                            disabled={
+                              isProcessing || paymentStatus === "success"
+                            }
                           >
-                            {isProcessing && paymentOption === 'subscription' ? (
+                            {isProcessing &&
+                            paymentOption === "subscription" ? (
                               <div className="flex items-center justify-center">
                                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                                 Processing...
@@ -555,10 +656,12 @@ export default function Finalize({ onComplete, onBack }: any) {
                               "Choose Yearly"
                             )}
                           </Button>
-                          <div className="text-xs text-gray-500 mt-2">
-                            Buy now, pay later with Affirm or Klarna<br />
-                            As low as ${getMonthlyPayment(PLANS.YEARLY.price)}/month
-                          </div>
+                          {/* <div className="text-xs text-gray-500 mt-2">
+                            Buy now, pay later with Affirm or Klarna
+                            <br />
+                            As low as ${getMonthlyPayment(PLANS.YEARLY.price)}
+                            /month
+                          </div> */}
                         </td>
                       )}
                     </tr>

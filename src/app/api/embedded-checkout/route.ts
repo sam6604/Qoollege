@@ -3,7 +3,8 @@ import { stripe } from "@/lib/stripe";
 
 export async function POST(request: Request) {
   try {
-    const { priceId, email, promotekitReferral, paymentMode, grade } = await request.json();
+    const { priceId, email, promotekitReferral, paymentMode, grade } =
+      await request.json();
 
     // Determine the mode based on paymentMode parameter
     const mode = paymentMode === "payment" ? "payment" : "subscription";
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
     // Create a checkout session with client-side redirect handling
     const session = await stripe.checkout.sessions.create({
       ui_mode: "embedded",
-      payment_method_types: ["card", "cashapp"],
+      // payment_method_types: ["card", "cashapp"],
       customer_email: email,
 
       line_items: [
