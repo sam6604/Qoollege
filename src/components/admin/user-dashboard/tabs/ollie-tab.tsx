@@ -22,7 +22,7 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
     const chatContainerRef = useRef<HTMLDivElement>(null);
 
     const { data: OllieChatData, isLoading } = useQuery({
-        queryKey: ["essayGenieData", userDetails.id],
+        queryKey: ["ollieChatData", userDetails.id],
         queryFn: async () => {
             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/chat-messages/?user_id=${userDetails.id}`);
 
@@ -129,9 +129,9 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
                                         <div
                                             className={`text-xs text-gray-400 mt-1 px-1 ${message.sender === "user" ? "text-right" : "text-left"}`}
                                         >
-                                            {message.createdAt
-                                                ? format(new Date(message.createdAt), "HH:mm")
-                                                : format(new Date(), "HH:mm")}
+                                            {message.created_at
+                                                ? format(new Date(message.created_at), "HH:mm")
+                                                : "N/A"}
                                         </div>
                                     </div>
                                 </div>

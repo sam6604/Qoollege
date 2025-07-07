@@ -123,8 +123,8 @@ export default function UsersDashboard() {
                                                             alt={`${user.first_name} ${user.last_name}`}
                                                         />
                                                         <AvatarFallback>
-                                                            {user.first_name[0]}
-                                                            {user.last_name[0]}
+                                                            {user.first_name?.toUpperCase()[0] || ''}
+                                                            {user.last_name?.toUpperCase()[0] || ''}
                                                         </AvatarFallback>
                                                     </Avatar>
                                                     <div className="flex-1 min-w-0">
@@ -145,30 +145,30 @@ export default function UsersDashboard() {
 
                     <div className="lg:col-span-2 space-y-6">
                         {/* User Details Card */}
-                        
+
                         {/* Tabs Section - Separate from User Details */}
 
                         <Tabs defaultValue="details" className="w-full pb-4 h-[600px]">
-                        <ScrollArea className="w-full">
-                            <TabsList className="flex  w-full justify-evenly mb-6 h-10 ">
-                                <TabsTrigger value="details" className="text-xs w-full md:text-md">
-                                    Details
-                                </TabsTrigger>
-                                <TabsTrigger value="recommended-colleges" className="text-xs w-full md:text-md">
-                                    Recommended Colleges
-                                </TabsTrigger>
-                                <TabsTrigger value="ollie" className="text-xs w-full md:text-md">
-                                    Ollie
-                                </TabsTrigger>
-                                <TabsTrigger value="sat-coach" className="text-xs w-full md:text-md">
-                                    SAT Coach
-                                </TabsTrigger>
-                                <TabsTrigger value="essay-genie" className="text-xs w-full md:text-md">
-                                    Essay Genie
-                                </TabsTrigger>
-                            </TabsList>
-                            <ScrollBar orientation="horizontal" />
-                        </ScrollArea>
+                            <ScrollArea className="w-full">
+                                <TabsList className="flex  w-full justify-evenly mb-6 h-10 ">
+                                    <TabsTrigger value="details" className="text-xs w-full md:text-md">
+                                        Details
+                                    </TabsTrigger>
+                                    <TabsTrigger value="recommended-colleges" className="text-xs w-full md:text-md">
+                                        Recommended Colleges
+                                    </TabsTrigger>
+                                    <TabsTrigger value="ollie" className="text-xs w-full md:text-md">
+                                        Ollie
+                                    </TabsTrigger>
+                                    <TabsTrigger value="sat-coach" className="text-xs w-full md:text-md">
+                                        SAT Coach
+                                    </TabsTrigger>
+                                    <TabsTrigger value="essay-genie" className="text-xs w-full md:text-md">
+                                        Essay Genie
+                                    </TabsTrigger>
+                                </TabsList>
+                                <ScrollBar orientation="horizontal" />
+                            </ScrollArea>
 
                             <TabsContent value="details" className="mt-0">
                                 {selectedUser && <DetailsTab userDetails={selectedUser} />}
