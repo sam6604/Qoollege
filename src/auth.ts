@@ -118,24 +118,24 @@ export const {
   callbacks: {
     async jwt({ token, user, account, trigger, session }) {
       if (trigger === "update" && session) {
-        console.log(
-          "JWT Callback - Update triggered with session:",
-          JSON.stringify(session)
-        );
+        // console.log(
+        //   "JWT Callback - Update triggered with session:",
+        //   JSON.stringify(session)
+        // );
 
         // Handle scidUpdate
         if (session.scidUpdate) {
-          console.log(
-            `JWT Callback - Updating scid from "${token.scid}" to "${session.scidUpdate}"`
-          );
+          // console.log(
+          //   `JWT Callback - Updating scid from "${token.scid}" to "${session.scidUpdate}"`
+          // );
           token.scid = session.scidUpdate;
         }
 
         // Handle isActiveUpdate
         if (session.isActiveUpdate !== undefined) {
-          console.log(
-            `JWT Callback - Updating isActive from "${token.isActive}" to "${session.isActiveUpdate}"`
-          );
+          // console.log(
+          //   `JWT Callback - Updating isActive from "${token.isActive}" to "${session.isActiveUpdate}"`
+          // );
           token.isActive = session.isActiveUpdate;
         }
       }
@@ -202,7 +202,6 @@ export const {
 
         try {
           const decodedToken = jwtDecode<any>(backendToken);
-
           // Transform roles from array of objects to array of strings
           const roles = decodedToken.roles
             ? decodedToken.roles.map((role: { role: string }) => role.role)
@@ -262,13 +261,13 @@ export const {
   },
   events: {
     async signIn(message) {
-      console.log("Sign in event:", message);
+      // console.log("Sign in event:", message);
     },
     async signOut(message) {
-      console.log("Sign out event:", message);
+      // console.log("Sign out event:", message);
     },
     async updateUser(message) {
-      console.log("Update user event:", message);
+      // console.log("Update user event:", message);
     },
   },
 });
