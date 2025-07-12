@@ -99,7 +99,7 @@
 //     const fetchHighschools = async () => {
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/`,
+//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/`,
 //           {
 //             method: "GET",
 //           }
@@ -182,7 +182,7 @@
 //     setIsCreatingSchool(true);
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/highschools/?name=` +
+//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
 //           schoolName,
 //         {
 //           method: "POST",

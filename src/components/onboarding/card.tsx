@@ -3,8 +3,8 @@ import { Button } from "../ui/button";
 import Loader from "../ui/loader";
 
 interface IOnboardingCardProps {
-  heading: string;
-  subHeading: string;
+  heading?: string;
+  subHeading?: string;
   children: ReactElement;
   firstStep?: boolean;
   onBack?: () => void;

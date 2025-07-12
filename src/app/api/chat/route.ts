@@ -10,7 +10,7 @@ import type { University } from "@/types/university";
 
 export const maxDuration = 60;
 
-const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/ChatMessages/";
+const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/chat-messages/";
 const RECOMMENDATIONS_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL +
   "/api/v1/recommendations/get-latest-recommendation";
@@ -246,6 +246,7 @@ export async function POST(request: NextRequest) {
                           .map((p: any) => p.title)
                       : [],
                     matchScore: r.user_score,
+                    website: r.university.website,
                   })),
                 profileSummary: formattedUserData
                   ? {
@@ -260,7 +261,9 @@ export async function POST(request: NextRequest) {
               status: recData.status,
               count: recData.recommendations.length,
               structuredData:
-                "```json\n" + JSON.stringify(structuredData, null, 2) + "\n```",
+                "```recommendations\n" +
+                JSON.stringify(structuredData, null, 2) +
+                "\n```",
               ...structuredData.data, // Also return the raw data for AI processing
             };
           },
@@ -382,7 +385,9 @@ export async function POST(request: NextRequest) {
 
             return {
               structuredData:
-                "```json\n" + JSON.stringify(structuredData, null, 2) + "\n```",
+                "```university\n" +
+                JSON.stringify(structuredData, null, 2) +
+                "\n```",
               ...universityData, // Also return the raw data for AI processing
             };
           },

@@ -72,7 +72,7 @@ export default function TermsAndConditions() {
   };
 
   return (
-    <div className="pt-7">
+    <div className="pt-2">
       <div className="container mx-auto max-w-5xl">
         <Card className="shadow-lg">
           <CardHeader className="text-center bg-primary p-3 space-y-0 text-white rounded-t-lg">
@@ -83,7 +83,7 @@ export default function TermsAndConditions() {
           </CardHeader>
 
           <CardContent className="p-0">
-            <ScrollArea className="h-[450px] p-4">
+            <ScrollArea className="h-[calc(100vh-20rem)] p-4">
               <div className="space-y-3">
                 {/* Introduction */}
                 <section>
@@ -200,9 +200,9 @@ export default function TermsAndConditions() {
                   <p className="text-gray-700 leading-relaxed text-sm">
                     You are solely responsible for understanding and adhering to
                     the specific essay requirements and originality policies of
-                    each college or college to which you apply. Qoollege is
-                    not responsible for any consequences resulting from your
-                    failure to submit your own original work.
+                    each college or college to which you apply. Qoollege is not
+                    responsible for any consequences resulting from your failure
+                    to submit your own original work.
                   </p>
                 </section>
 

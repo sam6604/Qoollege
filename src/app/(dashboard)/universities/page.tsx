@@ -8,7 +8,7 @@ import type {
   UniversityFilterParams,
 } from "@/types/university";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -19,12 +19,22 @@ function buildApiUrl(params: UniversityFilterParams): string {
   // Convert params object to URLSearchParams
   const searchParams = new URLSearchParams();
 
-  // Add each parameter if it exists
-  Object.entries(params).forEach(([key, value]) => {
-    if (value !== undefined && value !== null && value !== "") {
-      searchParams.append(key, value.toString());
-    }
-  });
+  // If name_search exists, only use that parameter and ignore all others
+  if (params.name_search && params.name_search.trim() !== "") {
+    searchParams.append("name_search", params.name_search);
+  } else {
+    // Add each parameter if it exists (excluding name_search since it's empty)
+    Object.entries(params).forEach(([key, value]) => {
+      if (
+        key !== "name_search" &&
+        value !== undefined &&
+        value !== null &&
+        value !== ""
+      ) {
+        searchParams.append(key, value.toString());
+      }
+    });
+  }
 
   return `${baseUrl}?${searchParams.toString()}`;
 }
@@ -34,33 +44,36 @@ async function getUniversities(
 ): Promise<{ data: UniversityApiResponse | null; error: string | null }> {
   try {
     const apiUrl = buildApiUrl(params);
-
+    console.log(apiUrl, "apiUrl");
     const response = await fetch(apiUrl, { cache: "no-store" });
 
     if (!response.ok) {
       const status = response.status;
-      
+
       // Return user-friendly error messages based on status code
       switch (status) {
         case 404:
-          return { 
-            data: null, 
-            error: "No universities found matching your search criteria. Please try different filters." 
+          return {
+            data: null,
+            error:
+              "No universities found matching your search criteria. Please try different filters.",
           };
         case 500:
-          return { 
-            data: null, 
-            error: "We're experiencing technical difficulties. Please try again in a few moments." 
+          return {
+            data: null,
+            error:
+              "We're experiencing technical difficulties. Please try again in a few moments.",
           };
         case 429:
-          return { 
-            data: null, 
-            error: "Too many requests. Please wait a moment before searching again." 
+          return {
+            data: null,
+            error:
+              "Too many requests. Please wait a moment before searching again.",
           };
         default:
-          return { 
-            data: null, 
-            error: "Unable to load universities. Please try again." 
+          return {
+            data: null,
+            error: "Unable to load universities. Please try again.",
           };
       }
     }
@@ -77,9 +90,10 @@ async function getUniversities(
     return { data, error: null };
   } catch (error) {
     console.error("Error fetching universities:", error);
-    return { 
-      data: null, 
-      error: "Unable to connect to our servers. Please check your internet connection and try again." 
+    return {
+      data: null,
+      error:
+        "Unable to connect to our servers. Please check your internet connection and try again.",
     };
   }
 }
@@ -194,10 +208,9 @@ export default async function UniversitiesPage({
     );
   }
 
-
   // Success case - display universities
   return (
-    <div className="mt-4">
+    <div className="">
       <Suspense
         fallback={
           <div className="flex justify-center items-center min-h-[400px]">

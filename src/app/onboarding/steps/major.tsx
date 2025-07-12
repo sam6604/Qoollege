@@ -328,19 +328,18 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
   // Filter themes based on search (searches theme name, description, and common titles)
   const filteredThemes = searchTerm
     ? themes.filter((theme: Theme) => {
-        const searchLower = searchTerm.toLowerCase();
-        const matchesTheme = theme.theme.toLowerCase().includes(searchLower);
-        const matchesDescription = theme.description
-          ?.toLowerCase()
-          .includes(searchLower);
-        const matchesTitles = theme.common_titles?.some((title) =>
-          title.toLowerCase().includes(searchLower)
-        );
+        if (selectedThemes.includes(theme.theme)) return false;
 
-        return (
-          (matchesTheme || matchesDescription || matchesTitles) &&
-          !selectedThemes.includes(theme.theme)
-        );
+        const searchTerms = searchTerm.toLowerCase().trim().split(/\s+/);
+        const themeName = theme.theme.toLowerCase();
+        const themeDescription = theme.description?.toLowerCase() || "";
+        const commonTitles = theme.common_titles?.join(" ").toLowerCase() || "";
+
+        // Combine all searchable text
+        const searchableText = `${themeName} ${themeDescription} ${commonTitles}`;
+
+        // Check if all search terms are present in the combined searchable text
+        return searchTerms.every((term) => searchableText.includes(term));
       })
     : themes.filter((theme: Theme) => !selectedThemes.includes(theme.theme));
 

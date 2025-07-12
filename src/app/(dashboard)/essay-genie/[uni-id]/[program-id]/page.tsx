@@ -37,7 +37,7 @@ export default function EssayPIQPage() {
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/piq`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/piq`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -79,7 +79,7 @@ export default function EssayPIQPage() {
   const handleAddPIQ = async (question: string, wordLimit: number) => {
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay_genie/add_piq`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/add_piq`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -111,8 +111,8 @@ export default function EssayPIQPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      <div className="container mx-auto py-8 px-4">
+    <div className="min-h-[calc(100vh-5rem)]">
+      <div className="py-8 px-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-4">
@@ -221,13 +221,11 @@ export default function EssayPIQPage() {
           description={
             <>
               <p>
-                Our Genie has a set of common questions ready for many
-                colleges.
+                Our Genie has a set of common questions ready for many colleges.
               </p>
               <p className="mt-2">
-                If you don&apos;t see a specific question asked by your
-                college, click the &quot;Add Question&quot; button to include
-                it!
+                If you don&apos;t see a specific question asked by your college,
+                click the &quot;Add Question&quot; button to include it!
               </p>
             </>
           }
