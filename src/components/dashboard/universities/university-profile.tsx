@@ -824,7 +824,7 @@ export default function UniversityProfile({
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
+              {/* <div className="space-y-4">
                 <h3 className="font-medium">Tuition & Costs</h3>
                 <div className="space-y-4">
                   <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-sm">
@@ -893,7 +893,7 @@ export default function UniversityProfile({
                     </div>
                   </div>
                 </div>
-              </div>
+              </div> */}
 
               <div>
                 <h3 className="font-medium mb-4">Program Costs</h3>
