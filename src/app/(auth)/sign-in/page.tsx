@@ -20,8 +20,7 @@ export default function LoginPage() {
                   </AlertTitle>
                 </div>
                 <AlertDescription className="mt-1 text-blue-600">
-                  Currently, our portal is only available for students from the
-                  State of Florida.
+                  Our journey begins in Florida! Qoollege is now live for all Florida institutions, with nationwide expansion coming soon.
                 </AlertDescription>
               </div>
             </Alert>

@@ -449,7 +449,7 @@ export default function Education({
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
-          schoolName,
+        schoolName,
         {
           method: "POST",
         }
