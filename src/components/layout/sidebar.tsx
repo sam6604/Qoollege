@@ -88,34 +88,34 @@ function BillingMenuItem() {
 
   // console.log(session);
   return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        onClick={handleManageBilling}
-        disabled={isLoading || !session?.user?.scid}
-      >
-        {isLoading ? (
-          <Loader className="h-4 w-4 animate-spin" />
-        ) : (
-          <CreditCardIcon className="h-4 w-4" />
-        )}
-        <span>Billing</span>
-      </SidebarMenuButton>
-    </SidebarMenuItem>
-    // process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL ? (
-    //   <SidebarMenuItem>
-    //     <Link
-    //       href={process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL}
-    //       target="_blank"
-    //     >
-    //       <SidebarMenuButton>
-    //         <CreditCardIcon className="h-4 w-4" />
-    //         <span>Billing</span>
-    //       </SidebarMenuButton>
-    //     </Link>
-    //   </SidebarMenuItem>
-    // ) : (
-    //   <></>
-    // )
+    // <SidebarMenuItem>
+    //   <SidebarMenuButton
+    //     onClick={handleManageBilling}
+    //     disabled={isLoading || !session?.user?.scid}
+    //   >
+    //     {isLoading ? (
+    //       <Loader className="h-4 w-4 animate-spin" />
+    //     ) : (
+    //       <CreditCardIcon className="h-4 w-4" />
+    //     )}
+    //     <span>Billing</span>
+    //   </SidebarMenuButton>
+    // </SidebarMenuItem>
+    process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL ? (
+      <SidebarMenuItem>
+        <Link
+          href={process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL}
+          target="_blank"
+        >
+          <SidebarMenuButton>
+            <CreditCardIcon className="h-4 w-4" />
+            <span>Billing</span>
+          </SidebarMenuButton>
+        </Link>
+      </SidebarMenuItem>
+    ) : (
+      <></>
+    )
   );
 }
 
