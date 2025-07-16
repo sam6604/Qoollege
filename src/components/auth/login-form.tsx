@@ -64,8 +64,6 @@ export function LoginForm() {
       }
 
       toast.success("You have been logged in successfully.");
-
-      router.push("/"); // Redirect after successful login
     } catch (error) {
       console.log(error);
     }

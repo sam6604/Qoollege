@@ -17,6 +17,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { navigationItems, accountItems } from "@/config/nav";
+import { parentNavigationItems, parentAccountItems } from "@/config/parent-nav";
 import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { createCustomerPortalSession } from "@/app/actions/stripe-actions";
@@ -147,6 +148,7 @@ function HelpSupportMenuItem() {
 
 export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
+  const session = useSession()
 
   const handleLogoutClick = () => {
     if (isMobile) setOpenMobile(false);
@@ -171,15 +173,29 @@ export function AppSidebar() {
           <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {navigationItems.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  icon={item.icon}
-                  title={item.title}
-                  // activeMatch={(item as any).activeMatch}
-                />
-              ))}
+              {
+                session.data?.user.roles.includes("PARENT") ? (
+                  parentNavigationItems.map((item) => (
+                    <NavItem
+                      key={item.href}
+                      href={item.href}
+                      icon={item.icon}
+                      title={item.title}
+                    // activeMatch={(item as any).activeMatch}
+                    />
+                  ))
+                ) : (
+                  navigationItems.map((item) => (
+                    <NavItem
+                      key={item.href}
+                      href={item.href}
+                      icon={item.icon}
+                      title={item.title}
+                    // activeMatch={(item as any).activeMatch}
+                    />
+                  ))
+                )
+              }
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -187,15 +203,29 @@ export function AppSidebar() {
           <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {accountItems.map((item) => (
-                <NavItem
-                  key={item.href}
-                  href={item.href}
-                  icon={item.icon}
-                  title={item.title}
-                  // activeMatch={(item as any).activeMatch}
-                />
-              ))}
+              {
+                session.data?.user.roles.includes("PARENT") ? (
+                  parentAccountItems.map((item) => (
+                    <NavItem
+                      key={item.href}
+                      href={item.href}
+                      icon={item.icon}
+                      title={item.title}
+                    // activeMatch={(item as any).activeMatch}
+                    />
+                  ))
+                ) : (
+                  accountItems.map((item) => (
+                    <NavItem
+                      key={item.href}
+                      href={item.href}
+                      icon={item.icon}
+                      title={item.title}
+                    // activeMatch={(item as any).activeMatch}
+                    />
+                  ))
+                )
+              }
               <BillingMenuItem />
             </SidebarMenu>
           </SidebarGroupContent>
