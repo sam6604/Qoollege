@@ -4,7 +4,6 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { logout } from "../(auth)/actions/auth-actions";
-import { headers } from "next/headers"
 
 export default async function RootLayout({
   children,
@@ -48,7 +47,7 @@ export default async function RootLayout({
   }
   const user = await fetchUser.json();
 
-  const roles = session.user.roles?.filter(Boolean) || [];
+  const roles = session.user.roles ? session.user.roles.filter(Boolean) : [];
 
   if (login === "true" && roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");

@@ -47,7 +47,7 @@ export function InvitationReceivedDialog({
             <div className="flex flex-col gap-6 max-h-[70vh] overflow-y-auto mt-4">
             {requests.map((request, index) => (
               <div
-                key={index}
+                key={request.invitation_code}
                 className="border p-4 rounded-md shadow-sm flex flex-col gap-3"
               >
                 <div className="flex items-start justify-between space-x-4">

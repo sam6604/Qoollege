@@ -4,18 +4,17 @@ import { useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { GraduationCap, Users } from "lucide-react"
-import { Logo } from "@/components/logo"
-import { redirect, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react"
-import { useQuery } from "@tanstack/react-query"
 import { fetchWithAuth } from "@/lib/api"
 import toast from "react-hot-toast"
 import { getSession } from "next-auth/react"
+import Link from "next/link"
 
 export default function RoleSelection() {
     const [selectedRole, setSelectedRole] = useState<string | null>(null)
     const router = useRouter()
-    const {data: session, update} = useSession()
+    const { data: session, update } = useSession()
     const [isLoading, setIsLoading] = useState(false);
 
     const roles = [
@@ -42,10 +41,10 @@ export default function RoleSelection() {
             toast.error("Please select a role");
             return;
         }
-    
+
         if (session?.user?.sub) {
             setIsLoading(true); // Optional: show loading state
-    
+
             try {
                 const response = await fetchWithAuth(
                     `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/user/role-selection`,
@@ -54,14 +53,14 @@ export default function RoleSelection() {
                         body: JSON.stringify({ role: selectedRole }),
                     }
                 );
-    
+
                 const result = await response.json();
-    
+
                 if (!response.ok) {
                     toast.error(result.detail || "Failed to assign role");
                     return;
                 }
-    
+
                 // This works only if your NextAuth `jwt` callback handles role updates
                 await update({
                     roles: [...(session.user.roles || []), selectedRole],
@@ -69,7 +68,7 @@ export default function RoleSelection() {
 
                 // Force a page reload to ensure the session is refreshed
                 await getSession();
-    
+
                 router.push("/");
             } catch (error) {
                 console.error("Role assignment error:", error);
@@ -79,7 +78,7 @@ export default function RoleSelection() {
             }
         }
     };
-    
+
 
     return (
         <div className="min-h-screen bg-gradient-to-br from-blue-50 to-white flex items-center justify-center p-4">
@@ -141,9 +140,19 @@ export default function RoleSelection() {
 
                 {/* Footer */}
                 <div className="text-center mt-8">
-                    <div className="flex flex-wrap justify-center gap-6 text-sm">
-                        <button className="text-gray-600 hover:text-primary transition-colors">Privacy Policy</button>
-                        <button className="text-gray-600 hover:text-primary transition-colors">Terms & Conditions</button>
+                    <div className="flex items-center justify-end mx-auto gap-4 text-black/50 text-xs md:text-sm py-4 w-11/12">
+                        <Link
+                            className=""
+                            href={process.env.NEXT_PUBLIC_MARKETING_URL + "/privacy-policy"}
+                        >
+                            Privacy Policy
+                        </Link>
+                        <Link
+                            className=""
+                            href={process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"}
+                        >
+                            Terms & Conditions
+                        </Link>
                     </div>
                 </div>
             </div>

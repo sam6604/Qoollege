@@ -4,7 +4,7 @@ import * as React from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import {Loader2} from "lucide-react"
+import { Loader2 } from "lucide-react"
 import { fetchWithAuth } from "@/lib/api"
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
@@ -108,6 +108,8 @@ export default function SendInviteDialog({
             setIsLoading(false);
             toast.error("Something went wrong while sending the invitation.");
             onOpenChange(false);
+        } finally {
+            setIsLoading(false);
         }
     }
 
@@ -178,7 +180,7 @@ export default function SendInviteDialog({
                         variant="outline"
                         className="flex-1 sm:flex-none sm:min-w-[120px]"
                         onClick={() => onOpenChange(false)}
-                        disabled={!formData.firstName && !formData.lastName && !formData.email}
+                        disabled={isLoading}
                     >
                         Close
                     </Button>

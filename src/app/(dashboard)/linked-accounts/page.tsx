@@ -27,7 +27,7 @@ interface User {
   avatarUrl?: string;
 }
 
-export default function RolesTable() {
+export default function LinkedAccountsPage() {
   const [open, setOpen] = useState(false);
   const [acceptingCode, setAcceptingCode] = useState<string | null>(null);
   const [rejectingCode, setRejectingCode] = useState<string | null>(null);
@@ -37,7 +37,7 @@ export default function RolesTable() {
 
   const tabs = [
     { value: "linked-accounts", title: "Linked Accounts" },
-    { value: "Invitation-sent", title: "Invitation Sent" },
+    { value: "invitation-sent", title: "Invitation Sent" },
     { value: "pending-invitations", title: "Pending Invitations" },
   ];
 
@@ -48,6 +48,10 @@ export default function RolesTable() {
         const response = await fetchWithAuth(
           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/parent-student/relationships?page=1&limit=20`
         )
+
+        if( !response.ok) {
+          toast.error(await response.text() || "Failed to fetch relationships data.") 
+        }
 
         const result = await response.json()
         return result
@@ -69,27 +73,12 @@ export default function RolesTable() {
         )
 
         if (!response.ok) {
-          toast.error(response.text || "Failed to fetch invitations received data.")
+          toast.error(await response.text() || "Failed to fetch invitations received data.")
         }
 
         if (response.ok) {
           const result: InvitationsReceivedResponse = await response.json()
-
-          const transformedResult: Invitation[] = result.data.invitations.map((invitation: Invitation) => ({
-            created_at: invitation.created_at,
-            expires_at: invitation.expires_at,
-            invitation_code: invitation.invitation_code,
-            invitation_id: invitation.invitation_id,
-            recipient_role: invitation.recipient_role,
-            sender: {
-              email: invitation.sender.email,
-              first_name: invitation.sender.first_name,
-              last_name: invitation.sender.last_name,
-              role: invitation.sender.role,
-            },
-            status: invitation.status,
-          }))
-          return transformedResult
+          return result.data.invitations;
         }
 
       } catch (error) {
@@ -299,7 +288,7 @@ export default function RolesTable() {
                     </span>
                   )}
 
-                  {tab.value === "Invitation-sent" && sentInvitationCount > 0 && (
+                  {tab.value === "invitation-sent" && sentInvitationCount > 0 && (
                     <span className="absolute -top-2 -right-2 h-5 w-5 text-xs rounded-full bg-white text-blue-600 border border-blue-600 flex items-center justify-center font-bold">
                       {sentInvitationCount}
                     </span>
@@ -324,7 +313,7 @@ export default function RolesTable() {
               />
             </TabsContent>
 
-            <TabsContent value="Invitation-sent">
+            <TabsContent value="invitation-sent">
               <InvitationSentTab
                 invitations={
                   invitationsSent?.filter(inv => inv.status === "pending") || []

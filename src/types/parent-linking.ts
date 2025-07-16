@@ -22,19 +22,6 @@ export interface Relationship {
     relationships: Relationship[];
   }
 
-  // export interface SendInvitationResponse {
-  //   success: boolean;
-  //   message: string;
-  //   data: {
-  //     invitation_id: string;
-  //     invitation_code: string;
-  //     recipient_email: string;
-  //     recipient_role: "parent" | "student"; // or just string if roles may vary
-  //     expires_at: string; // ISO timestamp
-  //     status: "pending" | "accepted" | "expired"; // extend based on possible values
-  //   };
-  // }
-
   export interface InvitationsReceivedResponse {
     success: boolean;
     data: {

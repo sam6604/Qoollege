@@ -15,7 +15,7 @@ export default function RoleSelectionPage() {
 
   const user = session.data?.user;
 
-  if (!session) {
+  if (session.status === "unauthenticated") {
     redirect("/sign-in");
   }
 
