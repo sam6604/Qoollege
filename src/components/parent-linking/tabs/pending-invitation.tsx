@@ -3,6 +3,8 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Invitation } from "@/types/parent-linking";
+import { ColumnDef, getCoreRowModel, useReactTable, flexRender } from "@tanstack/react-table";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface PendingInvitationsTabProps {
     invitations: Invitation[];
@@ -19,50 +21,102 @@ export default function PendingInvitationsTab({
     acceptingCode,
     rejectingCode
 }: PendingInvitationsTabProps) {
-    return (
-        <div className="space-y-4 w-full">
-            <Table className="w-full">
-                <TableHeader>
-                    <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Received At</TableHead>
-                        <TableHead>Actions</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {invitations.map((inv) => {
-                        const fullName = `${inv.sender.first_name} ${inv.sender.last_name}`;
-                        const email = inv.sender.email;
-                        const role = inv.sender.role;
-                        const time = new Date(inv.created_at).toLocaleTimeString("en-US", {
-                            hour: "2-digit",
-                            minute: "2-digit",
-                            second: "2-digit",
-                        });
+    const columns: ColumnDef<Invitation>[] = [
+        {
+            header: "Name",
+            accessorFn: row => {
+                return `${row.sender.first_name} ${row.sender.last_name}`;
+            },
+        },
+        {
+            header: "Email",
+            accessorFn: row => row.sender.email,
+        },
+        {
+            header: "Role",
+            accessorFn: row => row.sender.role,
+        },
+        {
+            header: "Received At",
+            accessorFn: row => {
+                const date = new Date(row.created_at).toLocaleDateString("en-US", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                });
+                return date
+            }
+        },
+        {
+            header: "Actions",
+            id: "actions",
+            cell: ({ row }) => {
+                const invitation = row.original
+                const isProcessing =
+                    acceptingCode === invitation.invitation_code ||
+                    rejectingCode === invitation.invitation_code
 
-                        return (
-                            <TableRow key={inv.invitation_id}>
-                                <TableCell>{fullName}</TableCell>
-                                <TableCell>{email}</TableCell>
-                                <TableCell>{role}</TableCell>
-                                <TableCell>{time}</TableCell>
-                                <TableCell>
-                                    <div className="flex gap-2">
-                                        <Button onClick={() => onAccept(inv.invitation_code)} size="sm" disabled={acceptingCode === inv.invitation_code || rejectingCode === inv.invitation_code}>
-                                            {acceptingCode === inv.invitation_code ? "Accepting..." : "Accept"}
-                                        </Button>
-                                        <Button variant="outline" onClick={() => onReject(inv.invitation_code)} size="sm" disabled={acceptingCode === inv.invitation_code || rejectingCode === inv.invitation_code}>
-                                            {rejectingCode === inv.invitation_code ? "Rejecting..." : "Reject"}
-                                        </Button>
-                                    </div>
-                                </TableCell>
+                return (
+                    <div className="flex gap-2">
+                        <Button
+                            onClick={() => onAccept(invitation.invitation_code)}
+                            size="sm"
+                            disabled={isProcessing}
+                        >
+                            {acceptingCode === invitation.invitation_code
+                                ? "Accepting..."
+                                : "Accept"}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            onClick={() => onReject(invitation.invitation_code)}
+                            size="sm"
+                            disabled={isProcessing}
+                        >
+                            {rejectingCode === invitation.invitation_code
+                                ? "Rejecting..."
+                                : "Reject"}
+                        </Button>
+                    </div>
+                )
+            },
+        },
+    ]
+
+    const table = useReactTable({
+        data: invitations,
+        columns,
+        getCoreRowModel: getCoreRowModel(),
+    })
+    return (
+        <div className="rounded-md border w-full mt-4">
+            <ScrollArea className="max-h-[400px]">
+                <Table>
+                    <TableHeader>
+                        {table.getHeaderGroups().map(headerGroup => (
+                            <TableRow key={headerGroup.id}>
+                                {headerGroup.headers.map(header => (
+                                    <TableHead key={header.id}>
+                                        {flexRender(header.column.columnDef.header, header.getContext())}
+                                    </TableHead>
+                                ))}
                             </TableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
+                        ))}
+                    </TableHeader>
+                    <TableBody>
+                        {table.getRowModel().rows.map(row => (
+                            <TableRow key={row.id}>
+                                {row.getVisibleCells().map(cell => (
+                                    <TableCell key={cell.id}>
+                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                    </TableCell>
+                                ))}
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </ScrollArea>
         </div>
+
     );
 }

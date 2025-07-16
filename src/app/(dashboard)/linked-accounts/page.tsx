@@ -256,7 +256,7 @@ export default function LinkedAccountsPage() {
   }
 
   return (
-    <div className="w-full px-4 mt-3">
+    <div className="w-full px-4">
       <div className="flex items-center w-full gap-4 flex-col justify-between py-4 rounded-full">
         <div className="flex items-center w-full justify-between py-4 rounded-full">
           <h2 className="text-xl font-semibold">Roles</h2>
@@ -273,7 +273,7 @@ export default function LinkedAccountsPage() {
 
         <div className="flex w-full items-start flex-col">
           <Tabs className="w-full" defaultValue="linked-accounts">
-            <TabsList className="w-fit gap-4 justify-start">
+            <TabsList className="w-fit justify-start gap-4">
               {tabs.map((tab) => (
                 <TabsTrigger
                   key={tab.value}
