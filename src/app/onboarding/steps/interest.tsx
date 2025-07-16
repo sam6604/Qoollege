@@ -606,7 +606,7 @@ export default function Interest({ onComplete, onBack }: any) {
                     <div className="text-gray-500 text-sm">
                       No interests found.
                     </div>
-                  ) : tags.some((tag) => tag.name.toLowerCase() === searchTag.trim().toLowerCase()) ? (
+                  ) : tags.some((tag) => tag.name.trim().toLowerCase() === searchTag.trim().toLowerCase()) ? (
                     <div className="text-gray-500 text-sm">
                       This interest already exists or has been selected.
                     </div>
