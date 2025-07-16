@@ -453,8 +453,7 @@ export default function Interest({ onComplete, onBack }: any) {
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${
-          process.env.NEXT_PUBLIC_API_URL
+        `${process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -606,6 +605,10 @@ export default function Interest({ onComplete, onBack }: any) {
                   ) : searchTag.trim() === "" ? (
                     <div className="text-gray-500 text-sm">
                       No interests found.
+                    </div>
+                  ) : tags.some((tag) => tag.name.toLowerCase() === searchTag.trim().toLowerCase()) ? (
+                    <div className="text-gray-500 text-sm">
+                      This interest already exists or has been selected.
                     </div>
                   ) : (
                     <div className="text-gray-500 text-sm">
