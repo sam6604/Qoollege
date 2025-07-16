@@ -104,15 +104,25 @@ export default function PendingInvitationsTab({
                         ))}
                     </TableHeader>
                     <TableBody>
-                        {table.getRowModel().rows.map(row => (
-                            <TableRow key={row.id}>
-                                {row.getVisibleCells().map(cell => (
-                                    <TableCell key={cell.id}>
-                                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {
+                            table.getRowModel().rows.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={columns.length} className="text-center">
+                                        No invitations have been received yet.
                                     </TableCell>
-                                ))}
-                            </TableRow>
-                        ))}
+                                </TableRow>
+                            ) : (
+                                table.getRowModel().rows.map(row => (
+                                    <TableRow key={row.id}>
+                                        {row.getVisibleCells().map(cell => (
+                                            <TableCell key={cell.id}>
+                                                {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                                            </TableCell>
+                                        ))}
+                                    </TableRow>
+                                ))
+                            )
+                        }
                     </TableBody>
                 </Table>
             </ScrollArea>

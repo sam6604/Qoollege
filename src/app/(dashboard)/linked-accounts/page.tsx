@@ -17,16 +17,6 @@ import InvitationSentTab from "@/components/parent-linking/tabs/invitation-sent-
 import PendingInvitationsTab from "@/components/parent-linking/tabs/pending-invitation";
 import { useQueryClient } from "@tanstack/react-query";
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  status: "active" | "offline";
-  role: string;
-  dateJoined: string;
-  avatarUrl?: string;
-}
-
 export default function LinkedAccountsPage() {
   const [open, setOpen] = useState(false);
   const [acceptingCode, setAcceptingCode] = useState<string | null>(null);

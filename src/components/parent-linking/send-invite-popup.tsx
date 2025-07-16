@@ -15,7 +15,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-
+import { useQueryClient } from "@tanstack/react-query" 
 
 interface InvitationSentDialogProps {
     open: boolean;
@@ -42,6 +42,7 @@ export default function SendInviteDialog({
     const session = useSession()
     const [userRole, setUserRole] = useState<string>()
     const [isLoading, setIsLoading] = useState(false);
+    const queryClient = useQueryClient();
 
     useEffect(() => {
         if (session.data?.user.roles.includes("STUDENT")) {
@@ -102,6 +103,7 @@ export default function SendInviteDialog({
                 toast.success(`Invitation sent to ${formData.firstName} ${formData.lastName}`)
                 onOpenChange(false);
                 setFormData({ firstName: "", lastName: "", email: "" });
+                await queryClient.invalidateQueries({ queryKey: ['invitations-sent'] });
                 return result;
             }
         } catch (error) {
