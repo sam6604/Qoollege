@@ -451,6 +451,10 @@ export default function PreferencesContent() {
                   <div className="text-gray-500 text-sm">
                     No interests found.
                   </div>
+                ) : tags.some((tag) => tag.name.trim().toLowerCase() === searchTag.trim().toLowerCase()) ? (
+                  <div className="text-gray-500 text-sm">
+                    This interest already exists or has been selected.
+                  </div>
                 ) : (
                   <div className="text-gray-500 text-sm">
                     No interests found. Would you like to create "
