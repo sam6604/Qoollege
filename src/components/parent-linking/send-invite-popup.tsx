@@ -15,7 +15,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { useQueryClient } from "@tanstack/react-query" 
+import { useQueryClient } from "@tanstack/react-query"
+import { sendInvitationSchema, SendInvitationSchemaType } from "@/types/parent-linking"
+import { useForm } from "react-hook-form"
+import { zodResolver } from "@hookform/resolvers/zod"
 
 interface InvitationSentDialogProps {
     open: boolean;
@@ -34,14 +37,24 @@ export default function SendInviteDialog({
     open,
     onOpenChange,
 }: InvitationSentDialogProps) {
-    const [formData, setFormData] = useState({
-        firstName: "",
-        lastName: "",
-        email: "",
+    const form = useForm<SendInvitationSchemaType>({
+        resolver: zodResolver(sendInvitationSchema),
+        defaultValues: {
+            firstName: "",
+            lastName: "",
+            email: "",
+        },
     })
+
+    const {
+        register,
+        handleSubmit,
+        formState: { errors, isSubmitting },
+        reset,
+    } = form
+
     const session = useSession()
     const [userRole, setUserRole] = useState<string>()
-    const [isLoading, setIsLoading] = useState(false);
     const queryClient = useQueryClient();
 
     useEffect(() => {
@@ -52,19 +65,10 @@ export default function SendInviteDialog({
         }
     }, [session.data?.user.roles])
 
-    const handleInputChange = (field: string, value: string) => {
-        setFormData((prev) => ({
-            ...prev,
-            [field]: value,
-        }))
-    }
-
-    const handleSendInvitation = async () => {
-        if (!formData || !userRole) {
+    const onSubmit = async (data: SendInvitationSchemaType) => {
+        if (!userRole) {
             return;
         }
-        setIsLoading(true);
-        // Handle invitation sending logic here
         onOpenChange(true); // Open the dialog to show loading state
         try {
             const response = await fetchWithAuth(
@@ -72,9 +76,9 @@ export default function SendInviteDialog({
                 {
                     method: "POST",
                     body: JSON.stringify({
-                        recipient_email: formData.email,
-                        recipient_first_name: formData.firstName,
-                        recipient_last_name: formData.lastName,
+                        recipient_email: data.email,
+                        recipient_first_name: data.firstName,
+                        recipient_last_name: data.lastName,
                         recipient_role: userRole.toLowerCase()
                     }),
                 }
@@ -90,28 +94,31 @@ export default function SendInviteDialog({
                             This user already has a pending invitation.
                         </span>
                     );
+
+                } else if (errorResponse.detail.error === "user_not_found") {
+                    toast.error(
+                        <span className="text-sm">
+                            {errorResponse.detail.message || "User not found."}
+                        </span>
+                    );
                 } else {
                     toast.error(errorResponse.detail.message || "Failed to send invitation.");
                 }
 
                 onOpenChange(false); // Close the dialog on error
-                setFormData({ firstName: "", lastName: "", email: "" });
                 return result;
             }
 
             if (response.ok) {
-                toast.success(`Invitation sent to ${formData.firstName} ${formData.lastName}`)
+                toast.success(`Invitation sent to ${data.firstName} ${data.lastName}`)
                 onOpenChange(false);
-                setFormData({ firstName: "", lastName: "", email: "" });
+                reset()
                 await queryClient.invalidateQueries({ queryKey: ['invitations-sent'] });
                 return result;
             }
         } catch (error) {
-            setIsLoading(false);
             toast.error("Something went wrong while sending the invitation.");
             onOpenChange(false);
-        } finally {
-            setIsLoading(false);
         }
     }
 
@@ -124,7 +131,7 @@ export default function SendInviteDialog({
                     </DialogTitle>
                 </DialogHeader>
 
-                <div className="flex flex-col space-y-4 pt-4 w-full">
+                <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col space-y-4 pt-4 w-full">
                     {/* First Name */}
                     <div className="flex flex-col space-y-1 w-full">
                         <Label htmlFor="firstName" className="text-sm font-medium">
@@ -132,9 +139,18 @@ export default function SendInviteDialog({
                         </Label>
                         <Input
                             id="firstName"
-                            value={formData.firstName}
-                            onChange={(e) => handleInputChange("firstName", e.target.value)}
+                            {...register("firstName")}
+                            placeholder="Enter your first name"
+                            onChange={(e) => {
+                                const value = e.target.value;
+                                const cleanedValue = value.replace(/[^\p{L}'-]/gu, ""); // Keep allowed characters only
+                                e.target.value = cleanedValue;
+                            }}
+                            maxLength={64}
                         />
+                        {errors.firstName && 
+                            <span className="text-sm text-red-500">{errors.firstName.message}</span>
+                        }
                     </div>
 
                     {/* Last Name */}
@@ -144,9 +160,18 @@ export default function SendInviteDialog({
                         </Label>
                         <Input
                             id="lastName"
-                            value={formData.lastName}
-                            onChange={(e) => handleInputChange("lastName", e.target.value)}
+                            {...register("lastName")}
+                            placeholder="Enter your last name"
+                            onChange={(e) => {
+                                const value = e.target.value;
+                                const cleanedValue = value.replace(/[^\p{L}'-]/gu, ""); // Keep allowed characters only
+                                e.target.value = cleanedValue;
+                            }}
+                            maxLength={64}
                         />
+                        {errors.lastName && (
+                            <span className="text-sm text-red-500">{errors.lastName.message}</span>
+                        )}
                     </div>
 
                     {/* Email */}
@@ -157,36 +182,56 @@ export default function SendInviteDialog({
                         <Input
                             id="email"
                             type="email"
-                            value={formData.email}
-                            onChange={(e) => handleInputChange("email", e.target.value)}
-                        />
-                    </div>
-                </div>
+                            placeholder="Enter your email"
+                            {...register("email", {
+                                required: "Email is required",
+                                setValueAs: (v) => v?.toLowerCase().trim(),
+                                pattern: {
+                                    value: /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/,
+                                    message: "Please enter a valid email address",
+                                },
+                            })}
+                            onChange={(e) => {
+                                const input = e.target;
+                                input.value = input.value
+                                    .toLowerCase()
+                                    .replace(/[^a-z0-9@._%+-]/g, ""); // sanitize value
 
-                <div className="flex flex-col justify-end sm:flex-row gap-2 sm:gap-4 mt-6">
-                    <Button
-                        className="flex-1 sm:flex-none sm:min-w-[120px]"
-                        onClick={handleSendInvitation}
-                        disabled={!formData.firstName || !formData.lastName || !formData.email || isLoading}
-                    >
-                        {isLoading ? (
-                            <>
-                                <Loader2 className=" h-4 w-4 animate-spin" />
-                                Sending...
-                            </>
-                        ) : (
-                            "Send"
+                                // Trigger react-hook-form to recognize the change
+                                const event = new Event("input", { bubbles: true });
+                                input.dispatchEvent(event);
+                            }}
+                        />
+                        {errors.email && (
+                            <span className="text-sm text-red-500">{errors.email.message}</span>
                         )}
-                    </Button>
-                    <Button
-                        variant="outline"
-                        className="flex-1 sm:flex-none sm:min-w-[120px]"
-                        onClick={() => onOpenChange(false)}
-                        disabled={isLoading}
-                    >
-                        Close
-                    </Button>
-                </div>
+                    </div>
+                    <div className="flex flex-col justify-end sm:flex-row gap-2 sm:gap-4 mt-6">
+                        <Button
+                            type="submit"
+                            className="flex-1 sm:flex-none sm:min-w-[120px]"
+                            disabled={isSubmitting}
+                        >
+                            {isSubmitting ? (
+                                <>
+                                    <Loader2 className=" h-4 w-4 animate-spin" />
+                                    Sending...
+                                </>
+                            ) : (
+                                "Send"
+                            )}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="flex-1 sm:flex-none sm:min-w-[120px]"
+                            onClick={() => onOpenChange(false)}
+                            disabled={isSubmitting}
+                        >
+                            Close
+                        </Button>
+                    </div>
+                </form>
+
             </DialogContent>
         </Dialog>
     )
