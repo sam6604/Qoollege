@@ -44,6 +44,7 @@ export default function SendInviteDialog({
             lastName: "",
             email: "",
         },
+        shouldUnregister: true, // Unregister fields when they are removed from the form
     })
 
     const {
@@ -52,6 +53,9 @@ export default function SendInviteDialog({
         formState: { errors, isSubmitting },
         reset,
     } = form
+
+    const watchedValues = form.watch();
+    const isFormEmpty = !watchedValues.firstName && !watchedValues.lastName && !watchedValues.email;
 
     const session = useSession()
     const [userRole, setUserRole] = useState<string>()
@@ -123,7 +127,10 @@ export default function SendInviteDialog({
     }
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
+        <Dialog
+            open={open}
+            onOpenChange={onOpenChange}
+        >
             <DialogContent className="sm:max-w-md">
                 <DialogHeader className="w-full">
                     <DialogTitle className="text-xl">
@@ -148,7 +155,7 @@ export default function SendInviteDialog({
                             }}
                             maxLength={64}
                         />
-                        {errors.firstName && 
+                        {errors.firstName &&
                             <span className="text-sm text-red-500">{errors.firstName.message}</span>
                         }
                     </div>
@@ -210,7 +217,7 @@ export default function SendInviteDialog({
                         <Button
                             type="submit"
                             className="flex-1 sm:flex-none sm:min-w-[120px]"
-                            disabled={isSubmitting}
+                            disabled={isSubmitting || isFormEmpty}
                         >
                             {isSubmitting ? (
                                 <>
@@ -224,7 +231,9 @@ export default function SendInviteDialog({
                         <Button
                             variant="outline"
                             className="flex-1 sm:flex-none sm:min-w-[120px]"
-                            onClick={() => onOpenChange(false)}
+                            onClick={() => {
+                                onOpenChange(false);
+                            }}
                             disabled={isSubmitting}
                         >
                             Close

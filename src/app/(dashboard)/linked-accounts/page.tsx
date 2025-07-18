@@ -248,15 +248,19 @@ export default function LinkedAccountsPage() {
   return (
     <div className="w-full px-4">
       <div className="flex items-center w-full gap-4 flex-col justify-between py-4 rounded-full">
-        <div className="flex items-center w-full justify-between py-4 rounded-full">
-          <h2 className="text-xl font-semibold">Roles</h2>
+        <div className="flex items-center justify-end w-full py-4 rounded-full">
+          {/* <h2 className="text-xl font-semibold">Roles</h2> */}
           <div className="flex items-center space-x-2">
             <div className="flex items-center space-x-1 rounded-full">
               <Button className="rounded-full" onClick={() => setOpen(true)}>Invite</Button>
-              <SendInviteDialog
-                open={open}
-                onOpenChange={setOpen}
-              />
+              {
+                open && (
+                  <SendInviteDialog
+                    open={open}
+                    onOpenChange={setOpen}
+                  />
+                )
+              }
             </div>
           </div>
         </div>
