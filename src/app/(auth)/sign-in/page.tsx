@@ -20,7 +20,7 @@ export default function LoginPage() {
                   </AlertTitle>
                 </div>
                 <AlertDescription className="mt-1 text-blue-600">
-                Qoollege now supports all institutions in Florida, California, Illinois, and Pennsylvania, plus the nation's Top Universities, including the Ivy League & Ivy Plus. More states are on the way!"  This means that Qoollege now covers key states and the nation's most selective universities. Your journey to the perfect college starts here. Nationwide expansion continues!
+                Qoollege now supports all institutions in Florida, California, Illinois, and Pennsylvania, plus the nation's Top Universities, including the Ivy League & Ivy Plus. More states are on the way!
                 </AlertDescription>
               </div>
             </Alert>
