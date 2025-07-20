@@ -16,11 +16,11 @@ export default function LoginPage() {
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-blue-600" />
                   <AlertTitle className="text-blue-700 font-medium">
-                    Quick heads up!
+                  We're Expanding!
                   </AlertTitle>
                 </div>
                 <AlertDescription className="mt-1 text-blue-600">
-                  Our journey begins in Florida! Qoollege is now live for all Florida institutions, with nationwide expansion coming soon.
+                Qoollege now supports all institutions in Florida, California, Illinois, and Pennsylvania, plus the nation's Top Universities, including the Ivy League & Ivy Plus. More states are on the way!"  This means that Qoollege now covers key states and the nation's most selective universities. Your journey to the perfect college starts here. Nationwide expansion continues!
                 </AlertDescription>
               </div>
             </Alert>
