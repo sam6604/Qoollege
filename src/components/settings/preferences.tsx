@@ -305,6 +305,24 @@ export default function PreferencesContent() {
     if (!searchTag.trim()) return;
     setCreatingInterest(true);
 
+    if (searchTag.trim().length < 2) {
+      toast.error("Please enter a more descriptive interest.");
+      setCreatingInterest(false);
+      return;
+    }    
+
+    const normalized = searchTag.trim().toLowerCase().replace(/\s+/g, " ");
+    const alreadyExists = tags.some(
+      (tag) => tag.name.trim().toLowerCase().replace(/\s+/g, " ") === normalized
+    );
+
+    if (alreadyExists) {
+      toast.error("This interest already exists.");
+      setCreatingInterest(false); // ✅ Add this
+      return;
+    }
+    
+
     try {
       // First create the new interest
       const response = await fetchWithAuth(
@@ -347,12 +365,12 @@ export default function PreferencesContent() {
 
   const filteredTags = tags
     .filter((tag) => {
-      if (tag.selected) return false;
-      const words = searchTag.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      if (words.length === 0) return true;
-      return words.every((word) => tag.name.toLowerCase().includes(word));
+      const search = searchTag.trim().toLowerCase();
+      const name = tag.name.toLowerCase();
+      return !tag.selected && name.includes(search);
     })
     .slice(0, 25);
+
 
   const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
 
@@ -419,7 +437,7 @@ export default function PreferencesContent() {
                       key={tag.id}
                       variant="outline"
                       onClick={() => toggleTag(tag)}
-                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db]"
+                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db] whitespace-nowrap"
                       disabled={isUpdating}
                     >
                       {tag.name} <X className="ml-2 h-4 w-4" />
@@ -440,7 +458,7 @@ export default function PreferencesContent() {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50 whitespace-nowrap"
                         disabled={isUpdating}
                       >
                         {tag.name} <Plus className="ml-2 h-4 w-4" />
