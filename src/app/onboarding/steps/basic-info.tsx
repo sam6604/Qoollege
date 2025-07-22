@@ -47,7 +47,6 @@ export default function BasicInfo({
   data,
   isLoading,
 }: BasicInfoProps) {
-  console.log("data", data);
   const [formData, setFormData] = React.useState<BasicInfoData>({
     firstName: data.firstName || "",
     lastName: data.lastName || "",
@@ -303,8 +302,8 @@ export default function BasicInfo({
           switch (status) {
             case 400:
               // Bad request - validation errors
-              if (errorData.message) {
-                errorMessage = errorData.message;
+              if (errorData.detail) {
+                errorMessage = errorData.detail;
               } else if (errorData.errors && Array.isArray(errorData.errors)) {
                 errorMessage =
                   errorData.errors[0]?.message ||
