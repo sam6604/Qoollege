@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,6 +13,9 @@ import FacilitiesTab from "./tabs/facilities-tab";
 import DemographicsTab from "./tabs/demographics-tab";
 import AthleticsTab from "./tabs/athletics-tab";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
+import { set } from "date-fns";
+import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 // Add a function to check for deep equality between objects
 const isEqual = (obj1: any, obj2: any): boolean => {
@@ -63,6 +66,9 @@ export default function PreferencesForm({
 }: PreferencesFormProps) {
   const [activeTab, setActiveTab] = useState("geography");
   const [isSaving, setIsSaving] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<PreferencesState>({
     geography: initialPreferences?.geography || {
       state: "",
@@ -86,8 +92,8 @@ export default function PreferencesForm({
     },
     demographic: initialPreferences?.demographic ||
       initialPreferences?.Demographic || {
-        genderParticipation: "",
-      },
+      genderParticipation: "",
+    },
     athletics: initialPreferences?.athletics || {
       collegiate: [],
     },
@@ -97,13 +103,16 @@ export default function PreferencesForm({
   const [originalPreferences, setOriginalPreferences] =
     useState<PreferencesState>(preferences);
 
-  // Function to check if current preferences differ from original
-  const hasChanges = (section?: keyof PreferencesState): boolean => {
+  const checkChanges = useCallback((section?: keyof PreferencesState): boolean => {
     if (section) {
       return !isEqual(preferences[section], originalPreferences[section]);
     }
     return !isEqual(preferences, originalPreferences);
-  };
+  }, [preferences, originalPreferences]);
+
+  useEffect(() => {
+    setHasUnsavedChanges(checkChanges());
+  }, [preferences, originalPreferences, checkChanges]);
 
   // Function to update preferences
   const updatePreferences = <K extends keyof PreferencesState>(
@@ -119,6 +128,45 @@ export default function PreferencesForm({
       },
     }));
   };
+
+  const handleTabChange = (newTab: string) => {
+    if (checkChanges(activeTab as keyof PreferencesState)) {
+      setPendingTab(newTab);
+      setShowConfirmDialog(true);
+    } else {
+      setActiveTab(newTab);
+    }
+  };
+
+  const handleProceedWithoutSaving = () => {
+    if (pendingTab) {
+      setPreferences(prev => ({
+        ...prev,
+        [activeTab as keyof PreferencesState]: originalPreferences[activeTab as keyof PreferencesState],
+      }));
+      setActiveTab(pendingTab);
+      setPendingTab(null);
+      setShowConfirmDialog(false);
+    }
+  };
+
+  const handleSaveAndProceed = async () => {
+    await saveCurrentTab();
+    setOriginalPreferences({ ...preferences }); // Manually set after save
+
+    if (pendingTab) {
+      setActiveTab(pendingTab);
+      setPendingTab(null);
+      setShowConfirmDialog(false);
+    }
+  };
+
+  const handleCancelDialog = () => {
+    setPendingTab(null);
+    setShowConfirmDialog(false);
+  };
+
+
 
   // Update the saveCurrentTab function to update originalPreferences after successful save
   const saveCurrentTab = async () => {
@@ -175,7 +223,7 @@ export default function PreferencesForm({
   const tabs = [
     { value: "geography", title: "Location" },
     { value: "academics", title: "Academics" },
-    { value: "financial", title: "Financial" },
+    { value: "financialData", title: "Financial" },
     // { value: "facilities", title: "Facilities" },
     // { value: "demographics", title: "Demographics" },
     { value: "athletics", title: "Athletics" },
@@ -187,6 +235,7 @@ export default function PreferencesForm({
 
   return (
     <div className="max-w-4xl">
+      {/* <div className='delete-button' onClick={() => { if (window.confirm('Are you sure you wish to delete this item?')) this.onCancel(item)} }>Delete</div>  */}
       <Card className="border-0 shadow-sm">
         <CardContent className="pt-6">
           {/* Progress Bar */}
@@ -195,7 +244,7 @@ export default function PreferencesForm({
           <PreferencesTabs
             tabs={tabs}
             activeTab={activeTab}
-            onTabChange={setActiveTab}
+            onTabChange={handleTabChange}
           />
 
           <div className="mt-6">
@@ -205,7 +254,7 @@ export default function PreferencesForm({
                   preferences={preferences.geography}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={hasChanges("geography")}
+                  hasChanges={checkChanges("geography")}
                   isSaving={isSaving}
                 />
               </TabsContent>
@@ -215,17 +264,17 @@ export default function PreferencesForm({
                   preferences={preferences.academics}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={hasChanges("academics")}
+                  hasChanges={checkChanges("academics")}
                   isSaving={isSaving}
                 />
               </TabsContent>
 
-              <TabsContent value="financial" className="space-y-4 pt-2">
+              <TabsContent value="financialData" className="space-y-4 pt-2">
                 <FinancialTab
                   preferences={preferences.financialData}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={hasChanges("financialData")}
+                  hasChanges={checkChanges("financialData")}
                   isSaving={isSaving}
                 />
               </TabsContent>
@@ -235,7 +284,7 @@ export default function PreferencesForm({
                   preferences={preferences.campusFacilities}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={hasChanges("campusFacilities")}
+                  hasChanges={checkChanges("campusFacilities")}
                   isSaving={isSaving}
                 />
               </TabsContent>
@@ -245,7 +294,7 @@ export default function PreferencesForm({
                   preferences={preferences.demographic}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={hasChanges("demographic")}
+                  hasChanges={checkChanges("demographic")}
                   isSaving={isSaving}
                 />
               </TabsContent>
@@ -255,7 +304,7 @@ export default function PreferencesForm({
                   preferences={preferences.athletics}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={hasChanges("athletics")}
+                  hasChanges={checkChanges("athletics")}
                   isSaving={isSaving}
                 />
               </TabsContent>
@@ -263,6 +312,27 @@ export default function PreferencesForm({
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Unsaved Changes</DialogTitle>
+          </DialogHeader>
+          <p>You have unsaved changes in this tab. What would you like to do?</p>
+          <DialogFooter className="flex flex-col sm:flex-row sm:justify-end gap-2 mt-4">
+            <Button variant="outline" onClick={handleCancelDialog} disabled={isSaving}>
+              Cancel
+            </Button>
+            <Button variant="secondary" onClick={handleProceedWithoutSaving} disabled={isSaving}>
+              Proceed without Saving
+            </Button>
+            <Button onClick={handleSaveAndProceed} disabled={isSaving}>
+              Save and Proceed
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
     </div>
   );
 }
