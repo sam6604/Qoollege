@@ -447,23 +447,24 @@ export default function Interest({ onComplete, onBack }: any) {
   };
 
   const createInterest = async () => {
-    if (!searchTag.trim()) return;
+    const trimmedSearchTag = searchTag.trim();
+    if (!trimmedSearchTag) return;
     setCreatingInterest(true);
 
-    if (searchTag.trim().length < 2) {
+    if (trimmedSearchTag.length < 2) {
       toast.error("Please enter a more descriptive interest.");
       setCreatingInterest(false);
       return;
-    }    
+    }
 
-    const normalized = searchTag.trim().toLowerCase().replace(/\s+/g, " ");
+    const normalized = trimmedSearchTag.toLowerCase().replace(/\s+/g, " ");
     const alreadyExists = tags.some(
       (tag) => tag.name.trim().toLowerCase().replace(/\s+/g, " ") === normalized
     );
 
     if (alreadyExists) {
       toast.error("This interest already exists.");
-      setCreatingInterest(false); // ✅ Add this
+      setCreatingInterest(false);
       return;
     }
 
@@ -507,9 +508,9 @@ export default function Interest({ onComplete, onBack }: any) {
     }
   };
 
+  const search = searchTag.trim().toLowerCase();
   const filteredTags = tags
     .filter((tag) => {
-      const search = searchTag.trim().toLowerCase();
       const name = tag.name.toLowerCase();
       return !tag.selected && name.includes(search);
     })
