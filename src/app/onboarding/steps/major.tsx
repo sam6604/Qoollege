@@ -112,7 +112,6 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
       const parsedData =
         typeof rawData === "string" ? JSON.parse(rawData) : rawData;
 
-
       return parsedData?.academics?.major || [];
     },
     retry: (failureCount, error) => {
@@ -512,7 +511,8 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
                   </p>
                 ) : (
                   <p className="text-gray-500 text-sm text-center py-4">
-                    No themes found with this keyword.
+                    No educational themes found with this search. Try searching
+                    for something else? 🤔
                   </p>
                 )}
               </>
