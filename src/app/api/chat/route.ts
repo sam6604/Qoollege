@@ -1,5 +1,5 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText, tool, convertToCoreMessages } from "ai";
+import { streamText, tool, convertToCoreMessages, APICallError } from "ai";
 import { z } from "zod";
 import { fetchWithAuth } from "@/lib/api";
 import { tryCatch } from "@/lib/try-catch";
@@ -29,12 +29,23 @@ if (!apiKey) {
 const google = createGoogleGenerativeAI({
   apiKey: apiKey || "fallback_key",
 });
-const model = google.chat("gemini-2.5-flash-preview-04-17");
+const model = google.chat("gemini-2.5-flash");
 
 function errorHandler(error: unknown): string {
+  console.log("Error occurred:", error);
   if (error == null) return "Unknown error occurred.";
   if (typeof error === "string") return error;
-  if (error instanceof Error) return error.message;
+  if (error instanceof APICallError) {
+    switch (error.statusCode) {
+      case 404:
+        return "System error: AI Services looks busy. Please try again later.";
+      default:
+        return `System error: AI Services looks busy. Please try again later.`;
+    }
+  }
+  if (error instanceof Error) {
+    return error.message
+  };
 
   try {
     const serializedError = JSON.stringify(error);
