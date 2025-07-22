@@ -86,7 +86,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                  "Failed to load interests. Please try again."
+                    "Failed to load interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -190,7 +190,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                  "Failed to load your selected interests. Please try again."
+                    "Failed to load your selected interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -291,6 +291,11 @@ export default function PreferencesContent() {
       setTags(
         tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
       );
+
+      // Clear search term when adding an interest
+      if (!tag.selected) {
+        setSearchTag("");
+      }
     } catch (error: any) {
       console.error(
         `Error ${tag.selected ? "unselecting" : "selecting"} interest:`,
@@ -322,12 +327,12 @@ export default function PreferencesContent() {
       setCreatingInterest(false);
       return;
     }
-    
 
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL
+        `${
+          process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -371,7 +376,6 @@ export default function PreferencesContent() {
       return !tag.selected && name.includes(search);
     })
     .slice(0, 25);
-
 
   const SkeletonBadge = () => <Skeleton className="h-8 w-24 rounded-full" />;
 
@@ -470,9 +474,23 @@ export default function PreferencesContent() {
                   <div className="text-gray-500 text-sm">
                     No interests found.
                   </div>
-                ) : tags.some((tag) => tag.name.trim().toLowerCase() === searchTag.trim().toLowerCase()) ? (
+                ) : tags.some(
+                    (tag) =>
+                      tag.name.trim().toLowerCase() ===
+                        searchTag.trim().toLowerCase() && tag.selected
+                  ) ? (
                   <div className="text-gray-500 text-sm">
-                    This interest already exists or has been selected.
+                    You have already added <strong>{searchTag}</strong>. Perhaps
+                    try searching for something else?
+                  </div>
+                ) : tags.some(
+                    (tag) =>
+                      tag.name.trim().toLowerCase() ===
+                        searchTag.trim().toLowerCase() && !tag.selected
+                  ) ? (
+                  <div className="text-gray-500 text-sm">
+                    This interest already exists. You can find it in the list
+                    above to add it!
                   </div>
                 ) : (
                   <div className="text-gray-500 text-sm">

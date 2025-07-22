@@ -422,6 +422,11 @@ export default function Interest({ onComplete, onBack }: any) {
         tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
       );
 
+      // Clear search term when adding an interest
+      if (!tag.selected) {
+        setSearchTag("");
+      }
+
       // Show success message
       toast.success(`Interest ${actionPast} successfully!`);
     } catch (error: any) {
@@ -471,7 +476,8 @@ export default function Interest({ onComplete, onBack }: any) {
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL
+        `${
+          process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -621,9 +627,23 @@ export default function Interest({ onComplete, onBack }: any) {
                     <div className="text-gray-500 text-sm">
                       No interests found.
                     </div>
-                  ) : tags.some((tag) => tag.name.trim().toLowerCase() === searchTag.trim().toLowerCase()) ? (
+                  ) : tags.some(
+                      (tag) =>
+                        tag.name.trim().toLowerCase() ===
+                          searchTag.trim().toLowerCase() && tag.selected
+                    ) ? (
                     <div className="text-gray-500 text-sm">
-                      This interest already exists or has been selected.
+                      You have already added <strong>{searchTag}</strong>.
+                      Perhaps try searching for something else?
+                    </div>
+                  ) : tags.some(
+                      (tag) =>
+                        tag.name.trim().toLowerCase() ===
+                          searchTag.trim().toLowerCase() && !tag.selected
+                    ) ? (
+                    <div className="text-gray-500 text-sm">
+                      This interest already exists. You can find it in the list
+                      above to add it!
                     </div>
                   ) : (
                     <div className="text-gray-500 text-sm">
