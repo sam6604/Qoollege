@@ -25,7 +25,7 @@ const slides = [
   // },
   {
     id: 3,
-    title: "Explore Top Colleges Worldwide",
+    title: "Explore colleges that fit you.",
     image: "/dashboard/slider/vector.png",
   },
 ];
