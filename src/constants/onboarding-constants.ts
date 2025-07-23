@@ -38,6 +38,11 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
     sidebarName: "Basic Information",
     tabName: "Basic Info",
   },
+  {
+    value: major,
+    sidebarName: "Academic Interests",
+    tabName: "Preferred Majors",
+  },
   // {
   //   value: resume,
   //   sidebarName: "Resume",
@@ -57,12 +62,6 @@ const ONBOARDING_STEPS: IOnboardingStep[] = [
     value: work,
     sidebarName: "Work",
     tabName: "Work",
-  },
-
-  {
-    value: major,
-    sidebarName: "Academic Interests",
-    tabName: "Preferred Majors",
   },
   {
     value: finalize,
