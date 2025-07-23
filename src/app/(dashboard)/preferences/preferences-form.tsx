@@ -13,7 +13,6 @@ import FacilitiesTab from "./tabs/facilities-tab";
 import DemographicsTab from "./tabs/demographics-tab";
 import AthleticsTab from "./tabs/athletics-tab";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
-import { set } from "date-fns";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 
@@ -235,7 +234,6 @@ export default function PreferencesForm({
 
   return (
     <div className="max-w-4xl">
-      {/* <div className='delete-button' onClick={() => { if (window.confirm('Are you sure you wish to delete this item?')) this.onCancel(item)} }>Delete</div>  */}
       <Card className="border-0 shadow-sm">
         <CardContent className="pt-6">
           {/* Progress Bar */}
