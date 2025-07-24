@@ -138,6 +138,14 @@ export const {
           // );
           token.isActive = session.isActiveUpdate;
         }
+
+        // Handle roles update
+        if (session.roles) {
+          // console.log(
+          //   `JWT Callback - Updating roles from "${JSON.stringify(token.roles)}" to "${JSON.stringify(session.roles)}"`
+          // );
+          token.roles = session.roles;
+        }
       }
 
       if (user && account) {

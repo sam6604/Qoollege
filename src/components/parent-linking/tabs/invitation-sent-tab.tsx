@@ -1,20 +1,33 @@
 "use client";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { SentInvitation } from "@/types/parent-linking";
-import { ColumnDef, getCoreRowModel, useReactTable, flexRender } from "@tanstack/react-table";
+import {
+  ColumnDef,
+  getCoreRowModel,
+  useReactTable,
+  flexRender,
+} from "@tanstack/react-table";
 import { ScrollArea } from "@/components/ui/scroll-area";
 interface InvitationSentTabProps {
   invitations: SentInvitation[];
 }
 
-export default function InvitationSentTab({ invitations }: InvitationSentTabProps) {
-
+export default function InvitationSentTab({
+  invitations,
+}: InvitationSentTabProps) {
   const columns: ColumnDef<SentInvitation>[] = [
     {
       header: "Name",
-      accessorFn: row => {
+      accessorFn: (row) => {
         return `${row.recipient_first_name} ${row.recipient_last_name}`;
       },
     },
@@ -25,41 +38,49 @@ export default function InvitationSentTab({ invitations }: InvitationSentTabProp
     {
       header: "Role",
       accessorKey: "recipient_role",
+      cell: (info) => (
+        <span className="capitalize">{info.getValue() as string}</span>
+      ),
     },
     {
       header: "Status",
       accessorKey: "status",
-      cell: info => <span className="capitalize">{info.getValue() as string}</span>,
+      cell: (info) => (
+        <span className="capitalize">{info.getValue() as string}</span>
+      ),
     },
     {
       header: "Sent At",
-      accessorFn: row => {
+      accessorFn: (row) => {
         const date = new Date(row.created_at).toLocaleDateString("en-US", {
           day: "2-digit",
           month: "short",
           year: "numeric",
         });
-        return date
-      }
+        return date;
+      },
     },
-  ]
+  ];
 
   const table = useReactTable({
     data: invitations,
     columns,
     getCoreRowModel: getCoreRowModel(),
-  })
+  });
 
   return (
     <div className="rounded-md border w-full mt-4">
       <ScrollArea className="max-h-[400px] w-full">
         <Table>
           <TableHeader>
-            {table.getHeaderGroups().map(headerGroup => (
+            {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
-                {headerGroup.headers.map(header => (
+                {headerGroup.headers.map((header) => (
                   <TableHead key={header.id}>
-                    {flexRender(header.column.columnDef.header, header.getContext())}
+                    {flexRender(
+                      header.column.columnDef.header,
+                      header.getContext()
+                    )}
                   </TableHead>
                 ))}
               </TableRow>
@@ -73,11 +94,14 @@ export default function InvitationSentTab({ invitations }: InvitationSentTabProp
                 </TableCell>
               </TableRow>
             ) : (
-              table.getRowModel().rows.map(row => (
+              table.getRowModel().rows.map((row) => (
                 <TableRow key={row.id}>
-                  {row.getVisibleCells().map(cell => (
+                  {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext()
+                      )}
                     </TableCell>
                   ))}
                 </TableRow>
