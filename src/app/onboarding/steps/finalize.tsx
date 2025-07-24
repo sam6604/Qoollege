@@ -402,8 +402,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                   Last chance before graduation!
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
-                  Get everything you need for your final year - one payment,
-                  lifetime access
+                  Get everything you need for your final year 
                 </p>
               </div>
             )}
@@ -422,13 +421,16 @@ export default function Finalize({ onComplete, onBack }: any) {
                         <div className="font-semibold text-gray-700">
                           Grade {selectedGrade} Bundle
                         </div>
+                        <div className="text-xs pt-2 text-primary font-medium">
+                          Valid until graduation
+                        </div>
                       </th>
                       {selectedGrade !== "12" && (
                         <th
                           className={`border border-gray-200 px-6 py-4 ${paymentOption === "subscription" ? "bg-blue-50" : "bg-gray-50"} text-center`}
                         >
                           <div className="font-semibold text-gray-700">
-                            Yearly Subscription
+                            Single Grade Subscription
                           </div>
                         </th>
                       )}
@@ -583,7 +585,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                         <td
                           className={`border border-gray-200 px-6 py-3 text-center font-medium ${paymentOption === "subscription" ? "bg-blue-50/30" : ""}`}
                         >
-                          1 Year (Auto-renews)
+                          Auto-renews
                         </td>
                       )}
                     </tr>
@@ -627,13 +629,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                             "Choose Bundle"
                           )}
                         </Button>
-                        <div className="text-xs text-gray-500 mt-2">
-                          Buy now, pay later with Affirm or Klarna
-                          <br />
-                          As low as $
-                          {getMonthlyPayment(getBundlePrice(selectedGrade))}
-                          /month
-                        </div>
+                        
                       </td>
                       {selectedGrade !== "12" && (
                         <td
@@ -653,7 +649,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                                 Processing...
                               </div>
                             ) : (
-                              "Choose Yearly"
+                              "Choose Single Grade"
                             )}
                           </Button>
                           {/* <div className="text-xs text-gray-500 mt-2">
@@ -667,6 +663,15 @@ export default function Finalize({ onComplete, onBack }: any) {
                     </tr>
                   </tbody>
                 </table>
+                <div className="w-full max-w-4xl mx-auto mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                <div className="text-xs text-center text-gray-500">
+                          With Affirm and Klarna so you can split payments over time. Subject to approval.
+                          <br />
+                          As low as $
+                          {getMonthlyPayment(getBundlePrice(selectedGrade))}
+                          /month
+                        </div>
+              </div>
               </div>
             ) : (
               <p className="text-center text-gray-500 italic">
