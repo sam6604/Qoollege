@@ -364,8 +364,6 @@ export async function POST(request: NextRequest) {
                     ? "..."
                     : "") || "No detailed description available.",
               admissionRate: uniDetail.academics?.admission_rate,
-              // tuitionInState: uniDetail.academics?.tuition?.in_state,
-              // tuitionOutOfState: uniDetail.academics?.tuition?.out_of_state,
               website:
                 uniDetail.website !== "Not available"
                   ? uniDetail.website

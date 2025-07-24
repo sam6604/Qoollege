@@ -582,7 +582,7 @@ export default function ProgramsTab({
                       label="CIP Code"
                       id="cip_code"
                       type="number"
-                      value={newProgram?.cip_code?.toString() || null}
+                      value={newProgram?.cip_code?.toString() || ""}
                       onChange={(v) => handleInputChange("cip_code", v ? Number(v) : null)}
                     />
                     {editingProgramId !== null && (

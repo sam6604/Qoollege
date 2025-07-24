@@ -248,7 +248,7 @@ export default function DetailsTab({
 
               <div className="flex items-center justify-between gap-4">
                 <div className="grid w-full gap-2">
-                  <Label className="text-xs" htmlFor="email">
+                  <Label className="text-xs" htmlFor="school_size">
                     School Size
                   </Label>
                   <Input
@@ -279,11 +279,11 @@ export default function DetailsTab({
                 </div>
 
                 <div className="grid w-full gap-2">
-                  <Label className="text-xs" htmlFor="phone">
+                  <Label className="text-xs" htmlFor="campus_setting">
                     Campus Setting
                   </Label>
                   <Select
-                    value={String(university.campus_setting || 1)}
+                    value={String(university.campus_setting || "")}
                     onValueChange={(value) =>
                       updateUniversityData(
                         "campus_setting",

@@ -633,12 +633,6 @@ export default function UniversityProfile({
                           ? cgpaScores.avg.toFixed(2)
                           : "Not available"}
                       </span>
-                      {/* <span className="text-sm text-muted-foreground">
-                        Max:{" "}
-                        {cgpaScores.max != null
-                          ? cgpaScores.max.toFixed(2)
-                          : "Not available"}
-                      </span> */}
                     </div>
                   </div>
                 )}
@@ -694,12 +688,6 @@ export default function UniversityProfile({
                           ? weightedCgpaScores.avg
                           : "Not available"}
                       </span>
-                      {/* <span className="text-sm text-muted-foreground">
-                        Max:{" "}
-                        {weightedCgpaScores.max != null
-                          ? weightedCgpaScores.max
-                          : "Not available"}
-                      </span> */}
                     </div>
                   </div>
                 )}
