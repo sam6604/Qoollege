@@ -110,12 +110,6 @@ export function UniversityCard({
           </p>
         </div>
         <div>
-          <p className="text-muted-foreground">In-State Tuition</p>
-          <p className="font-medium">
-            {formatCurrency(university.in_state_tuition)}
-          </p>
-        </div>
-        <div>
           <p className="text-muted-foreground">Location</p>
           <p className="font-medium">
             {university.location.city}, {university.location.state}
