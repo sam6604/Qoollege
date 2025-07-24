@@ -16,6 +16,7 @@ import Image from "next/image";
 import { useEffect } from "react";
 import React from "react";
 import { ensureUrlProtocol } from "@/lib/utils";
+import { Select, SelectValue, SelectTrigger, SelectItem, SelectContent } from "@/components/ui/select";
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
@@ -47,9 +48,9 @@ export default function DetailsTab({
     numericValue = numericValue.slice(0, 10);
     return numericValue.length === 10
       ? numericValue.replace(
-          /(\d{3})(\d{3})(\d{4})/,
-          (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
-        )
+        /(\d{3})(\d{3})(\d{4})/,
+        (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+      )
       : numericValue;
   };
 
@@ -166,8 +167,8 @@ export default function DetailsTab({
             <div className="space-y-3">
               <h3 className="text-md font-medium">Contact Information</h3>
 
-              <div className="grid gap-4">
-                <div className="grid gap-2">
+              <div className="flex items-center justify-between gap-4">
+                <div className="grid w-full gap-2">
                   <Label className="text-xs" htmlFor="email">
                     Email
                   </Label>
@@ -198,7 +199,7 @@ export default function DetailsTab({
                   </div>
                 </div>
 
-                <div className="grid gap-2">
+                <div className="grid w-full gap-2">
                   <Label className="text-xs" htmlFor="phone">
                     Phone Number
                   </Label>
@@ -233,6 +234,83 @@ export default function DetailsTab({
                       <SourcesPopover
                         field="Phone"
                         sources={boundGetSources("contact.phone")}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+
+          <CardContent className="pt-4">
+            <div className="space-y-3">
+              <h3 className="text-md font-medium">School & Campus Information</h3>
+
+              <div className="flex items-center justify-between gap-4">
+                <div className="grid w-full gap-2">
+                  <Label className="text-xs" htmlFor="email">
+                    School Size
+                  </Label>
+                  <Input
+                    id="school_size"
+                    className={`text-xs h-8`}
+                    value={university.school_size || ""}
+                    onChange={(e) => {
+                      updateUniversityData("school_size", e.target.value);
+                      setErrors((prev) => ({
+                        ...prev,
+                        school_size: undefined,
+                      }));
+                    }}
+                    placeholder="Enter school size"
+                    type="text"
+                  />
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-red-500">
+                      {errors.school_size || ""}
+                    </span>
+                    <div>
+                      <SourcesPopover
+                        field="school_size"
+                        sources={boundGetSources("school_size")}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid w-full gap-2">
+                  <Label className="text-xs" htmlFor="phone">
+                    Campus Setting
+                  </Label>
+                  <Select
+                    value={String(university.campus_setting || 1)}
+                    onValueChange={(value) =>
+                      updateUniversityData(
+                        "campus_setting",
+                        value
+                      )
+                    }
+                  >
+                    <SelectTrigger
+                      className="text-xs h-8"
+                      id="campus_setting"
+                    >
+                      <SelectValue placeholder="Select campus setting" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Urban">Urban</SelectItem>
+                      <SelectItem value="Suburban">Suburban</SelectItem>
+                      <SelectItem value="Rural">Rural</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-red-500">
+                      {errors.campus_setting || ""}
+                    </span>
+                    <div>
+                      <SourcesPopover
+                        field="campus_setting"
+                        sources={boundGetSources("campus_setting")}
                       />
                     </div>
                   </div>
@@ -337,7 +415,9 @@ export default function DetailsTab({
             !!errors.name ||
             !!errors.contact_email ||
             !!errors.contact_phone ||
-            !university.name
+            !university.name || 
+            !university.campus_setting ||
+            !university.school_size
           }
         >
           {/* || !university.contact_email || !university.contact_phone */}

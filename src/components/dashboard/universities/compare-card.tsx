@@ -109,18 +109,19 @@ export function UniversityCard({
             {university.act_scores.min}-{university.act_scores.max}
           </p>
         </div>
-        <div>
+        {/* <div>
           <p className="text-muted-foreground">In-State Tuition</p>
           <p className="font-medium">
             {formatCurrency(university.in_state_tuition)}
           </p>
-        </div>
+        </div> */}
         <div>
           <p className="text-muted-foreground">Location</p>
           <p className="font-medium">
             {university.location.city}, {university.location.state}
           </p>
         </div>
+        <div>dfjf</div>
       </div>
 
       {/* Compare checkbox - Only show if comparison mode is active or this university is already compared */}

@@ -282,16 +282,6 @@ function UniversityComparisonCard({
     null
   );
 
-  // Get tuition information
-  const inStateTuition = safeGet(
-    () => university.academics?.tuition?.in_state,
-    null
-  );
-  const outStateTuition = safeGet(
-    () => university.academics?.tuition?.out_of_state,
-    null
-  );
-
   // Get SAT/ACT information
   const satScores = university.admissions?.SAT;
   const actScores = university.admissions?.ACT;
@@ -463,24 +453,6 @@ function UniversityComparisonCard({
                   />
                 )}
               </div>
-
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  In-State Tuition
-                </span>
-                <span className="text-sm font-medium">
-                  {formatCurrency(inStateTuition)}
-                </span>
-              </div>
-
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Out-of-State Tuition
-                </span>
-                <span className="text-sm font-medium">
-                  {formatCurrency(outStateTuition)}
-                </span>
-              </div>
             </div>
           </div>
 
@@ -554,7 +526,7 @@ function UniversityComparisonCard({
                   <div key={index} className="border rounded-lg p-2">
                     <p className="font-medium text-sm">{program.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      {program.designation} • {program.duration} years •{" "}
+                      • {program.duration} years •{" "}
                       {program.credits} credits
                     </p>
                   </div>
@@ -831,76 +803,7 @@ function UniversityComparisonCard({
 
         {/* Costs Tab */}
         <TabsContent value="costs" className="space-y-4">
-          <div className="space-y-3">
-            <SectionHeader
-              icon={<DollarSign className="h-4 w-4" />}
-              title="Tuition & Fees"
-            />
-
-            <div className="space-y-4">
-              <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-3 rounded-lg">
-                <p className="text-xs text-muted-foreground">
-                  In-State Tuition
-                </p>
-                <p className="text-base font-medium">
-                  {formatCurrency(inStateTuition)}
-                </p>
-              </div>
-
-              <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-3 rounded-lg">
-                <p className="text-xs text-muted-foreground">
-                  Out-of-State Tuition
-                </p>
-                <p className="text-base font-medium">
-                  {formatCurrency(outStateTuition)}
-                </p>
-              </div>
-
-              {inStateTuition !== null && outStateTuition !== null && (
-                <div className="mt-2">
-                  <p className="text-xs text-muted-foreground mb-1">
-                    Cost Comparison
-                  </p>
-                  <div className="relative pt-1">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-xs font-semibold inline-block text-blue-600">
-                          In-State
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs font-semibold inline-block text-green-600">
-                          Out-of-State
-                        </span>
-                      </div>
-                    </div>
-                    <div className="overflow-hidden h-2 mb-1 text-xs flex rounded bg-gray-200 mt-1">
-                      <div
-                        style={{
-                          width: `${(inStateTuition /
-                            (inStateTuition + outStateTuition)) *
-                            100
-                            }%`,
-                        }}
-                        className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
-                      ></div>
-                      <div
-                        style={{
-                          width: `${(outStateTuition /
-                            (inStateTuition + outStateTuition)) *
-                            100
-                            }%`,
-                        }}
-                        className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
-                      ></div>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <div className="space-y-3">
+            <div className="space-y-3">
             <SectionHeader
               icon={<School className="h-4 w-4" />}
               title="Program Costs"

@@ -48,6 +48,8 @@ export interface University {
   name: string;
   description: string;
   website: string;
+  campus_setting: string | null;
+  school_size: string | null;
   contact: {
     phone: string;
     email: string;
@@ -67,10 +69,6 @@ export interface University {
   };
   academics: {
     ownership: string;
-    tuition: {
-      in_state: number;
-      out_of_state: number;
-    };
     application_methods: {
       common_app_url: string;
       institution_url: string;
@@ -82,6 +80,10 @@ export interface University {
     };
     admission_rate: number;
     graduation_rate: number;
+    cost_per_credit: {
+      in_state: number | null;
+      out_of_state: number | null;
+    };
   };
   admissions: {
     optional: boolean;
@@ -103,7 +105,6 @@ export interface University {
     };
     CGPA: {
       min: number;
-      max: number;
       avg: number;
       perc25: number;
       perc50: number;
@@ -111,17 +112,15 @@ export interface University {
     };
     weighted_CGPA: {
       min: number;
-      max: number;
       avg: number;
-      perc25: number;
-      perc50: number;
-      perc75: number;
     };
   };
   programs: Array<{
+    id: string;
     title: string;
-    designation: string;
-    duration: number;
+    cip_code: number;
+    level: number;
+    duration: string;
     credits: number;
     cost_per_credit: {
       in_state: number;

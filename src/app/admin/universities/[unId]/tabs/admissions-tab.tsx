@@ -53,7 +53,7 @@ export default function AdmissionsTab({
   useEffect(() => {
     const result = satScoresSchema.safeParse({
       min: university.sat_min,
-      max: university.sat_max,
+      // max: university.sat_max,
       avg: university.sat_avg,
       perc25: university.sat_perc25,
       perc50: university.sat_perc50,
@@ -71,7 +71,7 @@ export default function AdmissionsTab({
     }
   }, [
     university.sat_min,
-    university.sat_max,
+    // university.sat_max,
     university.sat_avg,
     university.sat_perc25,
     university.sat_perc50,
@@ -82,7 +82,7 @@ export default function AdmissionsTab({
   useEffect(() => {
     const result = actScoresSchema.safeParse({
       min: university.act_min,
-      max: university.act_max,
+      // max: university.act_max,
       avg: university.act_avg,
       perc25: university.act_perc25,
       perc50: university.act_perc50,
@@ -100,7 +100,7 @@ export default function AdmissionsTab({
     }
   }, [
     university.act_min,
-    university.act_max,
+    // university.act_max,
     university.act_avg,
     university.act_perc25,
     university.act_perc50,
@@ -436,8 +436,8 @@ export default function AdmissionsTab({
                     min="0"
                     max="5.0"
                     step="0.1"
-                    value={university.weighted_CGPA_min?.toString() || ""}
-                    onChange={(e) => updateTestScores("weighted_CGPA_min", parseValue(e.target.value))}
+                    value={university.weighted_cgpa_min?.toString() || ""}
+                    onChange={(e) => updateTestScores("weighted_cgpa_min", parseValue(e.target.value))}
                     placeholder="Enter minimum weighted GPA"
                   />
                   <div className="flex justify-end">
@@ -456,8 +456,8 @@ export default function AdmissionsTab({
                     min="0"
                     max="5.0"
                     step="0.1"
-                    value={university.weighted_CGPA_avg?.toString() || ""}
-                    onChange={(e) => updateTestScores("weighted_CGPA_avg", parseValue(e.target.value))}
+                    value={university.weighted_cgpa_avg?.toString() || ""}
+                    onChange={(e) => updateTestScores("weighted_cgpa_avg", parseValue(e.target.value))}
                     placeholder="Enter average weighted GPA"
                   />
                   <div className="flex justify-end">
