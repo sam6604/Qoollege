@@ -270,8 +270,6 @@ export function DashboardContent() {
 
   const { status, recommendations } = currentData;
 
-  console.log(recommendations, "Recommendations Data"); 
-
   return (
     <div className="mx-auto space-y-2 pt-8">
       <div className="flex items-center justify-between">

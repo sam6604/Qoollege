@@ -171,9 +171,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
           body: JSON.stringify(requestData),
         }
       );
-
-      console.log("Response Status:", response.status);
-
+      
       let responseBody;
       try {
         responseBody = await response.json(); // Read response **once**

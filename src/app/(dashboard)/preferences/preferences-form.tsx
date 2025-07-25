@@ -154,7 +154,7 @@ export default function PreferencesForm({
 
   const handleSaveAndProceed = async () => {
     await saveCurrentTab();
-    setOriginalPreferences({ ...preferences }); // Manually set after save
+    setOriginalPreferences(JSON.parse(JSON.stringify(preferences)));  // Manually set after save
 
     if (pendingTab) {
       setActiveTab(pendingTab);
