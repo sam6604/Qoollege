@@ -17,7 +17,7 @@ interface AccountLinkingDialogProps {
     name: string;
     email: string;
     timestamp: string;
-    invitation_code: string
+    invitation_code: string;
   }[];
   onAccept: (invitation_code: string) => void;
   onReject: (invitation_code: string) => void;
@@ -30,7 +30,6 @@ export function InvitationReceivedDialog({
   onAccept,
   onReject,
 }: AccountLinkingDialogProps) {
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -40,11 +39,12 @@ export function InvitationReceivedDialog({
           </DialogTitle>
         </DialogHeader>
 
-        {
-          requests.length === 0 ? (
-            <div className="text-sm text-muted-foreground">No pending invitations.</div>
-          ) : (
-            <div className="flex flex-col gap-6 max-h-[70vh] overflow-y-auto mt-4">
+        {requests.length === 0 ? (
+          <div className="text-sm text-muted-foreground">
+            No pending requests.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-6 max-h-[70vh] overflow-y-auto mt-4">
             {requests.map((request, index) => (
               <div
                 key={request.invitation_code}
@@ -56,8 +56,12 @@ export function InvitationReceivedDialog({
                       <AvatarFallback>{request.name.charAt(0)}</AvatarFallback>
                     </Avatar>
                     <div className="space-y-1">
-                      <h4 className="text-base font-semibold">{request.name}</h4>
-                      <p className="text-sm text-muted-foreground">{request.email}</p>
+                      <h4 className="text-base font-semibold">
+                        {request.name}
+                      </h4>
+                      <p className="text-sm text-muted-foreground">
+                        {request.email}
+                      </p>
                     </div>
                   </div>
                   <span className="text-sm text-muted-foreground whitespace-nowrap">
@@ -82,8 +86,7 @@ export function InvitationReceivedDialog({
               </div>
             ))}
           </div>
-          )
-        }
+        )}
       </DialogContent>
     </Dialog>
   );

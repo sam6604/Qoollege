@@ -87,7 +87,7 @@ function BillingMenuItem() {
   };
 
   // console.log(session);
-  return (
+  return session?.user.scid ? (
     <SidebarMenuItem>
       <SidebarMenuButton
         onClick={handleManageBilling}
@@ -101,22 +101,24 @@ function BillingMenuItem() {
         <span>Billing</span>
       </SidebarMenuButton>
     </SidebarMenuItem>
-    // process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL ? (
-    //   <SidebarMenuItem>
-    //     <Link
-    //       href={process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL}
-    //       target="_blank"
-    //     >
-    //       <SidebarMenuButton>
-    //         <CreditCardIcon className="h-4 w-4" />
-    //         <span>Billing</span>
-    //       </SidebarMenuButton>
-    //     </Link>
-    //   </SidebarMenuItem>
-    // ) : (
-    //   <></>
-    // )
+  ) : (
+    <></>
   );
+  // process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL ? (
+  //   <SidebarMenuItem>
+  //     <Link
+  //       href={process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL}
+  //       target="_blank"
+  //     >
+  //       <SidebarMenuButton>
+  //         <CreditCardIcon className="h-4 w-4" />
+  //         <span>Billing</span>
+  //       </SidebarMenuButton>
+  //     </Link>
+  //   </SidebarMenuItem>
+  // ) : (
+  //   <></>
+  // )
 }
 
 function HelpSupportMenuItem() {
@@ -148,7 +150,7 @@ function HelpSupportMenuItem() {
 
 export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
-  const session = useSession()
+  const session = useSession();
 
   const handleLogoutClick = () => {
     if (isMobile) setOpenMobile(false);
@@ -173,29 +175,25 @@ export function AppSidebar() {
           <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {
-                session.data?.user.roles.includes("PARENT") ? (
-                  parentNavigationItems.map((item) => (
+              {session.data?.user.roles.includes("PARENT")
+                ? parentNavigationItems.map((item) => (
                     <NavItem
                       key={item.href}
                       href={item.href}
                       icon={item.icon}
                       title={item.title}
-                    // activeMatch={(item as any).activeMatch}
+                      // activeMatch={(item as any).activeMatch}
                     />
                   ))
-                ) : (
-                  navigationItems.map((item) => (
+                : navigationItems.map((item) => (
                     <NavItem
                       key={item.href}
                       href={item.href}
                       icon={item.icon}
                       title={item.title}
-                    // activeMatch={(item as any).activeMatch}
+                      // activeMatch={(item as any).activeMatch}
                     />
-                  ))
-                )
-              }
+                  ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -203,29 +201,25 @@ export function AppSidebar() {
           <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {
-                session.data?.user.roles.includes("PARENT") ? (
-                  parentAccountItems.map((item) => (
+              {session.data?.user.roles.includes("PARENT")
+                ? parentAccountItems.map((item) => (
                     <NavItem
                       key={item.href}
                       href={item.href}
                       icon={item.icon}
                       title={item.title}
-                    // activeMatch={(item as any).activeMatch}
+                      // activeMatch={(item as any).activeMatch}
                     />
                   ))
-                ) : (
-                  accountItems.map((item) => (
+                : accountItems.map((item) => (
                     <NavItem
                       key={item.href}
                       href={item.href}
                       icon={item.icon}
                       title={item.title}
-                    // activeMatch={(item as any).activeMatch}
+                      // activeMatch={(item as any).activeMatch}
                     />
-                  ))
-                )
-              }
+                  ))}
               <BillingMenuItem />
             </SidebarMenu>
           </SidebarGroupContent>

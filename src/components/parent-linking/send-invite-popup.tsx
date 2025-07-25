@@ -4,7 +4,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2 } from "lucide-react";
+import { Loader2, Send, UserCheck, Info } from "lucide-react";
 import { fetchWithAuth } from "@/lib/api";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
@@ -64,6 +64,10 @@ export default function SendInviteDialog({
   const [userRole, setUserRole] = useState<string>();
   const queryClient = useQueryClient();
 
+  // Determine current user role
+  const isStudent = session.data?.user.roles.includes("STUDENT");
+  const isParent = session.data?.user.roles.includes("PARENT");
+
   useEffect(() => {
     if (session.data?.user.roles.includes("STUDENT")) {
       setUserRole("parent");
@@ -99,7 +103,8 @@ export default function SendInviteDialog({
         if (errorResponse.detail.error === "invitation_pending") {
           toast.error(
             <span className="text-sm">
-              This user already has a pending invitation.
+              This user already has a pending{" "}
+              {isParent ? "request" : "invitation"}.
             </span>
           );
         } else if (errorResponse.detail.error === "user_not_found") {
@@ -110,7 +115,8 @@ export default function SendInviteDialog({
           );
         } else {
           toast.error(
-            errorResponse.detail.message || "Failed to send invitation."
+            errorResponse.detail.message ||
+              `Failed to send ${isParent ? "request" : "invitation"}.`
           );
         }
 
@@ -119,14 +125,18 @@ export default function SendInviteDialog({
       }
 
       if (response.ok) {
-        toast.success(`Invitation sent to ${data.firstName} ${data.lastName}`);
+        toast.success(
+          `${isParent ? "Access request" : "Invitation"} sent to ${data.firstName} ${data.lastName}`
+        );
         onOpenChange(false);
         reset();
         await queryClient.invalidateQueries({ queryKey: ["invitations-sent"] });
         return result;
       }
     } catch (error) {
-      toast.error("Something went wrong while sending the invitation.");
+      toast.error(
+        `Something went wrong while sending the ${isParent ? "request" : "invitation"}.`
+      );
       onOpenChange(false);
     }
   };
@@ -135,7 +145,19 @@ export default function SendInviteDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="w-full">
-          <DialogTitle className="text-xl">Send Invitation</DialogTitle>
+          <DialogTitle className="text-xl flex items-center gap-2">
+            {isParent ? (
+              <>
+                <UserCheck className="h-5 w-5" />
+                Request Access
+              </>
+            ) : (
+              <>
+                <Send className="h-5 w-5" />
+                Send Invitation
+              </>
+            )}
+          </DialogTitle>
         </DialogHeader>
 
         <form
@@ -150,7 +172,7 @@ export default function SendInviteDialog({
             <Input
               id="firstName"
               {...register("firstName")}
-              placeholder="Enter your first name"
+              placeholder="Enter first name"
               onChange={(e) => {
                 const value = e.target.value;
                 const cleanedValue = value.replace(/[^\p{L}'-]/gu, ""); // Keep allowed characters only
@@ -173,7 +195,7 @@ export default function SendInviteDialog({
             <Input
               id="lastName"
               {...register("lastName")}
-              placeholder="Enter your last name"
+              placeholder="Enter last name"
               onChange={(e) => {
                 const value = e.target.value;
                 const cleanedValue = value.replace(/[^\p{L}'-]/gu, ""); // Keep allowed characters only
@@ -196,7 +218,7 @@ export default function SendInviteDialog({
             <Input
               id="email"
               type="email"
-              placeholder="Enter your email"
+              placeholder="Enter email address"
               {...register("email", {
                 required: "Email is required",
                 setValueAs: (v) => v?.toLowerCase().trim(),
@@ -222,20 +244,46 @@ export default function SendInviteDialog({
               </span>
             )}
           </div>
+
+          {/* Helper text */}
+          <div className="text-sm text-gray-600 bg-blue-50 border border-blue-200 p-3 rounded-lg flex items-start gap-2">
+            <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+            <div>
+              {isParent ? (
+                <p>
+                  Request access to view your child's college recommendations
+                  and application progress.
+                </p>
+              ) : (
+                <p>
+                  Invite a parent or guardian to view your college
+                  recommendations and application progress.
+                </p>
+              )}
+            </div>
+          </div>
+
           <div className="flex flex-col justify-end sm:flex-row gap-2 sm:gap-4 mt-6">
             <Button
               type="submit"
-              className="flex-1 sm:flex-none sm:min-w-[120px]"
+              className="flex-1 sm:flex-none sm:min-w-[140px]"
               disabled={isSubmitting}
-              // || isFormEmpty
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className=" h-4 w-4 animate-spin" />
-                  Sending...
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  {isParent ? "Requesting..." : "Sending..."}
+                </>
+              ) : isParent ? (
+                <>
+                  <UserCheck className="h-4 w-4 mr-2" />
+                  Send Request
                 </>
               ) : (
-                "Send"
+                <>
+                  <Send className="h-4 w-4 mr-2" />
+                  Send Invitation
+                </>
               )}
             </Button>
             <Button
@@ -246,7 +294,7 @@ export default function SendInviteDialog({
               }}
               disabled={isSubmitting}
             >
-              Close
+              Cancel
             </Button>
           </div>
         </form>
