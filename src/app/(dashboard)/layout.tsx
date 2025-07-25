@@ -68,15 +68,14 @@ export default async function RootLayout({
     const hasStudentRole = roles.includes("STUDENT");
     const hasParentRole = roles.includes("PARENT");
 
-    if (!session.user.roles || (!hasStudentRole && !hasParentRole)) {
+    if (!hasStudentRole && !hasParentRole) {
       redirect("/parent-linking/role-selection");
-    } else if (login === "true" && hasParentRole) {
-      redirect("/linked-accounts");
     } else if (hasStudentRole && user.state !== "completed") {
       redirect("/onboarding");
-    } else if (login === "true" && hasStudentRole && user.state === "completed") {
-      redirect("/");
     }
+    // else if (login === "true" && hasStudentRole && user.state === "completed") {
+    //   redirect("/");
+    // }
   }
 
   if (

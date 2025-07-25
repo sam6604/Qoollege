@@ -65,7 +65,11 @@ export default function RoleSelection() {
         await update({
           roles: [...(session.user.roles || []), selectedRole],
         });
-
+        // if (selectedRole === "PARENT") {
+        //   router.push("/");
+        // } else {
+        //   router.push("/onboarding");
+        // }
         router.push("/");
       } catch (error) {
         console.error("Role assignment error:", error);
