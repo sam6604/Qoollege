@@ -15,6 +15,7 @@ import AthleticsTab from "./tabs/athletics-tab";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
 
 // Add a function to check for deep equality between objects
 const isEqual = (obj1: any, obj2: any): boolean => {
@@ -97,6 +98,8 @@ export default function PreferencesForm({
       collegiate: [],
     },
   });
+
+  const queryClient = useQueryClient();
 
   // Track the original state to detect changes
   const [originalPreferences, setOriginalPreferences] =
@@ -201,6 +204,10 @@ export default function PreferencesForm({
       setOriginalPreferences({ ...preferences });
 
       toast.success("Preferences saved successfully!");
+
+      // Invalidate the query to refetch preferences
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
 
       // Find the current tab index and move to the next tab
       const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);

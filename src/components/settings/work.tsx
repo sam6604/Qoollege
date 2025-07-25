@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useQueryClient } from "@tanstack/react-query";
 
 interface workProps {
   userData: any; // Update this type based on your actual userData structure
@@ -52,7 +53,7 @@ export default function Work({ userData }: workProps) {
   // Add state to track if form data has been modified when editing
   const [isFormModified, setIsFormModified] = useState(false);
 
-
+  const queryClient = useQueryClient();
 
   // Fetch all work experiences
   useEffect(() => {
@@ -195,6 +196,8 @@ export default function Work({ userData }: workProps) {
         body: JSON.stringify(payload),
       });
 
+
+
       const result = await response.json();
       if (!response.ok)
         throw new Error(result.message || "Failed to save work details");
@@ -212,6 +215,10 @@ export default function Work({ userData }: workProps) {
           return [...prevWorks, result];
         }
       });
+
+      // Invalidate the query to refetch preferences
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
 
       setIsAdding(false);
       setEditingId(null);
