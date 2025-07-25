@@ -86,7 +86,7 @@ function BillingMenuItem() {
     }
   };
 
-  // console.log(session);
+
   return session?.user.scid ? (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -104,21 +104,7 @@ function BillingMenuItem() {
   ) : (
     <></>
   );
-  // process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL ? (
-  //   <SidebarMenuItem>
-  //     <Link
-  //       href={process.env.NEXT_PUBLIC_STRIPE_CUSTOMER_PORTAL_URL}
-  //       target="_blank"
-  //     >
-  //       <SidebarMenuButton>
-  //         <CreditCardIcon className="h-4 w-4" />
-  //         <span>Billing</span>
-  //       </SidebarMenuButton>
-  //     </Link>
-  //   </SidebarMenuItem>
-  // ) : (
-  //   <></>
-  // )
+
 }
 
 function HelpSupportMenuItem() {

@@ -115,14 +115,15 @@ export function UniversityCard({
             {!logoError &&
             university.logo_url &&
             logoUrl &&
-            isValidUrl(logoUrl) ? (
+            isValidUrl(logoUrl || "") ? (
               <Image
-                src={logoUrl || "/placeholder.svg"}
-                alt={university.name}
-                fill
-                className="object-contain"
-                onError={() => setLogoError(true)}
-              />
+              src={logoUrl}
+              alt={university.name}
+              fill
+              className="object-contain"
+              onError={() => setLogoError(true)}
+            />
+            
             ) : (
               <div className="w-full h-full flex items-center justify-center">
                 <GraduationCap className="h-5 w-5 text-muted-foreground" />
@@ -166,12 +167,6 @@ export function UniversityCard({
           <p className="text-muted-foreground">ACT Range</p>
           <p className="font-medium">
             {university.act_scores.min}-{university.act_scores.max}
-          </p>
-        </div>
-        <div>
-          <p className="text-muted-foreground">In-State Tuition</p>
-          <p className="font-medium">
-            {formatCurrency(university.in_state_tuition)}
           </p>
         </div>
         <div>

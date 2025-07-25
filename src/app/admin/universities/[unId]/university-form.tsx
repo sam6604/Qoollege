@@ -76,7 +76,6 @@ export default function UniversityForm({
     version: universityData.version || "0.0.1",
     s_card_id: universityData.s_card_id || 0,
     name: universityData.name || "",
-    description: universityData.description || "",
     website: universityData.website || "",
     contact_email: universityData.contact_email || "",
     contact_phone: universityData.contact_phone || "",
@@ -90,8 +89,6 @@ export default function UniversityForm({
     latitude: universityData.latitude || 0,
     longitude: universityData.longitude || 0,
     ownership: universityData.ownership || "",
-    tuition_in_state: universityData.tuition_in_state || 0,
-    tuition_out_of_state: universityData.tuition_out_of_state || 0,
     common_app_url: universityData.common_app_url || "",
     institution_url: universityData.institution_url || "",
     admission_rate: universityData.admission_rate || null,
@@ -101,32 +98,27 @@ export default function UniversityForm({
     transfer_deadline: universityData.transfer_deadline || null,
     sat_optional: universityData.sat_optional || false,
     sat_min: universityData.sat_min || null,
-    sat_max: universityData.sat_max || null,
     sat_avg: universityData.sat_avg || null,
     sat_perc25: universityData.sat_perc25 || null,
     sat_perc50: universityData.sat_perc50 || null,
     sat_perc75: universityData.sat_perc75 || null,
     act_min: universityData.act_min || null,
-    act_max: universityData.act_max || null,
     act_avg: universityData.act_avg || null,
     act_perc25: universityData.act_perc25 || null,
     act_perc50: universityData.act_perc50 || null,
     act_perc75: universityData.act_perc75 || null,
     cgpa_min: universityData.cgpa_min || null,
-    cgpa_max: universityData.cgpa_max || null,
     cgpa_avg: universityData.cgpa_avg || null,
     cgpa_perc25: universityData.cgpa_perc25 || null,
     cgpa_perc50: universityData.cgpa_perc50 || null,
     cgpa_perc75: universityData.cgpa_perc75 || null,
-    weighted_CGPA_min: universityData.weighted_CGPA_min || null,
-    weighted_CGPA_max: universityData.weighted_CGPA_max || null,
-    weighted_CGPA_avg: universityData.weighted_CGPA_avg || null,
-    weighted_CGPA_perc25: universityData.weighted_CGPA_perc25 || null,
-    weighted_CGPA_perc50: universityData.weighted_CGPA_perc50 || null,
-    weighted_CGPA_perc75: universityData.weighted_CGPA_perc75 || null,
+    weighted_cgpa_min: universityData.weighted_cgpa_min || null,
+    weighted_cgpa_avg: universityData.weighted_cgpa_avg || null,
     programs: universityData.programs || [],
     athletics: universityData.athletics || [],
     extracurriculars: universityData.extracurriculars || [],
+    campus_setting: universityData.campus_setting || "",
+    school_size: universityData.school_size || null,
     cost_per_credit_in_state: universityData.cost_per_credit_in_state || null,
     cost_per_credit_out_of_state: universityData.cost_per_credit_out_of_state || null,
   });
@@ -298,12 +290,13 @@ export default function UniversityForm({
                   onSave={saveCurrentTab}
                   hasChanges={
                     hasChanges("name") ||
-                    hasChanges("description") ||
                     hasChanges("website") ||
                     hasChanges("contact_phone") ||
                     hasChanges("contact_email") ||
                     hasChanges("logo_url") ||
-                    hasChanges("banner_image_url")
+                    hasChanges("banner_image_url") || 
+                    hasChanges("school_size") || 
+                    hasChanges("campus_setting")
                   }
                   isSaving={isSaving}
                 />
@@ -317,17 +310,13 @@ export default function UniversityForm({
                   onSave={saveCurrentTab}
                   hasChanges={
                     hasChanges("ownership") ||
-                    hasChanges("tuition_in_state") ||
-                    hasChanges("tuition_out_of_state") ||
                     hasChanges("common_app_url") ||
                     hasChanges("institution_url") ||
                     hasChanges("early_action_deadline") ||
                     hasChanges("regular_deadline") ||
                     hasChanges("transfer_deadline") ||
                     hasChanges("admission_rate") ||
-                    hasChanges("graduation_rate") ||
-                    hasChanges("cost_per_credit_in_state") ||
-                    hasChanges("cost_per_credit_out_of_state")
+                    hasChanges("graduation_rate")
                   }
                   isSaving={isSaving}
                 />
@@ -342,29 +331,22 @@ export default function UniversityForm({
                   hasChanges={
                     hasChanges("sat_optional") ||
                     hasChanges("sat_min") ||
-                    hasChanges("sat_max") ||
                     hasChanges("sat_avg") ||
                     hasChanges("sat_perc25") ||
                     hasChanges("sat_perc50") ||
                     hasChanges("sat_perc75") ||
                     hasChanges("act_min") ||
-                    hasChanges("act_max") ||
                     hasChanges("act_avg") ||
                     hasChanges("act_perc25") ||
                     hasChanges("act_perc50") ||
                     hasChanges("act_perc75") ||
                     hasChanges("cgpa_min") ||
-                    hasChanges("cgpa_max") ||
                     hasChanges("cgpa_avg") ||
                     hasChanges("cgpa_perc25") ||
                     hasChanges("cgpa_perc50") ||
                     hasChanges("cgpa_perc75") ||
-                    hasChanges("weighted_CGPA_min") ||
-                    hasChanges("weighted_CGPA_max") ||
-                    hasChanges("weighted_CGPA_avg") ||
-                    hasChanges("weighted_CGPA_perc25") ||
-                    hasChanges("weighted_CGPA_perc50") ||
-                    hasChanges("weighted_CGPA_perc75")
+                    hasChanges("weighted_cgpa_min") ||
+                    hasChanges("weighted_cgpa_avg")
                   }
                   isSaving={isSaving}
                 />
