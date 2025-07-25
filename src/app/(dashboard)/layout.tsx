@@ -47,25 +47,36 @@ export default async function RootLayout({
   }
   const user = await fetchUser.json();
 
-  if (login === "true" && session.user.roles.includes("COUNSELOR")) {
+  const roles = session.user.roles ? session.user.roles.filter(Boolean) : [];
+
+  if (login === "true" && roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");
   }
-
-  if (login === "true" && session.user.roles.includes("SUPERUSER")) {
+  if (login === "true" && roles.includes("SUPERUSER")) {
     redirect("/admin");
   }
-  if (login === "true" && session.user.roles.includes("STAFF")) {
+  if (login === "true" && roles.includes("STAFF")) {
     redirect("/staff");
   }
 
   if (
-    !user.is_superuser &&
-    !session.user.roles.includes("STAFF") &&
-    !session.user.roles.includes("COUNSELOR") &&
-    !session.user.roles.includes("SUPERUSER") &&
-    user.state !== "completed"
+    !roles.includes("COUNSELOR") &&
+    !roles.includes("SUPERUSER") &&
+    !roles.includes("STAFF")
   ) {
-    redirect("/onboarding");
+    // Redirect to role-selection if neither STUDENT nor PARENT is assigned
+    const hasStudentRole = roles.includes("STUDENT");
+    const hasParentRole = roles.includes("PARENT");
+
+    if (!session.user.roles || (!hasStudentRole && !hasParentRole)) {
+      redirect("/parent-linking/role-selection");
+    } else if (login === "true" && hasParentRole) {
+      redirect("/linked-accounts");
+    } else if (hasStudentRole && user.state !== "completed") {
+      redirect("/onboarding");
+    } else if (login === "true" && hasStudentRole && user.state === "completed") {
+      redirect("/");
+    }
   }
 
   if (
@@ -106,19 +117,19 @@ export default async function RootLayout({
   return (
     <SidebarProvider>
       {/* <Header user={{
-        access_token: "test",
-        firstName: "John", 
-        lastName: "Doe",
-        email: "john.doe@example.com",
-        sub: "1234567890",
-        id: "1234567890",
-        name: "John Doe",
-      token_type: "Bearer",
-      }} />   */}
+          access_token: "test",
+          firstName: "John", 
+          lastName: "Doe",
+          email: "john.doe@example.com",
+          sub: "1234567890",
+          id: "1234567890",
+          name: "John Doe",
+        token_type: "Bearer",
+        }} />   */}
       <Header user={session.user} />
       <AppSidebar />
       <SidebarInset>
-        <main className=" h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
+        <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
       </SidebarInset>
     </SidebarProvider>
   );

@@ -59,19 +59,6 @@ const signUpApi = async (
   data: FormData
 ): Promise<{ success: boolean } | any> => {
   try {
-    console.log("API payload:", {
-      email: data.email,
-
-      password: data.password,
-
-      first_name: data.firstName,
-
-      last_name: data.lastName,
-
-      date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
-
-      parent_email: data.parentEmail || null,
-    });
     const response = await fetch(
       process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/signup",
       {
@@ -220,7 +207,6 @@ export function SignUpForm() {
     // Update the form value first
     setValue("parentEmail", parentEmailInput);
     const formData = getValues();
-    console.log("Submitting with parent email:", formData.parentEmail);
     setShowParentEmailModal(false);
     signUpMutation.mutate(formData);
   };
