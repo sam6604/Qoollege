@@ -554,7 +554,7 @@ export default function EducationContent({ userData }: educationProps) {
 
     const graduationYear = parseInt(formData.graduationYear, 10);
     const birthYear = new Date(userData.date_of_birth).getFullYear() + 10;
-    const currentYear = new Date().getFullYear() + 3;
+    const currentYear = new Date().getFullYear() + 5;
     // Validate if graduation year is after birth year
     if (
       (!isNaN(graduationYear) && graduationYear <= birthYear) ||
