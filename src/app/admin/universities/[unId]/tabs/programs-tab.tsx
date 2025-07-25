@@ -582,8 +582,8 @@ export default function ProgramsTab({
                       label="CIP Code"
                       id="cip_code"
                       type="number"
-                      value={newProgram?.cip_code?.toString() || ""}
-                      onChange={(v) => handleInputChange("cip_code", v ? Number(v) : null)}
+                      value={newProgram.cip_code}
+                      onChange={(v) => handleInputChange("cip_code", v === "" ? null : Number(v))}
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
@@ -649,10 +649,10 @@ export default function ProgramsTab({
                     disabled={
                       isSaving ||
                       !newProgram.title ||
-                      !newProgram.credits ||
+                      newProgram.credits === null || newProgram.credits === undefined ||
                       !newProgram.duration ||
                       !newProgram.level ||
-                      !newProgram.cip_code ||
+                      // newProgram.cip_code === null || newProgram.cip_code === undefined || // Optional
                       !isFormDirty
                     }
                   >
@@ -727,3 +727,4 @@ function InputGroup({
     </div>
   )
 }
+// Ensure the component is properly typed
