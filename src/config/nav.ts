@@ -6,7 +6,8 @@ import {
   CogIcon,
   WandSparkles,
   Brain,
-  Clipboard
+  Clipboard,
+  Link2
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -61,11 +62,11 @@ export const accountItems: NavItem[] = [
     href: "/preferences",
     icon: Settings,
   },
-  // {
-  //   title: "Linked Accounts",
-  //   href: "/linked-accounts",
-  //   icon: Link2,
-  // },
+  {
+    title: "Linked Accounts",
+    href: "/linked-accounts",
+    icon: Link2,
+  },
   // {
   //   title: "Notifications",
   //   href: "/notifications",

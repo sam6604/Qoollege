@@ -1,13 +1,63 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import SATCoachQnASection from "@/components/sat-coach/sat-coach";
 import SATUsersProgressDashboard from "@/components/sat-coach/sat-users-progress";
-import { Brain } from "lucide-react";
+import { Brain, Loader2 } from "lucide-react";
 import GradeLevelModal from "@/components/sat-coach/sat-class-popover";
+import { useQuery } from "@tanstack/react-query";
+import { fetchWithAuth } from "@/lib/api";
 
 export default function SATCoach() {
   const [selectedGradeLevel, setSelectedGradeLevel] = useState<string>("");
+
+  const { data: userData, isLoading: isUserDataLoading } = useQuery({
+    queryKey: ["userData"],
+    queryFn: async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+          {
+            method: "GET",
+          }
+        )
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch user data");
+        }
+        const data = await response.json();
+        return data
+      } catch (error) {
+        console.error("Error fetching user data:", error);
+        return null;
+
+      }
+    }
+  })
+
+  const userGradeLevel = userData?.current_grade;
+
+useEffect(() => {
+  if (!selectedGradeLevel && userGradeLevel) {
+    if (userGradeLevel === 10) {
+      setSelectedGradeLevel("Below 10th");
+    } else if (userGradeLevel === 11) {
+      setSelectedGradeLevel("11th");
+    } else if (userGradeLevel === 12) {
+      setSelectedGradeLevel("12th");
+    }
+  }
+}, [userGradeLevel, selectedGradeLevel]);
+
+
+  if (isUserDataLoading) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <span className="ml-2">Loading...</span>
+      </div>
+    )
+  }
 
   const HandleGradeSelection = async (grade: string) => {
     setSelectedGradeLevel(grade);
@@ -27,6 +77,8 @@ export default function SATCoach() {
       </div>
     );
   }
+
+
 
   return (
     <div className="min-h-[calc(100vh-5rem)]">

@@ -62,7 +62,6 @@ const getEmptyAthletic = (): Partial<Athletic> => ({
   title: "",
   gender: "Male",
   division: "",
-  div_num: 1,
 });
 
 const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
@@ -225,7 +224,6 @@ export default function CampusLifeTab({
       title: sport.title || "",
       gender: sport.gender || "Male",
       division: sport.division || "",
-      div_num: sport.div_num || 1,
     });
     setEditingAthleticId(sport.id);
     setShowAddForm(true);
@@ -347,7 +345,6 @@ export default function CampusLifeTab({
               title: newAthletic.title || "",
               gender: newAthletic.gender || "Male",
               division: newAthletic.division || "",
-              div_num: newAthletic.div_num || 1,
             }
             : athletic
         );
@@ -359,7 +356,6 @@ export default function CampusLifeTab({
           title: newAthletic.title || "",
           gender: newAthletic.gender || "Male",
           division: newAthletic.division || "",
-          div_num: newAthletic.div_num || 1,
         };
         updatedAthletics = [...localAthletics, athleticToAdd];
       }
@@ -550,7 +546,7 @@ export default function CampusLifeTab({
                     <Plus className="h-3 w-3" />
                   </Button>
                 </div>
-                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4"> 
+                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 px-2">
                     {(() => {
                       const { groups, ungrouped } = groupAthletics(
@@ -757,7 +753,7 @@ export default function CampusLifeTab({
                           )}
                         </div>
 
-                        <div>
+                        {/* <div>
                           <InputGroup
                             label="Division"
                             id="athletic-division"
@@ -771,18 +767,18 @@ export default function CampusLifeTab({
                               <SourcesPopover field="Athletic Division" sources={boundGetSources(`athletics.${editingAthleticId}.division`)} />
                             </div>
                           )}
-                        </div>
+                        </div> */}
 
                         <div className="grid gap-2">
                           <Label className="text-xs" htmlFor="athletic-div-num">
-                            Division Number
+                            Division
                           </Label>
                           <Select
-                            value={String(newAthletic.div_num || 1)}
+                            value={String(newAthletic.division || 1)}
                             onValueChange={(value) =>
                               handleAthleticInputChange(
-                                "div_num",
-                                Number.parseInt(value)
+                                "division",
+                                value
                               )
                             }
                           >
@@ -793,9 +789,10 @@ export default function CampusLifeTab({
                               <SelectValue placeholder="Select division number" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="1">1</SelectItem>
-                              <SelectItem value="2">2</SelectItem>
-                              <SelectItem value="3">3</SelectItem>
+                              <SelectItem value="Division 1">Division 1</SelectItem>
+                              <SelectItem value="Division 2">Division 2</SelectItem>
+                              <SelectItem value="Division 3">Division 3</SelectItem>
+                              <SelectItem value="NAIA">NAIA</SelectItem>
                             </SelectContent>
                           </Select>
                           {editingAthleticId !== null && (

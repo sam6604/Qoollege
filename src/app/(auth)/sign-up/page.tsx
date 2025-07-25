@@ -16,12 +16,11 @@ export default function SignupPage() {
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-blue-600" />
                   <AlertTitle className="text-blue-700 font-medium">
-                    Quick heads up!{" "}
+                  We're Expanding!{" "}
                   </AlertTitle>
                 </div>
                 <AlertDescription className="mt-1 text-blue-600">
-                  Currently, our portal is only available for students from the
-                  State of Florida.
+                Qoollege now supports all institutions in Florida, California, Illinois, and Pennsylvania, plus the nation's Top Universities, including the Ivy League & Ivy Plus. More states are on the way!
                 </AlertDescription>
               </div>
             </Alert>

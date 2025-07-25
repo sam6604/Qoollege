@@ -16,6 +16,7 @@ import { DatePicker } from "../ui/date-picker"
 import toast from "react-hot-toast"
 import { fetchWithAuth } from "@/lib/api"
 import Loader from "../ui/loader"
+import { useQueryClient } from "@tanstack/react-query";
 
 interface PersonalInfoFormProps {
   initialData?: PersonalInfo
@@ -33,6 +34,8 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
     profilePicture: initialData?.profilePicture || "",
     parent_email: initialData?.parent_email || "",
   })
+
+  const queryClient = useQueryClient();
 
   const [errors, setErrors] = useState<Partial<Record<keyof PersonalInfo, string>>>({})
   const [checkData, setCheckData] = useState<PersonalInfo>(data)
@@ -123,10 +126,10 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
       return false
     }
 
-    const result = PersonalInfoSchema.safeParse(data) 
-  
+    const result = PersonalInfoSchema.safeParse(data)
+
     if (!result.success) {
-  
+
       const newErrors: Partial<Record<keyof PersonalInfo, string>> = {}
       result.error.errors.forEach((err) => {
         const fieldName = err.path[0] as keyof PersonalInfo
@@ -135,19 +138,19 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
       setErrors(newErrors)
       return false
     }
-  
+
     setErrors({})
     return true
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-  
+
     if (!validateForm()) {
       toast.error("Please fill all required fields.");
       return;
     }
-  
+
     const requestData = {
       first_name: data.first_name || "",
       last_name: data.last_name || "",
@@ -157,10 +160,10 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
       about: data.about || "",
       parent_email: showParentEmail ? data.parent_email || "" : null,
     };
-  
+
     try {
       setIsLoading(true);
-  
+
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
         {
@@ -168,9 +171,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
           body: JSON.stringify(requestData),
         }
       );
-  
-      console.log("Response Status:", response.status);
-  
+      
       let responseBody;
       try {
         responseBody = await response.json(); // Read response **once**
@@ -179,14 +180,18 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
         console.error("Failed to parse response JSON.");
         responseBody = null;
       }
-  
+
       if (!response.ok) {
         console.error("Server returned an error:", responseBody);
         toast.error(responseBody?.message || "Failed to update user information.");
         return;
       }
-  
+
       toast.success("User information updated successfully!");
+      // Invalidate the query to refetch preferences
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
+      
       setIsLoading(false);
       setIsModified(false);
       onSubmit(data);
@@ -297,68 +302,68 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
 
                 {/* Date of Birth Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="text-sm font-medium text-[#18181B]">
-                          Date of Birth <span className="text-red-500">*</span>
-                        </h3>
-                        <HoverCard>
-                          <HoverCardTrigger>
-                            <Info className="h-4 w-4 text-[#71717A]" />
-                          </HoverCardTrigger>
-                          <HoverCardContent className="w-80">
-                            <div className="space-y-2">
-                              <h4 className="text-sm font-semibold">Why do we need your DOB?</h4>
-                              <p className="text-sm text-muted-foreground">
-                                We need this information to confirm your age and determine whether we need parental or
-                                guardianship consent
-                              </p>
-                            </div>
-                          </HoverCardContent>
-                        </HoverCard>
-                      </div>
-                      <p className="mt-1 text-sm text-[#71717A]">Edit your DOB here</p>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-sm font-medium text-[#18181B]">
+                        Date of Birth <span className="text-red-500">*</span>
+                      </h3>
+                      <HoverCard>
+                        <HoverCardTrigger>
+                          <Info className="h-4 w-4 text-[#71717A]" />
+                        </HoverCardTrigger>
+                        <HoverCardContent className="w-80">
+                          <div className="space-y-2">
+                            <h4 className="text-sm font-semibold">Why do we need your DOB?</h4>
+                            <p className="text-sm text-muted-foreground">
+                              We need this information to confirm your age and determine whether we need parental or
+                              guardianship consent
+                            </p>
+                          </div>
+                        </HoverCardContent>
+                      </HoverCard>
                     </div>
-
-                    <div className="md:col-span-2">
-                      {renderSkeletonOrContent(
-                        <DatePicker
-                          className="rounded-md"
-                          selectedDate={data.date_of_birth.length === 0 ? null : new Date(data.date_of_birth)}
-                          setDateFn={(date) => {
-                            if (!date) return
-
-                            const formattedDate = format(date, "yyyy-MM-dd")
-
-                            // Check if user is under 18
-                            const age = calculateAge(formattedDate)
-
-                            if (age < 18) {
-                              // If under 18, show parent email field
-                              setUserIs18Plus(false)
-                              setShowParentEmail(true)
-                              setData({
-                                ...data,
-                                date_of_birth: formattedDate,
-                              })
-                            } else {
-                              // If 18+, clear parent email and hide the field
-                              setUserIs18Plus(true)
-                              setShowParentEmail(false)
-                              setData({
-                                ...data,
-                                date_of_birth: formattedDate,
-                                parent_email: "", // Clear parent email
-                              })
-                            }
-                          }}
-                          startYear={getYear(new Date()) - 100}
-                          endYear={getYear(new Date()) - 13}
-                        />,
-                      )}
-                      {errors.date_of_birth && <p className="text-red-500 text-sm">{errors.date_of_birth}</p>}
-                    </div>
+                    <p className="mt-1 text-sm text-[#71717A]">Edit your DOB here</p>
                   </div>
+
+                  <div className="md:col-span-2">
+                    {renderSkeletonOrContent(
+                      <DatePicker
+                        className="rounded-md"
+                        selectedDate={data.date_of_birth.length === 0 ? null : new Date(data.date_of_birth)}
+                        setDateFn={(date) => {
+                          if (!date) return
+
+                          const formattedDate = format(date, "yyyy-MM-dd")
+
+                          // Check if user is under 18
+                          const age = calculateAge(formattedDate)
+
+                          if (age < 18) {
+                            // If under 18, show parent email field
+                            setUserIs18Plus(false)
+                            setShowParentEmail(true)
+                            setData({
+                              ...data,
+                              date_of_birth: formattedDate,
+                            })
+                          } else {
+                            // If 18+, clear parent email and hide the field
+                            setUserIs18Plus(true)
+                            setShowParentEmail(false)
+                            setData({
+                              ...data,
+                              date_of_birth: formattedDate,
+                              parent_email: "", // Clear parent email
+                            })
+                          }
+                        }}
+                        startYear={getYear(new Date()) - 100}
+                        endYear={getYear(new Date()) - 13}
+                      />,
+                    )}
+                    {errors.date_of_birth && <p className="text-red-500 text-sm">{errors.date_of_birth}</p>}
+                  </div>
+                </div>
 
                 {/* Gender Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
@@ -386,43 +391,43 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
 
                 {/* Parent Email Section */}
                 {showParentEmail && (
-                    <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
-                      <div>
-                        <h3 className="text-sm font-medium text-[#18181B]">
-                          Parent's Email <span className="text-red-500">*</span>
-                        </h3>
-                        <p className="mt-1 text-sm text-[#71717A]">Required for users under 18</p>
-                      </div>
-
-                      <div className="md:col-span-2">
-                        {renderSkeletonOrContent(
-                          <Input
-                            id="parentEmail"
-                            type="email"
-                            value={data.parent_email || ""}
-                            onChange={(e) => {
-                              // Allowed characters in email
-                              const allowedEmailCharacters = /^[a-zA-Z0-9@._+-]*$/
-                              const value = e.target.value
-
-                              // Max email length
-                              const maxEmailLength = 100
-
-                              // Reject invalid input
-                              if (!allowedEmailCharacters.test(value) || value.length > maxEmailLength) {
-                                return
-                              }
-
-                              setData({ ...data, parent_email: value })
-                            }}
-                            placeholder="Enter parent's email address"
-                            className="mt-2"
-                          />,
-                        )}
-                        {errors.parent_email && <p className="text-red-500 text-sm mt-1">{errors.parent_email}</p>}
-                      </div>
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
+                    <div>
+                      <h3 className="text-sm font-medium text-[#18181B]">
+                        Parent's Email <span className="text-red-500">*</span>
+                      </h3>
+                      <p className="mt-1 text-sm text-[#71717A]">Required for users under 18</p>
                     </div>
-                  )}
+
+                    <div className="md:col-span-2">
+                      {renderSkeletonOrContent(
+                        <Input
+                          id="parentEmail"
+                          type="email"
+                          value={data.parent_email || ""}
+                          onChange={(e) => {
+                            // Allowed characters in email
+                            const allowedEmailCharacters = /^[a-zA-Z0-9@._+-]*$/
+                            const value = e.target.value
+
+                            // Max email length
+                            const maxEmailLength = 100
+
+                            // Reject invalid input
+                            if (!allowedEmailCharacters.test(value) || value.length > maxEmailLength) {
+                              return
+                            }
+
+                            setData({ ...data, parent_email: value })
+                          }}
+                          placeholder="Enter parent's email address"
+                          className="mt-2"
+                        />,
+                      )}
+                      {errors.parent_email && <p className="text-red-500 text-sm mt-1">{errors.parent_email}</p>}
+                    </div>
+                  </div>
+                )}
 
                 {/* About Section */}
                 <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">

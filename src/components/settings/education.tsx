@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface School {
   id: string;
@@ -60,6 +61,8 @@ export default function EducationContent({ userData }: educationProps) {
   const [isFormModified, setIsFormModified] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [workToDelete, setWorkToDelete] = useState<string | null>(null);
+
+  const queryClient = useQueryClient();
 
   const currentYear = new Date().getFullYear() + 5;
   const years = Array.from(
@@ -450,6 +453,8 @@ export default function EducationContent({ userData }: educationProps) {
         );
       }
 
+
+
       const newSchool: School = await response.json();
       toast.success("New school added successfully");
       setSchools((prevSchools) => [...prevSchools, newSchool]);
@@ -621,7 +626,7 @@ export default function EducationContent({ userData }: educationProps) {
       if (!response.ok) {
         throw new Error(
           result.message ||
-            `Failed to ${editingId ? "update" : "save"} education details`
+          `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -629,14 +634,18 @@ export default function EducationContent({ userData }: educationProps) {
         `Education details ${editingId ? "updated" : "saved"} successfully`
       );
 
+      // Invalidate the query to refetch preferences
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
+
       if (editingId) {
         setEducations((prev) =>
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                  ...validatedEducation,
-                  id: editingId,
-                }
+                ...validatedEducation,
+                id: editingId,
+              }
               : edu
           )
         );
@@ -764,7 +773,7 @@ export default function EducationContent({ userData }: educationProps) {
                           </p>
                           <p className="text-xs sm:text-sm text-muted-foreground">
                             {education.graduationYear &&
-                            education.graduationYear !== "null"
+                              education.graduationYear !== "null"
                               ? education.graduationYear
                               : "N/A"}
                           </p>
@@ -839,12 +848,12 @@ export default function EducationContent({ userData }: educationProps) {
                       // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
-                            id: newValue.value,
-                            name: newValue.label,
-                            city: newValue.city,
-                            state: newValue.state,
-                            website: newValue.website,
-                          }
+                          id: newValue.value,
+                          name: newValue.label,
+                          city: newValue.city,
+                          state: newValue.state,
+                          website: newValue.website,
+                        }
                         : null;
                       handleSchoolChange(selectedSchool);
                     }}
@@ -852,9 +861,9 @@ export default function EducationContent({ userData }: educationProps) {
                     value={
                       formData.school
                         ? {
-                            value: formData.school.id,
-                            label: formData.school.name,
-                          }
+                          value: formData.school.id,
+                          label: formData.school.name,
+                        }
                         : null
                     }
                     unstyled
@@ -877,11 +886,11 @@ export default function EducationContent({ userData }: educationProps) {
                           "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
-                            !isSelected &&
-                            "bg-accent text-accent-foreground",
+                          !isSelected &&
+                          "bg-accent text-accent-foreground",
                           !isFocused &&
-                            !isSelected &&
-                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                          !isSelected &&
+                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                         ),
                       singleValue: () => "text-foreground",
                       valueContainer: () => "gap-1 flex flex-wrap items-center",

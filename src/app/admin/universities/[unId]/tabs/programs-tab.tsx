@@ -61,19 +61,29 @@ const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).redu
 // Define the structure for an empty program
 interface EmptyProgram {
   title: string
-  designation: string
   level: number
   duration: string | null
+  designation: string // Added designation field
   credits: number | null
+  cip_code: number | null // Optional field for CIP code
+  cost_per_credit: {
+    in_state: number;
+    out_of_state: number;
+  };
 }
 
 // Default empty program generator
 const getEmptyProgram = (): EmptyProgram => ({
   title: "",
-  designation: "",
   level: 1,
+  designation: LEVEL_DESIGNATION_MAPPING[1], // Default to first designation
   duration: null,
   credits: null,
+  cip_code: null, // Initialize CIP code as null
+  cost_per_credit: {
+    in_state: 0,
+    out_of_state: 0,
+  },
 })
 
 // Helper function to convert API response to University type
@@ -189,10 +199,15 @@ export default function ProgramsTab({
   const loadProgramForEdit = (program: Program) => {
     setNewProgram({
       title: program.title || "",
-      designation: program.designation || "",
       level: program.level || 1,
       duration: program.duration,
       credits: program.credits,
+      cip_code: program.cip_code || null, // Ensure cip_code is handled
+      designation: LEVEL_DESIGNATION_MAPPING[program.level as keyof typeof LEVEL_DESIGNATION_MAPPING] || "Undergraduate Certificate or Diploma", // Default to first designation
+      cost_per_credit: {
+        in_state: program.cost_per_credit?.in_state || 0,
+        out_of_state: program.cost_per_credit?.out_of_state || 0,
+      },
     })
     setEditingProgramId(program.id)
     setShowAddForm(true)
@@ -290,13 +305,13 @@ export default function ProgramsTab({
         updatedPrograms = localPrograms.map((program) =>
           program.id === editingProgramId
             ? {
-                ...program,
-                title: newProgram.title,
-                designation: newProgram.designation,
-                level: newProgram.level,
-                duration: newProgram.duration,
-                credits: newProgram.credits,
-              }
+              ...program,
+              title: newProgram.title,
+              level: newProgram.level,
+              duration: newProgram.duration,
+              credits: newProgram.credits,
+              cip_code: newProgram.cip_code
+            }
             : program,
         )
       } else {
@@ -304,10 +319,14 @@ export default function ProgramsTab({
         const programToAdd: Program = {
           id: null,
           title: newProgram.title,
-          designation: newProgram.designation,
           level: newProgram.level,
           duration: newProgram.duration,
           credits: newProgram.credits,
+          cip_code: newProgram.cip_code || null, // Ensure cip_code is handled
+          cost_per_credit: {
+            in_state: newProgram.cost_per_credit.in_state,
+            out_of_state: newProgram.cost_per_credit.out_of_state,
+          }
         }
         updatedPrograms = [...localPrograms, programToAdd]
       }
@@ -521,40 +540,61 @@ export default function ProgramsTab({
                     )}
                   </div>
 
+                  <div className="flex gap-2">
+                    <div className="w-[50%]">
+                      <InputGroup
+                        label="Duration"
+                        id="duration"
+                        value={newProgram.duration || ""}
+                        onChange={(v) => handleInputChange("duration", v || null)}
+                      />
+                      {editingProgramId !== null && (
+                        <div className="flex justify-end">
+                          <SourcesPopover
+                            field="Program Duration"
+                            sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="w-[50%]">
+                      <InputGroup
+                        label="Credits"
+                        id="credits"
+                        type="number"
+                        value={newProgram.credits?.toString() || ""}
+                        onChange={(v) => handleInputChange("credits", v ? Number(v) : null)}
+                      />
+                      {editingProgramId !== null && (
+                        <div className="flex justify-end">
+                          <SourcesPopover
+                            field="Program Credits"
+                            sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)}
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                  </div>
                   <div>
                     <InputGroup
-                      label="Duration"
-                      id="duration"
-                      value={newProgram.duration || ""}
-                      onChange={(v) => handleInputChange("duration", v || null)}
+                      label="CIP Code"
+                      id="cip_code"
+                      type="number"
+                      value={newProgram.cip_code}
+                      onChange={(v) => handleInputChange("cip_code", v === "" ? null : Number(v))}
                     />
                     {editingProgramId !== null && (
                       <div className="flex justify-end">
                         <SourcesPopover
-                          field="Program Duration"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)}
+                          field="Program CIP Code"
+                          sources={boundGetSources(`academics.programs.${editingProgramId}.cip_code`)}
                         />
                       </div>
                     )}
                   </div>
 
-                  <div>
-                    <InputGroup
-                      label="Credits"
-                      id="credits"
-                      type="number"
-                      value={newProgram.credits?.toString() || ""}
-                      onChange={(v) => handleInputChange("credits", v ? Number(v) : null)}
-                    />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover
-                          field="Program Credits"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)}
-                        />
-                      </div>
-                    )}
-                  </div>
 
                   <div>
                     <div className="grid gap-2">
@@ -609,10 +649,10 @@ export default function ProgramsTab({
                     disabled={
                       isSaving ||
                       !newProgram.title ||
-                      !newProgram.designation ||
-                      !newProgram.credits ||
+                      newProgram.credits === null || newProgram.credits === undefined ||
                       !newProgram.duration ||
                       !newProgram.level ||
+                      // newProgram.cip_code === null || newProgram.cip_code === undefined || // Optional
                       !isFormDirty
                     }
                   >
@@ -687,3 +727,4 @@ function InputGroup({
     </div>
   )
 }
+// Ensure the component is properly typed

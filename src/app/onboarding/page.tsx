@@ -189,25 +189,13 @@ export default async function OnboardingPage() {
   }
 
   if (
-    basicDetails.state === "completed"
+    basicDetails.state === "completed" ||
+    session.user.roles.includes("PARENT")
     // basicDetails.is_superuser ||
     // session.user.roles.includes("STAFF")
   ) {
     redirect("/");
   }
-
-  // TODO: send result to onboarding client, set up a zustand store for the state, fetch the data from the store in the individual step components.
-
-  // no need to separately fetch data for basic-info. it's already in the user object.
-
-  // each component will then send an API request to the server to save the data, and also update the state in the store.
-
-  // when each component loads, it will pull data from the store, and simultaneously send a request to the server to fetch the latest data.
-
-  // if(result.state === null || result.state === "" || result.state === "basic-info") {
-  // {
-
-  // }
 
   return (
     <SidebarProvider sidebarWidth="20rem" className="p-0">

@@ -38,10 +38,15 @@ export interface CostPerCredit {
 export interface Program {
   id: string | null;
   title: string;
-  designation: string;
+  // designation: string;
   level: number;
   duration: string | null;
   credits: number | null;
+  cip_code: number | null;
+  cost_per_credit: {
+    in_state: number;
+    out_of_state: number;
+  };
 }
 
 // Athletic program
@@ -50,7 +55,7 @@ export interface Athletic {
   title: string;
   gender: string;
   division: string;
-  div_num: number;
+  // div_num: number;
 }
 
 // Extracurricular activity
@@ -66,8 +71,10 @@ export interface University {
 
   s_card_id: number;
   name: string;
-  description: string;
+  // description: string;
   website: string;
+  campus_setting: string | null;
+  school_size: string | null;
 
   // Media
   logo_url: string | null;
@@ -88,8 +95,8 @@ export interface University {
 
   // Academics
   ownership: string;
-  tuition_in_state: number;
-  tuition_out_of_state: number;
+  // tuition_in_state: number;
+  // tuition_out_of_state: number;
   cost_per_credit_in_state: number | null; //frontend for cost per credit
   cost_per_credit_out_of_state: number | null;
   common_app_url: string;
@@ -105,7 +112,7 @@ export interface University {
   // SAT
   sat_optional: boolean;
   sat_min: number | null;
-  sat_max: number | null;
+  // sat_max: number | null;
   sat_avg: number | null;
   sat_perc25: number | null;
   sat_perc50: number | null;
@@ -113,7 +120,7 @@ export interface University {
 
   // ACT
   act_min: number | null;
-  act_max: number | null;
+  // act_max: number | null;
   act_avg: number | null;
   act_perc25: number | null;
   act_perc50: number | null;
@@ -121,19 +128,21 @@ export interface University {
 
   // CGPA
   cgpa_min: number | null;
-  cgpa_max: number | null;
+  // cgpa_max: number | null;
   cgpa_avg: number | null;
   cgpa_perc25: number | null;
   cgpa_perc50: number | null;
   cgpa_perc75: number | null;
 
   // Weighted CGPA
-  weighted_CGPA_min: number | null;
-  weighted_CGPA_max: number | null;
-  weighted_CGPA_avg: number | null;
-  weighted_CGPA_perc25: number | null;
-  weighted_CGPA_perc50: number | null;
-  weighted_CGPA_perc75: number | null;
+  weighted_cgpa_min: number | null;
+  // weighted_CGPA_max: number | null;
+  weighted_cgpa_avg: number | null;
+  // weighted_CGPA_perc25: number | null;
+  // weighted_CGPA_perc50: number | null;
+  // weighted_CGPA_perc75: number | null;
+
+  // academics: Academics[];
 
   // Programs
   programs: Program[];
@@ -273,9 +282,13 @@ export interface UniversityResponse {
   unid?: string | null;
   s_card_id?: number | null;
   status?: string | null;
+  campus_setting?: string | null;
+  school_size?: number | null;
   name?: string | null;
   description?: string | null;
   website?: string | null;
+  cost_per_credit_in_state?: number | null;
+  cost_per_credit_out_of_state?: number | null;
   contact?: Contact | null;
   media?: Media | null;
   location?: Location | null;

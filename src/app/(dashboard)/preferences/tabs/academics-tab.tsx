@@ -396,7 +396,8 @@ export default function AcademicsTab({
                   </p>
                 ) : (
                   <p className="text-gray-500 text-sm text-center py-4">
-                    No themes found with this keyword.
+                    No educational themes found with this search. Try searching
+                    for something else? 🤔
                   </p>
                 )}
               </>

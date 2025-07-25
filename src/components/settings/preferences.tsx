@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { fetchWithAuth } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import toast from "react-hot-toast";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface Tag {
   id: string;
@@ -20,6 +21,7 @@ export default function PreferencesContent() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [isUpdating, setIsUpdating] = useState(false);
   const [creatingInterest, setCreatingInterest] = useState(false);
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const fetchInterests = async () => {
@@ -86,7 +88,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                  "Failed to load interests. Please try again."
+                    "Failed to load interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -190,7 +192,7 @@ export default function PreferencesContent() {
               default:
                 toast.error(
                   errorData.message ||
-                  "Failed to load your selected interests. Please try again."
+                    "Failed to load your selected interests. Please try again."
                 );
             }
           } catch (parseError) {
@@ -288,9 +290,18 @@ export default function PreferencesContent() {
           `Failed to ${tag.selected ? "unselect" : "select"} interest`
         );
 
+      // Invalidate the query to refetch preferences
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
+      
       setTags(
         tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
       );
+
+      // Clear search term when adding an interest
+      if (!tag.selected) {
+        setSearchTag("");
+      }
     } catch (error: any) {
       console.error(
         `Error ${tag.selected ? "unselecting" : "selecting"} interest:`,
@@ -302,13 +313,32 @@ export default function PreferencesContent() {
   };
 
   const createInterest = async () => {
-    if (!searchTag.trim()) return;
+    const trimmedSearchTag = searchTag.trim();
+    if (!trimmedSearchTag) return;
     setCreatingInterest(true);
+
+    if (trimmedSearchTag.length < 2) {
+      toast.error("Please enter a more descriptive interest.");
+      setCreatingInterest(false);
+      return;
+    }
+
+    const normalized = trimmedSearchTag.toLowerCase().replace(/\s+/g, " ");
+    const alreadyExists = tags.some(
+      (tag) => tag.name.trim().toLowerCase().replace(/\s+/g, " ") === normalized
+    );
+
+    if (alreadyExists) {
+      toast.error("This interest already exists.");
+      setCreatingInterest(false);
+      return;
+    }
 
     try {
       // First create the new interest
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL
+        `${
+          process.env.NEXT_PUBLIC_API_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -345,12 +375,11 @@ export default function PreferencesContent() {
     }
   };
 
+  const search = searchTag.trim().toLowerCase();
   const filteredTags = tags
     .filter((tag) => {
-      if (tag.selected) return false;
-      const words = searchTag.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      if (words.length === 0) return true;
-      return words.every((word) => tag.name.toLowerCase().includes(word));
+      const name = tag.name.toLowerCase();
+      return !tag.selected && name.includes(search);
     })
     .slice(0, 25);
 
@@ -419,7 +448,7 @@ export default function PreferencesContent() {
                       key={tag.id}
                       variant="outline"
                       onClick={() => toggleTag(tag)}
-                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db]"
+                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db] whitespace-nowrap"
                       disabled={isUpdating}
                     >
                       {tag.name} <X className="ml-2 h-4 w-4" />
@@ -440,7 +469,7 @@ export default function PreferencesContent() {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50 whitespace-nowrap"
                         disabled={isUpdating}
                       >
                         {tag.name} <Plus className="ml-2 h-4 w-4" />
@@ -450,6 +479,24 @@ export default function PreferencesContent() {
                 ) : searchTag.trim() === "" ? (
                   <div className="text-gray-500 text-sm">
                     No interests found.
+                  </div>
+                ) : tags.some(
+                    (tag) =>
+                      tag.name.trim().toLowerCase() ===
+                        searchTag.trim().toLowerCase() && tag.selected
+                  ) ? (
+                  <div className="text-gray-500 text-sm">
+                    You have already added <strong>{searchTag}</strong>. Perhaps
+                    try searching for something else?
+                  </div>
+                ) : tags.some(
+                    (tag) =>
+                      tag.name.trim().toLowerCase() ===
+                        searchTag.trim().toLowerCase() && !tag.selected
+                  ) ? (
+                  <div className="text-gray-500 text-sm">
+                    This interest already exists. You can find it in the list
+                    above to add it!
                   </div>
                 ) : (
                   <div className="text-gray-500 text-sm">
