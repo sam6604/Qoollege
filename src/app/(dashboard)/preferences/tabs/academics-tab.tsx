@@ -77,7 +77,6 @@ export default function AcademicsTab({
       }
 
       const rawData = await response.json();
-      console.log("Academics-tab.tsx: Preference fetch", rawData);
       const parsedData =
         typeof rawData === "string" ? JSON.parse(rawData) : rawData;
 
@@ -97,7 +96,6 @@ export default function AcademicsTab({
           throw new Error("Failed to fetch themes");
         }
         const themesData = await response.json();
-        console.log("Academics-tab.tsx: themes fetch", themesData);
         return themesData || [];
       } catch (error) {
         console.error("Failed to fetch themes:", error);
@@ -175,7 +173,6 @@ export default function AcademicsTab({
       }
 
       const data = await response.json();
-      console.log("Academics-tab.tsx: theme suggestions", data);
 
       // Map major recommendations to theme recommendations
       const themeRecommendations =
@@ -198,20 +195,20 @@ export default function AcademicsTab({
   // Filter themes based on search (searches theme name, description, and common titles)
   const filteredThemes = searchTerm
     ? themes.filter((theme: Theme) => {
-        const searchLower = searchTerm.toLowerCase();
-        const matchesTheme = theme.theme.toLowerCase().includes(searchLower);
-        const matchesDescription = theme.description
-          ?.toLowerCase()
-          .includes(searchLower);
-        const matchesTitles = theme.common_titles?.some((title) =>
-          title.toLowerCase().includes(searchLower)
-        );
+      const searchLower = searchTerm.toLowerCase();
+      const matchesTheme = theme.theme.toLowerCase().includes(searchLower);
+      const matchesDescription = theme.description
+        ?.toLowerCase()
+        .includes(searchLower);
+      const matchesTitles = theme.common_titles?.some((title) =>
+        title.toLowerCase().includes(searchLower)
+      );
 
-        return (
-          (matchesTheme || matchesDescription || matchesTitles) &&
-          !selectedThemes.includes(theme.theme)
-        );
-      })
+      return (
+        (matchesTheme || matchesDescription || matchesTitles) &&
+        !selectedThemes.includes(theme.theme)
+      );
+    })
     : themes.filter((theme: Theme) => !selectedThemes.includes(theme.theme));
 
   return (
@@ -234,6 +231,8 @@ export default function AcademicsTab({
           )}
         </Button>
       </div>
+
+      
 
       <div className="w-full max-w-3xl">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">

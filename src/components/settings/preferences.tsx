@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { fetchWithAuth } from "@/lib/api";
 import { Skeleton } from "@/components/ui/skeleton";
 import toast from "react-hot-toast";
+import { useQueryClient } from "@tanstack/react-query";
 
 interface Tag {
   id: string;
@@ -20,6 +21,7 @@ export default function PreferencesContent() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [isUpdating, setIsUpdating] = useState(false);
   const [creatingInterest, setCreatingInterest] = useState(false);
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     const fetchInterests = async () => {
@@ -288,6 +290,10 @@ export default function PreferencesContent() {
           `Failed to ${tag.selected ? "unselect" : "select"} interest`
         );
 
+      // Invalidate the query to refetch preferences
+      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
+      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
+      
       setTags(
         tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
       );

@@ -170,8 +170,10 @@ export function DashboardContent() {
     },
     enabled: !!session?.backendToken,
     refetchOnWindowFocus: false,
+    refetchOnMount: "always",
     staleTime: 5 * 60 * 1000, // 5 minutes
     retry: 3,
+    
   });
 
   // Poll for updates when status is processing
@@ -220,6 +222,7 @@ export function DashboardContent() {
       !!session?.backendToken && recommendationsData?.status === "processing",
     refetchInterval: 8000, // Poll every 8 seconds
     refetchOnWindowFocus: false,
+    refetchOnMount: "always"
   });
 
   // Use polled data if available, otherwise use original data

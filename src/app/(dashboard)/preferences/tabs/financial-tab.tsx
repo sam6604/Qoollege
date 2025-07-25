@@ -47,6 +47,10 @@ export default function FinancialTab({
         </Button>
       </div>
 
+      <p className="text-sm text-muted-foreground italic border-l-4 rounded-tl-sm rounded-bl-sm border-primary pl-3 mt-2">
+        The financial data is collected for statistical purposes, it does not influence the recommendations.
+      </p>
+
       <div className="space-y-4">
         <div className="space-y-2">
           <div className="flex justify-between">
