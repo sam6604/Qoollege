@@ -7,7 +7,10 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { universityService } from "@/lib/api/university-service";
-import type { University, UniversityFieldSource } from "@/types/admin-universtiy";
+import type {
+  University,
+  UniversityFieldSource,
+} from "@/types/admin-universtiy";
 import AcademicsTab from "./tabs/academics-tab";
 import AdmissionsTab from "./tabs/admissions-tab";
 import CampusLifeTab from "./tabs/campus-life-tab";
@@ -120,7 +123,8 @@ export default function UniversityForm({
     campus_setting: universityData.campus_setting || "",
     school_size: universityData.school_size || null,
     cost_per_credit_in_state: universityData.cost_per_credit_in_state || null,
-    cost_per_credit_out_of_state: universityData.cost_per_credit_out_of_state || null,
+    cost_per_credit_out_of_state:
+      universityData.cost_per_credit_out_of_state || null,
   });
 
   // Track the original state to detect changes
@@ -154,9 +158,7 @@ export default function UniversityForm({
     onError: (error) => {
       console.error("Error saving college data:", error);
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to save college data"
+        error instanceof Error ? error.message : "Failed to save college data"
       );
     },
   });
@@ -167,7 +169,6 @@ export default function UniversityForm({
       ? externalIsSaving
       : internalIsSaving || updateUniversityMutation.isPending;
 
-
   // Function to check if current university data differs from last saved state
   const hasChanges = (section?: keyof University): boolean => {
     if (section) {
@@ -175,8 +176,6 @@ export default function UniversityForm({
     }
     return !isEqual(university, lastSavedUniversity);
   };
-
-
 
   const updateUniversityData = (
     section: keyof University,
@@ -245,9 +244,7 @@ export default function UniversityForm({
     } catch (error) {
       console.error("Error saving college data:", error);
       toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to save college data"
+        error instanceof Error ? error.message : "Failed to save college data"
       );
     } finally {
       setInternalIsSaving(false);
@@ -294,8 +291,8 @@ export default function UniversityForm({
                     hasChanges("contact_phone") ||
                     hasChanges("contact_email") ||
                     hasChanges("logo_url") ||
-                    hasChanges("banner_image_url") || 
-                    hasChanges("school_size") || 
+                    hasChanges("banner_image_url") ||
+                    hasChanges("school_size") ||
                     hasChanges("campus_setting")
                   }
                   isSaving={isSaving}
@@ -316,7 +313,9 @@ export default function UniversityForm({
                     hasChanges("regular_deadline") ||
                     hasChanges("transfer_deadline") ||
                     hasChanges("admission_rate") ||
-                    hasChanges("graduation_rate")
+                    hasChanges("graduation_rate") ||
+                    hasChanges("cost_per_credit_in_state") ||
+                    hasChanges("cost_per_credit_out_of_state")
                   }
                   isSaving={isSaving}
                 />

@@ -13,10 +13,17 @@ import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import React from "react";
 import { ensureUrlProtocol } from "@/lib/utils";
-import { Select, SelectValue, SelectTrigger, SelectItem, SelectContent } from "@/components/ui/select";
+import {
+  Select,
+  SelectValue,
+  SelectTrigger,
+  SelectItem,
+  SelectContent,
+} from "@/components/ui/select";
+
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
@@ -43,14 +50,17 @@ export default function DetailsTab({
     Partial<Record<keyof University, string>>
   >({});
 
+  // Add state to track failed image loads
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
     numericValue = numericValue.slice(0, 10);
     return numericValue.length === 10
       ? numericValue.replace(
-        /(\d{3})(\d{3})(\d{4})/,
-        (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
-      )
+          /(\d{3})(\d{3})(\d{4})/,
+          (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+        )
       : numericValue;
   };
 
@@ -74,9 +84,26 @@ export default function DetailsTab({
       setErrors({});
     }
   }, [university.name, university.contact_phone, university.contact_email]);
-  const websiteUrl = ensureUrlProtocol(university.website || '');
-  const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || '');
-  const logoUrl = ensureUrlProtocol(university.logo_url || '');
+
+  // Reset failed images when URLs change
+  useEffect(() => {
+    setFailedImages(new Set());
+  }, [university.logo_url, university.banner_image_url]);
+
+  const websiteUrl = ensureUrlProtocol(university.website || "");
+  const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || "");
+  const logoUrl = ensureUrlProtocol(university.logo_url || "");
+
+  // Helper function to check if image URL is valid and not failed
+  const isValidImageUrl = (url: string | null): boolean => {
+    if (!url || url.trim() === "" || url === "http://" || url === "https://")
+      return false;
+    return !failedImages.has(url);
+  };
+
+  const handleImageError = (url: string) => {
+    setFailedImages((prev) => new Set(prev).add(url));
+  };
 
   return (
     <div className="space-y-6 w-full">
@@ -244,7 +271,9 @@ export default function DetailsTab({
 
           <CardContent className="pt-4">
             <div className="space-y-3">
-              <h3 className="text-md font-medium">School & Campus Information</h3>
+              <h3 className="text-md font-medium">
+                School & Campus Information
+              </h3>
 
               <div className="flex items-center justify-between gap-4">
                 <div className="grid w-full gap-2">
@@ -285,16 +314,10 @@ export default function DetailsTab({
                   <Select
                     value={String(university.campus_setting || "")}
                     onValueChange={(value) =>
-                      updateUniversityData(
-                        "campus_setting",
-                        value
-                      )
+                      updateUniversityData("campus_setting", value)
                     }
                   >
-                    <SelectTrigger
-                      className="text-xs h-8"
-                      id="campus_setting"
-                    >
+                    <SelectTrigger className="text-xs h-8" id="campus_setting">
                       <SelectValue placeholder="Select campus setting" />
                     </SelectTrigger>
                     <SelectContent>
@@ -342,21 +365,19 @@ export default function DetailsTab({
                     placeholder="Enter logo URL"
                   />
                 </div>
-                {logoUrl ? (
+                {isValidImageUrl(logoUrl) ? (
                   <Image
                     width={100}
                     height={50}
                     src={logoUrl}
                     alt="College Logo"
                     className="object-contain"
-                    onError={(e) => {
-                      e.currentTarget.src = ""; // Clear image
-                      e.currentTarget.alt = "Invalid URL";
-                      e.currentTarget.className = "text-sm mt-2"; // Apply error style
-                    }}
+                    onError={() => handleImageError(logoUrl)}
                   />
                 ) : (
-                  <div className="text-sm text-gray-500">No logo available</div>
+                  <div className="w-[100px] h-[50px] flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
+                    {university.logo_url ? "Invalid URL" : "No logo"}
+                  </div>
                 )}
               </div>
               <div className="flex justify-end">
@@ -374,7 +395,7 @@ export default function DetailsTab({
                   <Input
                     id="banner"
                     className="text-sm h-8"
-                    value={bannerImageUrl ? bannerImageUrl : ""}
+                    value={university.banner_image_url || ""}
                     onChange={(e) => {
                       updateUniversityData("banner_image_url", e.target.value);
                     }}
@@ -389,19 +410,23 @@ export default function DetailsTab({
                 </div>
               </div>
 
-              {university.banner_image_url && (
+              {university.banner_image_url &&
+              isValidImageUrl(university.banner_image_url) ? (
                 <Image
-                  src={university.banner_image_url.toString()}
+                  src={university.banner_image_url as string}
                   alt="College Banner"
                   className="mt-4 w-full object-contain"
-                  width={100}
-                  height={50}
-                  onError={(e) => {
-                    e.currentTarget.src = ""; // Clear image
-                    e.currentTarget.alt = "Invalid URL";
-                  }}
+                  width={400}
+                  height={200}
+                  onError={() =>
+                    handleImageError(university.banner_image_url as string)
+                  }
                 />
-              )}
+              ) : university.banner_image_url ? (
+                <div className="mt-4 w-full h-[200px] flex items-center justify-center text-sm text-gray-500 border border-gray-200 rounded">
+                  Invalid banner image URL
+                </div>
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -415,7 +440,7 @@ export default function DetailsTab({
             !!errors.name ||
             !!errors.contact_email ||
             !!errors.contact_phone ||
-            !university.name || 
+            !university.name ||
             !university.campus_setting ||
             !university.school_size
           }

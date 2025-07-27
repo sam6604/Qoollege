@@ -34,16 +34,16 @@ export interface CostPerCredit {
   out_of_state: number | null;
 }
 
-// Academic program
+// Academic program - Make cost_per_credit optional since it's not in API response
 export interface Program {
-  id: string | null;
+  id: string;
   title: string;
-  // designation: string;
   level: number;
   duration: string | null;
   credits: number | null;
   cip_code: number | null;
-  cost_per_credit: {
+  // Make optional since not present in API response but used in UI
+  cost_per_credit?: {
     in_state: number;
     out_of_state: number;
   };
@@ -68,7 +68,7 @@ export interface Extracurricular {
 export interface University {
   id: string;
   version: string;
-
+  unid?: string; // Add unid field that exists in API response
   s_card_id: number;
   name: string;
   // description: string;
@@ -225,7 +225,7 @@ interface Deadline {
 interface Academics {
   ownership?: string | null;
   tuition?: Tuition | null;
-  application_methods?: ApplicationMethods | null;  
+  application_methods?: ApplicationMethods | null;
   deadline?: Deadline | null;
   admission_rate?: number | null;
   graduation_rate?: number | null;
