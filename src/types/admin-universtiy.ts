@@ -36,7 +36,7 @@ export interface CostPerCredit {
 
 // Academic program - Make cost_per_credit optional since it's not in API response
 export interface Program {
-  id: string;
+  id: string | null;
   title: string;
   level: number;
   duration: string | null;
