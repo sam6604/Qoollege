@@ -369,10 +369,10 @@ export default function DetailsTab({
                   <Image
                     width={100}
                     height={50}
-                    src={logoUrl}
+                    src={logoUrl!}
                     alt="College Logo"
                     className="object-contain"
-                    onError={() => handleImageError(logoUrl)}
+                    onError={() => handleImageError(logoUrl!)}
                   />
                 ) : (
                   <div className="w-[100px] h-[50px] flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
