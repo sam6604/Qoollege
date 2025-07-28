@@ -5,6 +5,40 @@ import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { logout } from "../(auth)/actions/auth-actions";
 
+// Helper function to determine user access permissions
+function getUserAccess(roles: string[]) {
+  const isStaff = roles.includes("STAFF");
+  const isSuperUser = roles.includes("SUPERUSER");
+  const isCounselor = roles.includes("COUNSELOR");
+
+  return {
+    showAdminLink: isStaff || isSuperUser,
+    showCounselorLink: isCounselor,
+    showStaffContent: isStaff || isSuperUser || isCounselor,
+  };
+}
+
+// Helper function to retry session loading with exponential backoff
+async function getSessionWithRetry(maxRetries = 3): Promise<any> {
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      const session = await auth();
+      if (session?.user?.email) {
+        return session;
+      }
+
+      // If no session and not the last attempt, wait before retrying
+      if (attempt < maxRetries) {
+        await new Promise((resolve) => setTimeout(resolve, 100 * attempt)); // 100ms, 200ms, 300ms
+      }
+    } catch (error) {
+      console.error(`Session attempt ${attempt} failed:`, error);
+      if (attempt === maxRetries) throw error;
+    }
+  }
+  return null;
+}
+
 export default async function RootLayout({
   children,
   params,
@@ -14,8 +48,10 @@ export default async function RootLayout({
     login: string;
   };
 }) {
-  const session = await auth();
   const { login } = await params;
+
+  // Use retry logic for session loading, especially important for fresh logins
+  const session = await getSessionWithRetry(login === "true" ? 5 : 3);
 
   if (!session?.user?.email) {
     redirect("/sign-in");
@@ -49,6 +85,9 @@ export default async function RootLayout({
 
   const roles = session.user.roles ? session.user.roles.filter(Boolean) : [];
 
+  // Calculate user access permissions on server side
+  const userAccess = getUserAccess(roles);
+
   if (login === "true" && roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");
   }
@@ -80,7 +119,7 @@ export default async function RootLayout({
 
   if (
     process.env.NODE_ENV !== "development" &&
-    !session.user.roles.some((role) =>
+    !session.user.roles.some((role: string) =>
       ["STAFF", "SUPERUSER", "COUNSELOR"].includes(role)
     ) &&
     user.stripe_subscription_status !== "active"
@@ -115,17 +154,7 @@ export default async function RootLayout({
 
   return (
     <SidebarProvider>
-      {/* <Header user={{
-          access_token: "test",
-          firstName: "John", 
-          lastName: "Doe",
-          email: "john.doe@example.com",
-          sub: "1234567890",
-          id: "1234567890",
-          name: "John Doe",
-        token_type: "Bearer",
-        }} />   */}
-      <Header user={session.user} />
+      <Header user={session.user} userAccess={userAccess} />
       <AppSidebar />
       <SidebarInset>
         <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>

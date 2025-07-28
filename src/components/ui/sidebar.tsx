@@ -751,23 +751,29 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsPopover } from "../notifications/notifications-popover";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import posthog from "posthog-js";
 
 interface HeaderProps {
   user: Session["user"];
   onboarding?: boolean;
+  userAccess?: {
+    showAdminLink: boolean;
+    showCounselorLink: boolean;
+    showStaffContent: boolean;
+  };
 }
-function Header({ user, onboarding = false }: HeaderProps) {
+
+function Header({ user, onboarding = false, userAccess }: HeaderProps) {
+  // Default access permissions when userAccess is not provided
+  const defaultAccess = {
+    showAdminLink: false,
+    showCounselorLink: false,
+    showStaffContent: false,
+  };
+
+  const access = userAccess || defaultAccess;
   const { state, isMobile } = useSidebar();
   const isExpanded = state === "expanded";
-
-  const [roles, setRoles] = useState<string[]>([]);
-  useEffect(() => {
-    if (user?.roles) {
-      setRoles(user?.roles);
-    }
-  }, [user]);
 
   return (
     <header
@@ -821,26 +827,24 @@ function Header({ user, onboarding = false }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {!onboarding &&
-              (roles.includes("STAFF") || roles.includes("SUPERUSER")) && (
-                <Link href={`/admin`}>
-                  <DropdownMenuItem className="cursor-pointer">
-                    Admin
-                  </DropdownMenuItem>
-                </Link>
-              )}
-            {!onboarding && roles.includes("COUNSELOR") && (
+
+            {!onboarding && access.showAdminLink && (
+              <Link href={`/admin`}>
+                <DropdownMenuItem className="cursor-pointer">
+                  Admin
+                </DropdownMenuItem>
+              </Link>
+            )}
+
+            {!onboarding && access.showCounselorLink && (
               <Link href={`/counselor`}>
                 <DropdownMenuItem className="cursor-pointer">
                   Counsellor
                 </DropdownMenuItem>
               </Link>
             )}
-            {roles.includes("STAFF") ||
-            roles.includes("SUPERUSER") ||
-            roles.includes("COUNSELOR") ? (
-              <DropdownMenuSeparator />
-            ) : null}
+
+            {access.showStaffContent && <DropdownMenuSeparator />}
 
             {!onboarding && (
               <Link href={`/settings`}>
@@ -854,7 +858,11 @@ function Header({ user, onboarding = false }: HeaderProps) {
 
             <DropdownMenuItem className="cursor-pointer" asChild>
               <form action={logout} className="w-full">
-                <button onClick={() => posthog.reset(true)} type="submit" className="w-full text-left">
+                <button
+                  onClick={() => posthog.reset(true)}
+                  type="submit"
+                  className="w-full text-left"
+                >
                   Log out
                 </button>
               </form>
