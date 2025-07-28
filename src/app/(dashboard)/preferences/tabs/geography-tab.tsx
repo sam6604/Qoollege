@@ -208,10 +208,12 @@ export default function GeographyTab({
           </Label>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10 rounded-md">
-                {Array.isArray(preferences.state) && preferences.state.length > 0
-                  ? preferences.state.map((code) => STATES.find((s) => s.value === code)?.label).filter(Boolean).join(", ")
-                  : "Select states..."}
+              <Button variant="outline" role="combobox" className="w-full justify-between items-center text-sm h-10 rounded-md">
+                <span className="truncate">
+                  {Array.isArray(preferences.state) && preferences.state.length > 0
+                    ? preferences.state.map((code) => STATES.find((s) => s.value === code)?.label).filter(Boolean).join(", ")
+                    : "Select states..."}
+                </span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
