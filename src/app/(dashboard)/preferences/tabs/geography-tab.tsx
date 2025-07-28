@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, CheckIcon, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -24,13 +24,6 @@ import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
 import toast from 'react-hot-toast';
-
-interface StateSelectProps {
-  preferences: {
-    state: string[]
-  }
-  updatePreferences: (section: string, field: string, value: string[]) => void
-}
 
 // Constants for dropdown options
 const STATES = [
@@ -211,7 +204,13 @@ export default function GeographyTab({
               <Button variant="outline" role="combobox" className="w-full justify-between items-center text-sm h-10 rounded-md">
                 <span className="truncate">
                   {Array.isArray(preferences.state) && preferences.state.length > 0
-                    ? preferences.state.map((code) => STATES.find((s) => s.value === code)?.label).filter(Boolean).join(", ")
+                    ? (() => {
+                      const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
+                      return preferences.state
+                        .map((code) => stateMap.get(code))
+                        .filter(Boolean)
+                        .join(", ");
+                    })()
                     : "Select states..."}
                 </span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
