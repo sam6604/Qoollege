@@ -1,5 +1,5 @@
 export interface GeographyPreferences {
-  state: string;
+  state: string[];
   urbanRural: string;
   localAmenities: string[];
   campusSize: string;
@@ -56,7 +56,7 @@ export interface PreferencesData {
 }
 
 export interface GeographyPreferences {
-  state: string;
+  state: string[];
   urbanRural: string;
   localAmenities: string[];
   campusSize: string;
