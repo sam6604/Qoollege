@@ -112,15 +112,16 @@ export default async function RootLayout({
     } else if (hasStudentRole && user.state !== "completed") {
       redirect("/onboarding");
     }
+
     // else if (login === "true" && hasStudentRole && user.state === "completed") {
     //   redirect("/");
     // }
   }
 
   if (
-    process.env.NODE_ENV !== "development" &&
+    // process.env.NODE_ENV !== "development" &&
     !session.user.roles.some((role: string) =>
-      ["STAFF", "SUPERUSER", "COUNSELOR"].includes(role)
+      ["STAFF", "SUPERUSER", "COUNSELOR", "PARENT"].includes(role)
     ) &&
     user.stripe_subscription_status !== "active"
   ) {
