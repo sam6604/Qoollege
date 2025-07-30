@@ -11,14 +11,7 @@ import { Label } from "@/components/ui/label"
 import { fetchWithAuth } from "@/lib/api"
 import toast from "react-hot-toast"
 import { Loader2 } from "lucide-react"
-
-type PricingOverride = {
-    id: string;
-    university_id: string;
-    designation: string;
-    cost_per_credit_in_state: number;
-    cost_per_credit_out_of_state: number;
-};
+import { PricingOverride } from "@/types/admin-universtiy"
 
 interface CostPerCreditTabProps {
     university: University;
@@ -87,10 +80,13 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
 
     // Track unsaved changes
     useEffect(() => {
+        const initialInState = defaultPricing?.cost_per_credit_in_state ?? null;
+        const initialOutOfState = defaultPricing?.cost_per_credit_out_of_state ?? null;
         const hasChanges =
-            inStateCostPerCredit !== null || outOfStateCostPerCredit !== null;
+            inStateCostPerCredit !== initialInState ||
+            outOfStateCostPerCredit !== initialOutOfState;
         setHasUnsavedChanges(hasChanges);
-    }, [inStateCostPerCredit, outOfStateCostPerCredit]);
+    }, [inStateCostPerCredit, outOfStateCostPerCredit, defaultPricing]);
 
     const addOverrideRow = () => {
         const newRow: OverrideRow = {

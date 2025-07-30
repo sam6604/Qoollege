@@ -95,7 +95,6 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
-  const [costPerCreditErrors, setCostPerCreditErrors] = useState<Partial<Record<keyof CostPerCredit, string>>>({});
   const [admissionAndGraduationRatesErrors, setAdmissionAndGraduationRatesErrors] = useState<Partial<Record<keyof AcademicInfo, string>>>({});
 
   // Get the normalized value for the select
@@ -116,23 +115,6 @@ export default function AcademicsTab({
       return null;
     }
   };
-
-  useEffect(() => {
-    const result = CostPerCreditSchema.safeParse({
-      in_state: university.cost_per_credit_in_state,
-      out_of_state: university.cost_per_credit_out_of_state,
-    });
-
-    if (!result.success) {
-      const formatted = result.error.format();
-      setCostPerCreditErrors({
-        in_state: formatted.in_state?._errors?.[0],
-        out_of_state: formatted.out_of_state?._errors?.[0],
-      });
-    } else {
-      setCostPerCreditErrors({});
-    }
-  }, [university.cost_per_credit_in_state, university.cost_per_credit_out_of_state]);
 
   useEffect(() => {
     const result = AdmissionAndGraduationRatesSchema.safeParse({

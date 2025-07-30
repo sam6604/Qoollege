@@ -307,12 +307,19 @@ export interface UniversityFieldSource {
 }
 
 export interface CPCPricingRules {
-  "id": string,
-  "university_id": string,
-  "designation": null,
-  "cost_per_credit_in_state": number,
-  "cost_per_credit_out_of_state": number
+  id: string,
+  university_id: string,
+  designation: null,
+  cost_per_credit_in_state: number,
+  cost_per_credit_out_of_state: number
+}
 
+export interface PricingOverride {
+  id: string;
+  university_id: string;
+  designation: string;
+  cost_per_credit_in_state: number;
+  cost_per_credit_out_of_state: number;
 }
 
 export const UniversityDetailsSchema = z.object({
@@ -370,13 +377,13 @@ export const CostPerCreditSchema = z.object({
 export const AdmissionAndGraduationRatesSchema = z.object({
   admission_rate: z
     .number()
-    .min(0.01, "Admission rate must be at least 0%")
+    .min(0.01, "Admission rate must be greater than 0%")
     .max(1, "Admission rate cannot exceed 100%")
     .nullable(),
 
   graduation_rate: z
     .number()
-    .min(0.01, "Graduation rate must be at least 0%")
+    .min(0.01, "Graduation rate must be greater than 0%")
     .max(1, "Graduation rate cannot exceed 100%")
     .nullable(),
 })

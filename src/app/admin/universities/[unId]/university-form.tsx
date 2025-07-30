@@ -19,6 +19,7 @@ import DetailsTab from "./tabs/details-tab";
 import ProgramsTab from "./tabs/programs-tab";
 import CostPerCreditTab from "./tabs/cost-per-credit-tab";
 import { fetchWithAuth } from "@/lib/api";
+import { PricingOverride } from "@/types/admin-universtiy";
 
 const isEqual = (obj1: any, obj2: any): boolean => {
   if (obj1 === obj2) return true;
@@ -66,14 +67,6 @@ export function getSources(
 
   return []; // fallback: no source found
 }
-
-type PricingOverride = {
-  id: string;
-  university_id: string;
-  designation: string;
-  cost_per_credit_in_state: number;
-  cost_per_credit_out_of_state: number;
-};
 
 export default function UniversityForm({
   universityData,

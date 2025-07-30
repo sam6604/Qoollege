@@ -27,7 +27,7 @@ import SourcesPopover from "@/components/admin/universities/sources-popover"
 import { getSources } from "../university-form"
 import { useRouter } from "next/navigation"
 import { CurrencyInput } from "@/components/ui/currency-input"
-
+import { PricingOverride } from "@/types/admin-universtiy"
 interface ProgramsTabProps {
   university: University
   universitySourceData: UniversityFieldSource[]
@@ -71,14 +71,6 @@ const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).redu
   },
   {} as Record<string, number>,
 )
-
-type PricingOverride = {
-  id: string;
-  university_id: string;
-  designation: string;
-  cost_per_credit_in_state: number;
-  cost_per_credit_out_of_state: number;
-};
 
 // Define the structure for an empty program
 interface EmptyProgram {
