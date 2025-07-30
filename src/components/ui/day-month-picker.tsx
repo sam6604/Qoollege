@@ -68,7 +68,7 @@ export function DayMonthPicker({ date = new Date(), onChange }: DayMonthPickerPr
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" className={cn("w-[280px] justify-start text-left font-normal")}>
+        <Button variant="outline" className={cn(" justify-start text-left font-normal")}>
           <CalendarIcon className="mr-2 h-4 w-4" />
           {`${months[month]} ${day}`}
         </Button>

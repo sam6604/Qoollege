@@ -306,6 +306,15 @@ export interface UniversityFieldSource {
   source: string[];
 }
 
+export interface CPCPricingRules {
+  "id": string,
+  "university_id": string,
+  "designation": null,
+  "cost_per_credit_in_state": number,
+  "cost_per_credit_out_of_state": number
+
+}
+
 export const UniversityDetailsSchema = z.object({
   name: z
     .string()
@@ -336,6 +345,41 @@ export const UniversityDetailsSchema = z.object({
     .optional()
     .nullable(),
 });
+
+export const CostPerCreditSchema = z.object({
+  in_state: z
+    .number()
+    .min(100, "In-state cost per credit must be at least 100")
+    .max(10000, "In-state cost per credit must be less than 10000")
+    .nullable()
+    .refine((val) => val === null || (val >= 100 && val <= 10000), {
+      message: "In-state cost must be between 100 and 10000 or null",
+    })
+  ,
+
+  out_of_state: z
+    .number()
+    .min(100, "Out-of-state cost per credit must be at least 100")
+    .max(10000, "Out-of-state cost per credit must be less than 10000")
+    .nullable()
+    .refine((val) => val === null || (val >= 100 && val <= 10000), {
+      message: "Out-of-state cost must be between 100 and 10000 or null",
+    }),
+})
+
+export const AdmissionAndGraduationRatesSchema = z.object({
+  admission_rate: z
+    .number()
+    .min(0.01, "Admission rate must be at least 0%")
+    .max(1, "Admission rate cannot exceed 100%")
+    .nullable(),
+
+  graduation_rate: z
+    .number()
+    .min(0.01, "Graduation rate must be at least 0%")
+    .max(1, "Graduation rate cannot exceed 100%")
+    .nullable(),
+})
 
 export const satScoresSchema = z
   .object({

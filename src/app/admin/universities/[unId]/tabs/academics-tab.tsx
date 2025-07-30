@@ -11,19 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
-import type {
-  University,
-  UniversityFieldSource,
-} from "@/types/admin-universtiy";
+import { University, UniversityFieldSource, CostPerCreditSchema, CostPerCredit, AcademicInfo, AdmissionAndGraduationRatesSchema } from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
-import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import { DayMonthPicker } from "@/components/ui/day-month-picker";
 import { ensureUrlProtocol } from "@/lib/utils";
-
+import { useEffect, useState, useCallback } from "react";
 interface AcademicsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
@@ -100,7 +95,8 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
-  const router = useRouter();
+  const [costPerCreditErrors, setCostPerCreditErrors] = useState<Partial<Record<keyof CostPerCredit, string>>>({});
+  const [admissionAndGraduationRatesErrors, setAdmissionAndGraduationRatesErrors] = useState<Partial<Record<keyof AcademicInfo, string>>>({});
 
   // Get the normalized value for the select
   const currentOwnership = university.ownership;
@@ -120,6 +116,47 @@ export default function AcademicsTab({
       return null;
     }
   };
+
+  useEffect(() => {
+    const result = CostPerCreditSchema.safeParse({
+      in_state: university.cost_per_credit_in_state,
+      out_of_state: university.cost_per_credit_out_of_state,
+    });
+
+    if (!result.success) {
+      const formatted = result.error.format();
+      setCostPerCreditErrors({
+        in_state: formatted.in_state?._errors?.[0],
+        out_of_state: formatted.out_of_state?._errors?.[0],
+      });
+    } else {
+      setCostPerCreditErrors({});
+    }
+  }, [university.cost_per_credit_in_state, university.cost_per_credit_out_of_state]);
+
+  useEffect(() => {
+    const result = AdmissionAndGraduationRatesSchema.safeParse({
+      admission_rate: university.admission_rate,
+      graduation_rate: university.graduation_rate,
+    });
+    if (!result.success) {
+      const formatted = result.error.format();
+      setAdmissionAndGraduationRatesErrors((prev) => ({
+        ...prev,
+        admission_rate: formatted.admission_rate?._errors?.[0],
+        graduation_rate: formatted.graduation_rate?._errors?.[0],
+      }));
+    } else {
+      setAdmissionAndGraduationRatesErrors((prev) => ({
+        ...prev,
+        admission_rate: undefined,
+        graduation_rate: undefined,
+      }));
+    }
+  }
+    , [university.admission_rate, university.graduation_rate]);
+
+
 
   // Helper function to format Date objects to ISO strings
   const formatDate = (date: Date): string => {
@@ -359,14 +396,15 @@ export default function AcademicsTab({
                           ? null
                           : Number.parseFloat(e.target.value);
                       updateUniversityData("admission_rate", value);
+                      setAdmissionAndGraduationRatesErrors((prev) => ({ ...prev, admission_rate: undefined }));
                     }}
                     placeholder="Enter admission rate"
                   />
-                  <div className="flex justify-end">
-                    <SourcesPopover
-                      field="Admission Rate"
-                      sources={boundGetSources("academics.admission_rate")}
-                    />
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-red-500">
+                      {admissionAndGraduationRatesErrors.admission_rate || ""}
+                    </span>
+                    <SourcesPopover field="Admission Rate" sources={boundGetSources("academics.admission_rate")} />
                   </div>
                 </div>
 
@@ -388,89 +426,15 @@ export default function AcademicsTab({
                           ? null
                           : Number.parseFloat(e.target.value);
                       updateUniversityData("graduation_rate", value);
+                      setAdmissionAndGraduationRatesErrors((prev) => ({ ...prev, graduation_rate: undefined }));
                     }}
                     placeholder="Enter graduation rate"
                   />
-                  <div className="flex justify-end">
-                    <SourcesPopover
-                      field="Graduation Rate"
-                      sources={boundGetSources("academics.graduation_rate")}
-                    />
-                  </div>
-                </div>
-                <div className="flex gap-4">
-                  <div className="flex-1 grid gap-2">
-                    <Label
-                      className="text-xs"
-                      htmlFor="in-state-cost-per-credit"
-                    >
-                      In-State Cost Per Credit ($)
-                    </Label>
-                    <Input
-                      id="in-state-cost-per-credit"
-                      className="text-xs h-8"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={
-                        university.cost_per_credit_in_state?.toString() || ""
-                      }
-                      onChange={(e) => {
-                        const value =
-                          e.target.value === ""
-                            ? null
-                            : Number.parseFloat(e.target.value);
-                        updateUniversityData("cost_per_credit_in_state", value);
-                      }}
-                      placeholder="Enter in-state cost per credit"
-                    />
-                    <div className="flex justify-end">
-                      <SourcesPopover
-                        field="Cost Per Credit"
-                        sources={boundGetSources(
-                          "academics.cost_per_credit_in_state"
-                        )}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex-1 grid gap-2">
-                    <Label
-                      className="text-xs"
-                      htmlFor="out-of-state-cost-per-credit"
-                    >
-                      Out-of-State Cost Per Credit ($)
-                    </Label>
-                    <Input
-                      id="out-of-state-cost-per-credit"
-                      className="text-xs h-8"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={
-                        university.cost_per_credit_out_of_state?.toString() ||
-                        ""
-                      }
-                      onChange={(e) => {
-                        const value =
-                          e.target.value === ""
-                            ? null
-                            : Number.parseFloat(e.target.value);
-                        updateUniversityData(
-                          "cost_per_credit_out_of_state",
-                          value
-                        );
-                      }}
-                      placeholder="Enter out-of-state cost per credit"
-                    />
-                    <div className="flex justify-end">
-                      <SourcesPopover
-                        field="Cost Per Credit"
-                        sources={boundGetSources(
-                          "academics.cost_per_credit_out_of_state"
-                        )}
-                      />
-                    </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-red-500">
+                      {admissionAndGraduationRatesErrors.graduation_rate || ""}
+                    </span>
+                    <SourcesPopover field="Graduation Rate" sources={boundGetSources("academics.graduation_rate")} />
                   </div>
                 </div>
               </div>
@@ -536,6 +500,8 @@ export default function AcademicsTab({
           </CardContent>
         </Card>
       </div>
+
+
 
       <div className="flex justify-end">
         <Button onClick={onSave} disabled={!hasChanges || isSaving}>

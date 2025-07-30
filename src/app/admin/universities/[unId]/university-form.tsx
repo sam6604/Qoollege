@@ -1,21 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tabs, TabsContent } from "@radix-ui/react-tabs";
 import { toast } from "react-hot-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { universityService } from "@/lib/api/university-service";
 import type {
   University,
   UniversityFieldSource,
+  CPCPricingRules,
 } from "@/types/admin-universtiy";
 import AcademicsTab from "./tabs/academics-tab";
 import AdmissionsTab from "./tabs/admissions-tab";
 import CampusLifeTab from "./tabs/campus-life-tab";
 import DetailsTab from "./tabs/details-tab";
 import ProgramsTab from "./tabs/programs-tab";
+import CostPerCreditTab from "./tabs/cost-per-credit-tab";
+import { fetchWithAuth } from "@/lib/api";
 
 const isEqual = (obj1: any, obj2: any): boolean => {
   if (obj1 === obj2) return true;
@@ -63,6 +66,14 @@ export function getSources(
 
   return []; // fallback: no source found
 }
+
+type PricingOverride = {
+  id: string;
+  university_id: string;
+  designation: string;
+  cost_per_credit_in_state: number;
+  cost_per_credit_out_of_state: number;
+};
 
 export default function UniversityForm({
   universityData,
@@ -258,11 +269,66 @@ export default function UniversityForm({
     { value: "admissions", title: "Admissions" },
     { value: "programs", title: "Programs" },
     { value: "campus-life", title: "Campus Life" },
+    { value: "cost-per-credit", title: "Cost Per Credit" },
   ];
 
   // Calculate progress percentage based on current tab
   const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
   const progressPercentage = ((currentTabIndex + 1) / tabs.length) * 100;
+
+  const [inStateCostPerCredit, setInStateCostPerCredit] = useState<number | null>(null);
+  const [outOfStateCostPerCredit, setOutOfStateCostPerCredit] = useState<number | null>(null);
+
+  // Fetch default pricing
+  const {
+    data: defaultPricing
+  } = useQuery<CPCPricingRules | null>({
+    queryKey: ["defaultPricing", university.id],
+    queryFn: async () => {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/default?university_id=${university.id}`
+      );
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Failed to fetch default pricing rules");
+      return await response.json();
+    },
+    enabled: !!university.id,
+  });
+
+  // Initialize form values when default pricing is loaded
+  useEffect(() => {
+    if (defaultPricing) {
+      setInStateCostPerCredit(defaultPricing.cost_per_credit_in_state || null);
+      setOutOfStateCostPerCredit(defaultPricing.cost_per_credit_out_of_state || null);
+    }
+  }, [defaultPricing]);
+
+  const [overridePricingData, setOverridePricingData] = useState<PricingOverride[] | null>(null); // State to hold override data
+
+  // Fetch override pricing
+  const {
+    data: overrideCPC
+  } = useQuery<{ results: PricingOverride[]; total: number } | null>({
+    queryKey: ["overrideCPC", university.id],
+    queryFn: async () => {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides?university_id=${university.id}`
+      );
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Failed to fetch overrides pricing rules");
+      return await response.json();
+    },
+    enabled: !!university.id,
+  });
+
+  // Update the local state when fetched data changes
+  useEffect(() => {
+    if (overrideCPC) {
+      setOverridePricingData(overrideCPC.results);
+    }
+  }, [overrideCPC]);
+
+  // Pass the state and setter functions to CostPerCreditTab
 
   return (
     <div className="w-full">
@@ -321,6 +387,19 @@ export default function UniversityForm({
                 />
               </TabsContent>
 
+              <TabsContent value="cost-per-credit" className="space-y-4 pt-2">
+                <CostPerCreditTab
+                  university={university}
+                  onSave={saveCurrentTab}
+                  inStateCostPerCredit={inStateCostPerCredit}
+                  outOfStateCostPerCredit={outOfStateCostPerCredit}
+                  setInStateCostPerCredit={setInStateCostPerCredit}
+                  setOutStateCostPerCredit={setOutOfStateCostPerCredit}
+                  overridePricingData={overridePricingData} // Pass the override data
+                  defaultPricing={defaultPricing}
+                />
+              </TabsContent>
+
               <TabsContent value="admissions" className="space-y-4 pt-2">
                 <AdmissionsTab
                   university={university}
@@ -359,6 +438,9 @@ export default function UniversityForm({
                   onSave={saveCurrentTab}
                   hasChanges={hasChanges("programs")}
                   isSaving={isSaving}
+                  inStateCostPerCredit={inStateCostPerCredit}
+                  outOfStateCostPerCredit={outOfStateCostPerCredit}
+                  overridePricingData={overridePricingData}
                 />
               </TabsContent>
 
