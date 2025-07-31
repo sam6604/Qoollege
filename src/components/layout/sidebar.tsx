@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { CreditCardIcon, LogOut, MessageCircleQuestion } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronDown, CogIcon, CreditCardIcon, LogOut, MessageCircleQuestion, Settings, User2 } from "lucide-react";
 import {
   Sidebar,
   SidebarHeader,
@@ -26,6 +26,7 @@ import Loader from "../ui/loader";
 import { HelpSupportDialog } from "@/components/help/help-support-button";
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
+import { DropdownMenu, DropdownMenuItem, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -87,6 +88,8 @@ function BillingMenuItem() {
   };
 
 
+
+
   return session?.user.scid ? (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -142,6 +145,41 @@ export function AppSidebar() {
     if (isMobile) setOpenMobile(false);
   };
 
+
+  function ProfileMenuItem() {
+    const router = useRouter();
+
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <SidebarMenuButton>
+            <div className="flex items-center justify-between w-full">
+              <div className="flex items-center gap-2">
+                <User2 className="h-4 w-4" />
+                <span>Profile</span>
+              </div>
+              <ChevronDown className="h-4 w-4" />
+            </div>
+          </SidebarMenuButton>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuItem asChild >
+            <Link href="/preferences" className="w-full flex items-center gap-2 cursor-pointer">
+              <Settings className="h-4 w-4" />
+              Preferences
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings" className="w-full flex items-center gap-2 cursor-pointer">
+              <CogIcon className="h-4 w-4" />
+              Settings
+            </Link>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
@@ -163,23 +201,23 @@ export function AppSidebar() {
             <SidebarMenu>
               {session.data?.user.roles.includes("PARENT")
                 ? parentNavigationItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                  // activeMatch={(item as any).activeMatch}
+                  />
+                ))
                 : navigationItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))}
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                  // activeMatch={(item as any).activeMatch}
+                  />
+                ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -189,23 +227,24 @@ export function AppSidebar() {
             <SidebarMenu>
               {session.data?.user.roles.includes("PARENT")
                 ? parentAccountItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                  // activeMatch={(item as any).activeMatch}
+                  />
+                ))
                 : accountItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))}
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                  // activeMatch={(item as any).activeMatch}
+                  />
+                ))}
+              <ProfileMenuItem />
               <BillingMenuItem />
             </SidebarMenu>
           </SidebarGroupContent>
@@ -215,16 +254,16 @@ export function AppSidebar() {
         <SidebarMenu>
           <HelpSupportMenuItem />
           {/* <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link
-                href="/logout"
-                onClick={handleLogoutClick}
-              >
-                <LogOut className="h-4 w-4" />
-                <span>Logout</span>
-              </Link>
-            </SidebarMenuButton>
-          </SidebarMenuItem> */}
+              <SidebarMenuButton asChild>
+                <Link
+                  href="/logout"
+                  onClick={handleLogoutClick}
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>Logout</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem> */}
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

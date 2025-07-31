@@ -57,11 +57,11 @@ export const navigationItems: NavItem[] = [
 ];
 
 export const accountItems: NavItem[] = [
-  {
-    title: "Preferences",
-    href: "/preferences",
-    icon: Settings,
-  },
+  // {
+  //   title: "Preferences",
+  //   href: "/preferences",
+  //   icon: Settings,
+  // },
   {
     title: "Linked Accounts",
     href: "/linked-accounts",
@@ -72,9 +72,9 @@ export const accountItems: NavItem[] = [
   //   href: "/notifications",
   //   icon: Bell,
   // },
-  {
-    title: "Settings",
-    href: "/settings",
-    icon: CogIcon,
-  },
+  // {
+  //   title: "Settings",
+  //   href: "/settings",
+  //   icon: CogIcon,
+  // },
 ];
