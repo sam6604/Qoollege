@@ -306,6 +306,13 @@ export interface UniversityFieldSource {
   source: string[];
 }
 
+export interface UniversityStatesResponse {
+  state: string;
+  abb : string;
+  published : number;
+  ready: number;
+}
+
 export const UniversityDetailsSchema = z.object({
   name: z
     .string()
