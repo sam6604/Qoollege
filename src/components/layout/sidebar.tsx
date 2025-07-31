@@ -137,6 +137,43 @@ function HelpSupportMenuItem() {
   );
 }
 
+function ProfileMenuItem() {
+  const pathname = usePathname();
+
+  const isPreferencesActive = pathname === "/preferences";
+  const isSettingsActive = pathname === "/settings";
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <SidebarMenuButton isActive={isPreferencesActive || isSettingsActive}>
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2">
+              <User2 className="h-4 w-4" />
+              <span>Profile</span>
+            </div>
+            <ChevronDown className="h-4 w-4" />
+          </div>
+        </SidebarMenuButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-48">
+        <DropdownMenuItem asChild className={isPreferencesActive ? "bg-primary text-white font-medium" : ""}>
+          <Link href="/preferences" className="w-full flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Preferences
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={isSettingsActive ? "bg-primary text-white font-medium" : ""}>
+          <Link href="/settings" className="w-full flex items-center gap-2">
+            <CogIcon className="h-4 w-4" />
+            Settings
+          </Link>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
   const session = useSession();
@@ -144,41 +181,6 @@ export function AppSidebar() {
   const handleLogoutClick = () => {
     if (isMobile) setOpenMobile(false);
   };
-
-
-  function ProfileMenuItem() {
-    const router = useRouter();
-
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <SidebarMenuButton>
-            <div className="flex items-center justify-between w-full">
-              <div className="flex items-center gap-2">
-                <User2 className="h-4 w-4" />
-                <span>Profile</span>
-              </div>
-              <ChevronDown className="h-4 w-4" />
-            </div>
-          </SidebarMenuButton>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-48">
-          <DropdownMenuItem asChild >
-            <Link href="/preferences" className="w-full flex items-center gap-2 cursor-pointer">
-              <Settings className="h-4 w-4" />
-              Preferences
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link href="/settings" className="w-full flex items-center gap-2 cursor-pointer">
-              <CogIcon className="h-4 w-4" />
-              Settings
-            </Link>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  }
 
   return (
     <Sidebar>
