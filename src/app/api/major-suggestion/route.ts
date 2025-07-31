@@ -9,7 +9,7 @@ const genAI = new GoogleGenerativeAI(apiKey!);
 // API endpoints
 const USER_DATA_ENDPOINT =
   process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
-const MAJORS_ENDPOINT = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`;
+const MAJORS_ENDPOINT = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/themes/new`;
 
 // System prompt for the AI
 const systemInstruction = `
@@ -145,7 +145,12 @@ export async function POST(request: NextRequest) {
     }
     
     Available Majors:
-    ${JSON.stringify(availableMajors)}
+    ${JSON.stringify(
+      availableMajors.map((major: any) => ({
+        theme: major.theme,
+        description: major.description,
+      }))
+    )}
     
     Based on this student's profile, recommend 3 themes from the available list that would be a good fit.
     Provide your response in the JSON format specified in the system instructions.
