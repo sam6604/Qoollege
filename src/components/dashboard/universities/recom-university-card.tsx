@@ -40,12 +40,14 @@ interface RecomUniversityCardProps {
   university: UniversityRecommendation;
   onToggleCompare: (id: string) => void;
   compareCount: number;
+  isEnrichmentPending?: boolean; // Add prop to indicate if enrichment is still being processed
 }
 
 export function RecomUniversityCard({
   university,
   onToggleCompare,
   compareCount,
+  isEnrichmentPending = false,
 }: RecomUniversityCardProps) {
   // console.log("university", university);
   const router = useRouter();
@@ -67,6 +69,16 @@ export function RecomUniversityCard({
         : fallback;
     } catch (e) {
       return fallback;
+    }
+  };
+
+  // Safe array access helper function
+  const safeGetArray = (accessor: () => any): any[] => {
+    try {
+      const value = accessor();
+      return Array.isArray(value) && value.length > 0 ? value : [];
+    } catch (e) {
+      return [];
     }
   };
 
@@ -173,6 +185,17 @@ export function RecomUniversityCard({
 
     onToggleCompare(university.id);
   };
+
+  // Check if enrichment data is available
+  const hasReason = safeGetArray(() => university.extra_data.reason).length > 0;
+  const hasSuggestions =
+    safeGetArray(() => university.extra_data.suggest).length > 0;
+  const hasPrograms =
+    safeGetArray(() => university.extra_data.programs).length > 0;
+
+  // Determine if we should show enrichment loading indicators
+  const showEnrichmentIndicators =
+    isEnrichmentPending && (!hasReason || !hasSuggestions);
 
   return (
     <Card
@@ -345,17 +368,14 @@ export function RecomUniversityCard({
           <CollapsibleContent>
             <div className="p-5 pt-3 border-t bg-muted/5">
               {/* Why this university */}
-              {safeGet(
-                () => university.extra_data.reason.length > 0,
-                false
-              ) && (
+              {hasReason ? (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Award className="h-4 w-4 text-green-600" />
                     Why This College Matches Your Profile
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {safeGet(() => university.extra_data.reason, []).map(
+                    {safeGetArray(() => university.extra_data.reason).map(
                       (reason, index) => (
                         <li
                           key={index}
@@ -367,20 +387,38 @@ export function RecomUniversityCard({
                     )}
                   </ul>
                 </div>
-              )}
+              ) : showEnrichmentIndicators ? (
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Award className="h-4 w-4 text-green-600" />
+                    Why This College Matches Your Profile
+                    <div className="flex items-center gap-1 ml-2">
+                      <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent"></div>
+                      <span className="text-xs text-blue-600">
+                        Generating...
+                      </span>
+                    </div>
+                  </h4>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-sm text-blue-700">
+                      ⚡ We're analyzing this college's fit with your profile
+                      and will show personalized match reasons shortly. This
+                      helps you understand why this college is recommended for
+                      you.
+                    </p>
+                  </div>
+                </div>
+              ) : null}
 
               {/* Programs */}
-              {safeGet(
-                () => university.extra_data.programs?.length > 0,
-                false
-              ) && (
+              {hasPrograms && (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Bookmark className="h-4 w-4 text-blue-600" />
                     Available Programs
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {safeGet(() => university.extra_data.programs, []).map(
+                    {safeGetArray(() => university.extra_data.programs).map(
                       (program, index) => (
                         <li
                           key={index}
@@ -395,17 +433,14 @@ export function RecomUniversityCard({
               )}
 
               {/* Suggestions */}
-              {safeGet(
-                () => university.extra_data.suggest.length > 0,
-                false
-              ) && (
+              {hasSuggestions ? (
                 <div>
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Lightbulb className="h-4 w-4 text-amber-600" />
                     Recommendations for You
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {safeGet(() => university.extra_data.suggest, []).map(
+                    {safeGetArray(() => university.extra_data.suggest).map(
                       (suggestion, index) => (
                         <li
                           key={index}
@@ -416,6 +451,35 @@ export function RecomUniversityCard({
                       )
                     )}
                   </ul>
+                </div>
+              ) : showEnrichmentIndicators ? (
+                <div>
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Lightbulb className="h-4 w-4 text-amber-600" />
+                    Recommendations for You
+                    <div className="flex items-center gap-1 ml-2">
+                      <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent"></div>
+                      <span className="text-xs text-blue-600">
+                        Generating...
+                      </span>
+                    </div>
+                  </h4>
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                    <p className="text-sm text-amber-700">
+                      💡 We're crafting personalized recommendations and action
+                      items to help you maximize your chances at this college.
+                      These insights will appear soon!
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Show message when no enrichment data and not pending */}
+              {!hasReason && !hasSuggestions && !showEnrichmentIndicators && (
+                <div className="text-center py-4">
+                  <p className="text-sm text-muted-foreground">
+                    Additional insights not available for this college.
+                  </p>
                 </div>
               )}
             </div>
