@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, CogIcon, CreditCardIcon, LogOut, MessageCircleQuestion, Settings, User2 } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { ChevronDown, CogIcon, CreditCardIcon, MessageCircleQuestion, Settings, User2 } from "lucide-react";
 import {
   Sidebar,
   SidebarHeader,
@@ -15,6 +15,9 @@ import {
   SidebarMenuItem,
   SidebarMenuButton,
   useSidebar,
+  SidebarMenuSub,
+  SidebarMenuSubButton,
+  SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
 import { navigationItems, accountItems } from "@/config/nav";
 import { parentNavigationItems, parentAccountItems } from "@/config/parent-nav";
@@ -26,7 +29,6 @@ import Loader from "../ui/loader";
 import { HelpSupportDialog } from "@/components/help/help-support-button";
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
-import { DropdownMenu, DropdownMenuItem, DropdownMenuContent, DropdownMenuTrigger } from "../ui/dropdown-menu";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -137,43 +139,6 @@ function HelpSupportMenuItem() {
   );
 }
 
-function ProfileMenuItem() {
-  const pathname = usePathname();
-
-  const isPreferencesActive = pathname === "/preferences";
-  const isSettingsActive = pathname === "/settings";
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <SidebarMenuButton isActive={isPreferencesActive || isSettingsActive}>
-          <div className="flex items-center justify-between w-full">
-            <div className="flex items-center gap-2">
-              <User2 className="h-4 w-4" />
-              <span>Profile</span>
-            </div>
-            <ChevronDown className="h-4 w-4" />
-          </div>
-        </SidebarMenuButton>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-48">
-        <DropdownMenuItem asChild className={isPreferencesActive ? "bg-primary text-white font-medium" : ""}>
-          <Link href="/preferences" className="w-full flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            Preferences
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem asChild className={isSettingsActive ? "bg-primary text-white font-medium" : ""}>
-          <Link href="/settings" className="w-full flex items-center gap-2">
-            <CogIcon className="h-4 w-4" />
-            Settings
-          </Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
 export function AppSidebar() {
   const { isMobile, setOpenMobile } = useSidebar();
   const session = useSession();
@@ -181,6 +146,11 @@ export function AppSidebar() {
   const handleLogoutClick = () => {
     if (isMobile) setOpenMobile(false);
   };
+
+  const pathname = usePathname();
+
+  const isPreferencesActive = pathname === "/preferences";
+  const isSettingsActive = pathname === "/settings";
 
   return (
     <Sidebar>
@@ -246,7 +216,38 @@ export function AppSidebar() {
                   // activeMatch={(item as any).activeMatch}
                   />
                 ))}
-              <ProfileMenuItem />
+
+              <SidebarMenuItem>
+                <SidebarMenuSubItem className="flex items-center gap-2 px-2 py-2 text-sm w-full rounded hover:bg-main/10">
+                  <User2 className="h-4 w-4" />
+                  <span>Profile</span>
+                </SidebarMenuSubItem>
+
+                <SidebarMenuSub className="pl-3 border-l border-muted">
+                  <SidebarMenuSubItem>
+                    <Link
+                      href="/preferences"
+                      className={`flex items-center gap-2 px-4 py-2 text-sm w-full rounded ${isPreferencesActive ? "bg-primary text-white" : "hover:bg-muted"
+                        }`}
+                    >
+                      <Settings className="h-4 w-4" />
+                      Preferences
+                    </Link>
+                  </SidebarMenuSubItem>
+
+                  <SidebarMenuSubItem>
+                    <Link
+                      href="/settings"
+                      className={`flex items-center gap-2 px-4 py-2 text-sm w-full rounded ${isSettingsActive ? "bg-primary text-white" : "hover:bg-muted"
+                        }`}
+                    >
+                      <CogIcon className="h-4 w-4" />
+                      Settings
+                    </Link>
+                  </SidebarMenuSubItem>
+                </SidebarMenuSub>
+              </SidebarMenuItem>
+
               <BillingMenuItem />
             </SidebarMenu>
           </SidebarGroupContent>
