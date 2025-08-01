@@ -272,7 +272,7 @@ export default function University() {
     if(statesData) {
       setStateOptions((prev) =>
         statesData.map((state) => {
-          const existing = prev.find((opt) => opt.value === state.state);
+          const existing = prev.find((opt) => opt.value === state.abb);
           return {
             value: state.abb,
             label: state.state,
