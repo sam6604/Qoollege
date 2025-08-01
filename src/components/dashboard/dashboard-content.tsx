@@ -19,9 +19,17 @@ import { tryCatch } from "@/lib/try-catch";
 import type { RecommendationResponse } from "@/types/recommendation";
 import { useSession } from "next-auth/react";
 import { useQuery } from "@tanstack/react-query";
-import Lottie from "lottie-react";
+import dynamic from "next/dynamic";
 import animation from "../../../public/lottie/processing.json";
 import { motion, AnimatePresence } from "framer-motion";
+
+// Dynamically import Lottie to avoid SSR issues
+const Lottie = dynamic(() => import("lottie-react"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full bg-blue-100 rounded-lg animate-pulse" />
+  ),
+});
 
 // Processing screen component with rotating text
 function ProcessingScreen({
@@ -225,7 +233,7 @@ export function DashboardContent() {
       const { data: response, error: fetchError } = await tryCatch(
         fetchWithAuth(
           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/get-latest-recommendation`,
-          { method: "POST" },
+          { method: "GET" },
           session.backendToken
         )
       );

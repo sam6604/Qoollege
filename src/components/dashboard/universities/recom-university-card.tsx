@@ -225,23 +225,23 @@ export function RecomUniversityCard({
                 <h3 className="font-semibold text-xl line-clamp-1">
                   {safeGet(() => university.university.name, "College")}
                 </h3>
-                <Badge
+                {/* <Badge
                   variant="default"
                   className={`text-sm px-3 py-1.5 font-bold flex-shrink-0 ${acceptanceStyle.badgeClass}`}
                 >
                   {formatPercentage(acceptanceRate)} chances
-                </Badge>
-              </div>
-              <div className="flex items-center gap-2">
+                </Badge> */}
                 {university.classification && (
                   <Badge
                     variant={classificationStyle.variant}
-                    className={`flex items-center gap-1 py-1 px-2 text-xs font-medium ${classificationStyle.className}`}
+                    className={`flex items-center gap-1 text-sm px-3 py-1.5 font-bold flex-shrink-0 ${classificationStyle.className}`}
                   >
                     <classificationStyle.icon className="h-3 w-3" />
                     {university.classification}
                   </Badge>
                 )}
+              </div>
+              <div className="flex items-center gap-2">
                 {/* <div className="flex items-center text-sm text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5 mr-1" />
                   <span>USA</span>
