@@ -10,6 +10,13 @@ export default async function RoleSelectionPage() {
     redirect("/sign-in");
   }
 
+  if (
+    session.user.roles.includes("PARENT") ||
+    session.user.roles.includes("STUDENT")
+  ) {
+    redirect("/");
+  }
+
   return (
     <div className="min-h-screen w-full bg-muted/50">
       {/* Header */}

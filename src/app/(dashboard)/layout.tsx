@@ -107,7 +107,7 @@ export default async function RootLayout({
     const hasParentRole = roles.includes("PARENT");
 
     if (!hasStudentRole && !hasParentRole) {
-      redirect("/parent-linking/role-selection");
+      redirect("/role-selection");
     } else if (hasStudentRole && user.state !== "completed") {
       redirect("/onboarding");
     }
@@ -118,7 +118,7 @@ export default async function RootLayout({
   }
 
   if (
-    // process.env.NODE_ENV !== "development" &&
+    process.env.NODE_ENV !== "development" &&
     !session.user.roles.some((role: string) =>
       ["STAFF", "SUPERUSER", "COUNSELOR", "PARENT"].includes(role)
     ) &&

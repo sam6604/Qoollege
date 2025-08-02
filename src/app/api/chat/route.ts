@@ -44,8 +44,8 @@ function errorHandler(error: unknown): string {
     }
   }
   if (error instanceof Error) {
-    return error.message
-  };
+    return error.message;
+  }
 
   try {
     const serializedError = JSON.stringify(error);
@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
             const { data: response, error } = await tryCatch(
               fetchWithAuth(
                 RECOMMENDATIONS_ENDPOINT,
-                { method: "POST", body: JSON.stringify({}) },
+                { method: "GET", body: JSON.stringify({}) },
                 authToken
               )
             );
