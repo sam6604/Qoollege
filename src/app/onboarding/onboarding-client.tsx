@@ -256,6 +256,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
       onBack: handleBack,
       data: stepData,
       isLoading: saveMutation.isPending || isLoadingData,
+      currentStep: currentStep,
     };
 
     switch (currentStep) {
@@ -272,7 +273,9 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
               email: basicDetails?.email!,
               parentEmail: basicDetails?.parent_email!,
               aboutMe: basicDetails?.about!,
-              currentGrade: basicDetails?.current_grade ? String(basicDetails.current_grade) : "",
+              currentGrade: basicDetails?.current_grade
+                ? String(basicDetails.current_grade)
+                : "",
             }}
           />
         );

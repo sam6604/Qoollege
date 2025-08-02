@@ -333,11 +333,15 @@ export default function Finalize({ onComplete, onBack }: any) {
     setIsCheckoutOpen(false);
   };
 
+  const handleContinueForFree = () => {
+    router.push("/");
+  };
+
   return (
     <>
       <OnboardingCard
-        heading="Finalize Your Subscription"
-        subHeading="Choose your plan and complete your payment to unlock premium features."
+        heading="Upgrade to Premium"
+        subHeading="Unlock advanced features and personalized guidance to maximize your college planning success."
         onNext={onComplete}
         onBack={onBack}
         hideNextButton={true}
@@ -714,6 +718,23 @@ export default function Finalize({ onComplete, onBack }: any) {
                 </p>
                 <p className="mt-2 font-medium">- Michael T.</p>
               </div>
+            </div>
+          </div>
+
+          {/* Continue for Free Option */}
+          <div className="pt-6 border-t border-gray-200 mt-8">
+            <div className="text-center">
+              <p className="text-sm text-gray-600 mb-3">
+                Not ready to upgrade? You can access basic features for free.
+              </p>
+              <Button
+                onClick={handleContinueForFree}
+                variant="outline"
+                className="rounded-full px-6"
+                disabled={isProcessing}
+              >
+                Continue for Free
+              </Button>
             </div>
           </div>
         </div>
