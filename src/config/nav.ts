@@ -7,7 +7,7 @@ import {
   WandSparkles,
   Brain,
   Clipboard,
-  Link2
+  Link2,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -18,14 +18,14 @@ export const navigationItems: NavItem[] = [
     icon: BarChart2,
   },
   {
+    title: "Explore Colleges",
+    href: "/universities",
+    icon: Building2,
+  },
+  {
     title: "Ollie",
     href: "/chatbot",
     icon: MessageSquare,
-  },
-  {
-    title: "SAT Coach",
-    href: "/sat-coach",
-    icon: Brain,
   },
   {
     title: "Essay Genie",
@@ -34,10 +34,11 @@ export const navigationItems: NavItem[] = [
     icon: WandSparkles,
   },
   {
-    title: "Explore Colleges",
-    href: "/universities",
-    icon: Building2,
+    title: "SAT Coach",
+    href: "/sat-coach",
+    icon: Brain,
   },
+
   // {
   //   title: "Compare",
   //   href: "/compare",

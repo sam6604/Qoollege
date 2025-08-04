@@ -126,7 +126,11 @@ export default async function RootLayout({
   return (
     <SidebarProvider>
       <Header user={session.user} userAccess={userAccess} />
-      <AppSidebar subscriptionActive={subscriptionActive} />
+      <AppSidebar
+        subscriptionActive={subscriptionActive}
+        userRoles={roles}
+        scid={session.user.scid}
+      />
       <SidebarInset>
         <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
       </SidebarInset>

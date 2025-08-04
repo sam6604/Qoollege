@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
+  ChevronRight,
   CogIcon,
   CreditCardIcon,
   MessageCircleQuestion,
@@ -28,7 +29,6 @@ import {
 } from "@/components/ui/sidebar";
 import { navigationItems, accountItems } from "@/config/nav";
 import { parentNavigationItems, parentAccountItems } from "@/config/parent-nav";
-import { useSession } from "next-auth/react";
 import { useState } from "react";
 import { createCustomerPortalSession } from "@/app/actions/stripe-actions";
 import toast from "react-hot-toast";
@@ -38,19 +38,38 @@ import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { Crown, Sparkles, MessageSquare, Target, PenTool } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
 
 // Define the type for NavItem props
 interface NavItemProps {
   href: string;
   icon: LucideIcon;
   title: string;
+  subscriptionActive: boolean;
 }
 
-function NavItem({ href, icon: Icon, title }: NavItemProps) {
+// Premium features that require subscription
+const PREMIUM_FEATURES = ["/sat-coach", "/essay-genie", "/linked-accounts"];
+
+function NavItem({
+  href,
+  icon: Icon,
+  title,
+  subscriptionActive,
+}: NavItemProps) {
   const { isMobile, setOpenMobile } = useSidebar();
   const pathname = usePathname();
 
-  const handleClick = () => {
+  const handleClick = (e: React.MouseEvent) => {
+    // If feature is premium and user doesn't have subscription, prevent navigation
+    if (PREMIUM_FEATURES.includes(href) && !subscriptionActive) {
+      e.preventDefault();
+      toast.error(
+        `${title} requires a premium subscription. Please upgrade to access this feature.`
+      );
+      return;
+    }
+
     if (isMobile) {
       setOpenMobile(false);
     }
@@ -59,25 +78,47 @@ function NavItem({ href, icon: Icon, title }: NavItemProps) {
   const isActiveRoute =
     pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 
+  const isPremiumFeature = PREMIUM_FEATURES.includes(href);
+  const isDisabled = isPremiumFeature && !subscriptionActive;
+
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={isActiveRoute}>
-        <Link href={href} onClick={handleClick}>
-          <Icon className="h-4 w-4" />
-          <span>{title}</span>
-        </Link>
+      <SidebarMenuButton
+        asChild={!isDisabled}
+        isActive={isActiveRoute && !isDisabled}
+        className={isDisabled ? "opacity-60 cursor-not-allowed" : ""}
+      >
+        {isDisabled ? (
+          <div className="flex items-center justify-between w-full">
+            <div className="flex items-center gap-2">
+              <Icon className="h-4 w-4" />
+              <span>{title}</span>
+            </div>
+            <span className="bg-main text-white text-xs px-2 py-1 rounded-full font-medium">
+              Upgrade
+            </span>
+          </div>
+        ) : (
+          <Link href={href} onClick={handleClick}>
+            <Icon className="h-4 w-4" />
+            <span>{title}</span>
+          </Link>
+        )}
       </SidebarMenuButton>
     </SidebarMenuItem>
   );
 }
 
-function BillingMenuItem() {
+interface BillingMenuItemProps {
+  scid?: string;
+}
+
+function BillingMenuItem({ scid }: BillingMenuItemProps) {
   const [isLoading, setIsLoading] = useState(false);
-  const { data: session } = useSession();
   const { isMobile, setOpenMobile } = useSidebar();
 
   const handleManageBilling = async () => {
-    if (!session?.user?.scid) {
+    if (!scid) {
       toast.error("You don't have an active subscription to manage.");
       return;
     }
@@ -98,11 +139,11 @@ function BillingMenuItem() {
     }
   };
 
-  return session?.user.scid ? (
+  return scid ? (
     <SidebarMenuItem>
       <SidebarMenuButton
         onClick={handleManageBilling}
-        disabled={isLoading || !session?.user?.scid}
+        disabled={isLoading || !scid}
       >
         {isLoading ? (
           <Loader className="h-4 w-4 animate-spin" />
@@ -146,13 +187,19 @@ function HelpSupportMenuItem() {
 
 function UpgradePrompt() {
   const { isMobile, setOpenMobile } = useSidebar();
+  const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
 
   const handleUpgradeClick = () => {
     if (isMobile) {
       setOpenMobile(false);
     }
-    // TODO: Add upgrade logic here
-    window.open("/pricing", "_blank");
+    setIsUpgradePopupOpen(true);
+  };
+
+  const handleUpgradeSuccess = () => {
+    setIsUpgradePopupOpen(false);
+    // Optionally refresh the page or redirect
+    window.location.reload();
   };
 
   const features = [
@@ -163,13 +210,13 @@ function UpgradePrompt() {
   ];
 
   return (
-    <div className="p-1  rounded-xl bg-gradient-to-br from-blue-50 to-teal-100 border border-blue-200 relative overflow-hidden group hover:shadow-lg transition-all duration-300">
+    <div className="p-1 rounded-xl bg-main/10 border border-main/20 relative overflow-hidden group hover:shadow-lg transition-all duration-300">
       {/* Animated glow effect */}
-      <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 to-teal-600 rounded-xl opacity-75 group-hover:opacity-100 animate-pulse"></div>
+      <div className="absolute -inset-0.5 bg-main rounded-xl opacity-75 group-hover:opacity-100 animate-pulse"></div>
       <div className="relative bg-white rounded-lg p-4">
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <Crown className="h-5 w-5 text-yellow-500" />
+          <Crown className="h-5 w-5 text-main" />
           <h3 className="font-bold text-gray-900">Unlock Premium</h3>
         </div>
 
@@ -180,7 +227,7 @@ function UpgradePrompt() {
               key={index}
               className="flex items-center gap-2 text-sm text-gray-700"
             >
-              <feature.icon className="h-3.5 w-3.5 text-blue-600" />
+              <feature.icon className="h-3.5 w-3.5 text-main" />
               <span>{feature.text}</span>
             </div>
           ))}
@@ -189,7 +236,7 @@ function UpgradePrompt() {
         {/* CTA Button */}
         <Button
           onClick={handleUpgradeClick}
-          className="w-full bg-gradient-to-r from-blue-500 to-main-600 hover:from-primary-700 hover:to-main text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
+          className="w-full bg-main hover:bg-main/90 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
         >
           ✨ Upgrade Now
         </Button>
@@ -199,26 +246,47 @@ function UpgradePrompt() {
           Join hundreds of students crushing their college dreams! 🚀
         </p>
       </div>
+
+      {/* Upgrade Popup */}
+      <UpgradePopup
+        isOpen={isUpgradePopupOpen}
+        onClose={() => setIsUpgradePopupOpen(false)}
+        onSuccess={handleUpgradeSuccess}
+      />
     </div>
   );
 }
 
 interface AppSidebarProps {
   subscriptionActive?: boolean;
+  userRoles: string[];
+  scid?: string;
 }
 
-export function AppSidebar({ subscriptionActive = true }: AppSidebarProps) {
+export function AppSidebar({
+  subscriptionActive = true,
+  userRoles,
+  scid,
+}: AppSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar();
-  const session = useSession();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   const handleLogoutClick = () => {
     if (isMobile) setOpenMobile(false);
+  };
+
+  const handleSubMenuClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
   };
 
   const pathname = usePathname();
 
   const isPreferencesActive = pathname === "/preferences";
   const isSettingsActive = pathname === "/settings";
+
+  const isParent = userRoles.includes("PARENT");
 
   return (
     <Sidebar>
@@ -239,25 +307,30 @@ export function AppSidebar({ subscriptionActive = true }: AppSidebarProps) {
           <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {session.data?.user.roles.includes("PARENT")
-                ? parentNavigationItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))
-                : navigationItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))}
+              {(() => {
+                const navItems = isParent
+                  ? parentNavigationItems
+                  : navigationItems;
+
+                // Separate free and premium items
+                const freeItems = navItems.filter(
+                  (item) => !PREMIUM_FEATURES.includes(item.href)
+                );
+                const premiumItems = navItems.filter((item) =>
+                  PREMIUM_FEATURES.includes(item.href)
+                );
+
+                // Render free items first, then premium items
+                return [...freeItems, ...premiumItems].map((item) => (
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                    subscriptionActive={subscriptionActive}
+                  />
+                ));
+              })()}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -265,64 +338,82 @@ export function AppSidebar({ subscriptionActive = true }: AppSidebarProps) {
           <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {session.data?.user.roles.includes("PARENT")
-                ? parentAccountItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))
-                : accountItems.map((item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      // activeMatch={(item as any).activeMatch}
-                    />
-                  ))}
-
+              {/* Profile submenu (free feature) - render first */}
               <SidebarMenuItem>
-                <SidebarMenuSubItem className="flex items-center gap-2 px-2 py-2 text-sm w-full rounded hover:bg-main/10">
-                  <User2 className="h-4 w-4" />
-                  <span>Profile</span>
-                </SidebarMenuSubItem>
+                <SidebarMenuButton
+                  onClick={() => setIsProfileOpen(!isProfileOpen)}
+                  className="w-full justify-between"
+                >
+                  <div className="flex items-center gap-2">
+                    <User2 className="h-4 w-4" />
+                    <span>Profile</span>
+                  </div>
+                  {isProfileOpen ? (
+                    <ChevronDown className="h-4 w-4" />
+                  ) : (
+                    <ChevronRight className="h-4 w-4" />
+                  )}
+                </SidebarMenuButton>
 
-                <SidebarMenuSub className="pl-3 border-l border-muted">
-                  <SidebarMenuSubItem>
-                    <Link
-                      href="/preferences"
-                      className={`flex items-center gap-2 px-4 py-2 text-sm w-full rounded ${
-                        isPreferencesActive
-                          ? "bg-primary text-white"
-                          : "hover:bg-muted"
-                      }`}
-                    >
-                      <Settings className="h-4 w-4" />
-                      Preferences
-                    </Link>
-                  </SidebarMenuSubItem>
+                {isProfileOpen && (
+                  <SidebarMenuSub className="mx-2 px-1 border-l border-muted">
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        asChild
+                        isActive={isPreferencesActive}
+                        className="hover:bg-main/10 data-[active=true]:bg-primary data-[active=true]:text-white"
+                      >
+                        <Link href="/preferences" onClick={handleSubMenuClick}>
+                          <Settings className="h-4 w-4" />
+                          <span>Preferences</span>
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
 
-                  <SidebarMenuSubItem>
-                    <Link
-                      href="/settings"
-                      className={`flex items-center gap-2 px-4 py-2 text-sm w-full rounded ${
-                        isSettingsActive
-                          ? "bg-primary text-white"
-                          : "hover:bg-muted"
-                      }`}
-                    >
-                      <CogIcon className="h-4 w-4" />
-                      Settings
-                    </Link>
-                  </SidebarMenuSubItem>
-                </SidebarMenuSub>
+                    <SidebarMenuSubItem>
+                      <SidebarMenuSubButton
+                        asChild
+                        isActive={isSettingsActive}
+                        className="hover:bg-main/10 data-[active=true]:bg-primary data-[active=true]:text-white"
+                      >
+                        <Link href="/settings" onClick={handleSubMenuClick}>
+                          <CogIcon className="h-4 w-4" />
+                          <span>Settings</span>
+                        </Link>
+                      </SidebarMenuSubButton>
+                    </SidebarMenuSubItem>
+                  </SidebarMenuSub>
+                )}
               </SidebarMenuItem>
 
-              <BillingMenuItem />
+              {(() => {
+                const accountItemsList = isParent
+                  ? parentAccountItems
+                  : accountItems;
+
+                // Separate free and premium account items
+                const freeAccountItems = accountItemsList.filter(
+                  (item) => !PREMIUM_FEATURES.includes(item.href)
+                );
+                const premiumAccountItems = accountItemsList.filter((item) =>
+                  PREMIUM_FEATURES.includes(item.href)
+                );
+
+                // Render free account items first, then premium account items
+                return [...freeAccountItems, ...premiumAccountItems].map(
+                  (item) => (
+                    <NavItem
+                      key={item.href}
+                      href={item.href}
+                      icon={item.icon}
+                      title={item.title}
+                      subscriptionActive={subscriptionActive}
+                    />
+                  )
+                );
+              })()}
+
+              <BillingMenuItem scid={scid} />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -330,16 +421,16 @@ export function AppSidebar({ subscriptionActive = true }: AppSidebarProps) {
       <SidebarFooter>
         <SidebarMenu>
           {/* <SidebarMenuItem>
-              <SidebarMenuButton asChild>
-                <Link
-                  href="/logout"
-                  onClick={handleLogoutClick}
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span>Logout</span>
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem> */}
+            <SidebarMenuButton asChild>
+              <Link
+                href="/logout"
+                onClick={handleLogoutClick}
+              >
+                <LogOut className="h-4 w-4" />
+                <span>Logout</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem> */}
           {!subscriptionActive && <UpgradePrompt />}
           <HelpSupportMenuItem />
         </SidebarMenu>

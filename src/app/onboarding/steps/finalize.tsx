@@ -56,9 +56,9 @@ const getBundlePrice = (grade: string): number => {
 // Get discount percentage for bundle
 const getBundleDiscount = (grade: string): number => {
   const discountMap: Record<string, number> = {
-    "9": 24, // Updated from 15% to 24% (was 23.5%, rounded up)
-    "10": 21, // Updated from 12% to 21% (was 20.8%, rounded up)
-    "11": 19, // Updated from 10% to 19%
+    "9": 20,
+    "10": 20,
+    "11": 20,
     "12": 0, // No discount for Grade 12
   };
   return discountMap[grade] || 0;
@@ -66,10 +66,13 @@ const getBundleDiscount = (grade: string): number => {
 
 // Get original price (before discount)
 const getOriginalPrice = (grade: string): number => {
-  const bundlePrice = getBundlePrice(grade);
-  const discount = getBundleDiscount(grade);
-  if (discount === 0) return bundlePrice;
-  return Math.round(bundlePrice / (1 - discount / 100));
+  const bundleMap: Record<string, number> = {
+    "9": BUNDLES.GRADE_9.originalPrice,
+    "10": BUNDLES.GRADE_10.originalPrice,
+    "11": BUNDLES.GRADE_11.originalPrice,
+    "12": BUNDLES.GRADE_12.originalPrice,
+  };
+  return bundleMap[grade] || 999;
 };
 
 // Get bundle ID based on grade
@@ -114,6 +117,12 @@ const getCurrentAcademicYear = (): string => {
 const getMonthlyPayment = (totalPrice: number): string => {
   const monthlyAmount = totalPrice / 24;
   return monthlyAmount.toFixed(2);
+};
+
+const getSavingsAmount = (grade: string): number => {
+  const originalPrice = getOriginalPrice(grade);
+  const bundlePrice = getBundlePrice(grade);
+  return originalPrice - bundlePrice;
 };
 
 declare global {

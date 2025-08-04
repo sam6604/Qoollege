@@ -22,6 +22,7 @@ import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import animation from "../../../public/lottie/processing.json";
 import { motion, AnimatePresence } from "framer-motion";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
 
 // Dynamically import Lottie to avoid SSR issues
 const Lottie = dynamic(() => import("lottie-react"), {
@@ -144,12 +145,168 @@ class AccessError extends Error {
   }
 }
 
+// Upgrade prompt UI component for non-active subscribers
+function UpgradePromptUI({ firstName }: { firstName?: string }) {
+  const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
+
+  const handleUpgradeClick = () => {
+    setIsUpgradePopupOpen(true);
+  };
+
+  const handleUpgradeSuccess = () => {
+    setIsUpgradePopupOpen(false);
+    // Optionally refresh the page or redirect
+    window.location.reload();
+  };
+
+  return (
+    <div className="mx-auto space-y-6 pt-6">
+      {/* Compact Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+      >
+        <h1 className="text-2xl font-bold text-main mb-2">
+          Welcome{firstName ? ` back, ${firstName}` : ""}!
+        </h1>
+        <p className="text-gray-600">
+          Unlock your complete college success toolkit with AI-powered features
+        </p>
+      </motion.div>
+
+      {/* Main Value Proposition Card */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.8, delay: 0.2 }}
+        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-main/5 to-main/10 border border-main/20 p-6"
+      >
+        <div className="mb-6">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="flex items-center justify-center w-16 h-16 bg-main/10 rounded-full">
+              <GraduationCap className="h-8 w-8 text-main" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">
+                Your Complete College Success Platform
+              </h2>
+              <p className="text-gray-600 text-sm">
+                Get everything you need to find, apply to, and get into your
+                dream college with our AI-powered suite of tools.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Premium Features Grid */}
+        <div className="grid md:grid-cols-2 gap-4 mb-6">
+          {[
+            {
+              icon: "🎯",
+              title: "AI College Recommendations",
+              description:
+                "Personalized college matches based on your profile, preferences, and goals",
+            },
+            {
+              icon: "🤖",
+              title: "Ollie - AI Assistant",
+              description:
+                "Your 24/7 educational AI companion for college guidance and support",
+            },
+            {
+              icon: "✍️",
+              title: "Essay Genie",
+              description:
+                "AI-powered essay writing guide that helps you craft authentic, compelling essays",
+            },
+            {
+              icon: "📝",
+              title: "SAT Preparation",
+              description:
+                "Comprehensive test preparation tools and practice to boost your scores",
+            },
+          ].map((feature, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 + index * 0.1 }}
+              className="bg-white/80 backdrop-blur-sm rounded-lg p-4 border border-main/10"
+            >
+              <div className="flex items-start gap-3">
+                <div className="text-2xl flex-shrink-0">{feature.icon}</div>
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-gray-900 text-sm mb-1">
+                    {feature.title}
+                  </h3>
+                  <p className="text-gray-600 text-xs leading-relaxed">
+                    {feature.description}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Upgrade CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.8 }}
+        >
+          <Button
+            size="lg"
+            onClick={handleUpgradeClick}
+            className="bg-main hover:bg-main/90 text-white px-8 py-3 text-base font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+          >
+            Get Premium Access
+          </Button>
+          <p className="text-xs text-gray-500 mt-2">
+            Start your personalized college journey today
+          </p>
+        </motion.div>
+      </motion.div>
+
+      {/* Subtle Explore Option */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6, delay: 1.0 }}
+        className="py-4 border-t border-gray-100"
+      >
+        <p className="text-gray-500 text-xs mb-2">
+          Want to browse colleges on your own?
+        </p>
+        <Link
+          href="/universities"
+          className="text-main hover:text-main/80 font-medium text-xs underline underline-offset-4 hover:underline-offset-2 transition-all duration-200"
+        >
+          Explore Colleges →
+        </Link>
+      </motion.div>
+
+      {/* Upgrade Popup */}
+      <UpgradePopup
+        isOpen={isUpgradePopupOpen}
+        onClose={() => setIsUpgradePopupOpen(false)}
+        onSuccess={handleUpgradeSuccess}
+      />
+    </div>
+  );
+}
+
 export function DashboardContent() {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const { data: session } = useSession();
 
   // TODO: Replace with your actual Lottie JSON data
   const processingAnimationData = null; // Add your Lottie JSON here
+
+  // Check subscription status early and show upgrade UI if not active
+  if (session?.user?.stripeSubscriptionStatus !== "active") {
+    return <UpgradePromptUI firstName={session?.user?.firstName} />;
+  }
 
   // Fetch recommendations with react-query
   const {
