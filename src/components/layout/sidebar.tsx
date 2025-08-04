@@ -26,6 +26,8 @@ import Loader from "../ui/loader";
 import { HelpSupportDialog } from "@/components/help/help-support-button";
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
+import { Crown, Sparkles, MessageSquare, Target, PenTool } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -86,7 +88,6 @@ function BillingMenuItem() {
     }
   };
 
-
   return session?.user.scid ? (
     <SidebarMenuItem>
       <SidebarMenuButton
@@ -104,7 +105,6 @@ function BillingMenuItem() {
   ) : (
     <></>
   );
-
 }
 
 function HelpSupportMenuItem() {
@@ -134,7 +134,70 @@ function HelpSupportMenuItem() {
   );
 }
 
-export function AppSidebar() {
+function UpgradePrompt() {
+  const { isMobile, setOpenMobile } = useSidebar();
+
+  const handleUpgradeClick = () => {
+    if (isMobile) {
+      setOpenMobile(false);
+    }
+    // TODO: Add upgrade logic here
+    window.open("/pricing", "_blank");
+  };
+
+  const features = [
+    { icon: Sparkles, text: "Curated Recommendations" },
+    { icon: MessageSquare, text: "Unlimited Ollie Chat" },
+    { icon: Target, text: "SAT Coach" },
+    { icon: PenTool, text: "Essay Genie" },
+  ];
+
+  return (
+    <div className="p-1  rounded-xl bg-gradient-to-br from-blue-50 to-teal-100 border border-blue-200 relative overflow-hidden group hover:shadow-lg transition-all duration-300">
+      {/* Animated glow effect */}
+      <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-400 to-teal-600 rounded-xl opacity-75 group-hover:opacity-100 animate-pulse"></div>
+      <div className="relative bg-white rounded-lg p-4">
+        {/* Header */}
+        <div className="flex items-center gap-2 mb-3">
+          <Crown className="h-5 w-5 text-yellow-500" />
+          <h3 className="font-bold text-gray-900">Unlock Premium</h3>
+        </div>
+
+        {/* Features list */}
+        <div className="space-y-2 mb-4">
+          {features.map((feature, index) => (
+            <div
+              key={index}
+              className="flex items-center gap-2 text-sm text-gray-700"
+            >
+              <feature.icon className="h-3.5 w-3.5 text-blue-600" />
+              <span>{feature.text}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* CTA Button */}
+        <Button
+          onClick={handleUpgradeClick}
+          className="w-full bg-gradient-to-r from-blue-500 to-main-600 hover:from-primary-700 hover:to-main text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
+        >
+          ✨ Upgrade Now
+        </Button>
+
+        {/* Fun copy */}
+        <p className="text-xs text-gray-500 text-center mt-2">
+          Join hundreds of students crushing their college dreams! 🚀
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface AppSidebarProps {
+  subscriptionActive?: boolean;
+}
+
+export function AppSidebar({ subscriptionActive = true }: AppSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar();
   const session = useSession();
 
@@ -213,7 +276,6 @@ export function AppSidebar() {
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
-          <HelpSupportMenuItem />
           {/* <SidebarMenuItem>
             <SidebarMenuButton asChild>
               <Link
@@ -225,6 +287,8 @@ export function AppSidebar() {
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem> */}
+          {!subscriptionActive && <UpgradePrompt />}
+          <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>
     </Sidebar>

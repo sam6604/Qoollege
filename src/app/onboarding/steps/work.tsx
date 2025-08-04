@@ -31,6 +31,7 @@ interface WorkProps {
   data: WorkData;
   isLoading: boolean;
   dateOfbirth: string;
+  currentStep?: string;
 }
 
 export default function Work({
@@ -39,6 +40,7 @@ export default function Work({
   data,
   isLoading,
   dateOfbirth,
+  currentStep,
 }: WorkProps) {
   const [works, setWorks] = useState<WorkData["works"]>(data?.works || []);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -326,6 +328,7 @@ export default function Work({
       onBack={onBack}
       isLoading={loading}
       nextContent={works.length > 0 ? "Next" : "Skip"}
+      currentStep={currentStep}
     >
       {loading ? (
         <WorkSkeleton />
@@ -566,8 +569,8 @@ export default function Work({
                         ? "Updating..."
                         : "Adding..."
                       : editingId
-                      ? "Update Work"
-                      : "Submit Work"}
+                        ? "Update Work"
+                        : "Submit Work"}
                   </Button>
                 </div>
               </div>

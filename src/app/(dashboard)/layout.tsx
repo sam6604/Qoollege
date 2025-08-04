@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { logout } from "../(auth)/actions/auth-actions";
+import type { Session } from "next-auth";
 
 // Helper function to determine user access permissions
 function getUserAccess(roles: string[]) {
@@ -19,7 +20,7 @@ function getUserAccess(roles: string[]) {
 }
 
 // Helper function to retry session loading with exponential backoff
-async function getSessionWithRetry(maxRetries = 3): Promise<any> {
+async function getSessionWithRetry(maxRetries = 3): Promise<Session | null> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const session = await auth();
@@ -119,10 +120,13 @@ export default async function RootLayout({
     // }
   }
 
+  // Check if user has active subscription
+  const subscriptionActive = session.user.stripeSubscriptionStatus === "active";
+
   return (
     <SidebarProvider>
       <Header user={session.user} userAccess={userAccess} />
-      <AppSidebar />
+      <AppSidebar subscriptionActive={subscriptionActive} />
       <SidebarInset>
         <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
       </SidebarInset>
