@@ -193,6 +193,23 @@ export function DashboardContent() {
         }
       }
 
+      // Handle 400 errors for missing preferences
+      if (response.status === 400) {
+        const { data: errorData, error: parseError } = await tryCatch(
+          response.json()
+        );
+
+        if (
+          !parseError &&
+          errorData?.detail?.includes(
+            "Invalid recommendation status: MAJOR_NOT_FOUND"
+          )
+        ) {
+          // Return a special response that we can handle in the UI
+          return { status: "MAJOR_NOT_FOUND", recommendations: [] };
+        }
+      }
+
       const { data: jsonData, error: parseError } = await tryCatch(
         response.json()
       );
@@ -254,6 +271,23 @@ export function DashboardContent() {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
           );
+        }
+      }
+
+      // Handle 400 errors for missing preferences
+      if (response.status === 400) {
+        const { data: errorData, error: parseError } = await tryCatch(
+          response.json()
+        );
+
+        if (
+          !parseError &&
+          errorData?.detail?.includes(
+            "Invalid recommendation status: MAJOR_NOT_FOUND"
+          )
+        ) {
+          // Return a special response that we can handle in the UI
+          return { status: "MAJOR_NOT_FOUND", recommendations: [] };
         }
       }
 
