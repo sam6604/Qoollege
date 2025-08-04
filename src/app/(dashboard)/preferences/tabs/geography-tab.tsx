@@ -106,6 +106,8 @@ interface GeographyTabProps {
   isSaving: boolean;
 }
 
+const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
+
 export default function GeographyTab({
   preferences,
   updatePreferences,
@@ -204,13 +206,10 @@ export default function GeographyTab({
               <Button variant="outline" role="combobox" className="w-full justify-between items-center text-sm h-10 rounded-md">
                 <span className="truncate">
                   {Array.isArray(preferences.state) && preferences.state.length > 0
-                    ? (() => {
-                      const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
-                      return preferences.state
-                        .map((code) => stateMap.get(code))
-                        .filter(Boolean)
-                        .join(", ");
-                    })()
+                    ? preferences.state
+                      .map((code) => stateMap.get(code))
+                      .filter(Boolean)
+                      .join(", ")
                     : "Select states..."}
                 </span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
