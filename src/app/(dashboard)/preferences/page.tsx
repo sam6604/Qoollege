@@ -38,6 +38,7 @@ const fallbackData = {
   athletics: {
     collegiate: [],
   },
+  is_rigor: false,
 };
 
 // Error display component
@@ -168,7 +169,6 @@ async function getPreferences(): Promise<{
   try {
     const responseData = await data.json();
     return { data: responseData, error: null };
-
   } catch (error) {
     console.error("Error parsing preferences:", error);
     return {
