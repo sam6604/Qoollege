@@ -100,6 +100,8 @@ export default function UniversityProgramSelector({
           assigned_to: "",
         }));
 
+    console.log(recommendationData.recommendations.map((rec: any) => console.log(rec  )))
+
     setRecommendedUniversities(recommendedUniversities);
   }, [recommendationData]);
 
@@ -200,6 +202,11 @@ export default function UniversityProgramSelector({
     setOpenProgram(false);
   };
 
+  const recommendedIds = useMemo(
+    () => new Set(recommendedUniversities.map((r) => r.id)),
+    [recommendedUniversities]
+  );
+
   return (
     <div className="grid md:grid-cols-2 gap-4">
       {/* University Selector */}
@@ -263,7 +270,7 @@ export default function UniversityProgramSelector({
 
                 <CommandGroup heading="All colleges">
                   {universities
-                    .filter((uni) => !recommendedUniversities.find((r) => r.id === uni.id))
+                    .filter((uni) => !recommendedIds.has(uni.id))
                     .map((university) => (
                       <CommandItem
                         key={university.id}
