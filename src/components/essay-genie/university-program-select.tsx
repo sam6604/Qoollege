@@ -100,8 +100,6 @@ export default function UniversityProgramSelector({
           assigned_to: "",
         }));
 
-    console.log(recommendationData.recommendations.map((rec: any) => console.log(rec  )))
-
     setRecommendedUniversities(recommendedUniversities);
   }, [recommendationData]);
 
