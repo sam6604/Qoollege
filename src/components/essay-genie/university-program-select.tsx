@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,8 +20,10 @@ import { fetchWithAuth } from "@/lib/api";
 import { useDebounce } from "@/hooks/use-debounce";
 import { tryCatch } from "@/lib/try-catch";
 import type { TransformedUniversity, ApiResponse } from "@/types/essay-genie";
-import LoadingAnimation from "./loading-animation";
 import toast from "react-hot-toast";
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { RecommendationResponse } from "@/types/recommendation";
+import { useSession } from "next-auth/react";
 
 interface UniversityProgramSelectorProps {
   selectedUniversity: { id: string; name: string } | null;
@@ -43,12 +45,14 @@ export default function UniversityProgramSelector({
   const [openUniversity, setOpenUniversity] = useState(false);
   const [openProgram, setOpenProgram] = useState(false);
   const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
+  const [recommendedUniversities, setRecommendedUniversities] = useState<TransformedUniversity[]>([])
   const [programs, setPrograms] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoadingUniversities, setIsLoadingUniversities] = useState(false);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState(false);
+  const session = useSession()
 
-  const LEVEL_DESIGNATION_MAPPING = {
+  const LEVEL_DESIGNATION_MAPPING = useMemo(() => ({
     1: "Undergraduate Certificate or Diploma",
     2: "Associate's Degree",
     3: "Bachelor's Degree",
@@ -57,9 +61,47 @@ export default function UniversityProgramSelector({
     6: "Doctoral Degree",
     7: "First Professional Degree",
     8: "Graduate/Professional Certificate",
-  } as const;
+  }), []);
 
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  const userId = session.data?.user.sub
+
+  const { data: recommendationData, isLoading: isRecommendationDataLoading } = useQuery({
+    queryKey: ["recommendationData", userId],
+    queryFn: async () => {
+      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/recommendation-per-user?user_id=${userId}`);
+
+      if (!response.ok) {
+        throw new Error("Essay Genie data fetch failed");
+      }
+
+      const result = await response.json();
+
+      return result;
+    },
+    enabled: !!userId
+  })
+
+  useEffect(() => {
+    if (!recommendationData?.recommendations?.length) return;
+
+    const recommendedUniversities: TransformedUniversity[] =
+      recommendationData.recommendations.map((rec: any) => (
+        {
+          id: rec.university_id,
+          name: rec.university.name,
+          state: rec.university.state,
+          status: "", // optional, for tagging
+          created_at: "",
+          updated_at: "",
+          contact: { phone: "", email: "" },
+          created_by: "",
+          assigned_to: "",
+        }));
+
+    setRecommendedUniversities(recommendedUniversities);
+  }, [recommendationData]);
 
   const fetchUniversities = async (search?: string) => {
     setIsLoadingUniversities(true);
@@ -80,7 +122,7 @@ export default function UniversityProgramSelector({
 
     const responseData: ApiResponse = await data.json();
 
-    console.log(responseData, "Response Data from API");
+
     const transformedData: TransformedUniversity[] = responseData.results.map(
       (university) => ({
         id: university.id,
@@ -101,8 +143,8 @@ export default function UniversityProgramSelector({
     setUniversities(transformedData);
     setIsLoadingUniversities(false);
   };
-
-  const fetchPrograms = async (universityId: string) => {
+  const fetchPrograms = useCallback(async (universityId: string) => {
+    setPrograms([])
     setIsLoadingPrograms(true);
 
     const { data, error } = await tryCatch(
@@ -130,18 +172,19 @@ export default function UniversityProgramSelector({
 
     setPrograms(mappedPrograms);
     setIsLoadingPrograms(false);
-  };
+  }, [LEVEL_DESIGNATION_MAPPING]);
 
   useEffect(() => {
     fetchUniversities(debouncedSearchQuery);
   }, [debouncedSearchQuery]);
+
 
   useEffect(() => {
     if (selectedUniversity) {
       fetchPrograms(selectedUniversity.id);
       onProgramSelect({ id: "", name: "", designation: "" }); // Reset program selection
     }
-  }, [selectedUniversity, onProgramSelect]);
+  }, [selectedUniversity, onProgramSelect, fetchPrograms]);
 
   const handleUniversitySelect = (university: { id: string; name: string }) => {
     onUniversitySelect(university);
@@ -187,9 +230,8 @@ export default function UniversityProgramSelector({
               />
               <CommandList>
                 <CommandEmpty>
-                  {isLoadingUniversities ? (
+                  {isLoadingUniversities || isRecommendationDataLoading || debouncedSearchQuery ? (
                     <div className="flex items-center justify-center py-4">
-                      {/* <LoadingAnimation size="sm" /> */}
                       <Loader2 className="h-4 w-4 text-primary animate-spin mr-2" />
                       <span>Searching colleges...</span>
                     </div>
@@ -197,27 +239,48 @@ export default function UniversityProgramSelector({
                     "No colleges found."
                   )}
                 </CommandEmpty>
-                <CommandGroup>
-                  {universities.map((university) => (
-                    <CommandItem
-                      key={university.id}
-                      value={university.name}
-                      onSelect={() =>
-                        handleUniversitySelect({
-                          id: university.id,
-                          name: university.name,
-                        })
-                      }
-                      className="cursor-pointer"
-                    >
-                      <div>
-                        <div className="font-medium">{university.name}</div>
-                        <div className="text-sm text-gray-500">
-                          {university.state}
+
+                <CommandGroup heading="Recommended">
+                  {recommendedUniversities
+                    .map((university) => (
+                      <CommandItem
+                        key={university.id}
+                        value={university.name}
+                        onSelect={() => {
+                          handleUniversitySelect({
+                            id: university.id,
+                            name: university.name,
+                          });
+                        }}
+                      >
+                        <div>
+                          <div className="font-medium">{university.name}</div>
+                          <div className="text-sm text-gray-500">{university.state}</div>
                         </div>
-                      </div>
-                    </CommandItem>
-                  ))}
+                      </CommandItem>
+                    ))}
+                </CommandGroup>
+
+                <CommandGroup heading="All colleges">
+                  {universities
+                    .filter((uni) => !recommendedUniversities.find((r) => r.id === uni.id))
+                    .map((university) => (
+                      <CommandItem
+                        key={university.id}
+                        value={university.name}
+                        onSelect={() =>
+                          handleUniversitySelect({
+                            id: university.id,
+                            name: university.name,
+                          })
+                        }
+                      >
+                        <div>
+                          <div className="font-medium">{university.name}</div>
+                          <div className="text-sm text-gray-500">{university.state}</div>
+                        </div>
+                      </CommandItem>
+                    ))}
                 </CommandGroup>
               </CommandList>
             </Command>

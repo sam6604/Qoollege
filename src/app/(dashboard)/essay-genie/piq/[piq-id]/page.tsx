@@ -161,15 +161,7 @@ export default function EssayGeneratorPage() {
       <div className="py-8 px-4">
         {/* Header */}
         <div className="flex items-center gap-4 mb-8">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => router.back()}
-            className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back
-          </Button>
+
         </div>
 
         <div className="grid lg:grid-cols-2 gap-8">
@@ -177,7 +169,15 @@ export default function EssayGeneratorPage() {
           <Card className="shadow-lg border bg-white">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <FileText className="h-5 w-5 text-blue-600" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => router.back()}
+                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  Back
+                </Button>
                 Personal Insight Question
               </CardTitle>
             </CardHeader>
