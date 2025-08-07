@@ -487,7 +487,7 @@ export function DashboardContent() {
   const currentData = polledData || recommendationsData;
 
   // Check subscription status early and show upgrade UI if not active
-  if (session?.user?.stripeSubscriptionStatus !== "active") {
+  if (!session?.user?.isActive) {
     return <UpgradePromptUI firstName={session?.user?.firstName} />;
   }
 
@@ -585,7 +585,7 @@ export function DashboardContent() {
       )}
 
       {/* Handle "none" status */}
-      {status === "NONE" && (
+      {(status === "NONE" || status === "none") && (
         <>
           <Alert className="flex items-center justify-between flex-wrap gap-2">
             <div>
