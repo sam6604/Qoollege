@@ -24,7 +24,6 @@ import { useSession } from "next-auth/react";
 import { ApiResponse, TransformedUniversity } from "@/types/essay-genie";
 import { useQuery } from "@tanstack/react-query";
 import { UniversityStatesResponse } from "@/types/admin-universtiy";
-import { useQuery } from "@tanstack/react-query";
 
 // Pagination state interface
 interface PaginationState {
