@@ -230,26 +230,30 @@ export default function UniversityProgramSelector({
                   )}
                 </CommandEmpty>
 
-                <CommandGroup heading="Recommended">
-                  {recommendedUniversities
-                    .map((university) => (
-                      <CommandItem
-                        key={university.id}
-                        value={university.name}
-                        onSelect={() => {
-                          handleUniversitySelect({
-                            id: university.id,
-                            name: university.name,
-                          });
-                        }}
-                      >
-                        <div>
-                          <div className="font-medium">{university.name}</div>
-                          <div className="text-sm text-gray-500">{university.state}</div>
-                        </div>
-                      </CommandItem>
-                    ))}
-                </CommandGroup>
+                {
+                  recommendedUniversities.length > 0 && (
+                    <CommandGroup heading="Recommended">
+                      {recommendedUniversities
+                        .map((university) => (
+                          <CommandItem
+                            key={university.id}
+                            value={university.name}
+                            onSelect={() => {
+                              handleUniversitySelect({
+                                id: university.id,
+                                name: university.name,
+                              });
+                            }}
+                          >
+                            <div>
+                              <div className="font-medium">{university.name}</div>
+                              <div className="text-sm text-gray-500">{university.state}</div>
+                            </div>
+                          </CommandItem>
+                        ))}
+                    </CommandGroup>
+                  )
+                }
 
                 <CommandGroup heading="All colleges">
                   {universities

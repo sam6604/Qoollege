@@ -71,7 +71,7 @@ export function AuthSlider({ slides = [
               style={{ backgroundImage: `url(${slide.image})` }}
             >
               <div className="absolute inset-0 bg-black/40" />
-              <div className="absolute top-3 left-1/2 w-[90%] max-w-3xl -translate-x-1/2 rounded-2xl bg-white/10 p-5 backdrop-blur-md">
+              <div className="absolute top-5 left-1/2 w-[90%] max-w-3xl -translate-x-1/2 rounded-2xl bg-white/10 p-5 backdrop-blur-md">
                 <Button size={"sm"} className='bg-white/10 text-white hover:bg-white/20 transition-colors mb-2' onClick={() => router.back()}>
                   <div className="flex items-center gap-2">
                     <ArrowLeft />
