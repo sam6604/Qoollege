@@ -230,6 +230,19 @@ export function SignUpForm() {
           <h1 className="text-center text-2xl font-semibold">Sign up</h1>
         </CardHeader>
         <CardContent className="space-y-4">
+          <OAuthButtons />
+
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <Separator />
+            </div>
+            <div className="relative flex justify-center text-sm">
+              <span className="bg-background px-3 text-muted-foreground">
+                OR
+              </span>
+            </div>
+          </div>
+
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">
@@ -435,19 +448,6 @@ export function SignUpForm() {
               )}
             </Button>
           </form>
-
-          <div className="relative">
-            <div className="absolute inset-0 flex items-center">
-              <Separator />
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="bg-background px-3 text-muted-foreground">
-                Or continue with
-              </span>
-            </div>
-          </div>
-
-          <OAuthButtons />
         </CardContent>
         <CardFooter>
           <div className="mx-auto text-center w-full">

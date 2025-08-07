@@ -11,6 +11,8 @@ import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import { auth } from "@/auth";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
+import toast from "react-hot-toast";
+import { Suspense } from "react";
 
 async function getUniversity(
   universityId: string
@@ -196,10 +198,15 @@ export default async function University({
         universityStatus={university.status || ""}
       />
 
+      {/* <Suspense fallback={<div>Loading...</div>}>
+        <h2>{university.name}</h2>
+      </Suspense> */}
+
       <h1 className="font-bold text-2xl px-4 flex items-center gap-2 pt-4">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
+
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
         {(university.status?.toLowerCase() === "draft" ||

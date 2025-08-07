@@ -4,7 +4,6 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { fetchWithAuth } from "@/lib/api";
 import { logout } from "../(auth)/actions/auth-actions";
-
 // Helper function to determine user access permissions
 function getUserAccess(roles: string[]) {
   const isStaff = roles.includes("STAFF");
@@ -19,7 +18,7 @@ function getUserAccess(roles: string[]) {
 }
 
 // Helper function to retry session loading with exponential backoff
-async function getSessionWithRetry(maxRetries = 3): Promise<any> {
+async function getSessionWithRetry(maxRetries = 3): Promise<import("next-auth").Session | null> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const session = await auth();
@@ -108,7 +107,7 @@ export default async function RootLayout({
     const hasParentRole = roles.includes("PARENT");
 
     if (!hasStudentRole && !hasParentRole) {
-      redirect("/parent-linking/role-selection");
+      redirect("/role-selection");
     } else if (hasStudentRole && user.state !== "completed") {
       redirect("/onboarding");
     }
@@ -119,7 +118,7 @@ export default async function RootLayout({
   }
 
   if (
-    // process.env.NODE_ENV !== "development" &&
+    process.env.NODE_ENV !== "development" &&
     !session.user.roles.some((role: string) =>
       ["STAFF", "SUPERUSER", "COUNSELOR", "PARENT"].includes(role)
     ) &&

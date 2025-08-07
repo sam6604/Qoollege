@@ -36,6 +36,12 @@ export interface TransformedUniversity {
     assigned_to: string | null;
 }
 
+export interface TransformedUniversityWithRecommendations {
+    id: string;
+    name: string,
+    state: string;
+}
+
 export interface essayPiq {
     id: number;
     universityId: string;

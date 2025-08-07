@@ -6,6 +6,7 @@ import { Search, X, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
+import React from "react";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -18,10 +19,11 @@ import {
 } from "@/components/ui/tooltip";
 
 interface Theme {
+  category: string;
   theme: string;
   common_titles: string[];
   description: string;
-  primary_cip_codes: string[];
+  cip_codes: string[];
 }
 
 interface ThemeRecommendation {
@@ -90,7 +92,7 @@ export default function AcademicsTab({
     queryFn: async () => {
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/utils/themes`
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/themes/new`
         );
         if (!response.ok) {
           throw new Error("Failed to fetch themes");
@@ -192,24 +194,55 @@ export default function AcademicsTab({
     }
   };
 
-  // Filter themes based on search (searches theme name, description, and common titles)
-  const filteredThemes = searchTerm
-    ? themes.filter((theme: Theme) => {
-      const searchLower = searchTerm.toLowerCase();
-      const matchesTheme = theme.theme.toLowerCase().includes(searchLower);
-      const matchesDescription = theme.description
-        ?.toLowerCase()
-        .includes(searchLower);
-      const matchesTitles = theme.common_titles?.some((title) =>
-        title.toLowerCase().includes(searchLower)
-      );
+  // Group themes by category
+  const groupedThemes = React.useMemo(() => {
+    const filtered = searchTerm
+      ? themes.filter((theme: Theme) => {
+          const searchLower = searchTerm.toLowerCase();
+          const matchesTheme = theme.theme.toLowerCase().includes(searchLower);
+          const matchesDescription = theme.description
+            ?.toLowerCase()
+            .includes(searchLower);
+          const matchesTitles = theme.common_titles?.some((title) =>
+            title.toLowerCase().includes(searchLower)
+          );
+          const matchesCategory = theme.category
+            ?.toLowerCase()
+            .includes(searchLower);
 
-      return (
-        (matchesTheme || matchesDescription || matchesTitles) &&
-        !selectedThemes.includes(theme.theme)
+          return (
+            (matchesTheme ||
+              matchesDescription ||
+              matchesTitles ||
+              matchesCategory) &&
+            !selectedThemes.includes(theme.theme)
+          );
+        })
+      : themes.filter((theme: Theme) => !selectedThemes.includes(theme.theme));
+
+    // Group by category
+    const grouped = filtered.reduce(
+      (acc: Record<string, Theme[]>, theme: Theme) => {
+        if (!acc[theme.category]) {
+          acc[theme.category] = [];
+        }
+        acc[theme.category].push(theme);
+        return acc;
+      },
+      {}
+    );
+
+    // Sort categories alphabetically and sort themes within each category
+    const sortedCategories = Object.keys(grouped).sort();
+    const result: Record<string, Theme[]> = {};
+    sortedCategories.forEach((category) => {
+      result[category] = grouped[category].sort((a: Theme, b: Theme) =>
+        a.theme.localeCompare(b.theme)
       );
-    })
-    : themes.filter((theme: Theme) => !selectedThemes.includes(theme.theme));
+    });
+
+    return result;
+  }, [themes, selectedThemes, searchTerm]);
 
   return (
     <div className="space-y-6">
@@ -231,8 +264,6 @@ export default function AcademicsTab({
           )}
         </Button>
       </div>
-
-      
 
       <div className="w-full max-w-3xl">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -260,7 +291,7 @@ export default function AcademicsTab({
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
                 <Input
                   type="text"
-                  placeholder="Search themes"
+                  placeholder="Search themes by name, category, or description"
                   className="pl-9 w-full"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -307,9 +338,14 @@ export default function AcademicsTab({
                           </TooltipTrigger>
                           <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
                             <div className="space-y-2">
-                              <h4 className="font-semibold text-base">
-                                {theme.theme}
-                              </h4>
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-semibold text-base">
+                                  {theme.theme}
+                                </h4>
+                                <Badge variant="outline" className="text-xs">
+                                  {theme.category}
+                                </Badge>
+                              </div>
                               {theme.common_titles &&
                                 theme.common_titles.length > 0 && (
                                   <div>
@@ -345,49 +381,71 @@ export default function AcademicsTab({
             ) : (
               <>
                 {/* Available Themes */}
-                {filteredThemes.length > 0 ? (
+                {Object.keys(groupedThemes).length > 0 ? (
                   <>
                     <h3 className="text-lg font-medium">Explore Themes</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {filteredThemes.map((theme: Theme, index: number) => (
-                        <TooltipProvider
-                          key={`available-${theme.theme}-${index}`}
-                        >
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                variant="outline"
-                                onClick={() => toggleTheme(theme)}
-                                className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
-                                disabled={updatePreferencesMutation.isPending}
-                              >
-                                {theme.theme} <Plus className="ml-2 h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
-                              <div className="space-y-2">
-                                <h4 className="font-semibold text-base">
-                                  {theme.theme}
-                                </h4>
-                                {theme.common_titles &&
-                                  theme.common_titles.length > 0 && (
-                                    <div>
-                                      <p className="text-sm font-medium text-gray-600">
-                                        Common titles:
-                                      </p>
-                                      <p className="text-sm">
-                                        {theme.common_titles.join(", ")}
-                                      </p>
-                                    </div>
-                                  )}
-                                <p className="text-sm text-gray-600">
-                                  {theme.description}
-                                </p>
-                              </div>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      ))}
+                    <div className="space-y-6">
+                      {Object.entries(groupedThemes).map(
+                        ([category, themes]) => (
+                          <div key={category} className="space-y-3">
+                            <h4 className="text-base font-medium text-gray-700 border-b border-gray-200 pb-2">
+                              {category}
+                            </h4>
+                            <div className="flex flex-wrap gap-2">
+                              {themes.map((theme: Theme, index: number) => (
+                                <TooltipProvider
+                                  key={`available-${theme.theme}-${index}`}
+                                >
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <Button
+                                        variant="outline"
+                                        onClick={() => toggleTheme(theme)}
+                                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                                        disabled={
+                                          updatePreferencesMutation.isPending
+                                        }
+                                      >
+                                        {theme.theme}{" "}
+                                        <Plus className="ml-2 h-4 w-4" />
+                                      </Button>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                                      <div className="space-y-2">
+                                        <div className="flex items-center gap-2">
+                                          <h4 className="font-semibold text-base">
+                                            {theme.theme}
+                                          </h4>
+                                          <Badge
+                                            variant="outline"
+                                            className="text-xs"
+                                          >
+                                            {theme.category}
+                                          </Badge>
+                                        </div>
+                                        {theme.common_titles &&
+                                          theme.common_titles.length > 0 && (
+                                            <div>
+                                              <p className="text-sm font-medium text-gray-600">
+                                                Common titles:
+                                              </p>
+                                              <p className="text-sm">
+                                                {theme.common_titles.join(", ")}
+                                              </p>
+                                            </div>
+                                          )}
+                                        <p className="text-sm text-gray-600">
+                                          {theme.description}
+                                        </p>
+                                      </div>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                </TooltipProvider>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      )}
                     </div>
                   </>
                 ) : !searchTerm ? (
