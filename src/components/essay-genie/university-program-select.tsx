@@ -19,7 +19,7 @@ import {
 import { fetchWithAuth } from "@/lib/api";
 import { useDebounce } from "@/hooks/use-debounce";
 import { tryCatch } from "@/lib/try-catch";
-import type { TransformedUniversity, ApiResponse } from "@/types/essay-genie";
+import type { TransformedUniversityWithRecommendations, ApiResponse } from "@/types/essay-genie";
 import toast from "react-hot-toast";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { RecommendationResponse } from "@/types/recommendation";
@@ -44,8 +44,8 @@ export default function UniversityProgramSelector({
 }: UniversityProgramSelectorProps) {
   const [openUniversity, setOpenUniversity] = useState(false);
   const [openProgram, setOpenProgram] = useState(false);
-  const [universities, setUniversities] = useState<TransformedUniversity[]>([]);
-  const [recommendedUniversities, setRecommendedUniversities] = useState<TransformedUniversity[]>([])
+  const [universities, setUniversities] = useState<TransformedUniversityWithRecommendations[]>([]);
+  const [recommendedUniversities, setRecommendedUniversities] = useState<TransformedUniversityWithRecommendations[]>([])
   const [programs, setPrograms] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoadingUniversities, setIsLoadingUniversities] = useState(false);
@@ -86,18 +86,12 @@ export default function UniversityProgramSelector({
   useEffect(() => {
     if (!recommendationData?.recommendations?.length) return;
 
-    const recommendedUniversities: TransformedUniversity[] =
+    const recommendedUniversities: TransformedUniversityWithRecommendations[] =
       recommendationData.recommendations.map((rec: any) => (
         {
           id: rec.university_id,
           name: rec.university.name,
           state: rec.university.state,
-          status: "", // optional, for tagging
-          created_at: "",
-          updated_at: "",
-          contact: { phone: "", email: "" },
-          created_by: "",
-          assigned_to: "",
         }));
 
     setRecommendedUniversities(recommendedUniversities);
@@ -123,20 +117,11 @@ export default function UniversityProgramSelector({
     const responseData: ApiResponse = await data.json();
 
 
-    const transformedData: TransformedUniversity[] = responseData.results.map(
+    const transformedData: TransformedUniversityWithRecommendations[] = responseData.results.map(
       (university) => ({
         id: university.id,
         name: university.name,
         state: university.state,
-        contact: {
-          phone: university.contact_phone,
-          email: university.contact_email,
-        },
-        created_at: university.created_at,
-        updated_at: university.updated_at,
-        status: university.status ? university.status.toLowerCase() : "draft",
-        created_by: university.created_by,
-        assigned_to: university.assigned_to,
       })
     );
 

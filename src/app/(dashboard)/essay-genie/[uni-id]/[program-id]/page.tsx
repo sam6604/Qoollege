@@ -139,7 +139,7 @@ export default function EssayPIQPage() {
                 className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
               >
                 <ArrowLeft className="h-4 w-4" />
-                Back to Dashboard
+                Back
               </Button>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
                 {universityName}
