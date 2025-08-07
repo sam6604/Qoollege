@@ -20,6 +20,8 @@ export default function EssayPIQPage() {
   const [programName, setProgramName] = useState("");
   const [showAddDialog, setShowAddDialog] = useState(false);
   const addQuestionButtonRef = useRef<HTMLButtonElement>(null);
+  const [hasError, setHasError] = useState(false);
+
 
   const router = useRouter();
   const params = useParams();
@@ -34,6 +36,7 @@ export default function EssayPIQPage() {
 
   const generatePIQ = useCallback(async () => {
     setIsLoading(true);
+    setHasError(false)
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
@@ -51,6 +54,7 @@ export default function EssayPIQPage() {
     if (error) {
       console.error("Error starting essay generation:", error);
       toast.error("Failed to load essays. Please try again.");
+      setHasError(true)
       setIsLoading(false);
       return;
     }
@@ -110,28 +114,33 @@ export default function EssayPIQPage() {
     );
   }
 
+  if (hasError) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex flex-col items-center justify-center text-center px-4">
+        <h2 className="text-2xl font-bold text-red-600 mb-4">Failed to load essays</h2>
+        <p className="text-gray-600 mb-6">Something went wrong while fetching the PIQs.</p>
+        <Button onClick={() => router.refresh()} className="bg-primary text-primary-foreground">
+          Refresh Page
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-[calc(100vh-5rem)]">
-      <div className="py-8 px-4">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div className="flex items-center gap-4">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => router.push("/essay-genie")}
-              className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Back to Dashboard
-            </Button>
-          </div>
-        </div>
-
-        {/* University & Program Info */}
+      <div className="py-4 px-4">
         <Card className="mb-8 shadow-lg border bg-white">
-          <CardContent className="pt-6">
+          <CardContent className="pt-4">
             <div className="text-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push("/essay-genie")}
+                className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                Back
+              </Button>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
                 {universityName}
               </h1>
