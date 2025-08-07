@@ -2,7 +2,6 @@
 
 import { useState, Suspense, useEffect } from "react";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
-import { HeroSlider } from "@/components/dashboard/hero-slider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertCircle,
@@ -525,8 +524,6 @@ export function DashboardContent() {
             {error.message}
           </AlertDescription>
         </Alert>
-
-        <HeroSlider />
       </div>
     );
   }
@@ -550,7 +547,6 @@ export function DashboardContent() {
               "We couldn't fetch your recommendations. Please try again later."}
           </AlertDescription>
         </Alert>
-        <HeroSlider />
       </div>
     );
   }
@@ -604,7 +600,6 @@ export function DashboardContent() {
               </Button>
             </div>
           </Alert>
-          <HeroSlider />
         </>
       )}
 
@@ -651,8 +646,6 @@ export function DashboardContent() {
               </Suspense>
             </>
           )}
-
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -699,8 +692,6 @@ export function DashboardContent() {
               </Suspense>
             </>
           )}
-
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -730,7 +721,6 @@ export function DashboardContent() {
           )}
 
           {/* Show hero slider only if no recommendations */}
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -862,8 +852,6 @@ export function DashboardContent() {
               </Suspense>
             </>
           )}
-
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -878,13 +866,13 @@ export function DashboardContent() {
                 colleges meanwhile.
               </p>
             </div>
-            <HeroSlider />
           </>
         )}
 
       {/* Handle any other unexpected status as recommendation engine error */}
       {status &&
         ![
+          "none",
           "NONE",
           "PROCESSING",
           "COMPLETED",
@@ -935,8 +923,6 @@ export function DashboardContent() {
                 </Suspense>
               </>
             )}
-
-            {recommendations.length === 0 && <HeroSlider />}
           </>
         )}
     </div>
