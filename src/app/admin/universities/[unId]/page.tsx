@@ -197,9 +197,9 @@ export default async function University({
         universityStatus={university.status || ""}
       />
 
-      <Suspense fallback={<div>Loading...</div>}>
+      {/* <Suspense fallback={<div>Loading...</div>}>
         <h2>{university.name}</h2>
-      </Suspense>
+      </Suspense> */}
 
       <h1 className="font-bold text-2xl px-4 flex items-center gap-2 pt-4">
         <Link href={`/admin/universities`}>
