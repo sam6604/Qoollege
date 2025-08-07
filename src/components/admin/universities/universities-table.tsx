@@ -46,7 +46,7 @@ interface AdminUniversityTableProps<TData, TValue> {
   handleStateFilterChange: (value: string, checked: boolean) => void
   clearStateFilters: () => void
   groupOptions: StatusOption[]
-  handleGroupFilterChange: (value: string, checked: boolean) => void
+  handleGroupFilterChange: (value: string) => void
   clearGroupFilters: () => void
   assigneeOptions: StatusOption[]
   handleAssigneeFilterChange: (value: string, checked: boolean) => void
@@ -409,11 +409,7 @@ export default function AdminUniversityTable<TData, TValue>({
                 <div className="max-h-[200px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
                   <RadioGroup
                     value={groupOptions.find(option => option.checked)?.value || ""}
-                    onValueChange={(value) => {
-                      groupOptions.forEach(option =>
-                        handleGroupFilterChange(option.value, option.value === value)
-                      );
-                    }}
+                    onValueChange={handleGroupFilterChange}
                     className="max-h-[200px] overflow-auto p-2 space-y-2"
                   >
                     {groupOptions.map((option) => (

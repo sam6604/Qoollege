@@ -39,7 +39,7 @@ interface DetailsTabProps {
 }
 
 interface Group {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -70,18 +70,18 @@ export default function DetailsTab({
           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
         );
         if (!response.ok) {
-          throw new Error("Failed to fetch states");
+          throw new Error("Failed to fetch university groups");
         }
         const data = await response.json();
 
         return data.map((name: string, index: number) => ({
-          id: index + 1,
+          id: name,
           name,
         }));
 
       } catch (error) {
-        console.error("Error fetching states:", error);
-        throw new Error("Failed to fetch states");
+        console.error("Error fetching university groups:", error);
+        throw new Error("Failed to fetch university groups");
       }
     }
   })
@@ -146,10 +146,16 @@ export default function DetailsTab({
 
   const handleCreateGroup = (inputValue: string) => {
     // Handle creating a new university group
-    const newGroup = { id: Date.now(), name: inputValue };  // Example, adjust as needed
+    const newGroup = { id: inputValue, name: inputValue };  // Example, adjust as needed
     setGroups((prev) => [...prev, newGroup]);  // Assuming `groups` is a mutable list, adjust based on your data structure
     updateUniversityData("university_group", newGroup.name);  // Set the new group
   };
+
+  const groupOptions = groups.map((group) => ({
+    value: group.id,
+    label: group.name,
+    ...group,
+  }));
 
   return (
     <div className="space-y-6 w-full">
@@ -399,22 +405,14 @@ export default function DetailsTab({
                       ? "Creating new group..."
                       : "Select or create a university group..."
                   }
-                  options={groups.map((group) => ({
-                    value: group.id,
-                    label: group.name,
-                    ...group, // Pass the entire group object
-                  }))}
+                  options={groupOptions}
                   onChange={(newValue: any) => {
                     // Handle the selected group
                     const selectedGroup = newValue ? newValue.name : null; // Pass only the 'value' (the ID)
                     updateUniversityData("university_group", selectedGroup); // Pass the selected group ID
                   }}
                   onCreateOption={handleCreateGroup}  // Function to handle new group creation
-                  value={
-                    university.university_group
-                      ? { value: university.university_group, label: university.university_group }
-                      : null
-                  }
+                  value={groupOptions.find(o => o.name === university.university_group) || null}
                   unstyled
                   classNames={{
                     control: ({ isFocused }) =>

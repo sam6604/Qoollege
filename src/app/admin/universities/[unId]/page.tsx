@@ -29,8 +29,7 @@ async function getUniversity(
       throw new Error("Failed to fetch university data");
     }
 
-    const result = await response.json()
-    return result
+    return await response.json()
   } catch (error) {
     console.error("Error fetching preferences:", error);
     // Return empty preferences if fetch fails
@@ -184,7 +183,7 @@ export default async function University({
       university.academics?.cost_per_credit?.in_state || null,
     cost_per_credit_out_of_state:
       university.academics?.cost_per_credit?.out_of_state || null,
-      university_group: university.university_group
+    university_group: university.university_group
   } as University;
 
   const universitySourceData = universitySources;

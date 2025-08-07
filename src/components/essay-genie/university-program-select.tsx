@@ -21,8 +21,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { tryCatch } from "@/lib/try-catch";
 import type { TransformedUniversity, ApiResponse } from "@/types/essay-genie";
 import toast from "react-hot-toast";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { RecommendationResponse } from "@/types/recommendation";
+import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 interface UniversityProgramSelectorProps {
@@ -236,7 +235,7 @@ export default function UniversityProgramSelector({
               />
               <CommandList>
                 <CommandEmpty>
-                  {isLoadingUniversities || isRecommendationDataLoading || debouncedSearchQuery ? (
+                  {isLoadingUniversities || isRecommendationDataLoading ? (
                     <div className="flex items-center justify-center py-4">
                       <Loader2 className="h-4 w-4 text-primary animate-spin mr-2" />
                       <span>Searching colleges...</span>

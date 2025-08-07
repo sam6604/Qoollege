@@ -128,14 +128,14 @@ export default function University() {
           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
         );
         if (!response.ok) {
-          throw new Error("Failed to fetch states");
+          throw new Error("Failed to fetch university groups");
         }
         const data = await response.json();
 
         return data
       } catch (error) {
-        console.error("Error fetching states:", error);
-        throw new Error("Failed to fetch states");
+        console.error("Error fetching groups:", error);
+        throw new Error("Failed to fetch university groups");
       }
     }
   })
@@ -298,7 +298,7 @@ export default function University() {
     if (groupsData?.length === 0) return;
     if(groupsData) {
       setGroupOptions((prev) =>
-        groupsData.map((group : any) => {
+        groupsData.map((group : string) => {
           const existing = prev.find((opt) => opt.value === group);
           return {
             value: group,
@@ -415,11 +415,9 @@ export default function University() {
     );
   };
 
-  const handleGroupFilterChange = (value: string, checked: boolean) => {
+  const handleGroupFilterChange = (value: string) => {
     setGroupOptions((prev) =>
-      prev.map((option) =>
-        option.value === value ? { ...option, checked } : option
-      )
+      prev.map((option) => ({ ...option, checked: option.value === value }))
     );
   };
 
