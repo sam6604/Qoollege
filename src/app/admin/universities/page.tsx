@@ -22,6 +22,7 @@ import { AssignUserDialog } from "@/components/admin/universities/assign-user-di
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
 import { ApiResponse, TransformedUniversity } from "@/types/essay-genie";
+import { useQuery } from "@tanstack/react-query";
 
 // Pagination state interface
 interface PaginationState {
@@ -50,6 +51,7 @@ export default function University() {
   const [programsFilterOpen, setProgramsFilterOpen] = useState(false);
   const [athleticsFilterOpen, setAthleticsFilterOpen] = useState(false);
   const [stateFilterOpen, setStateFilterOpen] = useState(false);
+  const [groupFilterOpen, setGroupFilterOpen] = useState(false);
   const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
   // Row selection state
@@ -63,6 +65,7 @@ export default function University() {
     { value: "rejected", label: "Rejected", checked: false },
   ]);
   const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
+  const [groupOptions, setGroupOptions] = useState<StatusOption[]>([])
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
   const [rawStates, setRawStates] = useState<string[]>([]);
@@ -97,6 +100,11 @@ export default function University() {
     [stateOptions]
   );
 
+  const groupFilterString = useMemo(
+    () => groupOptions.find((opt) => opt.checked)?.value,
+    [groupOptions]
+  );
+
   const assigneeFilterString = useMemo(
     () => assigneeOptions.find((opt) => opt.checked)?.value,
     [assigneeOptions]
@@ -111,6 +119,26 @@ export default function University() {
     () => athleticsOptions.find((opt) => opt.checked)?.value,
     [athleticsOptions]
   );
+
+  const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
+    queryKey: ["groupsData"],
+    queryFn: async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch states");
+        }
+        const data = await response.json();
+
+        return data
+      } catch (error) {
+        console.error("Error fetching states:", error);
+        throw new Error("Failed to fetch states");
+      }
+    }
+  })
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -139,6 +167,14 @@ export default function University() {
         url += `&state=${encodeURIComponent(stateParams)}`;
       }
 
+      const selectedGroups = getFilteredGroupOptions();
+      if (selectedGroups.length > 0) {
+        const groupParams = selectedGroups
+          .map((group) => group.value)
+          .join(",");
+        url += `&university_group=${encodeURIComponent(groupParams)}`;
+      }
+
       // Add assignee parameters if any assignee filters are selected
       const selectedAssignees = getFilteredAssigneeOptions();
       if (selectedAssignees) {
@@ -165,7 +201,6 @@ export default function University() {
         } else if (selectedValues.includes("has_no_programs")) {
           url += `&has_programs=false`;
         }
-        console.log(url, "pro url");
       }
 
       const selectedAthletics = getFilteredAthleticsOptions();
@@ -177,7 +212,6 @@ export default function University() {
         } else if (selectedValues.includes("has_no_athletics")) {
           url += `&has_athletics=false`;
         }
-        console.log(url, "athe url");
       }
 
       const response = await fetchWithAuth(url);
@@ -204,6 +238,7 @@ export default function University() {
           created_at: university.created_at,
           updated_at: university.updated_at,
           status: university.status ? university.status.toLowerCase() : "draft",
+          university_group: university.university_group,
           created_by: university.created_by,
           assigned_to: university.assigned_to,
         })
@@ -258,6 +293,22 @@ export default function University() {
       })
     );
   }, [rawStates]);
+
+  useEffect(() => {
+    if (groupsData?.length === 0) return;
+    if(groupsData) {
+      setGroupOptions((prev) =>
+        groupsData.map((group : any) => {
+          const existing = prev.find((opt) => opt.value === group);
+          return {
+            value: group,
+            label: group,
+            checked: existing?.checked ?? false,
+          };
+        })
+      );
+    }
+  }, [groupsData]);
 
   // Count occurrences of each status
   const countStatuses = (data: TransformedUniversity[]) => {
@@ -320,6 +371,7 @@ export default function University() {
   }, [
     debouncedSearchQuery,
     stateFilterString,
+    groupFilterString,
     statusFilterString,
     assigneeFilterString,
     programsFilterString,
@@ -338,6 +390,7 @@ export default function University() {
     debouncedSearchQuery,
     statusFilterString,
     stateFilterString,
+    groupFilterString,
     assigneeFilterString,
     programsFilterString,
     athleticsFilterString,
@@ -356,6 +409,14 @@ export default function University() {
 
   const handleStateFilterChange = (value: string, checked: boolean) => {
     setStateOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+
+  const handleGroupFilterChange = (value: string, checked: boolean) => {
+    setGroupOptions((prev) =>
       prev.map((option) =>
         option.value === value ? { ...option, checked } : option
       )
@@ -391,6 +452,12 @@ export default function University() {
     );
   };
 
+  const clearGroupFilters = () => {
+    setGroupOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
   const clearAssigneeFilters = () => {
     setAssigneeOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
@@ -411,6 +478,10 @@ export default function University() {
 
   const getFilteredStateOptions = () => {
     return stateOptions.filter((option) => option.checked);
+  };
+
+  const getFilteredGroupOptions = () => {
+    return groupOptions.filter((option) => option.checked);
   };
 
   const getFilteredAssigneeOptions = () => {
@@ -803,13 +874,18 @@ export default function University() {
             programsOptions={programsOptions}
             athleticsOptions={athleticsOptions}
             stateOptions={stateOptions}
+            groupOptions={groupOptions}
             assigneeOptions={assigneeOptions}
             handleStateFilterChange={handleStateFilterChange}
             clearStateFilters={clearStateFilters}
+            handleGroupFilterChange={handleGroupFilterChange}
+            clearGroupFilters={clearGroupFilters}
             handleAssigneeFilterChange={handleAssigneeFilterChange}
             clearAssigneeFilters={clearAssigneeFilters}
             stateFilterOpen={stateFilterOpen}
             setStateFilterOpen={setStateFilterOpen}
+            groupFilterOpen={groupFilterOpen}
+            setGroupFilterOpen={setGroupFilterOpen}
             assigneeFilterOpen={assigneeFilterOpen}
             setAssigneeFilterOpen={setAssigneeFilterOpen}
             statusFilterOpen={statusFilterOpen}

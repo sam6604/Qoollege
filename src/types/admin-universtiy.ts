@@ -75,6 +75,7 @@ export interface University {
   website: string;
   campus_setting: string | null;
   school_size: string | null;
+  university_group: string | null;
 
   // Media
   logo_url: string | null;
@@ -282,6 +283,7 @@ export interface UniversityResponse {
   unid?: string | null;
   s_card_id?: number | null;
   status?: string | null;
+  university_group: string | null;
   campus_setting?: string | null;
   school_size?: number | null;
   name?: string | null;

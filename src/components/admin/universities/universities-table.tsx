@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Search, Filter, Check, X, MapPin, UserRound, Medal, GraduationCap } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Filter, Check, X, MapPin, UserRound, Medal, GraduationCap, University } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -45,6 +45,9 @@ interface AdminUniversityTableProps<TData, TValue> {
   stateOptions: StatusOption[]
   handleStateFilterChange: (value: string, checked: boolean) => void
   clearStateFilters: () => void
+  groupOptions: StatusOption[]
+  handleGroupFilterChange: (value: string, checked: boolean) => void
+  clearGroupFilters: () => void
   assigneeOptions: StatusOption[]
   handleAssigneeFilterChange: (value: string, checked: boolean) => void
   clearAssigneeFilters: () => void
@@ -52,6 +55,8 @@ interface AdminUniversityTableProps<TData, TValue> {
   setAssigneeFilterOpen: (open: boolean) => void
   stateFilterOpen: boolean
   setStateFilterOpen: (open: boolean) => void
+  groupFilterOpen: boolean
+  setGroupFilterOpen: (open: boolean) => void
   programsOptions: StatusOption[]
   programsFilterOpen: boolean
   setProgramsFilterOpen: (open: boolean) => void
@@ -84,6 +89,9 @@ export default function AdminUniversityTable<TData, TValue>({
   stateOptions,
   handleStateFilterChange,
   clearStateFilters,
+  groupOptions,
+  handleGroupFilterChange,
+  clearGroupFilters,
   assigneeOptions,
   statusOptions,
   athleticsOptions,
@@ -98,6 +106,8 @@ export default function AdminUniversityTable<TData, TValue>({
   setAthleticsFilterOpen,
   stateFilterOpen,
   setStateFilterOpen,
+  groupFilterOpen,
+  setGroupFilterOpen,
   assigneeFilterOpen,
   setAssigneeFilterOpen,
   statusFilterSearch,
@@ -203,6 +213,7 @@ export default function AdminUniversityTable<TData, TValue>({
               </PopoverContent>
             </Popover>
           </div>
+
           <div className="flex items-center gap-2">
             <Popover open={stateFilterOpen} onOpenChange={setStateFilterOpen}>
               <PopoverTrigger asChild>
@@ -335,6 +346,7 @@ export default function AdminUniversityTable<TData, TValue>({
               </PopoverContent>
             </Popover>
           </div>
+
           <div className="flex items-center gap-2">
             <Popover open={athleticsFilterOpen} onOpenChange={setAthleticsFilterOpen}>
               <PopoverTrigger asChild>
@@ -372,6 +384,51 @@ export default function AdminUniversityTable<TData, TValue>({
                 {athleticsOptions.filter(opt => opt.checked).length > 0 && (
                   <div className="p-2 border-t">
                     <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearAthleticsFilters}>
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Popover open={groupFilterOpen} onOpenChange={setGroupFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <University className="h-3.5 w-3.5" />
+                  Group
+                  {groupOptions.filter(opt => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      {groupOptions.filter(opt => opt.checked).length}
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+                  <RadioGroup
+                    value={groupOptions.find(option => option.checked)?.value || ""}
+                    onValueChange={(value) => {
+                      groupOptions.forEach(option =>
+                        handleGroupFilterChange(option.value, option.value === value)
+                      );
+                    }}
+                    className="max-h-[200px] overflow-auto p-2 space-y-2"
+                  >
+                    {groupOptions.map((option) => (
+                      <div key={option.value} className="flex items-center space-x-2">
+                        <RadioGroupItem value={option.value} id={`group-${option.value}`} />
+                        <label htmlFor={`group-${option.value}`} className="text-sm cursor-pointer">
+                          {option.label}
+                        </label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+                {groupOptions.filter(opt => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearGroupFilters}>
                       Clear filters
                     </Button>
                   </div>

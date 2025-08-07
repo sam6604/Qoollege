@@ -7,6 +7,7 @@ export interface University {
     created_at: string;
     updated_at: string | null;
     status: string;
+    university_group: string | null;
     created_by: string | null;
     assigned_to: string | null;
     approved_by: string | null;
@@ -30,6 +31,7 @@ export interface TransformedUniversity {
     created_at: string;
     updated_at: string | null;
     status: string;
+    university_group: string | null;
     created_by: string | null;
     assigned_to: string | null;
 }
