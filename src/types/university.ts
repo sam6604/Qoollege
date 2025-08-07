@@ -50,6 +50,7 @@ export interface University {
   website: string;
   campus_setting: string | null;
   school_size: string | null;
+  university_group: string | null;
   contact: {
     phone: string;
     email: string;
