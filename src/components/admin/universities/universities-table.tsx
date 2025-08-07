@@ -426,6 +426,13 @@ export default function AdminUniversityTable<TData, TValue>({
               </PopoverTrigger>
               <PopoverContent className="w-56 p-0" align="start">
                 <div className="max-h-[200px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+                  {
+                    groupOptions.length === 0 && (
+                      <div className="p-4 text-sm text-muted-foreground">
+                        No groups available. As you assign them to universities, they will show up here!
+                      </div>
+                    )
+                  }
                   <RadioGroup
                     value={groupOptions.find(option => option.checked)?.value || ""}
                     onValueChange={handleGroupFilterChange}
