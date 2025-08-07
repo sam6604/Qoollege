@@ -76,6 +76,17 @@ export function LoginForm() {
         <h1 className="text-center text-2xl font-semibold">Sign in</h1>
       </CardHeader>
       <CardContent className="space-y-4">
+        <OAuthButtons />
+        <div className="relative">
+          <div className="absolute inset-0 flex items-center">
+            <Separator />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="bg-background px-3 text-muted-foreground">
+              OR
+            </span>
+          </div>
+        </div>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -158,18 +169,6 @@ export function LoginForm() {
             </Button>
           </form>
         </Form>
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <Separator />
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="bg-background px-3 text-muted-foreground">
-              Or continue with
-            </span>
-          </div>
-        </div>
-        {/* @ts-ignore */}
-        <OAuthButtons />
       </CardContent>
       <CardFooter>
         <div className="mx-auto text-center w-full">
