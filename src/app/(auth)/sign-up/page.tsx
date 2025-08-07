@@ -11,7 +11,7 @@ export default function SignupPage() {
       <main className="bg-gradient-to-br from-blue-50 to-white">
         <ScrollArea className="h-screen">
           <div className="flex flex-col items-center justify-center py-8 w-11/12 mx-auto min-h-screen">
-            <Alert className="flex items-center justify-between flex-wrap gap-2 mb-6 max-w-md w-full border-blue-200 bg-blue-50/80 shadow-sm">
+            {/* <Alert className="flex items-center justify-between flex-wrap gap-2 mb-6 max-w-md w-full border-blue-200 bg-blue-50/80 shadow-sm">
               <div>
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-5 w-5 text-blue-600" />
@@ -23,7 +23,7 @@ export default function SignupPage() {
                 Qoollege now supports all institutions in Florida, California, Illinois, and Pennsylvania, plus the nation's Top Universities, including the Ivy League & Ivy Plus. More states are on the way!
                 </AlertDescription>
               </div>
-            </Alert>
+            </Alert> */}
 
             <SignUpForm />
           </div>

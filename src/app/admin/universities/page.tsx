@@ -60,6 +60,7 @@ export default function University() {
   const [programsFilterOpen, setProgramsFilterOpen] = useState(false);
   const [athleticsFilterOpen, setAthleticsFilterOpen] = useState(false);
   const [stateFilterOpen, setStateFilterOpen] = useState(false);
+  const [groupFilterOpen, setGroupFilterOpen] = useState(false);
   const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
   // Row selection state
@@ -73,6 +74,7 @@ export default function University() {
     { value: "rejected", label: "Rejected", checked: false },
   ]);
   const [stateOptions, setStateOptions] = useState<StateOption[]>([]);
+  const [groupOptions, setGroupOptions] = useState<StatusOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
   const [programsOptions, setProgramsOptions] = useState([
@@ -106,6 +108,11 @@ export default function University() {
     [stateOptions]
   );
 
+  const groupFilterString = useMemo(
+    () => groupOptions.find((opt) => opt.checked)?.value,
+    [groupOptions]
+  );
+
   const assigneeFilterString = useMemo(
     () => assigneeOptions.find((opt) => opt.checked)?.value,
     [assigneeOptions]
@@ -120,6 +127,26 @@ export default function University() {
     () => athleticsOptions.find((opt) => opt.checked)?.value,
     [athleticsOptions]
   );
+
+  const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
+    queryKey: ["groupsData"],
+    queryFn: async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch university groups");
+        }
+        const data = await response.json();
+
+        return data;
+      } catch (error) {
+        console.error("Error fetching groups:", error);
+        throw new Error("Failed to fetch university groups");
+      }
+    },
+  });
 
   const { data: statesData, isLoading: isStatesLoading } = useQuery<
     UniversityStatesResponse[]
@@ -168,6 +195,14 @@ export default function University() {
           .map((state) => state.value)
           .join(",");
         url += `&state=${encodeURIComponent(stateParams)}`;
+      }
+
+      const selectedGroups = getFilteredGroupOptions();
+      if (selectedGroups.length > 0) {
+        const groupParams = selectedGroups
+          .map((group) => group.value)
+          .join(",");
+        url += `&university_group=${encodeURIComponent(groupParams)}`;
       }
 
       // Add assignee parameters if any assignee filters are selected
@@ -233,6 +268,7 @@ export default function University() {
           created_at: university.created_at,
           updated_at: university.updated_at,
           status: university.status ? university.status.toLowerCase() : "draft",
+          university_group: university.university_group,
           created_by: university.created_by,
           assigned_to: university.assigned_to,
         })
@@ -286,6 +322,22 @@ export default function University() {
       );
     }
   }, [statesData]);
+
+  useEffect(() => {
+    if (groupsData?.length === 0) return;
+    if (groupsData) {
+      setGroupOptions((prev) =>
+        groupsData.map((group: string) => {
+          const existing = prev.find((opt) => opt.value === group);
+          return {
+            value: group,
+            label: group,
+            checked: existing?.checked ?? false,
+          };
+        })
+      );
+    }
+  }, [groupsData]);
 
   const countStatuses = (data: TransformedUniversity[]) => {
     return data.reduce(
@@ -347,6 +399,7 @@ export default function University() {
   }, [
     debouncedSearchQuery,
     stateFilterString,
+    groupFilterString,
     statusFilterString,
     assigneeFilterString,
     programsFilterString,
@@ -365,6 +418,7 @@ export default function University() {
     debouncedSearchQuery,
     statusFilterString,
     stateFilterString,
+    groupFilterString,
     assigneeFilterString,
     programsFilterString,
     athleticsFilterString,
@@ -386,6 +440,12 @@ export default function University() {
       prev.map((option) =>
         option.value === value ? { ...option, checked } : option
       )
+    );
+  };
+
+  const handleGroupFilterChange = (value: string) => {
+    setGroupOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: option.value === value }))
     );
   };
 
@@ -418,6 +478,12 @@ export default function University() {
     );
   };
 
+  const clearGroupFilters = () => {
+    setGroupOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
   const clearAssigneeFilters = () => {
     setAssigneeOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
@@ -438,6 +504,10 @@ export default function University() {
 
   const getFilteredStateOptions = () => {
     return stateOptions.filter((option) => option.checked);
+  };
+
+  const getFilteredGroupOptions = () => {
+    return groupOptions.filter((option) => option.checked);
   };
 
   const getFilteredAssigneeOptions = () => {
@@ -830,13 +900,18 @@ export default function University() {
             programsOptions={programsOptions}
             athleticsOptions={athleticsOptions}
             stateOptions={stateOptions}
+            groupOptions={groupOptions}
             assigneeOptions={assigneeOptions}
             handleStateFilterChange={handleStateFilterChange}
             clearStateFilters={clearStateFilters}
+            handleGroupFilterChange={handleGroupFilterChange}
+            clearGroupFilters={clearGroupFilters}
             handleAssigneeFilterChange={handleAssigneeFilterChange}
             clearAssigneeFilters={clearAssigneeFilters}
             stateFilterOpen={stateFilterOpen}
             setStateFilterOpen={setStateFilterOpen}
+            groupFilterOpen={groupFilterOpen}
+            setGroupFilterOpen={setGroupFilterOpen}
             assigneeFilterOpen={assigneeFilterOpen}
             setAssigneeFilterOpen={setAssigneeFilterOpen}
             statusFilterOpen={statusFilterOpen}

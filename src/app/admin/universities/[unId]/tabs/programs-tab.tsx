@@ -27,7 +27,7 @@ import SourcesPopover from "@/components/admin/universities/sources-popover"
 import { getSources } from "../university-form"
 import { useRouter } from "next/navigation"
 import { CurrencyInput } from "@/components/ui/currency-input"
-
+import { PricingOverride } from "@/types/admin-universtiy"
 interface ProgramsTabProps {
   university: University
   universitySourceData: UniversityFieldSource[]
@@ -35,6 +35,9 @@ interface ProgramsTabProps {
   onSave: () => Promise<void>
   hasChanges: boolean
   isSaving: boolean
+  inStateCostPerCredit: number | null; // New prop
+  outOfStateCostPerCredit: number | null; // New prop
+  overridePricingData: PricingOverride[] | null; // New prop for override data
 }
 
 // Level to designation mapping
@@ -48,6 +51,17 @@ const LEVEL_DESIGNATION_MAPPING = {
   7: "First Professional Degree",
   8: "Graduate/Professional Certificate",
 } as const
+
+const LEVEL_CPC_API_MAPPING = {
+  1: "UNDERGRADUATE_CERTIFICATE",
+  2: "ASSOCIATES",
+  3: "BACHELORS",
+  4: "POST_BACCALAUREATE_CERTIFICATE",
+  5: "MASTERS",
+  6: "DOCTORAL",
+  7: "FIRST_PROFESSIONAL",
+  8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
+}
 
 // Reverse mapping for designation to level
 const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).reduce(
@@ -107,6 +121,9 @@ export default function ProgramsTab({
   onSave,
   hasChanges,
   isSaving: parentIsSaving,
+  inStateCostPerCredit,
+  outOfStateCostPerCredit,
+  overridePricingData
 }: ProgramsTabProps) {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -138,6 +155,32 @@ export default function ProgramsTab({
       setLocalPrograms(Array.isArray(university.programs) ? [...university.programs] : [])
     }
   }, [university, isSaving])
+
+
+  // Function to calculate tuition based on designation
+  const calculateTuition = (
+    level: number,
+    credits: number | null,
+    overridePricingData: PricingOverride[] | null,
+    inStateCostPerCredit: number | null,
+    outOfStateCostPerCredit: number | null,
+    type: "in" | "out"
+  ) => {
+    if (credits === null) return null;
+    const designation = LEVEL_CPC_API_MAPPING[level as keyof typeof LEVEL_CPC_API_MAPPING];
+    if (!designation) return null;
+
+    const override = overridePricingData?.find((item) => item.designation === designation);
+
+    let costPerCredit: number | null = null;
+    if (override) {
+      costPerCredit = type === "in" ? override.cost_per_credit_in_state : override.cost_per_credit_out_of_state;
+    } else {
+      costPerCredit = type === "in" ? inStateCostPerCredit : outOfStateCostPerCredit;
+    }
+
+    return costPerCredit !== null ? costPerCredit * credits : null;
+  };
 
   // Enhanced refresh function to ensure data is updated everywhere
   const refreshProgramsData = async (updatedPrograms?: Program[]) => {
@@ -603,11 +646,14 @@ export default function ProgramsTab({
                       </Label>
                       <CurrencyInput
                         id="inStateTuition"
-                        value={
-                          university.cost_per_credit_in_state && newProgram.credits
-                            ? university.cost_per_credit_in_state * newProgram.credits
-                            : null
-                        }
+                        value={calculateTuition(
+                          newProgram.level,
+                          newProgram.credits,
+                          overridePricingData,
+                          inStateCostPerCredit,
+                          outOfStateCostPerCredit,
+                          "in"
+                        )}
                         disabled
                         placeholder="Missing data"
                       />
@@ -621,11 +667,14 @@ export default function ProgramsTab({
                       </Label>
                       <CurrencyInput
                         id="outStateTuition"
-                        value={
-                          university.cost_per_credit_out_of_state && newProgram.credits
-                            ? university.cost_per_credit_out_of_state * newProgram.credits
-                            : null
-                        }
+                        value={calculateTuition(
+                          newProgram.level,
+                          newProgram.credits,
+                          overridePricingData,
+                          inStateCostPerCredit,
+                          outOfStateCostPerCredit,
+                          "out"
+                        )}
                         disabled
                         placeholder="Missing data"
                       />
