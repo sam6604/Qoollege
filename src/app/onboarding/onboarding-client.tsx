@@ -47,6 +47,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logout } from "@/app/(auth)/actions/auth-actions";
+import Image from "next/image";
 
 interface OnboardingClientProps {
   user: Session["user"];
@@ -455,12 +456,19 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
             >
               {/* Logo/Brand */}
               <div className="flex items-center space-x-3">
-                <div className="w-12 h-12 bg-main rounded-xl flex items-center justify-center">
+                {/* <div className="w-12 h-12 bg-main rounded-xl flex items-center justify-center">
                   <span className="text-white font-bold text-xl">Q</span>
                 </div>
                 <span className="text-2xl font-bold text-gray-900">
                   Qoollege
-                </span>
+                </span> */}
+                <Image
+                  src="/qoollege.png"
+                  alt="Qoollege"
+                  className="-ml-4"
+                  width={200}
+                  height={200}
+                />
               </div>
 
               {/* Main Heading */}
@@ -470,12 +478,12 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
                   <span className="block text-main">started...</span>
                 </h1>
                 <p className="text-xl lg:text-2xl text-gray-600 leading-relaxed">
-                  Let's personalize your experience
+                  {"Let's personalize your experience."}
                 </p>
-                <p className="text-lg text-gray-500 leading-relaxed max-w-md">
+                {/* <p className="text-lg text-gray-500 leading-relaxed max-w-md">
                   We just need a few details to tailor Qoollege specifically for
                   your academic journey.
-                </p>
+                </p> */}
               </div>
 
               {/* Feature Points */}

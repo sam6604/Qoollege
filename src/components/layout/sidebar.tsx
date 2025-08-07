@@ -344,10 +344,10 @@ export function AppSidebar({
           <SidebarGroupContent>
             <SidebarMenu>
               {/* Profile submenu (free feature) - render first */}
-              <SidebarMenuItem>
+              <SidebarMenuItem className="!focus:bg-current">
                 <SidebarMenuButton
                   onClick={() => setIsProfileOpen(!isProfileOpen)}
-                  className="w-full justify-between"
+                  className="w-full justify-between "
                 >
                   <div className="flex items-center gap-2">
                     <User2 className="h-4 w-4" />

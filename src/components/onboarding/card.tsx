@@ -40,11 +40,12 @@ export default function OnboardingCard({
     <div className="bg-white w-full rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
       {/* Header section with main color accent */}
       <div className="bg-gradient-to-r from-main/5 to-main/10 px-8 pt-12 pb-8">
-        <h2 className="text-center font-bold text-2xl md:text-3xl text-gray-900 mb-3">
+        {/* <h2 className="text-center font-bold text-2xl md:text-3xl text-gray-900 mb-3">
           {heading}
-        </h2>
-        <p className="text-center text-base md:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
-          {subHeading}
+        </h2> */}
+        <p className="text-left text-base md:text-lg text-gray-600 max-w-2xl mx-auto leading-relaxed">
+          {/* {subHeading} */}
+          {"We just need a few details to know for your academic journey."}
         </p>
       </div>
 

@@ -303,11 +303,6 @@ export function DashboardContent() {
   // TODO: Replace with your actual Lottie JSON data
   const processingAnimationData = null; // Add your Lottie JSON here
 
-  // Check subscription status early and show upgrade UI if not active
-  if (session?.user?.stripeSubscriptionStatus !== "active") {
-    return <UpgradePromptUI firstName={session?.user?.firstName} />;
-  }
-
   // Fetch recommendations with react-query
   const {
     data: recommendationsData,
@@ -335,14 +330,21 @@ export function DashboardContent() {
         );
       }
 
+      // Parse JSON once to avoid "body stream already read" error
+      const { data: jsonData, error: parseError } = await tryCatch(
+        response.json()
+      );
+
+      if (parseError) {
+        throw new Error(`Failed to parse response: ${parseError.message}`);
+      }
+
+      console.log(jsonData);
+
       // Handle 403 errors specifically
       if (response.status === 403) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
-        if (!parseError && errorData?.detail) {
-          throw new AccessError(errorData.detail);
+        if (jsonData?.detail) {
+          throw new AccessError(jsonData.detail);
         } else {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
@@ -352,29 +354,25 @@ export function DashboardContent() {
 
       // Handle 400 errors for missing preferences
       if (response.status === 400) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
         if (
-          !parseError &&
-          errorData?.detail?.includes(
+          jsonData?.detail?.includes(
             "Invalid recommendation status: MAJOR_NOT_FOUND"
           )
         ) {
           // Return a special response that we can handle in the UI
           return { status: "MAJOR_NOT_FOUND", recommendations: [] };
         }
-      }
 
-      const { data: jsonData, error: parseError } = await tryCatch(
-        response.json()
-      );
-
-      console.log(jsonData);
-
-      if (parseError) {
-        throw new Error(`Failed to parse response: ${parseError.message}`);
+        if (
+          jsonData?.detail?.includes(
+            "Invalid recommendation status: CGPA_NOT_FOUND"
+          ) ||
+          jsonData?.detail?.includes(
+            "Invalid recommendation status: EDUCATION_NOT_FOUND"
+          )
+        ) {
+          return { status: "CGPA_NOT_FOUND", recommendations: [] };
+        }
       }
 
       if (!response.ok) {
@@ -383,7 +381,9 @@ export function DashboardContent() {
 
       return jsonData;
     },
-    enabled: !!session?.backendToken,
+    enabled:
+      !!session?.backendToken &&
+      session?.user?.stripeSubscriptionStatus === "active",
     refetchOnWindowFocus: false,
     refetchOnMount: "always",
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -416,14 +416,19 @@ export function DashboardContent() {
         throw fetchError;
       }
 
+      // Parse JSON once to avoid "body stream already read" error
+      const { data: jsonData, error: parseError } = await tryCatch(
+        response.json()
+      );
+
+      if (parseError) {
+        throw parseError;
+      }
+
       // Handle 403 errors specifically
       if (response.status === 403) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
-        if (!parseError && errorData?.detail) {
-          throw new AccessError(errorData.detail);
+        if (jsonData?.detail) {
+          throw new AccessError(jsonData.detail);
         } else {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
@@ -433,27 +438,14 @@ export function DashboardContent() {
 
       // Handle 400 errors for missing preferences
       if (response.status === 400) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
         if (
-          !parseError &&
-          errorData?.detail?.includes(
+          jsonData?.detail?.includes(
             "Invalid recommendation status: MAJOR_NOT_FOUND"
           )
         ) {
           // Return a special response that we can handle in the UI
           return { status: "MAJOR_NOT_FOUND", recommendations: [] };
         }
-      }
-
-      const { data: jsonData, error: parseError } = await tryCatch(
-        response.json()
-      );
-
-      if (parseError) {
-        throw parseError;
       }
 
       if (!response.ok) {
@@ -473,6 +465,7 @@ export function DashboardContent() {
     },
     enabled:
       !!session?.backendToken &&
+      session?.user?.stripeSubscriptionStatus === "active" &&
       (recommendationsData?.status === "PROCESSING" ||
         recommendationsData?.status === "COMPLETED"),
     refetchInterval:
@@ -494,6 +487,11 @@ export function DashboardContent() {
 
   // Use polled data if available, otherwise use original data
   const currentData = polledData || recommendationsData;
+
+  // Check subscription status early and show upgrade UI if not active
+  if (session?.user?.stripeSubscriptionStatus !== "active") {
+    return <UpgradePromptUI firstName={session?.user?.firstName} />;
+  }
 
   // Loading state (including when session is loading)
   if (!session || isLoading) {
