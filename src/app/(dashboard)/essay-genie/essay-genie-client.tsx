@@ -37,16 +37,6 @@ export default function EssayGenieClient({ user }: EssayGenieClientProps) {
   const [isLoadingStats, setIsLoadingStats] = useState(true);
   const router = useRouter();
 
-  // Check terms acceptance
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      if (!localStorage.getItem("essay_genie_terms_acceptance")) {
-        // Will be handled by TermsAndConditions component
-        return;
-      }
-    }
-  }, []);
-
   const fetchUniversityProgramStats = async () => {
     setIsLoadingStats(true);
 
@@ -86,12 +76,7 @@ export default function EssayGenieClient({ user }: EssayGenieClientProps) {
 
     setIsStarting(true);
 
-    // Add a small delay for better UX
-    setTimeout(() => {
-      router.push(
-        `/essay-genie/${selectedUniversity.id}/${selectedProgram.id}`
-      );
-    }, 1000);
+    router.push(`/essay-genie/${selectedUniversity.id}/${selectedProgram.id}`);
   };
 
   // Show terms if not accepted

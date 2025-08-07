@@ -126,7 +126,8 @@ export default function LinkedAccountsClient({
 
           if (!response.ok) {
             toast.error(
-              response.text || "Failed to fetch invitations sent data."
+              (await response.text()) ||
+                "Failed to fetch invitations sent data."
             );
           }
 
