@@ -121,7 +121,9 @@ export default function University() {
     [athleticsOptions]
   );
 
-  const { data: statesData, isLoading: isStatesLoading } = useQuery<UniversityStatesResponse[]>({
+  const { data: statesData, isLoading: isStatesLoading } = useQuery<
+    UniversityStatesResponse[]
+  >({
     queryKey: ["states"],
     queryFn: async () => {
       try {
@@ -133,13 +135,13 @@ export default function University() {
         }
         const data = await response.json();
 
-        return data
+        return data;
       } catch (error) {
         console.error("Error fetching states:", error);
         throw new Error("Failed to fetch states");
       }
-    }
-  })
+    },
+  });
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -269,7 +271,7 @@ export default function University() {
   useEffect(() => {
     if (statesData?.length === 0) return;
 
-    if(statesData) {
+    if (statesData) {
       setStateOptions((prev) =>
         statesData.map((state) => {
           const existing = prev.find((opt) => opt.value === state.abb);
@@ -278,7 +280,7 @@ export default function University() {
             label: state.state,
             checked: existing?.checked ?? false,
             published: state.published,
-            ready: state.ready
+            ready: state.ready,
           };
         })
       );
@@ -314,8 +316,9 @@ export default function University() {
         setAssigneeOptions(
           result.data.map((user: User) => ({
             value: user.id,
-            label: `${user.first_name || "Unnamed"} ${user.last_name || "User"
-              }`,
+            label: `${user.first_name || "Unnamed"} ${
+              user.last_name || "User"
+            }`,
             checked: user.id === session?.user?.sub,
           }))
         );
@@ -688,12 +691,12 @@ export default function University() {
         >
           {row.original.updated_at
             ? new Date(row.original.updated_at).toLocaleString("en-GB", {
-              day: "2-digit",
-              month: "2-digit",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
+                day: "2-digit",
+                month: "2-digit",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
             : "N/A"}
         </div>
       ),

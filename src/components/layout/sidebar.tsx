@@ -49,7 +49,12 @@ interface NavItemProps {
 }
 
 // Premium features that require subscription
-const PREMIUM_FEATURES = ["/sat-coach", "/essay-genie", "/linked-accounts"];
+const PREMIUM_FEATURES = [
+  "/sat-coach",
+  "/essay-genie",
+  "/linked-accounts",
+  "/recommendations",
+];
 
 function NavItem({
   href,

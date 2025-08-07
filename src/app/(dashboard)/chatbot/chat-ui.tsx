@@ -2,7 +2,14 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { format } from "date-fns";
-import { Send, AlertCircle, User, Sparkles, Loader2 } from "lucide-react";
+import {
+  Send,
+  AlertCircle,
+  User,
+  Sparkles,
+  Loader2,
+  Crown,
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { Session } from "next-auth";
@@ -11,10 +18,12 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
 import type { InitialChatMessage } from "./page";
 import Image from "next/image";
 import EnhancedMarkdown from "@/components/chat/enhanced-markdown";
 import UniversityCardSkeleton from "@/components/chat/university-card-skeleton";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -22,16 +31,8 @@ interface ChatUiProps {
   userId: string;
 }
 
-// Message limit feature - uncomment to enable
-const MONTHLY_MESSAGE_LIMIT = 100;
-
-// const isCurrentMonth = (date: Date): boolean => {
-//   const now = new Date();
-//   return (
-//     date.getMonth() === now.getMonth() &&
-//     date.getFullYear() === now.getFullYear()
-//   );
-// };
+// Message limit for free users
+const FREE_USER_MESSAGE_LIMIT = 10;
 
 const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
@@ -130,26 +131,104 @@ const TypingIndicator = () => (
   </div>
 );
 
+const MessageLimitIndicator = ({
+  currentMessages,
+  maxMessages,
+  isLimitExceeded,
+  onUpgradeClick,
+}: {
+  currentMessages: number;
+  maxMessages: number;
+  isLimitExceeded: boolean;
+  onUpgradeClick: () => void;
+}) => {
+  const remainingMessages = Math.max(0, maxMessages - currentMessages);
+  const progressPercentage = (currentMessages / maxMessages) * 100;
+
+  if (isLimitExceeded) {
+    return (
+      <Alert className="mb-4 border-amber-200 bg-amber-50">
+        <Crown className="h-4 w-4 text-amber-600" />
+        <AlertTitle className="text-amber-800">
+          Message Limit Reached
+        </AlertTitle>
+        <AlertDescription className="text-amber-700">
+          <div className="space-y-3">
+            <p>
+              You've used all {maxMessages} free messages. Upgrade to Premium
+              for unlimited chat with Ollie!
+            </p>
+            <Button
+              onClick={onUpgradeClick}
+              className="bg-main hover:bg-main/90 text-white font-medium"
+              size="sm"
+            >
+              <Crown className="h-4 w-4 mr-2" />
+              Upgrade to Premium
+            </Button>
+          </div>
+        </AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <Alert className="mb-4 border-blue-200 bg-blue-50">
+      <Sparkles className="h-4 w-4 text-blue-600" />
+      <AlertTitle className="text-blue-800">Free Plan</AlertTitle>
+      <AlertDescription className="text-blue-700">
+        <div className="space-y-3">
+          <div className="flex items-center justify-between text-sm">
+            <span>{remainingMessages} messages remaining</span>
+            <span className="font-medium">
+              {currentMessages}/{maxMessages}
+            </span>
+          </div>
+          <Progress value={progressPercentage} className="h-2 bg-blue-200" />
+          <div className="flex items-center justify-between">
+            <span className="text-xs">Upgrade for unlimited messages</span>
+            <Button
+              onClick={onUpgradeClick}
+              variant="outline"
+              size="sm"
+              className="border-blue-300 text-blue-700 hover:bg-blue-100"
+            >
+              <Crown className="h-3 w-3 mr-1" />
+              Upgrade
+            </Button>
+          </div>
+        </div>
+      </AlertDescription>
+    </Alert>
+  );
+};
+
 export default function ChatUi({
   initialMessages,
   session,
   userId,
 }: ChatUiProps) {
-  // Message limit calculations - uncomment to enable
-  // const initialUserMessagesThisMonth = initialMessages.filter(
-  //   (msg) =>
-  //     msg.role === "user" &&
-  //     msg.createdAt &&
-  //     isCurrentMonth(new Date(msg.createdAt))
-  // ).length;
-  const initialUserMessagesThisMonth = 0;
+  // Check if user has active subscription
+  const hasActiveSubscription =
+    session?.user?.stripeSubscriptionStatus === "active";
 
-  // const [newMessagesSentThisSession, setNewMessagesSentThisSession] =
-  //   useState(0);
+  // Count initial user messages for free users
+  const initialUserMessages = hasActiveSubscription
+    ? 0
+    : initialMessages.filter((msg) => msg.role === "user").length;
+
+  const [newMessagesSentThisSession, setNewMessagesSentThisSession] =
+    useState(0);
   const [isToolCalling, setIsToolCalling] = useState(false);
-  // const totalMonthlyMessages =
-  //   initialUserMessagesThisMonth + newMessagesSentThisSession;
-  const isLimitExceeded = false; // Disabled for now
+  const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
+
+  // Calculate total user messages for free users
+  const totalUserMessages = hasActiveSubscription
+    ? 0
+    : initialUserMessages + newMessagesSentThisSession;
+
+  const isLimitExceeded =
+    !hasActiveSubscription && totalUserMessages >= FREE_USER_MESSAGE_LIMIT;
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -170,9 +249,9 @@ export default function ChatUi({
         return fetch(input, { ...init, headers });
       },
       onFinish: (message) => {
-        // if (message.role === "user") {
-        //   setNewMessagesSentThisSession((prev) => prev + 1);
-        // }
+        if (message.role === "user" && !hasActiveSubscription) {
+          setNewMessagesSentThisSession((prev) => prev + 1);
+        }
         setIsToolCalling(false);
       },
       onError: (err) => {
@@ -223,6 +302,12 @@ export default function ChatUi({
     }
   }, [isLoading, scrollToBottom]);
 
+  const handleUpgradeSuccess = () => {
+    setIsUpgradePopupOpen(false);
+    // Refresh the page to update subscription status
+    window.location.reload();
+  };
+
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || isLoading) return;
@@ -251,10 +336,15 @@ export default function ChatUi({
 
   return (
     <div className="flex flex-col h-[calc(100vh-5rem)] w-full mt-4">
-      {/* <MessageLimitBanner
-        used={totalMonthlyMessages}
-        limit={MONTHLY_MESSAGE_LIMIT}
-      /> */}
+      {/* Message Limit Indicator for free users */}
+      {!hasActiveSubscription && (
+        <MessageLimitIndicator
+          currentMessages={totalUserMessages}
+          maxMessages={FREE_USER_MESSAGE_LIMIT}
+          isLimitExceeded={isLimitExceeded}
+          onUpgradeClick={() => setIsUpgradePopupOpen(true)}
+        />
+      )}
 
       {/* Error Alert - Fixed height */}
       {error && (
@@ -375,7 +465,7 @@ export default function ChatUi({
                   ref={inputRef}
                   placeholder={
                     isLimitExceeded
-                      ? "Message limit reached for this month"
+                      ? "Message limit reached. Upgrade to continue chatting..."
                       : "Ask me about universities, programs, or get personalized recommendations..."
                   }
                   value={input}
@@ -410,16 +500,17 @@ export default function ChatUi({
 
             <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
               <span>Press Enter to send • Shift+Enter for new line</span>
-              {/* {!isLimitExceeded && (
-                <span>
-                  {MONTHLY_MESSAGE_LIMIT - totalMonthlyMessages} messages
-                  remaining
-                </span>
-              )} */}
             </div>
           </div>
         </Card>
       </div>
+
+      {/* Upgrade Popup */}
+      <UpgradePopup
+        isOpen={isUpgradePopupOpen}
+        onClose={() => setIsUpgradePopupOpen(false)}
+        onSuccess={handleUpgradeSuccess}
+      />
     </div>
   );
 }

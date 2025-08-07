@@ -8,20 +8,22 @@ import {
   Brain,
   Clipboard,
   Link2,
+  GraduationCap,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 export const navigationItems: NavItem[] = [
   {
-    title: "My Dashboard",
-    href: "/",
-    icon: BarChart2,
-  },
-  {
     title: "Explore Colleges",
     href: "/universities",
     icon: Building2,
   },
+  {
+    title: "Recommendations",
+    href: "/recommendations",
+    icon: GraduationCap,
+  },
+
   {
     title: "Ollie",
     href: "/chatbot",

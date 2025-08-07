@@ -1,5 +1,5 @@
-import { DashboardContent } from "../../components/dashboard/dashboard-content";
+import { redirect } from "next/navigation";
 
-export default async function HomePage() {
-  return <DashboardContent />;
+export default function HomePage() {
+  redirect("/universities");
 }
