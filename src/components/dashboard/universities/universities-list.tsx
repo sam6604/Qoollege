@@ -9,8 +9,10 @@ import { RecommendationComparisonModal } from "./recommendation-comparison-modal
 
 export function UniversityList({
   initialUniversities,
+  status,
 }: {
   initialUniversities: UniversityRecommendation[];
+  status?: string;
 }) {
   const [universities, setUniversities] = useState<UniversityRecommendation[]>(
     initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
@@ -30,11 +32,14 @@ export function UniversityList({
     setComparedUniversities(compared);
   }, [universities]);
 
+  // Determine if enrichment is pending
+  const isEnrichmentPending = status === "COMPLETED";
+
   if (universities.length === 0) {
     return (
       <p className="text-center text-gray-600 py-8">
-        Sorry, but we couldn't find any colleges matching your profile at
-        this moment. Please try again later, or contact one of our executives at
+        Sorry, but we couldn't find any colleges matching your profile at this
+        moment. Please try again later, or contact one of our executives at
         help@qoollege.com for personalized recommendations.
       </p>
     );
@@ -113,6 +118,7 @@ export function UniversityList({
             university={university}
             onToggleCompare={toggleCompare}
             compareCount={compareCount}
+            isEnrichmentPending={isEnrichmentPending}
           />
         ))}
       </div>

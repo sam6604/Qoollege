@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -24,13 +24,6 @@ import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
 import toast from 'react-hot-toast';
-
-interface StateSelectProps {
-  preferences: {
-    state: string
-  }
-  updatePreferences: (section: string, field: string, value: string) => void
-}
 
 // Constants for dropdown options
 const STATES = [
@@ -113,6 +106,8 @@ interface GeographyTabProps {
   isSaving: boolean;
 }
 
+const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
+
 export default function GeographyTab({
   preferences,
   updatePreferences,
@@ -152,11 +147,9 @@ export default function GeographyTab({
   function StateCommandItem({
     state,
     selectedState,
-
   }: {
     state: { value: string; label: string }
-    selectedState: string
-
+    selectedState: string[]
   }) {
     // Get the close function from our hook
     const closePopover = usePopoverClose()
@@ -165,14 +158,22 @@ export default function GeographyTab({
       <CommandItem
         value={`${state.label} ${state.value}`}
         className="text-sm"
-        onSelect={() => {
-          updatePreferences("geography", "state", state.value)
+        onMouseDown={(e) => {
+          e.preventDefault();
+
+          const current = preferences.state || [];
+          const newStates = current.includes(state.value)
+            ? current.filter((s) => s !== state.value)
+            : [...current, state.value];
+          updatePreferences("geography", "state", newStates)
           // Close the popover after selection
-          closePopover()
+          // closePopover()
         }}
       >
-        <Check className={cn("mr-2 h-4 w-4", selectedState === state.value ? "opacity-100" : "opacity-0")} />
         {state.label}
+        {preferences.state.includes(state.value) && (
+          <CheckIcon className="ml-auto h-4 w-4" />
+        )}
       </CommandItem>
     )
   }
@@ -202,14 +203,21 @@ export default function GeographyTab({
           </Label>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" role="combobox" className="w-full justify-between text-sm h-10 rounded-md">
-                {preferences.state ? STATES.find((state) => state.value === preferences.state)?.label : "Select state..."}
+              <Button variant="outline" role="combobox" className="w-full justify-between items-center text-sm h-10 rounded-md">
+                <span className="truncate">
+                  {Array.isArray(preferences.state) && preferences.state.length > 0
+                    ? preferences.state
+                      .map((code) => stateMap.get(code))
+                      .filter(Boolean)
+                      .join(", ")
+                    : "Select states..."}
+                </span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="p-0" align="start">
               <Command className="w-full">
-                <CommandInput placeholder="Search state..."/>
+                <CommandInput placeholder="Search state..." />
                 <CommandList>
                   <CommandEmpty>No state found.</CommandEmpty>
                   <CommandGroup className="max-h-60 overflow-y-auto">

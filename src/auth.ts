@@ -47,9 +47,11 @@ export const {
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // Update session every 24 hours
   },
   debug: true, // Enable debug mode
   secret: process.env.AUTH_SECRET,
+  trustHost: true, // Trust the host for better compatibility
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,

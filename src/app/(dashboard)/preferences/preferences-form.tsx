@@ -71,7 +71,7 @@ export default function PreferencesForm({
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<PreferencesState>({
     geography: initialPreferences?.geography || {
-      state: "",
+      state: [],
       urbanRural: "",
       localAmenities: [],
       campusSize: "",

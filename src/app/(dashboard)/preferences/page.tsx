@@ -13,7 +13,7 @@ import { tryCatch } from "@/lib/try-catch";
 
 const fallbackData = {
   geography: {
-    state: "",
+    state: [],
     urbanRural: "",
     localAmenities: [],
     campusSize: "",
@@ -168,6 +168,7 @@ async function getPreferences(): Promise<{
   try {
     const responseData = await data.json();
     return { data: responseData, error: null };
+
   } catch (error) {
     console.error("Error parsing preferences:", error);
     return {

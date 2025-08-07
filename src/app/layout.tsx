@@ -41,7 +41,11 @@ export default function RootLayout({
       <CSPostHogProvider>
         <body className={figtree.className + " text-[#171717]"}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
-          <SessionProvider refetchOnWindowFocus={false} refetchInterval={10000}>
+          <SessionProvider
+            refetchOnWindowFocus={true}
+            refetchInterval={300}
+            refetchWhenOffline={false}
+          >
             <PostHogIdentifySession />
             <Toaster />
             <QueryProvider>{children}</QueryProvider>

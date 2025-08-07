@@ -14,8 +14,34 @@ import { Logo } from "@/components/logo";
 export default function RoleSelection() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const router = useRouter();
-  const { data: session, update } = useSession();
+  const { data: session, update, status } = useSession();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Show loading state while session is being hydrated
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="w-full max-w-lg mx-auto">
+          <Card className="">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+              <p className="text-center text-muted-foreground mt-4">
+                Loading...
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle unauthenticated state (shouldn't happen due to server-side check, but good safety net)
+  // if (status === "unauthenticated") {
+  //   router.push("/sign-in");
+  //   return null;
+  // }
 
   const roles = [
     {
@@ -42,41 +68,45 @@ export default function RoleSelection() {
       return;
     }
 
-    if (session?.user?.sub) {
-      setIsLoading(true);
+    // Ensure we have a valid authenticated session
+    // if (status !== "authenticated" || !session?.user?.sub) {
+    //   toast.error("Session expired. Please sign in again.");
+    //   router.push("/sign-in");
+    //   return;
+    // }
 
-      try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/user/role-selection`,
-          {
-            method: "POST",
-            body: JSON.stringify({ role: selectedRole }),
-          }
-        );
+    setIsLoading(true);
 
-        const result = await response.json();
-
-        if (!response.ok) {
-          toast.error(result.detail || "Failed to assign role");
-          return;
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/user/role-selection`,
+        {
+          method: "POST",
+          body: JSON.stringify({ role: selectedRole }),
         }
+      );
 
-        // Update the session with the new role
-        await update({
-          roles: [...(session.user.roles || []), selectedRole],
-        });
-        // if (selectedRole === "PARENT") {
-        //   router.push("/");
-        // } else {
-        //   router.push("/onboarding");
-        // }
-        router.push("/");
-      } catch (error) {
-        console.error("Role assignment error:", error);
-        toast.error("Failed to assign role");
-      } finally {
-        setIsLoading(false);
+      const result = await response.json();
+
+      if (!response.ok) {
+        toast.error(result.detail || "Failed to assign role");
+        return;
       }
+
+      // Update the session with the new role
+      await update({
+        roles: [...(session?.user.roles || []), selectedRole],
+      });
+      // if (selectedRole === "PARENT") {
+      //   router.push("/");
+      // } else {
+      //   router.push("/onboarding");
+      // }
+      router.push("/");
+    } catch (error) {
+      console.error("Role assignment error:", error);
+      toast.error("Failed to assign role");
+      setIsLoading(false);
     }
   };
 

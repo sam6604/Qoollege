@@ -50,15 +50,15 @@ const getBundlePrice = (grade: string): number => {
     "11": BUNDLES.GRADE_11.price,
     "12": BUNDLES.GRADE_12.price,
   };
-  return bundleMap[grade] || 599;
+  return bundleMap[grade] || 999;
 };
 
 // Get discount percentage for bundle
 const getBundleDiscount = (grade: string): number => {
   const discountMap: Record<string, number> = {
-    "9": 15,
-    "10": 12,
-    "11": 10,
+    "9": 24, // Updated from 15% to 24% (was 23.5%, rounded up)
+    "10": 21, // Updated from 12% to 21% (was 20.8%, rounded up)
+    "11": 19, // Updated from 10% to 19%
     "12": 0, // No discount for Grade 12
   };
   return discountMap[grade] || 0;
@@ -402,7 +402,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                   Last chance before graduation!
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
-                  Get everything you need for your final year 
+                  Get everything you need for your final year
                 </p>
               </div>
             )}
@@ -629,7 +629,6 @@ export default function Finalize({ onComplete, onBack }: any) {
                             "Choose Bundle"
                           )}
                         </Button>
-                        
                       </td>
                       {selectedGrade !== "12" && (
                         <td
@@ -663,15 +662,16 @@ export default function Finalize({ onComplete, onBack }: any) {
                     </tr>
                   </tbody>
                 </table>
-                <div className="w-full max-w-4xl mx-auto mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="text-xs text-center text-gray-500">
-                          With Affirm and Klarna so you can split payments over time. Subject to approval.
-                          <br />
-                          As low as $
-                          {getMonthlyPayment(getBundlePrice(selectedGrade))}
-                          /month
-                        </div>
-              </div>
+                <div className="w-full max-w-4xl mx-auto mt-4 p-4 bg-main/10 rounded-lg border border-gray-200">
+                  <div className="text-xs text-center text-gray-800">
+                    {/* With Affirm and Klarna so you can split payments over time.
+                    Subject to approval. */}
+                    {/* <br /> */}
+                    Starts at low as $
+                    {getMonthlyPayment(getBundlePrice(selectedGrade))}
+                    /month, subject to approval from Affirm and Klarna.
+                  </div>
+                </div>
               </div>
             ) : (
               <p className="text-center text-gray-500 italic">

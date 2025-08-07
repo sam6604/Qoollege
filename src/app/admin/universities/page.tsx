@@ -22,6 +22,8 @@ import { AssignUserDialog } from "@/components/admin/universities/assign-user-di
 import { User } from "@/types/user";
 import { useSession } from "next-auth/react";
 import { ApiResponse, TransformedUniversity } from "@/types/essay-genie";
+import { useQuery } from "@tanstack/react-query";
+import { UniversityStatesResponse } from "@/types/admin-universtiy";
 
 // Pagination state interface
 interface PaginationState {
@@ -35,6 +37,14 @@ interface StatusOption {
   value: string;
   label: string;
   checked: boolean;
+}
+
+interface StateOption {
+  value: string;
+  label: string;
+  checked: boolean;
+  published: number;
+  ready: number;
 }
 
 export default function University() {
@@ -62,10 +72,9 @@ export default function University() {
     { value: "published", label: "Published", checked: false },
     { value: "rejected", label: "Rejected", checked: false },
   ]);
-  const [stateOptions, setStateOptions] = useState<StatusOption[]>([]);
+  const [stateOptions, setStateOptions] = useState<StateOption[]>([]);
   const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>([]);
   const { data: session } = useSession();
-  const [rawStates, setRawStates] = useState<string[]>([]);
   const [programsOptions, setProgramsOptions] = useState([
     { value: "has_programs", label: "Has Programs", checked: false },
     { value: "has_no_programs", label: "Has No Programs", checked: false },
@@ -111,6 +120,26 @@ export default function University() {
     () => athleticsOptions.find((opt) => opt.checked)?.value,
     [athleticsOptions]
   );
+
+  const { data: statesData, isLoading: isStatesLoading } = useQuery<UniversityStatesResponse[]>({
+    queryKey: ["states"],
+    queryFn: async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/states`
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch states");
+        }
+        const data = await response.json();
+
+        return data
+      } catch (error) {
+        console.error("Error fetching states:", error);
+        throw new Error("Failed to fetch states");
+      }
+    }
+  })
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = async (
@@ -165,7 +194,6 @@ export default function University() {
         } else if (selectedValues.includes("has_no_programs")) {
           url += `&has_programs=false`;
         }
-        console.log(url, "pro url");
       }
 
       const selectedAthletics = getFilteredAthleticsOptions();
@@ -177,7 +205,6 @@ export default function University() {
         } else if (selectedValues.includes("has_no_athletics")) {
           url += `&has_athletics=false`;
         }
-        console.log(url, "athe url");
       }
 
       const response = await fetchWithAuth(url);
@@ -209,10 +236,6 @@ export default function University() {
         })
       );
 
-      const uniqueStates = Array.from(
-        new Set(transformedData.map((uni) => uni.state || ""))
-      );
-
       // Count statuses for the filter
       const statusCounts = countStatuses(transformedData);
 
@@ -225,7 +248,6 @@ export default function University() {
       // )
 
       setUniversities(transformedData);
-      setRawStates(uniqueStates);
 
       setPagination((prev) => ({
         ...prev,
@@ -245,21 +267,24 @@ export default function University() {
   };
 
   useEffect(() => {
-    if (rawStates.length === 0) return;
+    if (statesData?.length === 0) return;
 
-    setStateOptions((prev) =>
-      rawStates.map((state) => {
-        const existing = prev.find((opt) => opt.value === state);
-        return {
-          value: state,
-          label: state,
-          checked: existing?.checked ?? false,
-        };
-      })
-    );
-  }, [rawStates]);
+    if(statesData) {
+      setStateOptions((prev) =>
+        statesData.map((state) => {
+          const existing = prev.find((opt) => opt.value === state.abb);
+          return {
+            value: state.abb,
+            label: state.state,
+            checked: existing?.checked ?? false,
+            published: state.published,
+            ready: state.ready
+          };
+        })
+      );
+    }
+  }, [statesData]);
 
-  // Count occurrences of each status
   const countStatuses = (data: TransformedUniversity[]) => {
     return data.reduce(
       (acc, uni) => {
@@ -289,9 +314,8 @@ export default function University() {
         setAssigneeOptions(
           result.data.map((user: User) => ({
             value: user.id,
-            label: `${user.first_name || "Unnamed"} ${
-              user.last_name || "User"
-            }`,
+            label: `${user.first_name || "Unnamed"} ${user.last_name || "User"
+              }`,
             checked: user.id === session?.user?.sub,
           }))
         );
@@ -664,12 +688,12 @@ export default function University() {
         >
           {row.original.updated_at
             ? new Date(row.original.updated_at).toLocaleString("en-GB", {
-                day: "2-digit",
-                month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
-              })
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            })
             : "N/A"}
         </div>
       ),
