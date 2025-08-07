@@ -15,7 +15,17 @@ interface Tag {
   selected: boolean;
 }
 
-export default function Interest({ onComplete, onBack }: any) {
+interface InterestProps {
+  onComplete: () => void;
+  onBack: () => void;
+  currentStep?: string;
+}
+
+export default function Interest({
+  onComplete,
+  onBack,
+  currentStep,
+}: InterestProps) {
   const [tagLoading, setTagLoading] = useState(true);
   const [searchTag, setSearchTag] = useState("");
   const [tags, setTags] = useState<Tag[]>([]);
@@ -539,6 +549,7 @@ export default function Interest({ onComplete, onBack }: any) {
       onNext={onComplete}
       onBack={onBack}
       isLoading={tagLoading}
+      currentStep={currentStep}
     >
       <div className="w-full max-w-8xl mx-auto px-4 py-2 space-y-6">
         <div className="flex flex-col sm:flex-row gap-2">

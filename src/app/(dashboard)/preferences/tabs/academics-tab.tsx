@@ -2,9 +2,18 @@
 import { Badge } from "@/components/ui/badge";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
-import { Search, X, Plus, Sparkles } from "lucide-react";
+import {
+  Search,
+  X,
+  Plus,
+  Sparkles,
+  GraduationCap,
+  Target,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
 import React from "react";
 import { fetchWithAuth } from "@/lib/api";
@@ -41,6 +50,8 @@ interface AcademicsTabProps {
   onSave: () => Promise<void>;
   hasChanges: boolean;
   isSaving: boolean;
+  isRigor?: boolean;
+  onRigorChange?: (value: boolean) => void;
 }
 
 export default function AcademicsTab({
@@ -49,6 +60,8 @@ export default function AcademicsTab({
   onSave,
   hasChanges,
   isSaving,
+  isRigor = false,
+  onRigorChange,
 }: AcademicsTabProps) {
   // State management for themes
   const [searchTerm, setSearchTerm] = useState("");
@@ -251,18 +264,70 @@ export default function AcademicsTab({
         <Button
           className="rounded-full"
           onClick={onSave}
-          disabled={!hasSelChanges || isSaving}
+          disabled={!hasChanges || isSaving}
         >
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...
             </span>
-          ) : hasSelChanges ? (
+          ) : hasChanges ? (
             "Save & Next"
           ) : (
             "Saved"
           )}
         </Button>
+      </div>
+
+      {/* Academic Rigor Preference Section */}
+      <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-100">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-blue-100 rounded-full">
+              <GraduationCap className="h-5 w-5 text-blue-600" />
+            </div>
+            <div>
+              <h3 className="text-lg font-medium text-gray-900">
+                Academic Rigor
+              </h3>
+              <p className="text-sm text-gray-600">
+                Challenge yourself with advanced coursework
+              </p>
+            </div>
+          </div>
+          <Switch checked={isRigor} onCheckedChange={onRigorChange} />
+        </div>
+
+        {isRigor && (
+          <div className="mt-4 p-3 bg-white rounded-md border border-blue-200">
+            <div className="flex items-start gap-3">
+              <div className="p-1.5 bg-green-100 rounded-full mt-0.5">
+                <Target className="h-4 w-4 text-green-600" />
+              </div>
+              <div className="space-y-2">
+                <h4 className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                  Great choice! Here's what this means for you:
+                </h4>
+                <ul className="text-sm text-gray-600 space-y-1">
+                  <li className="flex items-center gap-2">
+                    <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                    Universities will see your commitment to challenging
+                    yourself
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                    You'll be recommended for honors programs and advanced
+                    courses
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                    This preference helps match you with competitive academic
+                    programs
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="w-full max-w-3xl">

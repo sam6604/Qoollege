@@ -2,6 +2,7 @@
 export interface RecommendationResponse {
   status:
     | "NONE"
+    | "none"
     | "PROCESSING"
     | "COMPLETED"
     | "COMPLETED_WITH_ENRICHMENT"

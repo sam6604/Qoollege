@@ -3,11 +3,24 @@ import { stripe } from "@/lib/stripe";
 
 export async function POST(request: Request) {
   try {
-    const { priceId, email, promotekitReferral, paymentMode, grade } =
-      await request.json();
+    const {
+      priceId,
+      email,
+      promotekitReferral,
+      paymentMode,
+      grade,
+      returnPath,
+    } = await request.json();
 
     // Determine the mode based on paymentMode parameter
     const mode = paymentMode === "payment" ? "payment" : "subscription";
+
+    // Determine the return URL based on context
+    const origin = request.headers.get("origin");
+    const defaultReturnUrl = `${origin}/onboarding?session_id={CHECKOUT_SESSION_ID}`;
+    const returnUrl = returnPath
+      ? `${origin}${returnPath}?session_id={CHECKOUT_SESSION_ID}`
+      : defaultReturnUrl;
 
     // Create a checkout session with client-side redirect handling
     const session = await stripe.checkout.sessions.create({
@@ -32,14 +45,14 @@ export async function POST(request: Request) {
         promotekit_referral: promotekitReferral,
         grade: grade || "",
         payment_type: mode,
+        return_path: returnPath || "/onboarding",
       },
 
       mode: mode,
       allow_promotion_codes: promotekitReferral ? undefined : true,
-      // Use a special return_url that will be handled client-side
-      return_url: `${request.headers.get(
-        "origin"
-      )}/onboarding?session_id={CHECKOUT_SESSION_ID}`,
+
+      // Use dynamic return_url based on context
+      return_url: returnUrl,
     });
 
     return NextResponse.json({
