@@ -11,7 +11,7 @@ export default async function EssayGeniePage() {
   }
 
   // Check if user has active subscription (similar to recommendations page)
-  if (session.user.stripeSubscriptionStatus !== "active") {
+  if (!session.user.isActive) {
     redirect("/");
   }
 

@@ -314,6 +314,7 @@ export default function Finalize({ onComplete, onBack }: any) {
               ? "subscription"
               : "payment",
           grade: selectedGrade,
+          returnPath: "/onboarding", // Explicit return path for onboarding
         }),
       });
 

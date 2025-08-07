@@ -11,7 +11,7 @@ export default async function SATCoachPage() {
   }
 
   // Check if user has active subscription
-  if (session.user.stripeSubscriptionStatus !== "active") {
+  if (!session.user.isActive) {
     redirect("/");
   }
 

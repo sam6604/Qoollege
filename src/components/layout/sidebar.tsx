@@ -201,12 +201,6 @@ function UpgradePrompt() {
     setIsUpgradePopupOpen(true);
   };
 
-  const handleUpgradeSuccess = () => {
-    setIsUpgradePopupOpen(false);
-    // Optionally refresh the page or redirect
-    window.location.reload();
-  };
-
   const features = [
     { icon: Sparkles, text: "Curated Recommendations" },
     { icon: MessageSquare, text: "Unlimited Ollie Chat" },
@@ -256,7 +250,6 @@ function UpgradePrompt() {
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
-        onSuccess={handleUpgradeSuccess}
       />
     </div>
   );

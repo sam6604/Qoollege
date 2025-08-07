@@ -121,7 +121,8 @@ export default async function RootLayout({
   }
 
   // Check if user has active subscription
-  const subscriptionActive = session.user.stripeSubscriptionStatus === "active";
+  // const subscriptionActive = false;
+  const subscriptionActive = session.user.isActive;
 
   return (
     <SidebarProvider>

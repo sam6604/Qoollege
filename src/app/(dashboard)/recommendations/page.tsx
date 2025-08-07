@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 export default async function HomePage() {
   const session = await auth();
-  if (!session || session.user.stripeSubscriptionStatus !== "active") {
+  if (!session || !session.user.isActive) {
     redirect("/");
   }
 

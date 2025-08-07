@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Check,
@@ -13,6 +13,11 @@ import {
   X,
   ArrowLeft,
   Crown,
+  Target,
+  PenTool,
+  MessageSquare,
+  TrendingUp,
+  Rocket,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -36,7 +41,7 @@ import {
   EmbeddedCheckout,
 } from "@stripe/react-stripe-js";
 import { useSession } from "next-auth/react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { stripeConfig, PLANS, BUNDLES } from "@/config/stripe";
 import { fetchWithAuth } from "@/lib/api";
 import type { User } from "@/types/user";
@@ -50,6 +55,11 @@ interface UpgradePopupProps {
   onClose: () => void;
   onSuccess?: () => void;
 }
+
+// Internal status to know if the dialog is locked (cannot be closed)
+type LockState = {
+  isLocked: boolean;
+};
 
 // Pricing helper functions
 const getBundlePrice = (grade: string): number => {
@@ -103,7 +113,30 @@ export function UpgradePopup({
   onClose,
   onSuccess,
 }: UpgradePopupProps) {
+  // Session
   const { data: session, update } = useSession();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  // Ref to track processed session IDs to prevent duplicate processing
+  const processedSessionIds = useRef<Set<string>>(new Set());
+
+  // Local dialog open state – starts with the value from the parent but can be
+  // overridden internally (e.g. when the user returns from Stripe redirect)
+  const [dialogOpen, setDialogOpen] = useState(isOpen);
+
+  // Lock state – once a payment flow starts the dialog stays locked until the
+  // user finishes a successful flow and clicks "Proceed".
+  const [lockState, setLockState] = useState<LockState>({ isLocked: false });
+
+  // Keep local dialog state in sync with the parent when the parent explicitly
+  // changes it (but ignore attempts to close while locked)
+  useEffect(() => {
+    if (!lockState.isLocked) {
+      setDialogOpen(isOpen);
+    }
+  }, [isOpen, lockState.isLocked]);
+
   const searchParams = useSearchParams();
   const [currentView, setCurrentView] = useState<"pricing" | "payment">(
     "pricing"
@@ -147,60 +180,87 @@ export function UpgradePopup({
     fetchUserData();
   }, [session, isOpen]);
 
-  // Check for session_id in URL (after Stripe redirect)
+  // Payment completion checker - polls for payment status when we have a session_id
+  const checkPaymentCompletion = useCallback(
+    async (sessionId: string) => {
+      // Prevent duplicate processing of the same session ID
+      if (processedSessionIds.current.has(sessionId)) {
+        console.log(`Session ${sessionId} already processed, skipping...`);
+        return;
+      }
+
+      // Mark this session as being processed
+      processedSessionIds.current.add(sessionId);
+
+      try {
+        setIsProcessing(true);
+        setLockState({ isLocked: true });
+        setDialogOpen(true); // Ensure dialog is visible
+        setCurrentView("payment"); // Switch to payment view to show status
+        setPaymentStatus("processing");
+
+        // Verify the payment status
+        const response = await fetch(
+          `/api/verify-payment?session_id=${sessionId}`
+        );
+        const data = await response.json();
+
+        setIsProcessing(false);
+
+        if (data.status === "complete") {
+          setPaymentStatus("success");
+          toast.success("Payment successful! Welcome to Premium!");
+
+          // Update the session with subscription information
+          try {
+            console.log("Updating session with customer:", data.customer);
+
+            const updateResult = await update({
+              scidUpdate: data.customer,
+              isActiveUpdate: true,
+            });
+
+            console.log("Session update result:", updateResult);
+
+            // Clean up URL by removing session_id
+            const url = new URL(window.location.href);
+            url.searchParams.delete("session_id");
+            router.replace(url.pathname + url.search, { scroll: false });
+          } catch (error) {
+            console.error("Failed to update session:", error);
+            setPaymentStatus("error");
+            setPaymentError(
+              "Payment was successful, but we couldn't update your account. Please contact support."
+            );
+          }
+        } else {
+          setPaymentStatus("error");
+          setPaymentError(
+            data.message || "Payment could not be completed. Please try again."
+          );
+        }
+      } catch (err) {
+        console.error("Payment verification error:", err);
+        setIsProcessing(false);
+        setPaymentStatus("error");
+        setPaymentError(
+          "Failed to verify payment status. Please contact support."
+        );
+      }
+    },
+    [update, router]
+  );
+
+  // Handle return from Stripe checkout – verify payment regardless of the
+  // current dialog state. If successful, open the dialog, show success UI, and
+  // update the session.
   useEffect(() => {
     const sessionId = searchParams.get("session_id");
 
-    if (sessionId && isOpen) {
-      setIsProcessing(true);
-
-      // Verify the payment status
-      fetch(`/api/verify-payment?session_id=${sessionId}`)
-        .then((res) => res.json())
-        .then(async (data) => {
-          setIsProcessing(false);
-
-          if (data.status === "complete") {
-            setPaymentStatus("success");
-            toast.success("Payment successful! Welcome to Premium!");
-
-            // Update the session with subscription information
-            try {
-              await update({
-                scidUpdate: data.customer,
-                isActiveUpdate: true,
-              });
-
-              // Call onSuccess to handle any parent component updates
-              if (onSuccess) {
-                setTimeout(() => {
-                  onSuccess();
-                }, 2000);
-              }
-            } catch (error) {
-              console.error("Failed to update session:", error);
-              setPaymentError(
-                "Payment was successful, but we couldn't update your account. Please contact support."
-              );
-            }
-          } else {
-            setPaymentStatus("error");
-            setPaymentError(
-              data.message ||
-                "Payment could not be completed. Please try again."
-            );
-          }
-        })
-        .catch((err) => {
-          console.error("Payment verification error:", err);
-          setIsProcessing(false);
-          setPaymentStatus("error");
-          setPaymentError(
-            "Failed to verify payment status. Please contact support."
-          );
-        });
+    if (sessionId && !processedSessionIds.current.has(sessionId)) {
+      checkPaymentCompletion(sessionId);
     }
-  }, [searchParams, isOpen, onSuccess, update]);
+  }, [searchParams, checkPaymentCompletion]);
 
   // Save grade to backend when changed
   const handleGradeChange = async (newGrade: string) => {
@@ -239,6 +299,8 @@ export function UpgradePopup({
     const currentPaymentOption = selectedPaymentOption || paymentOption;
     setPaymentOption(currentPaymentOption);
     setIsProcessing(true);
+    // Lock the dialog for the rest of the flow until success + proceed
+    setLockState({ isLocked: true });
     setPaymentStatus("processing");
 
     try {
@@ -258,6 +320,7 @@ export function UpgradePopup({
               ? "subscription"
               : "payment",
           grade: selectedGrade,
+          returnPath: pathname, // Use current pathname for return
         }),
       });
 
@@ -283,14 +346,38 @@ export function UpgradePopup({
   };
 
   const handleClose = () => {
+    if (lockState.isLocked) return;
     setCurrentView("pricing");
     setPaymentStatus("idle");
     setPaymentError(null);
     setClientSecret(null);
+    setDialogOpen(false);
     onClose();
   };
 
+  // Retry handler for failed payments
+  const handleRetryPayment = () => {
+    setPaymentStatus("idle");
+    setPaymentError(null);
+    setClientSecret(null);
+    setCurrentView("pricing");
+    // Don't unlock here - keep locked until success or manual close
+  };
+
+  // Proceed handler after successful payments – unlock & close
+  const handleProceed = () => {
+    setLockState({ isLocked: false });
+    setCurrentView("pricing");
+    setPaymentStatus("idle");
+    setPaymentError(null);
+    setClientSecret(null);
+    setDialogOpen(false);
+    onClose();
+    if (onSuccess) onSuccess();
+  };
+
   const handleBackTopricing = () => {
+    if (lockState.isLocked) return; // Prevent navigating back when locked
     setCurrentView("pricing");
     setClientSecret(null);
   };
@@ -483,7 +570,7 @@ export function UpgradePopup({
               onClick={handleClose}
               variant="outline"
               className="px-6"
-              disabled={isProcessing}
+              disabled={isProcessing || lockState.isLocked}
             >
               Maybe Later
             </Button>
@@ -499,24 +586,29 @@ export function UpgradePopup({
               <CreditCard className="h-3 w-3 mr-1 text-blue-500" />
               Powered by Stripe
             </div>
-            <div className="flex items-center">
-              <Check className="h-3 w-3 mr-1 text-green-500" />
-              30-Day Guarantee
-            </div>
           </div>
         </motion.div>
       )}
 
       {/* Payment Status Alerts */}
       {paymentStatus === "error" && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Payment Failed</AlertTitle>
-          <AlertDescription>
-            {paymentError ||
-              "There was an issue with your payment. Please try again."}
-          </AlertDescription>
-        </Alert>
+        <div className="space-y-3">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Payment Failed</AlertTitle>
+            <AlertDescription>
+              {paymentError ||
+                "There was an issue with your payment. Please try again."}
+            </AlertDescription>
+          </Alert>
+          <Button
+            onClick={handleRetryPayment}
+            className="w-full bg-main hover:bg-main/90 text-white"
+            disabled={isProcessing}
+          >
+            Retry Payment
+          </Button>
+        </div>
       )}
     </motion.div>
   );
@@ -531,66 +623,326 @@ export function UpgradePopup({
       className="space-y-4"
     >
       {/* Header */}
-      <div className="flex items-center gap-3 pb-4 border-b">
-        <Button
-          onClick={handleBackTopricing}
-          variant="outline"
-          size="sm"
-          className="p-2"
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
+      <div
+        className={`flex items-center gap-3 pb-4 border-b ${paymentStatus === "success" ? "hidden" : ""}`}
+      >
+        {!lockState.isLocked && (
+          <Button
+            onClick={handleBackTopricing}
+            variant="outline"
+            size="sm"
+            className="p-2"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+        )}
         <div>
           <h3 className="font-semibold text-gray-900">Complete Your Payment</h3>
           <p className="text-sm text-gray-600">
             Grade {selectedGrade}{" "}
             {paymentOption === "bundle" ? "Bundle" : "Subscription"} - $
-            {getBundlePrice(selectedGrade)}
+            {paymentOption === "bundle"
+              ? getBundlePrice(selectedGrade)
+              : PLANS.YEARLY.price}
           </p>
         </div>
       </div>
 
       {/* Payment Status Alerts */}
       {paymentStatus === "success" && (
-        <Alert className="bg-green-50 border-green-200">
-          <CheckCircle2 className="h-4 w-4 text-green-600" />
-          <AlertTitle className="text-green-800">
-            Payment Successful!
-          </AlertTitle>
-          <AlertDescription className="text-green-700">
-            Welcome to Premium! Redirecting you to your dashboard...
-          </AlertDescription>
-        </Alert>
+        <div className="max-h-[80vh] overflow-y-auto">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="space-y-4 relative overflow-hidden"
+          >
+            {/* Main Success Content */}
+            <div className="relative z-10 text-center space-y-4 p-4">
+              {/* Success Icon with Pulse */}
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                transition={{
+                  delay: 0.2,
+                  type: "spring",
+                  stiffness: 200,
+                  damping: 10,
+                }}
+                className="flex justify-center"
+              >
+                <div className="relative">
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.1, 1],
+                      rotate: [0, 5, -5, 0],
+                    }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="w-16 h-16 bg-gradient-to-br from-main to-blue-600 rounded-full flex items-center justify-center shadow-xl"
+                  >
+                    <Crown className="w-8 h-8 text-white" />
+                  </motion.div>
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.2, 1],
+                      opacity: [0.3, 0.6, 0.3],
+                    }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-0 w-16 h-16 bg-main/20 rounded-full"
+                  />
+                </div>
+              </motion.div>
+
+              {/* Success Message */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4 }}
+                className="space-y-2"
+              >
+                <h3 className="text-2xl font-bold bg-gradient-to-r from-main to-blue-600 bg-clip-text text-transparent">
+                  🎉 Welcome to Premium!
+                </h3>
+                <p className="text-base text-gray-700 font-medium">
+                  You've unlocked your college success toolkit
+                </p>
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: "100%" }}
+                  transition={{ delay: 0.6, duration: 0.8 }}
+                  className="h-1 bg-gradient-to-r from-main via-blue-500 to-green-500 rounded-full mx-auto max-w-40"
+                />
+              </motion.div>
+
+              {/* Feature Grid */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.8 }}
+                className="grid grid-cols-2 gap-3 max-w-sm mx-auto"
+              >
+                {[
+                  {
+                    icon: Target,
+                    title: "SAT Coach",
+                    desc: "For your practice!",
+                    color: "from-blue-500 to-blue-600",
+                  },
+                  {
+                    icon: PenTool,
+                    title: "Essay Genie",
+                    desc: "Perfect, authentic essays",
+                    color: "from-main to-blue-500",
+                  },
+                  {
+                    icon: MessageSquare,
+                    title: "Unlimited Chat",
+                    desc: "24/7 AI assistant",
+                    color: "from-blue-500 to-emerald-600",
+                  },
+                  {
+                    icon: TrendingUp,
+                    title: "Curated Recommendations",
+                    desc: "Powered by AI",
+                    color: "from-blue-600 to-cyan-500",
+                  },
+                ].map((feature, index) => (
+                  <motion.div
+                    key={feature.title}
+                    initial={{ opacity: 0, scale: 0.8, rotate: -5 }}
+                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    transition={{
+                      delay: 1 + index * 0.1,
+                      type: "spring",
+                      stiffness: 150,
+                    }}
+                    whileHover={{
+                      scale: 1.03,
+                      y: -2,
+                      transition: { duration: 0.2 },
+                    }}
+                    className="relative group cursor-pointer"
+                  >
+                    <div className="bg-white/90 backdrop-blur-sm rounded-lg p-3 border border-gray-200/50 shadow-md hover:shadow-lg transition-all duration-300">
+                      <div
+                        className={`w-8 h-8 bg-gradient-to-br ${feature.color} rounded-lg flex items-center justify-center mb-2 mx-auto group-hover:rotate-6 transition-transform`}
+                      >
+                        <feature.icon className="w-4 h-4 text-white" />
+                      </div>
+                      <h4 className="font-semibold text-gray-800 text-xs mb-1">
+                        {feature.title}
+                      </h4>
+                      <p className="text-xs text-gray-600">{feature.desc}</p>
+                    </div>
+
+                    {/* Hover Glow Effect */}
+                    <div className="absolute inset-0 bg-gradient-to-br from-main/5 to-blue-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
+                  </motion.div>
+                ))}
+              </motion.div>
+
+              {/* Premium Badge */}
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 1.5 }}
+                className="flex justify-center"
+              >
+                <div className="relative">
+                  <motion.div
+                    animate={{
+                      rotate: [0, 3, -3, 0],
+                    }}
+                    transition={{
+                      duration: 3,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="bg-gradient-to-r from-main to-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
+                  >
+                    ✨ Premium Member ✨
+                  </motion.div>
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.05, 1],
+                      opacity: [0.3, 0.6, 0.3],
+                    }}
+                    transition={{
+                      duration: 2,
+                      repeat: Infinity,
+                      ease: "easeInOut",
+                    }}
+                    className="absolute inset-0 bg-main/20 rounded-full blur-md -z-10"
+                  />
+                </div>
+              </motion.div>
+
+              {/* Stats/Benefits */}
+              {/* <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1.8 }}
+                className="bg-white/70 backdrop-blur-sm rounded-lg p-3 border border-gray-200/50"
+              >
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div>
+                    <div className="text-xl font-bold text-main">∞</div>
+                    <div className="text-xs text-gray-600">
+                      AI Conversations
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-blue-600">24/7</div>
+                    <div className="text-xs text-gray-600">Expert Support</div>
+                  </div>
+                  <div>
+                    <div className="text-xl font-bold text-green-600">100+</div>
+                    <div className="text-xs text-gray-600">
+                      College Insights
+                    </div>
+                  </div>
+                </div>
+              </motion.div> */}
+
+              {/* Call to Action */}
+              <motion.div
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 2 }}
+                className="pt-2"
+              >
+                <Button
+                  onClick={handleProceed}
+                  className="w-full bg-gradient-to-r from-main to-blue-600 hover:from-main/90 hover:to-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
+                >
+                  <Rocket className="w-4 h-4 mr-2" />
+                  Start Your Success Journey
+                </Button>
+              </motion.div>
+
+              {/* Subtle Thank You */}
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 2.5 }}
+                className="text-sm text-gray-500 italic pb-2"
+              >
+                Thank you for investing in your future! 🚀
+              </motion.p>
+            </div>
+          </motion.div>
+        </div>
       )}
 
       {paymentStatus === "error" && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Payment Failed</AlertTitle>
+        <div className="space-y-3">
+          <Alert variant="destructive">
+            <AlertCircle className="h-4 w-4" />
+            <AlertTitle>Payment Failed</AlertTitle>
+            <AlertDescription>
+              {paymentError ||
+                "There was an issue with your payment. Please try again."}
+            </AlertDescription>
+          </Alert>
+          <Button
+            onClick={handleRetryPayment}
+            className="w-full bg-main hover:bg-main/90 text-white"
+          >
+            Try Again
+          </Button>
+        </div>
+      )}
+
+      {paymentStatus === "processing" && (
+        <Alert>
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-main"></div>
+          <AlertTitle>Processing Payment...</AlertTitle>
           <AlertDescription>
-            {paymentError ||
-              "There was an issue with your payment. Please try again."}
+            Please wait while we verify your payment.
           </AlertDescription>
         </Alert>
       )}
 
       {/* Stripe Checkout */}
-      <div className="h-[400px] overflow-y-auto">
-        {clientSecret && (
-          <EmbeddedCheckoutProvider
-            stripe={stripePromise}
-            options={{ clientSecret }}
-          >
-            <EmbeddedCheckout />
-          </EmbeddedCheckoutProvider>
-        )}
-      </div>
+      {paymentStatus === "idle" && (
+        <div className="h-[400px] overflow-y-auto">
+          {clientSecret && (
+            <EmbeddedCheckoutProvider
+              stripe={stripePromise}
+              options={{ clientSecret }}
+            >
+              <EmbeddedCheckout />
+            </EmbeddedCheckoutProvider>
+          )}
+        </div>
+      )}
     </motion.div>
   );
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden">
+    <Dialog
+      open={dialogOpen}
+      onOpenChange={(open) => {
+        // Ignore attempts to close when locked
+        if (!open && lockState.isLocked) return;
+        if (!open) handleClose();
+        else setDialogOpen(true);
+      }}
+    >
+      <DialogContent
+        className="sm:max-w-[600px] p-0 overflow-hidden"
+        // Prevent outside click / esc key when locked
+        onInteractOutside={(e) => lockState.isLocked && e.preventDefault()}
+        onEscapeKeyDown={(e) => lockState.isLocked && e.preventDefault()}
+      >
         <DialogTitle className="sr-only">
           {currentView === "pricing"
             ? "Upgrade to Premium"

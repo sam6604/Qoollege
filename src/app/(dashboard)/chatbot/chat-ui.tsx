@@ -209,8 +209,8 @@ export default function ChatUi({
   userId,
 }: ChatUiProps) {
   // Check if user has active subscription
-  const hasActiveSubscription =
-    session?.user?.stripeSubscriptionStatus === "active";
+
+  const hasActiveSubscription = session?.user?.isActive;
 
   // Count initial user messages for free users
   const initialUserMessages = hasActiveSubscription
@@ -301,12 +301,6 @@ export default function ChatUi({
       return () => clearTimeout(timer);
     }
   }, [isLoading, scrollToBottom]);
-
-  const handleUpgradeSuccess = () => {
-    setIsUpgradePopupOpen(false);
-    // Refresh the page to update subscription status
-    window.location.reload();
-  };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -509,7 +503,6 @@ export default function ChatUi({
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
-        onSuccess={handleUpgradeSuccess}
       />
     </div>
   );

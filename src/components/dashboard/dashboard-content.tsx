@@ -381,9 +381,7 @@ export function DashboardContent() {
 
       return jsonData;
     },
-    enabled:
-      !!session?.backendToken &&
-      session?.user?.stripeSubscriptionStatus === "active",
+    enabled: !!session?.backendToken && session?.user?.isActive,
     refetchOnWindowFocus: false,
     refetchOnMount: "always",
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -465,7 +463,7 @@ export function DashboardContent() {
     },
     enabled:
       !!session?.backendToken &&
-      session?.user?.stripeSubscriptionStatus === "active" &&
+      session?.user?.isActive &&
       (recommendationsData?.status === "PROCESSING" ||
         recommendationsData?.status === "COMPLETED"),
     refetchInterval:
