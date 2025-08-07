@@ -238,12 +238,7 @@ export default function UniversityProgramSelector({
                           <CommandItem
                             key={university.id}
                             value={university.name}
-                            onSelect={() => {
-                              handleUniversitySelect({
-                                id: university.id,
-                                name: university.name,
-                              });
-                            }}
+                            onSelect={() => handleUniversitySelect({ id: university.id, name: university.name })}
                           >
                             <div>
                               <div className="font-medium">{university.name}</div>
