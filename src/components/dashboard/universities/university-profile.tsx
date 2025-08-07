@@ -19,6 +19,7 @@ import {
   Calendar,
   School,
   Globe,
+  UniversityIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -86,6 +87,8 @@ export default function UniversityProfile({
 
   // Get university description
   const description = university.description || "";
+
+  const universityGroup = university.university_group
 
   // Get logo URL
   const logoUrl = safeGet(() => university.media?.logo_url, "");
@@ -211,6 +214,12 @@ export default function UniversityProfile({
             <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
               <Building2 className="w-4 h-4" />
               {schoolType}
+            </div>
+          )}
+          {schoolType && (
+            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+              <UniversityIcon className="w-4 h-4" />
+              {universityGroup}
             </div>
           )}
           {region && division && (

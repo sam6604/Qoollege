@@ -127,8 +127,8 @@ export default function UniversityForm({
     campus_setting: universityData.campus_setting || "",
     school_size: universityData.school_size || null,
     cost_per_credit_in_state: universityData.cost_per_credit_in_state || null,
-    cost_per_credit_out_of_state:
-      universityData.cost_per_credit_out_of_state || null,
+    cost_per_credit_out_of_state: universityData.cost_per_credit_out_of_state || null,
+    university_group: universityData.university_group
   });
 
   // Track the original state to detect changes
@@ -352,7 +352,8 @@ export default function UniversityForm({
                     hasChanges("logo_url") ||
                     hasChanges("banner_image_url") ||
                     hasChanges("school_size") ||
-                    hasChanges("campus_setting")
+                    hasChanges("campus_setting") ||
+                    hasChanges("university_group")
                   }
                   isSaving={isSaving}
                 />

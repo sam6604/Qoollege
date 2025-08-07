@@ -31,7 +31,7 @@ async function getUniversity(
       throw new Error("Failed to fetch university data");
     }
 
-    return response.json();
+    return await response.json()
   } catch (error) {
     console.error("Error fetching preferences:", error);
     // Return empty preferences if fetch fails
@@ -115,9 +115,9 @@ export default async function University({
     numericValue = numericValue.slice(0, 10);
     return numericValue.length === 10
       ? numericValue.replace(
-          /(\d{3})(\d{3})(\d{4})/,
-          (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
-        )
+        /(\d{3})(\d{3})(\d{4})/,
+        (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+      )
       : numericValue;
   };
 
@@ -185,6 +185,7 @@ export default async function University({
       university.academics?.cost_per_credit?.in_state || null,
     cost_per_credit_out_of_state:
       university.academics?.cost_per_credit?.out_of_state || null,
+    university_group: university.university_group
   } as University;
 
   const universitySourceData = universitySources;
@@ -210,8 +211,8 @@ export default async function University({
         {/* Request for Approval Button */}
         {(university.status?.toLowerCase() === "draft" ||
           university.status?.toLowerCase() === "rejected") && (
-          <ApprovalButton universityId={university.id} />
-        )}
+            <ApprovalButton universityId={university.id} />
+          )}
         {university.status?.toLowerCase() === "pending_approval" && (
           <ApproveRejectButton universityId={university.id} />
         )}
