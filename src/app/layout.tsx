@@ -7,7 +7,6 @@ import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
 import Head from "next/head";
-import { Figtree } from "next/font/google";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
 import { auth } from "@/auth";
