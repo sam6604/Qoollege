@@ -253,10 +253,6 @@ function UpgradePrompt() {
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
-        onSuccess={() => {
-          // Ensure UI picks up updated session immediately after success
-          router.refresh();
-        }}
       />
     </div>
   );
