@@ -173,10 +173,6 @@ export default function UniversityProfile({
       8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
     }), [])
 
-  const [inStateCostPerCredit, setInStateCostPerCredit] = useState<number | null>(null);
-  const [outOfStateCostPerCredit, setOutOfStateCostPerCredit] = useState<number | null>(null);
-  const [overridePricingData, setOverridePricingData] = useState<PricingOverride[] | null>(null);
-
   // Fetch default pricing
   const {
     data: defaultPricing
@@ -192,14 +188,6 @@ export default function UniversityProfile({
     },
     enabled: !!university.id,
   });
-
-  // Initialize form values when default pricing is loaded
-  useEffect(() => {
-    if (defaultPricing) {
-      setInStateCostPerCredit(defaultPricing.cost_per_credit_in_state || null);
-      setOutOfStateCostPerCredit(defaultPricing.cost_per_credit_out_of_state || null);
-    }
-  }, [defaultPricing]);
 
   // Fetch override pricing
   const {
@@ -217,18 +205,11 @@ export default function UniversityProfile({
     enabled: !!university.id,
   });
 
-  // Update the local state when fetched data changes
-  useEffect(() => {
-    if (overrideCPC) {
-      setOverridePricingData(overrideCPC.results);
-    }
-  }, [overrideCPC]);
-
   // Function to calculate tuition based on designation
   const calculateTuition = useCallback((
     level: number,
     credits: number | null,
-    overridePricingData: PricingOverride[] | null,
+    overridePricingData: PricingOverride[] | undefined,
     inStateCostPerCredit: number | null,
     outOfStateCostPerCredit: number | null,
     type: "in" | "out"
@@ -243,7 +224,7 @@ export default function UniversityProfile({
     if (override) {
       costPerCredit = type === "in" ? override.cost_per_credit_in_state : override.cost_per_credit_out_of_state;
     } else {
-      costPerCredit = type === "in" ? inStateCostPerCredit : outOfStateCostPerCredit;
+      costPerCredit = type === "in" ? inStateCostPerCredit ?? null : outOfStateCostPerCredit ?? null;
     }
 
     return costPerCredit !== null ? costPerCredit * credits : null;
@@ -1079,39 +1060,39 @@ export default function UniversityProfile({
                       }
                     </div>
                     {
-                        program.credits && program.credits !== null && overridePricingData && inStateCostPerCredit && outOfStateCostPerCredit && (
-                      <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  In-State Tuition
-                                </p>
-                                <p className="font-medium">
-                                  {calculateTuition(
-                                    program.level,
-                                    program.credits,
-                                    overridePricingData,
-                                    inStateCostPerCredit,
-                                    outOfStateCostPerCredit,
-                                    "in"
-                                  )}
-                                </p>
-                              </div>
-                              <div>
-                                <p className="text-xs text-muted-foreground">
-                                  Out-of-State Tuition
-                                </p>
-                                <p className="font-medium">
-                                  {calculateTuition(
-                                    program.level,
-                                    program.credits,
-                                    overridePricingData,
-                                    inStateCostPerCredit,
-                                    outOfStateCostPerCredit,
-                                    "out"
-                                  )}
-                                </p>
-                              </div>
-                      </div>
+                      program.credits && program.credits !== null && overrideCPC?.results && defaultPricing?.cost_per_credit_in_state !== null && defaultPricing?.cost_per_credit_out_of_state !== null && (
+                        <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              In-State Tuition
+                            </p>
+                            <p className="font-medium">
+                              {formatCurrency(calculateTuition(
+                                program.level,
+                                program.credits,
+                                overrideCPC?.results,
+                                defaultPricing?.cost_per_credit_in_state ?? null,
+                                defaultPricing?.cost_per_credit_out_of_state ?? null,
+                                "in"
+                              ))}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-xs text-muted-foreground">
+                              Out-of-State Tuition
+                            </p>
+                            <p className="font-medium">
+                              {formatCurrency(calculateTuition(
+                                program.level,
+                                program.credits,
+                                overrideCPC?.results,
+                                defaultPricing?.cost_per_credit_in_state ?? null,
+                                defaultPricing?.cost_per_credit_out_of_state ?? null,
+                                "out"
+                              ))}
+                            </p>
+                          </div>
+                        </div>
                       )
                     }
                   </div>

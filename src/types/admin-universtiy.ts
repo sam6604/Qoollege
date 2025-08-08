@@ -312,16 +312,16 @@ export interface CPCPricingRules {
   id: string,
   university_id: string,
   designation: null,
-  cost_per_credit_in_state: number,
-  cost_per_credit_out_of_state: number
+  cost_per_credit_in_state: number | null,
+  cost_per_credit_out_of_state: number | null
 }
 
 export interface PricingOverride {
   id: string;
   university_id: string;
   designation: string;
-  cost_per_credit_in_state: number;
-  cost_per_credit_out_of_state: number;
+  cost_per_credit_in_state: number | null;
+  cost_per_credit_out_of_state: number | null;
 }
 
 export interface UniversityStatesResponse {
