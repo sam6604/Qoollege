@@ -163,20 +163,20 @@ export default function UniversityProfile({
 
   const LEVEL_CPC_API_MAPPING = useMemo(
     () => ({
-    1: "UNDERGRADUATE_CERTIFICATE",
-    2: "ASSOCIATES",
-    3: "BACHELORS",
-    4: "POST_BACCALAUREATE_CERTIFICATE",
-    5: "MASTERS",
-    6: "DOCTORAL",
-    7: "FIRST_PROFESSIONAL",
-    8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
-  }), [])
+      1: "UNDERGRADUATE_CERTIFICATE",
+      2: "ASSOCIATES",
+      3: "BACHELORS",
+      4: "POST_BACCALAUREATE_CERTIFICATE",
+      5: "MASTERS",
+      6: "DOCTORAL",
+      7: "FIRST_PROFESSIONAL",
+      8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
+    }), [])
 
   const [inStateCostPerCredit, setInStateCostPerCredit] = useState<number | null>(null);
   const [outOfStateCostPerCredit, setOutOfStateCostPerCredit] = useState<number | null>(null);
   const [overridePricingData, setOverridePricingData] = useState<PricingOverride[] | null>(null);
-  
+
   // Fetch default pricing
   const {
     data: defaultPricing
@@ -1079,43 +1079,41 @@ export default function UniversityProfile({
                       }
                     </div>
                     {
-                      // inStateCostPerCredit && outOfStateCostPerCredit && program.credits && inStateCostPerCredit !== null && outOfStateCostPerCredit !== null && program.credits !== null &&
-                      // (inStateCostPerCredit > 0 ||
-                      //   outOfStateCostPerCredit > 0) && (
-                        <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              In-State Tuition
-                            </p>
-                            <p className="font-medium">
-                              {calculateTuition(
-                                program.level,
-                                program.credits,
-                                overridePricingData,
-                                inStateCostPerCredit,
-                                outOfStateCostPerCredit,
-                                "in"
-                              )}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              Out-of-State Tuition
-                            </p>
-                            <p className="font-medium">
-                              {calculateTuition(
-                                program.level,
-                                program.credits,
-                                  overridePricingData,
-                                  inStateCostPerCredit,
-                                  outOfStateCostPerCredit,
-                                  "out"
-                                )}
-                            </p>
-                          </div>
-                        </div>
-                      // )
-                      }
+                        program.credits && program.credits !== null && overridePricingData && inStateCostPerCredit && outOfStateCostPerCredit && (
+                      <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
+                              <div>
+                                <p className="text-xs text-muted-foreground">
+                                  In-State Tuition
+                                </p>
+                                <p className="font-medium">
+                                  {calculateTuition(
+                                    program.level,
+                                    program.credits,
+                                    overridePricingData,
+                                    inStateCostPerCredit,
+                                    outOfStateCostPerCredit,
+                                    "in"
+                                  )}
+                                </p>
+                              </div>
+                              <div>
+                                <p className="text-xs text-muted-foreground">
+                                  Out-of-State Tuition
+                                </p>
+                                <p className="font-medium">
+                                  {calculateTuition(
+                                    program.level,
+                                    program.credits,
+                                    overridePricingData,
+                                    inStateCostPerCredit,
+                                    outOfStateCostPerCredit,
+                                    "out"
+                                  )}
+                                </p>
+                              </div>
+                      </div>
+                      )
+                    }
                   </div>
                 ))}
               </div>
@@ -1193,6 +1191,6 @@ export default function UniversityProfile({
             </Collapsible>
           )}
       </div>
-    </div>
+    </div >
   );
 }
