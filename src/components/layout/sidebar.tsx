@@ -7,6 +7,7 @@ import {
   ChevronRight,
   CogIcon,
   CreditCardIcon,
+  LockIcon,
   MessageCircleQuestion,
   Settings,
   User2,
@@ -101,9 +102,7 @@ function NavItem({
               <Icon className="h-4 w-4" />
               <span>{title}</span>
             </div>
-            <span className="bg-main text-white text-xs px-2 py-1 rounded-full font-medium">
-              Upgrade
-            </span>
+            <LockIcon className="h-4 w-4" />
           </div>
         ) : (
           <Link href={href} onClick={handleClick}>
