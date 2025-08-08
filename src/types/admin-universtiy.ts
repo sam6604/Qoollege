@@ -322,12 +322,12 @@ export interface PricingOverride {
   designation: string;
   cost_per_credit_in_state: number;
   cost_per_credit_out_of_state: number;
- }
+}
 
 export interface UniversityStatesResponse {
   state: string;
-  abb : string;
-  published : number;
+  abb: string;
+  published: number;
   ready: number;
 }
 

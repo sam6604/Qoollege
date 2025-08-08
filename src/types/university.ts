@@ -43,7 +43,7 @@ export interface UniversityApiResponse {
 // Detailed University Type
 export interface University {
   version: string;
-  un_id: string;
+  id: string;
   s_card_id: number;
   name: string;
   description: string;

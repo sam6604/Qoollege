@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
   MapPin,
@@ -33,6 +33,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { University } from "@/types/university";
 import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
+import { CPCPricingRules, PricingOverride } from "@/types/admin-universtiy";
+import { useQuery } from "@tanstack/react-query";
+import { fetchWithAuth } from "@/lib/api";
 
 export default function UniversityProfile({
   university,
@@ -62,16 +65,16 @@ export default function UniversityProfile({
   // Helper function to format percentage
   const formatPercentage = (value: number | undefined | null) => {
     if (value === undefined || value === null) return "0%";
-  
+
     // Clamp value to a maximum of 1
     const clampedValue = Math.min(Math.max(value, 0), 1);
-  
+
     return new Intl.NumberFormat("en-US", {
       style: "percent",
       maximumFractionDigits: 1,
     }).format(clampedValue);
   };
-  
+
   // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
     try {
@@ -158,6 +161,94 @@ export default function UniversityProfile({
     university.website
   )
 
+  const LEVEL_CPC_API_MAPPING = useMemo(
+    () => ({
+    1: "UNDERGRADUATE_CERTIFICATE",
+    2: "ASSOCIATES",
+    3: "BACHELORS",
+    4: "POST_BACCALAUREATE_CERTIFICATE",
+    5: "MASTERS",
+    6: "DOCTORAL",
+    7: "FIRST_PROFESSIONAL",
+    8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
+  }), [])
+
+  const [inStateCostPerCredit, setInStateCostPerCredit] = useState<number | null>(null);
+  const [outOfStateCostPerCredit, setOutOfStateCostPerCredit] = useState<number | null>(null);
+  const [overridePricingData, setOverridePricingData] = useState<PricingOverride[] | null>(null);
+  
+  // Fetch default pricing
+  const {
+    data: defaultPricing
+  } = useQuery<CPCPricingRules | null>({
+    queryKey: ["defaultPricing", university.id],
+    queryFn: async () => {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/default?university_id=${university.id}`
+      );
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Failed to fetch default pricing rules");
+      return await response.json();
+    },
+    enabled: !!university.id,
+  });
+
+  // Initialize form values when default pricing is loaded
+  useEffect(() => {
+    if (defaultPricing) {
+      setInStateCostPerCredit(defaultPricing.cost_per_credit_in_state || null);
+      setOutOfStateCostPerCredit(defaultPricing.cost_per_credit_out_of_state || null);
+    }
+  }, [defaultPricing]);
+
+  // Fetch override pricing
+  const {
+    data: overrideCPC
+  } = useQuery<{ results: PricingOverride[]; total: number } | null>({
+    queryKey: ["overrideCPC", university.id],
+    queryFn: async () => {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides?university_id=${university.id}`
+      );
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error("Failed to fetch overrides pricing rules");
+      return await response.json();
+    },
+    enabled: !!university.id,
+  });
+
+  // Update the local state when fetched data changes
+  useEffect(() => {
+    if (overrideCPC) {
+      setOverridePricingData(overrideCPC.results);
+    }
+  }, [overrideCPC]);
+
+  // Function to calculate tuition based on designation
+  const calculateTuition = useCallback((
+    level: number,
+    credits: number | null,
+    overridePricingData: PricingOverride[] | null,
+    inStateCostPerCredit: number | null,
+    outOfStateCostPerCredit: number | null,
+    type: "in" | "out"
+  ) => {
+    if (credits === null) return null;
+    const designation = LEVEL_CPC_API_MAPPING[level as keyof typeof LEVEL_CPC_API_MAPPING];
+    if (!designation) return null;
+
+    const override = overridePricingData?.find((item) => item.designation === designation);
+
+    let costPerCredit: number | null = null;
+    if (override) {
+      costPerCredit = type === "in" ? override.cost_per_credit_in_state : override.cost_per_credit_out_of_state;
+    } else {
+      costPerCredit = type === "in" ? inStateCostPerCredit : outOfStateCostPerCredit;
+    }
+
+    return costPerCredit !== null ? costPerCredit * credits : null;
+  }, [LEVEL_CPC_API_MAPPING])
+
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
       {/* Back Button */}
@@ -216,7 +307,7 @@ export default function UniversityProfile({
               {schoolType}
             </div>
           )}
-          {schoolType && (
+          {universityGroup && (
             <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
               <UniversityIcon className="w-4 h-4" />
               {universityGroup}
@@ -298,11 +389,11 @@ export default function UniversityProfile({
           <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-4 rounded-lg shadow-sm">
             <p className="text-sm text-muted-foreground">SAT Range</p>
             <p className="text-xl font-semibold">
-              {satScores?.min != null 
+              {satScores?.min != null
                 ? `${satScores.min}`
                 : "Not available"}
-                -
-                { satScores?.max != null
+              -
+              {satScores?.max != null
                 ? `${satScores.max}`
                 : "1600"}
             </p>
@@ -310,9 +401,9 @@ export default function UniversityProfile({
               <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
                 <span>Min: {satScores.min}</span>
                 <span>Avg: {satScores.avg}</span>
-                <span>Max: { satScores?.max != null
-                ? `${satScores.max}`
-                : "1600"}</span>
+                <span>Max: {satScores?.max != null
+                  ? `${satScores.max}`
+                  : "1600"}</span>
               </div>
             )}
           </div>
@@ -776,22 +867,22 @@ export default function UniversityProfile({
                           </div>
                         )}
                       {institutionUrl && (
-                          <div className="flex justify-between items-center border p-3 rounded-lg">
-                            <span className="font-medium">
-                              Institutional Application
-                            </span>
-                            <Link
-                              href={institutionUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline flex items-center gap-1"
-                            >
-                              <Button size="sm" variant="outline">
-                                Apply <ExternalLink className="h-3 w-3 ml-1" />
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Institutional Application
+                          </span>
+                          <Link
+                            href={institutionUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-600 hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ) : (
@@ -805,7 +896,7 @@ export default function UniversityProfile({
         </Collapsible>
 
         {/* Financial Information */}
-        <Collapsible
+        {/* <Collapsible
           open={financialOpen}
           onOpenChange={setFinancialOpen}
           className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
@@ -822,7 +913,7 @@ export default function UniversityProfile({
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-white">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* <div className="space-y-4">
+              <div className="space-y-4">
                 <h3 className="font-medium">Tuition & Costs</h3>
                 <div className="space-y-4">
                   <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-sm">
@@ -891,7 +982,7 @@ export default function UniversityProfile({
                     </div>
                   </div>
                 </div>
-              </div> */}
+              </div>
 
               <div>
                 <h3 className="font-medium mb-4">Program Costs</h3>
@@ -948,7 +1039,7 @@ export default function UniversityProfile({
               </div>
             </div>
           </CollapsibleContent>
-        </Collapsible>
+        </Collapsible> */}
 
         {/* Programs */}
         {university.programs && university.programs.length > 0 && (
@@ -981,32 +1072,50 @@ export default function UniversityProfile({
                           • {program.duration}
                         </p>
                       </div>
-                      <Badge variant="outline">{program.credits} Credits</Badge>
+                      {
+                        program.credits && program.credits !== null && (
+                          <Badge variant="outline">{program.credits} Credits</Badge>
+                        )
+                      }
                     </div>
-                    {program.cost_per_credit &&
-                      (program.cost_per_credit.in_state > 0 ||
-                        program.cost_per_credit.out_of_state > 0) && (
+                    {
+                      // inStateCostPerCredit && outOfStateCostPerCredit && program.credits && inStateCostPerCredit !== null && outOfStateCostPerCredit !== null && program.credits !== null &&
+                      // (inStateCostPerCredit > 0 ||
+                      //   outOfStateCostPerCredit > 0) && (
                         <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
                           <div>
                             <p className="text-xs text-muted-foreground">
-                              In-State Cost per Credit
+                              In-State Tuition
                             </p>
                             <p className="font-medium">
-                              {formatCurrency(program.cost_per_credit.in_state)}
+                              {calculateTuition(
+                                program.level,
+                                program.credits,
+                                overridePricingData,
+                                inStateCostPerCredit,
+                                outOfStateCostPerCredit,
+                                "in"
+                              )}
                             </p>
                           </div>
                           <div>
                             <p className="text-xs text-muted-foreground">
-                              Out-of-State Cost per Credit
+                              Out-of-State Tuition
                             </p>
                             <p className="font-medium">
-                              {formatCurrency(
-                                program.cost_per_credit.out_of_state
-                              )}
+                              {calculateTuition(
+                                program.level,
+                                program.credits,
+                                  overridePricingData,
+                                  inStateCostPerCredit,
+                                  outOfStateCostPerCredit,
+                                  "out"
+                                )}
                             </p>
                           </div>
                         </div>
-                      )}
+                      // )
+                      }
                   </div>
                 ))}
               </div>
