@@ -46,6 +46,7 @@ import { stripeConfig, PLANS, BUNDLES } from "@/config/stripe";
 import { fetchWithAuth } from "@/lib/api";
 import type { User } from "@/types/user";
 import toast from "react-hot-toast";
+import ConfettiExplosion from "react-confetti-explosion";
 
 // Initialize Stripe
 const stripePromise = loadStripe(stripeConfig.publishableKey);
@@ -151,6 +152,17 @@ export function UpgradePopup({
     "idle" | "processing" | "success" | "error"
   >("idle");
   const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [showConfetti, setShowConfetti] = useState(false);
+
+  // Confetti lifecycle when payment succeeds
+  useEffect(() => {
+    if (paymentStatus === "success") {
+      setShowConfetti(true);
+      const t = setTimeout(() => setShowConfetti(false), 4000);
+      return () => clearTimeout(t);
+    }
+    setShowConfetti(false);
+  }, [paymentStatus]);
 
   // Fetch user data to get grade
   useEffect(() => {
@@ -213,14 +225,19 @@ export function UpgradePopup({
 
           // Update the session with subscription information
           try {
-            console.log("Updating session with customer:", data.customer);
+            // Fallback: if customer is null, re-fetch session directly from Stripe verify route again
+            const customerId = data.customer || null;
+            console.log("Updating session with customer:", customerId);
 
             const updateResult = await update({
-              scidUpdate: data.customer,
+              scidUpdate: customerId || "",
               isActiveUpdate: true,
             });
 
             console.log("Session update result:", updateResult);
+
+            // Force UI to re-read the session immediately
+            router.refresh();
 
             // Clean up URL by removing session_id
             const url = new URL(window.location.href);
@@ -315,6 +332,11 @@ export function UpgradePopup({
               ? PLANS.YEARLY.id
               : getBundleId(selectedGrade),
           email: session?.user?.email,
+          // Pass PromoteKit referral if available (parity with onboarding finalize)
+          promotekitReferral:
+            typeof window !== "undefined" && (window as any).promotekit_referral
+              ? (window as any).promotekit_referral
+              : undefined,
           paymentMode:
             currentPaymentOption === "subscription"
               ? "subscription"
@@ -389,16 +411,17 @@ export function UpgradePopup({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -20 }}
       transition={{ duration: 0.3 }}
+      layout
       className="space-y-6"
     >
       {/* Header */}
       <div className="text-center space-y-2">
         <div className="flex items-center justify-center mb-4">
-          <div className="p-3 bg-main rounded-full">
+          <div className="p-3 bg-main rounded-full shadow-md shadow-main/20">
             <Crown className="h-6 w-6 text-white" />
           </div>
         </div>
-        <h2 className="text-2xl font-bold text-main">
+        <h2 className="text-2xl font-bold bg-gradient-to-r from-main to-blue-600 bg-clip-text text-transparent">
           Unlock Your College Success
         </h2>
         <p className="text-gray-600 text-sm">
@@ -430,6 +453,7 @@ export function UpgradePopup({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
+          layout
           className="space-y-4"
         >
           {/* Special notice for Grade 12 */}
@@ -451,7 +475,9 @@ export function UpgradePopup({
           {/* Pricing Options */}
           <div className="grid gap-4">
             {/* Bundle Option */}
-            <div
+            <motion.div
+              whileHover={{ y: -2, scale: 1.01 }}
+              transition={{ type: "spring", stiffness: 200, damping: 20 }}
               className={`relative p-4 rounded-lg border-2 cursor-pointer transition-all ${
                 paymentOption === "bundle"
                   ? "border-blue-500 bg-blue-50"
@@ -492,11 +518,13 @@ export function UpgradePopup({
                   </p>
                 </div>
               </div>
-            </div>
+            </motion.div>
 
             {/* Subscription Option (only for grades 9-11) */}
             {selectedGrade !== "12" && (
-              <div
+              <motion.div
+                whileHover={{ y: -2, scale: 1.01 }}
+                transition={{ type: "spring", stiffness: 200, damping: 20 }}
                 className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
                   paymentOption === "subscription"
                     ? "border-blue-500 bg-blue-50"
@@ -520,7 +548,7 @@ export function UpgradePopup({
                     <p className="text-sm text-gray-600">per year</p>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             )}
           </div>
 
@@ -530,7 +558,7 @@ export function UpgradePopup({
               <Star className="h-4 w-4 text-yellow-500 mr-2" />
               What's Included
             </h4>
-            <div className="grid grid-cols-2 gap-2 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
               <div className="flex items-center">
                 <Check className="h-4 w-4 text-green-500 mr-2" />
                 Smart Recommendations
@@ -550,65 +578,65 @@ export function UpgradePopup({
             </div>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-2">
-            <Button
-              onClick={() => handlePayment()}
-              className="flex-1 bg-main hover:bg-main/90 text-white font-medium py-3"
-              disabled={isProcessing}
-            >
-              {isProcessing ? (
-                <div className="flex items-center justify-center">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                  Processing...
-                </div>
-              ) : (
-                `Get ${paymentOption === "bundle" ? "Bundle" : "Subscription"}`
-              )}
-            </Button>
-            <Button
-              onClick={handleClose}
-              variant="outline"
-              className="px-6"
-              disabled={isProcessing || lockState.isLocked}
-            >
-              Maybe Later
-            </Button>
+          {/* Sticky Action Area */}
+          <div className="sticky -bottom-12 z-10 -mx-6 px-6 pt-2 pb-3 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-t">
+            <div className="flex gap-3">
+              <Button
+                onClick={() => handlePayment()}
+                className="flex-1 bg-main hover:bg-main/90 text-white font-medium py-3"
+                disabled={isProcessing}
+              >
+                {isProcessing ? (
+                  <div className="flex items-center justify-center">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    Processing...
+                  </div>
+                ) : (
+                  `Get ${paymentOption === "bundle" ? "Bundle" : "Subscription"}`
+                )}
+              </Button>
+              <Button
+                onClick={handleClose}
+                variant="outline"
+                className="px-6"
+                disabled={isProcessing || lockState.isLocked}
+              >
+                Maybe Later
+              </Button>
+            </div>
+            <div className="flex items-center justify-center gap-4 text-xs text-gray-500 pt-2">
+              <div className="flex items-center">
+                <Shield className="h-3 w-3 mr-1 text-green-500" />
+                Secure Payment
+              </div>
+              <div className="flex items-center">
+                <CreditCard className="h-3 w-3 mr-1 text-blue-500" />
+                Powered by Stripe
+              </div>
+            </div>
           </div>
 
-          {/* Trust Indicators */}
-          <div className="flex items-center justify-center gap-4 text-xs text-gray-500 pt-2 border-t">
-            <div className="flex items-center">
-              <Shield className="h-3 w-3 mr-1 text-green-500" />
-              Secure Payment
+          {/* Payment Status Alerts */}
+          {paymentStatus === "error" && (
+            <div className="space-y-3">
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Payment Failed</AlertTitle>
+                <AlertDescription>
+                  {paymentError ||
+                    "There was an issue with your payment. Please try again."}
+                </AlertDescription>
+              </Alert>
+              <Button
+                onClick={handleRetryPayment}
+                className="w-full bg-main hover:bg-main/90 text-white"
+                disabled={isProcessing}
+              >
+                Retry Payment
+              </Button>
             </div>
-            <div className="flex items-center">
-              <CreditCard className="h-3 w-3 mr-1 text-blue-500" />
-              Powered by Stripe
-            </div>
-          </div>
+          )}
         </motion.div>
-      )}
-
-      {/* Payment Status Alerts */}
-      {paymentStatus === "error" && (
-        <div className="space-y-3">
-          <Alert variant="destructive">
-            <AlertCircle className="h-4 w-4" />
-            <AlertTitle>Payment Failed</AlertTitle>
-            <AlertDescription>
-              {paymentError ||
-                "There was an issue with your payment. Please try again."}
-            </AlertDescription>
-          </Alert>
-          <Button
-            onClick={handleRetryPayment}
-            className="w-full bg-main hover:bg-main/90 text-white"
-            disabled={isProcessing}
-          >
-            Retry Payment
-          </Button>
-        </div>
       )}
     </motion.div>
   );
@@ -620,6 +648,7 @@ export function UpgradePopup({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20 }}
       transition={{ duration: 0.3 }}
+      layout
       className="space-y-4"
     >
       {/* Header */}
@@ -657,6 +686,42 @@ export function UpgradePopup({
             transition={{ duration: 0.5, ease: "easeOut" }}
             className="space-y-4 relative overflow-hidden"
           >
+            {/* Confetti Explosion */}
+            {showConfetti && (
+              <div className="pointer-events-none absolute inset-0 z-[100]">
+                <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[101]">
+                  <ConfettiExplosion
+                    force={0.7}
+                    duration={3000}
+                    particleCount={180}
+                    colors={["#057DCD", "#1D4ED8", "#3B82F6", "#93C5FD"]}
+                    zIndex={9999}
+                    style={{ zIndex: 9999 }}
+                  />
+                </div>
+                <div className="absolute top-10 left-8 z-[101]">
+                  <ConfettiExplosion
+                    force={0.5}
+                    duration={2500}
+                    particleCount={80}
+                    colors={["#057DCD", "#1D4ED8", "#3B82F6", "#93C5FD"]}
+                    zIndex={9999}
+                    style={{ zIndex: 9999 }}
+                  />
+                </div>
+                <div className="absolute top-10 right-8 z-[101]">
+                  <ConfettiExplosion
+                    force={0.5}
+                    duration={2500}
+                    particleCount={80}
+                    colors={["#057DCD", "#1D4ED8", "#3B82F6", "#93C5FD"]}
+                    zIndex={9999}
+                    style={{ zIndex: 9999 }}
+                  />
+                </div>
+              </div>
+            )}
+
             {/* Main Success Content */}
             <div className="relative z-10 text-center space-y-4 p-4">
               {/* Success Icon with Pulse */}
@@ -727,7 +792,7 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
-                className="grid grid-cols-2 gap-3 max-w-sm mx-auto"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto"
               >
                 {[
                   {
@@ -825,33 +890,6 @@ export function UpgradePopup({
                 </div>
               </motion.div>
 
-              {/* Stats/Benefits */}
-              {/* <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 1.8 }}
-                className="bg-white/70 backdrop-blur-sm rounded-lg p-3 border border-gray-200/50"
-              >
-                <div className="grid grid-cols-3 gap-3 text-center">
-                  <div>
-                    <div className="text-xl font-bold text-main">∞</div>
-                    <div className="text-xs text-gray-600">
-                      AI Conversations
-                    </div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-blue-600">24/7</div>
-                    <div className="text-xs text-gray-600">Expert Support</div>
-                  </div>
-                  <div>
-                    <div className="text-xl font-bold text-green-600">100+</div>
-                    <div className="text-xs text-gray-600">
-                      College Insights
-                    </div>
-                  </div>
-                </div>
-              </motion.div> */}
-
               {/* Call to Action */}
               <motion.div
                 initial={{ opacity: 0, y: 15 }}
@@ -913,7 +951,7 @@ export function UpgradePopup({
 
       {/* Stripe Checkout */}
       {paymentStatus === "idle" && (
-        <div className="h-[400px] overflow-y-auto">
+        <div className="min-h-[360px] sm:h-[420px] overflow-y-auto">
           {clientSecret && (
             <EmbeddedCheckoutProvider
               stripe={stripePromise}
@@ -938,7 +976,7 @@ export function UpgradePopup({
       }}
     >
       <DialogContent
-        className="sm:max-w-[600px] p-0 overflow-hidden"
+        className="sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate"
         // Prevent outside click / esc key when locked
         onInteractOutside={(e) => lockState.isLocked && e.preventDefault()}
         onEscapeKeyDown={(e) => lockState.isLocked && e.preventDefault()}
@@ -948,12 +986,14 @@ export function UpgradePopup({
             ? "Upgrade to Premium"
             : "Complete Payment"}
         </DialogTitle>
-        <div className="p-6">
-          <AnimatePresence mode="wait">
-            {currentView === "pricing"
-              ? renderPricingView()
-              : renderPaymentView()}
-          </AnimatePresence>
+        <div className="flex max-h-[90vh] flex-col">
+          <div className="flex-1 overflow-y-auto p-6">
+            <AnimatePresence mode="wait">
+              {currentView === "pricing"
+                ? renderPricingView()
+                : renderPaymentView()}
+            </AnimatePresence>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

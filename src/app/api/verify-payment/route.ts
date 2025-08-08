@@ -16,11 +16,46 @@ export async function GET(request: Request) {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
     if (session.status === "complete") {
-      // Payment was successful
+      // Normalize customer to string id, with subscription fallback
+      let customerId: string | null = null;
+      const customerRaw = session.customer as any;
+      if (typeof customerRaw === "string") {
+        customerId = customerRaw;
+      } else if (customerRaw?.id) {
+        customerId = customerRaw.id;
+      }
+
+      // Fallback: derive from subscription if missing
+      let subscriptionId: string | null = null;
+      const subscriptionRaw = session.subscription as any;
+      if (typeof subscriptionRaw === "string") {
+        subscriptionId = subscriptionRaw;
+      } else if (subscriptionRaw?.id) {
+        subscriptionId = subscriptionRaw.id;
+      }
+
+      if (!customerId && subscriptionId) {
+        try {
+          const subscription =
+            await stripe.subscriptions.retrieve(subscriptionId);
+          const subCustomerRaw = subscription.customer as any;
+          customerId =
+            typeof subCustomerRaw === "string"
+              ? subCustomerRaw
+              : subCustomerRaw?.id || null;
+        } catch (e) {
+          console.warn(
+            "Failed to retrieve subscription for customer fallback",
+            e
+          );
+        }
+      }
+
       return NextResponse.json({
         status: "complete",
-        customer: session.customer,
-        subscription: session.subscription,
+        customer: customerId,
+        subscription: subscriptionId,
+        customer_email: session.customer_email || null,
       });
     } else {
       // Payment is still pending or failed

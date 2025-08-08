@@ -39,6 +39,8 @@ import Image from "next/image";
 import { Crown, Sparkles, MessageSquare, Target, PenTool } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -193,6 +195,7 @@ function HelpSupportMenuItem() {
 function UpgradePrompt() {
   const { isMobile, setOpenMobile } = useSidebar();
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
+  const router = useRouter();
 
   const handleUpgradeClick = () => {
     if (isMobile) {
@@ -250,6 +253,10 @@ function UpgradePrompt() {
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
+        onSuccess={() => {
+          // Ensure UI picks up updated session immediately after success
+          router.refresh();
+        }}
       />
     </div>
   );
@@ -268,6 +275,7 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const { isMobile, setOpenMobile } = useSidebar();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const { data: clientSession } = useSession();
 
   const handleLogoutClick = () => {
     if (isMobile) setOpenMobile(false);
@@ -285,6 +293,11 @@ export function AppSidebar({
   const isSettingsActive = pathname === "/settings";
 
   const isParent = userRoles.includes("PARENT");
+
+  // Prefer server-provided values, but fall back to client session for immediate updates
+  const effectiveSubscriptionActive =
+    subscriptionActive || Boolean(clientSession?.user?.isActive);
+  const effectiveScid = scid || clientSession?.user?.scid;
 
   return (
     <Sidebar>
@@ -325,7 +338,7 @@ export function AppSidebar({
                     href={item.href}
                     icon={item.icon}
                     title={item.title}
-                    subscriptionActive={subscriptionActive}
+                    subscriptionActive={effectiveSubscriptionActive}
                   />
                 ));
               })()}
@@ -405,13 +418,13 @@ export function AppSidebar({
                       href={item.href}
                       icon={item.icon}
                       title={item.title}
-                      subscriptionActive={subscriptionActive}
+                      subscriptionActive={effectiveSubscriptionActive}
                     />
                   )
                 );
               })()}
 
-              <BillingMenuItem scid={scid} />
+              <BillingMenuItem scid={effectiveScid} />
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -429,7 +442,7 @@ export function AppSidebar({
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem> */}
-          {!subscriptionActive && <UpgradePrompt />}
+          {!effectiveSubscriptionActive && <UpgradePrompt />}
           <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>
