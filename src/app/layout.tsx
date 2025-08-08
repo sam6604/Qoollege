@@ -10,6 +10,7 @@ import Head from "next/head";
 import { Figtree } from "next/font/google";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
+import { auth } from "@/auth";
 
 const figtree = Karla({
   subsets: ["latin"],
@@ -23,11 +24,12 @@ export const metadata: Metadata = {
   description: "WIP",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const session = await auth();
   return (
     <html lang="en">
       <Head>
@@ -37,6 +39,7 @@ export default function RootLayout({
         <body className={figtree.className + " text-[#171717]"}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
           <SessionProvider
+            session={session}
             refetchOnWindowFocus={true}
             refetchInterval={300}
             refetchWhenOffline={false}

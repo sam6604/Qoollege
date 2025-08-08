@@ -43,6 +43,7 @@ export interface PreferencesState {
   campusFacilities: CampusFacilitiesPreferences;
   demographic: DemographicPreferences;
   athletics: AthleticPreferences;
+  is_rigor: boolean;
 }
 
 export interface PreferencesData {
@@ -53,6 +54,7 @@ export interface PreferencesData {
   demographic?: DemographicPreferences;
   Demographic?: DemographicPreferences;
   athletics?: AthleticPreferences;
+  is_rigor?: boolean;
 }
 
 export interface GeographyPreferences {

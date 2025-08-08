@@ -2,7 +2,6 @@
 
 import { useState, Suspense, useEffect } from "react";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
-import { HeroSlider } from "@/components/dashboard/hero-slider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertCircle,
@@ -22,6 +21,7 @@ import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import animation from "../../../public/lottie/processing.json";
 import { motion, AnimatePresence } from "framer-motion";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
 
 // Dynamically import Lottie to avoid SSR issues
 const Lottie = dynamic(() => import("lottie-react"), {
@@ -144,6 +144,157 @@ class AccessError extends Error {
   }
 }
 
+// Upgrade prompt UI component for non-active subscribers
+function UpgradePromptUI({ firstName }: { firstName?: string }) {
+  const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
+
+  const handleUpgradeClick = () => {
+    setIsUpgradePopupOpen(true);
+  };
+
+  const handleUpgradeSuccess = () => {
+    setIsUpgradePopupOpen(false);
+    // Optionally refresh the page or redirect
+    window.location.reload();
+  };
+
+  return (
+    <div className="mx-auto space-y-6 pt-6">
+      {/* Compact Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.6 }}
+      >
+        <h1 className="text-2xl font-bold text-main mb-2">
+          Welcome{firstName ? ` back, ${firstName}` : ""}!
+        </h1>
+        <p className="text-gray-600">
+          Unlock your complete college success toolkit with AI-powered features
+        </p>
+      </motion.div>
+
+      {/* Main Value Proposition Card */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.8, delay: 0.2 }}
+        className="relative overflow-hidden rounded-xl bg-gradient-to-br from-main/5 to-main/10 border border-main/20 p-6"
+      >
+        <div className="mb-6">
+          <div className="flex items-center gap-4 mb-4">
+            <div className="flex items-center justify-center w-16 h-16 bg-main/10 rounded-full">
+              <GraduationCap className="h-8 w-8 text-main" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">
+                Your Complete College Success Platform
+              </h2>
+              <p className="text-gray-600 text-sm">
+                Get everything you need to find, apply to, and get into your
+                dream college with our AI-powered suite of tools.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Premium Features Grid */}
+        <div className="grid md:grid-cols-2 gap-4 mb-6">
+          {[
+            {
+              icon: "🎯",
+              title: "AI College Recommendations",
+              description:
+                "Personalized college matches based on your profile, preferences, and goals",
+            },
+            {
+              icon: "🤖",
+              title: "Ollie - AI Assistant",
+              description:
+                "Your 24/7 educational AI companion for college guidance and support",
+            },
+            {
+              icon: "✍️",
+              title: "Essay Genie",
+              description:
+                "AI-powered essay writing guide that helps you craft authentic, compelling essays",
+            },
+            {
+              icon: "📝",
+              title: "SAT Preparation",
+              description:
+                "Comprehensive test preparation tools and practice to boost your scores",
+            },
+          ].map((feature, index) => (
+            <motion.div
+              key={index}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.4 + index * 0.1 }}
+              className="bg-white/80 backdrop-blur-sm rounded-lg p-4 border border-main/10"
+            >
+              <div className="flex items-start gap-3">
+                <div className="text-2xl flex-shrink-0">{feature.icon}</div>
+                <div className="min-w-0">
+                  <h3 className="font-semibold text-gray-900 text-sm mb-1">
+                    {feature.title}
+                  </h3>
+                  <p className="text-gray-600 text-xs leading-relaxed">
+                    {feature.description}
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Upgrade CTA */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.8 }}
+        >
+          <Button
+            size="lg"
+            onClick={handleUpgradeClick}
+            className="bg-main hover:bg-main/90 text-white px-8 py-3 text-base font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105"
+          >
+            Get Premium Access
+          </Button>
+          <p className="text-xs text-gray-500 mt-2">
+            Start your personalized college journey today
+          </p>
+        </motion.div>
+      </motion.div>
+
+      {/* Subtle Explore Option */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.6, delay: 1.0 }}
+        className="py-4 border-t border-gray-100"
+      >
+        <p className="text-gray-500 text-xs mb-2">
+          Want to browse colleges on your own?
+        </p>
+        <Link
+          href="/universities"
+          className="text-main hover:text-main/80 font-medium text-xs underline underline-offset-4 hover:underline-offset-2 transition-all duration-200"
+        >
+          Explore Colleges →
+        </Link>
+      </motion.div>
+
+      {/* Upgrade Popup */}
+      <UpgradePopup
+        isOpen={isUpgradePopupOpen}
+        onClose={() => setIsUpgradePopupOpen(false)}
+        onSuccess={handleUpgradeSuccess}
+      />
+    </div>
+  );
+}
+
 export function DashboardContent() {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const { data: session } = useSession();
@@ -178,14 +329,21 @@ export function DashboardContent() {
         );
       }
 
+      // Parse JSON once to avoid "body stream already read" error
+      const { data: jsonData, error: parseError } = await tryCatch(
+        response.json()
+      );
+
+      if (parseError) {
+        throw new Error(`Failed to parse response: ${parseError.message}`);
+      }
+
+      console.log(jsonData);
+
       // Handle 403 errors specifically
       if (response.status === 403) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
-        if (!parseError && errorData?.detail) {
-          throw new AccessError(errorData.detail);
+        if (jsonData?.detail) {
+          throw new AccessError(jsonData.detail);
         } else {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
@@ -195,29 +353,25 @@ export function DashboardContent() {
 
       // Handle 400 errors for missing preferences
       if (response.status === 400) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
         if (
-          !parseError &&
-          errorData?.detail?.includes(
+          jsonData?.detail?.includes(
             "Invalid recommendation status: MAJOR_NOT_FOUND"
           )
         ) {
           // Return a special response that we can handle in the UI
           return { status: "MAJOR_NOT_FOUND", recommendations: [] };
         }
-      }
 
-      const { data: jsonData, error: parseError } = await tryCatch(
-        response.json()
-      );
-
-      console.log(jsonData);
-
-      if (parseError) {
-        throw new Error(`Failed to parse response: ${parseError.message}`);
+        if (
+          jsonData?.detail?.includes(
+            "Invalid recommendation status: CGPA_NOT_FOUND"
+          ) ||
+          jsonData?.detail?.includes(
+            "Invalid recommendation status: EDUCATION_NOT_FOUND"
+          )
+        ) {
+          return { status: "CGPA_NOT_FOUND", recommendations: [] };
+        }
       }
 
       if (!response.ok) {
@@ -226,7 +380,7 @@ export function DashboardContent() {
 
       return jsonData;
     },
-    enabled: !!session?.backendToken,
+    enabled: !!session?.backendToken && session?.user?.isActive,
     refetchOnWindowFocus: false,
     refetchOnMount: "always",
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -259,14 +413,19 @@ export function DashboardContent() {
         throw fetchError;
       }
 
+      // Parse JSON once to avoid "body stream already read" error
+      const { data: jsonData, error: parseError } = await tryCatch(
+        response.json()
+      );
+
+      if (parseError) {
+        throw parseError;
+      }
+
       // Handle 403 errors specifically
       if (response.status === 403) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
-        if (!parseError && errorData?.detail) {
-          throw new AccessError(errorData.detail);
+        if (jsonData?.detail) {
+          throw new AccessError(jsonData.detail);
         } else {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
@@ -276,27 +435,14 @@ export function DashboardContent() {
 
       // Handle 400 errors for missing preferences
       if (response.status === 400) {
-        const { data: errorData, error: parseError } = await tryCatch(
-          response.json()
-        );
-
         if (
-          !parseError &&
-          errorData?.detail?.includes(
+          jsonData?.detail?.includes(
             "Invalid recommendation status: MAJOR_NOT_FOUND"
           )
         ) {
           // Return a special response that we can handle in the UI
           return { status: "MAJOR_NOT_FOUND", recommendations: [] };
         }
-      }
-
-      const { data: jsonData, error: parseError } = await tryCatch(
-        response.json()
-      );
-
-      if (parseError) {
-        throw parseError;
       }
 
       if (!response.ok) {
@@ -316,6 +462,7 @@ export function DashboardContent() {
     },
     enabled:
       !!session?.backendToken &&
+      session?.user?.isActive &&
       (recommendationsData?.status === "PROCESSING" ||
         recommendationsData?.status === "COMPLETED"),
     refetchInterval:
@@ -337,6 +484,11 @@ export function DashboardContent() {
 
   // Use polled data if available, otherwise use original data
   const currentData = polledData || recommendationsData;
+
+  // Check subscription status early and show upgrade UI if not active
+  if (!session?.user?.isActive) {
+    return <UpgradePromptUI firstName={session?.user?.firstName} />;
+  }
 
   // Loading state (including when session is loading)
   if (!session || isLoading) {
@@ -372,8 +524,6 @@ export function DashboardContent() {
             {error.message}
           </AlertDescription>
         </Alert>
-
-        <HeroSlider />
       </div>
     );
   }
@@ -397,7 +547,6 @@ export function DashboardContent() {
               "We couldn't fetch your recommendations. Please try again later."}
           </AlertDescription>
         </Alert>
-        <HeroSlider />
       </div>
     );
   }
@@ -432,7 +581,7 @@ export function DashboardContent() {
       )}
 
       {/* Handle "none" status */}
-      {status === "NONE" && (
+      {(status === "NONE" || status === "none") && (
         <>
           <Alert className="flex items-center justify-between flex-wrap gap-2">
             <div>
@@ -451,7 +600,6 @@ export function DashboardContent() {
               </Button>
             </div>
           </Alert>
-          <HeroSlider />
         </>
       )}
 
@@ -498,8 +646,6 @@ export function DashboardContent() {
               </Suspense>
             </>
           )}
-
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -546,8 +692,6 @@ export function DashboardContent() {
               </Suspense>
             </>
           )}
-
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -577,7 +721,6 @@ export function DashboardContent() {
           )}
 
           {/* Show hero slider only if no recommendations */}
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -709,8 +852,6 @@ export function DashboardContent() {
               </Suspense>
             </>
           )}
-
-          {recommendations.length === 0 && <HeroSlider />}
         </>
       )}
 
@@ -725,13 +866,13 @@ export function DashboardContent() {
                 colleges meanwhile.
               </p>
             </div>
-            <HeroSlider />
           </>
         )}
 
       {/* Handle any other unexpected status as recommendation engine error */}
       {status &&
         ![
+          "none",
           "NONE",
           "PROCESSING",
           "COMPLETED",
@@ -782,8 +923,6 @@ export function DashboardContent() {
                 </Suspense>
               </>
             )}
-
-            {recommendations.length === 0 && <HeroSlider />}
           </>
         )}
     </div>

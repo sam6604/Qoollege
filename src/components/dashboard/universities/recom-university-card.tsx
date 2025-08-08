@@ -411,7 +411,7 @@ export function RecomUniversityCard({
               ) : null}
 
               {/* Programs */}
-              {hasPrograms && (
+              {/* {hasPrograms && (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Bookmark className="h-4 w-4 text-blue-600" />
@@ -430,7 +430,7 @@ export function RecomUniversityCard({
                     )}
                   </ul>
                 </div>
-              )}
+              )} */}
 
               {/* Suggestions */}
               {hasSuggestions ? (

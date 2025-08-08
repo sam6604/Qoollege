@@ -39,6 +39,7 @@ interface BasicInfoProps {
   onBack: () => void;
   data: Partial<BasicInfoData>;
   isLoading: boolean;
+  currentStep?: string;
 }
 
 export default function BasicInfo({
@@ -46,6 +47,7 @@ export default function BasicInfo({
   onBack,
   data,
   isLoading,
+  currentStep,
 }: BasicInfoProps) {
   const [formData, setFormData] = React.useState<BasicInfoData>({
     firstName: data.firstName || "",
@@ -276,8 +278,8 @@ export default function BasicInfo({
         phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
         about: validatedData.data.aboutMe,
         parent_email: showParentEmail ? validatedData.data.parentEmail : null,
-        current_grade: validatedData.data.currentGrade 
-          ? parseInt(validatedData.data.currentGrade, 10) 
+        current_grade: validatedData.data.currentGrade
+          ? parseInt(validatedData.data.currentGrade, 10)
           : null,
       };
 
@@ -509,6 +511,7 @@ export default function BasicInfo({
         firstStep
         isLoading={isLoading}
         disabled={!isFormValid}
+        currentStep={currentStep}
       >
         <div className="space-y-4 mt-8">
           <div className="grid md:grid-cols-2 gap-4">

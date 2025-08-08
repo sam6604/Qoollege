@@ -38,9 +38,15 @@ interface MajorProps {
   preferences?: PreferencesState["academics"];
   onComplete: () => void;
   onBack: () => void;
+  currentStep?: string;
 }
 
-export default function Major({ preferences, onComplete, onBack }: MajorProps) {
+export default function Major({
+  preferences,
+  onComplete,
+  onBack,
+  currentStep,
+}: MajorProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>("explore");
@@ -383,6 +389,7 @@ export default function Major({ preferences, onComplete, onBack }: MajorProps) {
         updatePreferencesMutation.isPending
       }
       disabled={selectedThemes.length === 0}
+      currentStep={currentStep}
     >
       <div className="w-full max-w-3xl mx-auto px-4 py-6 space-y-6">
         {/* Selected Themes Section */}
