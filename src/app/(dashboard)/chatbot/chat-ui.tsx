@@ -261,7 +261,7 @@ export default function ChatUi({
     });
 
   const [isToolCalling, setIsToolCalling] = useState(false);
-  const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(true);
+  const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
 
   // Compute usage directly from messages for free users (no reset period)
   const userMessagesCount = hasActiveSubscription
