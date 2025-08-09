@@ -236,13 +236,7 @@ export function UpgradePopup({
 
             console.log("Session update result:", updateResult);
 
-            // Force UI to re-read the session immediately
-            router.refresh();
-
-            // Clean up URL by removing session_id
-            const url = new URL(window.location.href);
-            url.searchParams.delete("session_id");
-            router.replace(url.pathname + url.search, { scroll: false });
+            // Keep dialog open to show success screen; defer URL cleanup until Proceed
           } catch (error) {
             console.error("Failed to update session:", error);
             setPaymentStatus("error");
@@ -393,9 +387,17 @@ export function UpgradePopup({
     setPaymentStatus("idle");
     setPaymentError(null);
     setClientSecret(null);
+    // Clean up URL now that user has seen success state
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("session_id");
+      router.replace(url.pathname + url.search, { scroll: false });
+    } catch {}
+    // Refresh session/UI after closing to reflect premium
     setDialogOpen(false);
     onClose();
     if (onSuccess) onSuccess();
+    router.refresh();
   };
 
   const handleBackTopricing = () => {

@@ -27,8 +27,8 @@ export async function POST(request: Request) {
       ui_mode: "embedded",
       // payment_method_types: ["card", "cashapp"],
       customer_email: email,
-      // Always create a Customer so we can reliably update session with scid
-      customer_creation: "always",
+      // Always create a Customer for one-time payments so we can reliably update session with scid
+      ...(mode === "payment" ? { customer_creation: "always" as const } : {}),
 
       line_items: [
         {
