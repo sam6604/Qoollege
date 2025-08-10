@@ -337,12 +337,12 @@ export default function SATCoachQnASection({
                     handleAnswerChange(option, checked as boolean)
                   }
                   disabled={isSubmitted || isSubmitting}
-                  className="mr-3 mt-0.5 sm:mt-0 flex-shrink-0"
+                  className="mr-3 mt-0.5 sm:mt-0 shrink-0"
                 />
                 <span className="flex-1 text-sm sm:text-base leading-relaxed">
                   <Markdown remarkPlugins={[remarkGfm]}>{option}</Markdown>
                 </span>
-                <div className="ml-2 flex-shrink-0">
+                <div className="ml-2 shrink-0">
                   {getOptionIcon(option)}
                 </div>
               </label>

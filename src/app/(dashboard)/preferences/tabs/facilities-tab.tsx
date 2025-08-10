@@ -156,7 +156,7 @@ export default function FacilitiesTab({
                 variant={
                   preferences.labfacilities.includes(lab.value)
                     ? "default"
-                    : "outline"
+                    : "outline-solid"
                 }
                 className={`cursor-pointer text-sm py-1.5 px-3 ${
                   preferences.labfacilities.includes(lab.value)

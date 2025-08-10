@@ -127,7 +127,7 @@ export function UniversityList({
           <h2 className="text-lg md:text-xl font-medium">
             Here are some colleges matching your profile:
           </h2>
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             {compareCount > 0 ? (
               <Button
                 className="gap-2 h-9 md:h-10 text-sm px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"

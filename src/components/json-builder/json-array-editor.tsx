@@ -130,7 +130,7 @@ export const JsonArrayEditor: React.FC<JsonArrayEditorProps> = ({
               key={index}
               className="flex items-start gap-2 p-2 border rounded-md bg-background"
             >
-              <div className="flex-grow">{renderItemInput(item, index)}</div>
+              <div className="grow">{renderItemInput(item, index)}</div>
               <Button
                 variant="ghost"
                 size="icon"

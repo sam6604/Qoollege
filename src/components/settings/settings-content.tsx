@@ -32,7 +32,7 @@ export default function SettingsContent({ userData }: SettingsContentProps) {
 
   return (
     <main className="">
-      <div className="sticky top-16 left-0 bg-white z-10 py-4 shadow-sm px-4 transition-all duration-200 ease-linear">
+      <div className="sticky top-16 left-0 bg-white z-10 py-4 shadow-xs px-4 transition-all duration-200 ease-linear">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
           <h1 className="text-2xl font-semibold">Settings</h1>
         </div>

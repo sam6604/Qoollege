@@ -258,7 +258,7 @@ export default function UniversityProfile({
             />
           </div>
         ) : (
-          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-2xl"></div>
+          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-linear-to-r from-blue-500/20 to-indigo-500/20 rounded-2xl"></div>
         )}
 
         {/* University Logo */}
@@ -283,19 +283,19 @@ export default function UniversityProfile({
         {/* Status Badges */}
         <div className="absolute bottom-4 right-4 flex flex-wrap gap-2">
           {schoolType && (
-            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+            <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
               <Building2 className="w-4 h-4" />
               {schoolType}
             </div>
           )}
           {universityGroup && (
-            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+            <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
               <UniversityIcon className="w-4 h-4" />
               {universityGroup}
             </div>
           )}
           {region && division && (
-            <div className="bg-white/90 backdrop-blur rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+            <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
               <Globe className="w-4 h-4" />
               {region}, {division}
             </div>
@@ -339,7 +339,7 @@ export default function UniversityProfile({
 
         {/* Quick Stats */}
         <div className="grid grid-cols-3 md:grid-cols-3 gap-4 my-6">
-          <div className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-sm">
+          <div className="bg-linear-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">Acceptance Rate</p>
             <p className="text-xl font-semibold">
               {formatPercentage(admissionRate)}
@@ -353,7 +353,7 @@ export default function UniversityProfile({
               />
             )}
           </div>
-          <div className="bg-gradient-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-sm">
+          <div className="bg-linear-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">Graduation Rate</p>
             <p className="text-xl font-semibold">
               {formatPercentage(graduationRate)}
@@ -367,7 +367,7 @@ export default function UniversityProfile({
               />
             )}
           </div>
-          <div className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-4 rounded-lg shadow-sm">
+          <div className="bg-linear-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">SAT Range</p>
             <p className="text-xl font-semibold">
               {satScores?.min != null
@@ -388,7 +388,7 @@ export default function UniversityProfile({
               </div>
             )}
           </div>
-          {/* <div className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 p-4 rounded-lg shadow-sm">
+          {/* <div className="bg-linear-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">In-State Tuition</p>
             <p className="text-xl font-semibold">
               {formatCurrency(university.academics?.tuition?.in_state)}
@@ -405,7 +405,7 @@ export default function UniversityProfile({
         <Collapsible
           open={contactInfoOpen}
           onOpenChange={setContactInfoOpen}
-          className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+          className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
             <div className="flex items-center gap-2">
@@ -448,7 +448,7 @@ export default function UniversityProfile({
               {address && (
                 <div className="flex items-start space-x-3">
                   <p className="text-muted-foreground w-32">Address:</p>
-                  <MapPin className="w-5 h-5 text-red-500 mt-1 flex-shrink-0" />
+                  <MapPin className="w-5 h-5 text-red-500 mt-1 shrink-0" />
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                       city && state ? `${address}, ${city}, ${state}` : address
@@ -480,7 +480,7 @@ export default function UniversityProfile({
         <Collapsible
           open={admissionsOpen}
           onOpenChange={setAdmissionsOpen}
-          className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+          className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
             <div className="flex items-center gap-2">
@@ -880,7 +880,7 @@ export default function UniversityProfile({
         {/* <Collapsible
           open={financialOpen}
           onOpenChange={setFinancialOpen}
-          className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+          className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
             <div className="flex items-center gap-2">
@@ -897,7 +897,7 @@ export default function UniversityProfile({
               <div className="space-y-4">
                 <h3 className="font-medium">Tuition & Costs</h3>
                 <div className="space-y-4">
-                  <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-sm">
+                  <div className="bg-linear-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-xs">
                     <p className="text-sm text-muted-foreground">
                       In-State Tuition
                     </p>
@@ -909,7 +909,7 @@ export default function UniversityProfile({
                     </div>
                   </div>
 
-                  <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-sm">
+                  <div className="bg-linear-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-xs">
                     <p className="text-sm text-muted-foreground">
                       Out-of-State Tuition
                     </p>
@@ -1027,7 +1027,7 @@ export default function UniversityProfile({
           <Collapsible
             open={programsOpen}
             onOpenChange={setProgramsOpen}
-            className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+            className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
           >
             <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
               <div className="flex items-center gap-2">
@@ -1107,7 +1107,7 @@ export default function UniversityProfile({
           <Collapsible
             open={athleticsOpen}
             onOpenChange={setAthleticsOpen}
-            className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200"
+            className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
           >
             <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
               <div className="flex items-center gap-2">
@@ -1147,7 +1147,7 @@ export default function UniversityProfile({
         {/* Extracurriculars */}
         {university.extracurriculars &&
           university.extracurriculars.length > 0 && (
-            <Collapsible className="border rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200">
+            <Collapsible className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200">
               <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
                 <div className="flex items-center gap-2">
                   <Users className="w-5 h-5 text-blue-500" />

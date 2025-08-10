@@ -36,7 +36,7 @@ const FREE_USER_MESSAGE_LIMIT = 10;
 
 const WelcomeMessage = ({ userName }: { userName?: string }) => (
   <div className="flex items-start gap-3 mb-4">
-    <div className="flex-shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
+    <div className="shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
       <Image
         src="/Ollie-logo1.png"
         alt="Ollie"
@@ -45,7 +45,7 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
         className="w-full h-full object-cover"
       />
     </div>
-    <Card className="p-4 bg-gradient-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
+    <Card className="p-4 bg-linear-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
       <div className="text-sm">
         <p className="font-medium text-gray-900 mb-2">
           👋 Hey {userName || "there"}! I'm Ollie, your college advisor!
@@ -76,7 +76,7 @@ const MessageLimitBanner = ({
   return (
     <Alert
       variant={isExceeded ? "destructive" : isWarning ? "default" : "default"}
-      className="mb-4 border-l-4 flex-shrink-0"
+      className="mb-4 border-l-4 shrink-0"
     >
       <AlertCircle className="h-4 w-4" />
       <AlertTitle className="text-sm font-medium">
@@ -109,7 +109,7 @@ const MessageLimitBanner = ({
 
 const TypingIndicator = () => (
   <div className="flex items-start gap-3">
-    <div className="flex-shrink-0 w-8 h-8 rounded-full overflow-hidden">
+    <div className="shrink-0 w-8 h-8 rounded-full overflow-hidden">
       <Image
         src="/Ollie-logo1.png"
         alt="Ollie"
@@ -150,7 +150,7 @@ const MessageLimitIndicator = ({
 
   if (isLimitExceeded) {
     return (
-      <Alert className="mb-4 border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50">
+      <Alert className="mb-4 border-amber-200 bg-linear-to-r from-amber-50 to-orange-50">
         <Crown className="h-4 w-4 text-amber-600" />
         <AlertTitle className="text-amber-800">
           Message Limit Reached
@@ -183,7 +183,7 @@ const MessageLimitIndicator = ({
   }
 
   return (
-    <Alert className="mb-4 border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50">
+    <Alert className="mb-4 border-blue-200 bg-linear-to-r from-blue-50 to-indigo-50">
       <Sparkles className="h-4 w-4 text-blue-600" />
       <AlertTitle className="text-blue-800">Free Plan</AlertTitle>
       <AlertDescription className="text-blue-700">
@@ -353,7 +353,7 @@ export default function ChatUi({
 
       {/* Error Alert - Fixed height */}
       {error && (
-        <Alert variant="destructive" className="mb-4 flex-shrink-0">
+        <Alert variant="destructive" className="mb-4 shrink-0">
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Connection Error</AlertTitle>
           <AlertDescription>
@@ -397,7 +397,7 @@ export default function ChatUi({
                     }`}
                   >
                     <div
-                      className={`flex-shrink-0 w-8 h-8 rounded-full ${
+                      className={`shrink-0 w-8 h-8 rounded-full ${
                         message.role === "user"
                           ? "bg-gray-100 flex items-center justify-center"
                           : "overflow-hidden"
@@ -460,8 +460,8 @@ export default function ChatUi({
       </div>
 
       {/* Input Area - Fixed height at bottom */}
-      <div className="flex-shrink-0 h-auto">
-        <Card className="border border-gray-200 bg-white shadow-sm">
+      <div className="shrink-0 h-auto">
+        <Card className="border border-gray-200 bg-white shadow-xs">
           <div className="p-4">
             <form onSubmit={handleFormSubmit} className="flex items-end gap-3">
               <div className="flex-1 relative">

@@ -279,7 +279,7 @@ export default function AcademicsTab({
       </div>
 
       {/* Academic Rigor Preference Section */}
-      <div className="mb-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-100">
+      <div className="mb-6 p-4 bg-linear-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-100">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-blue-100 rounded-full">

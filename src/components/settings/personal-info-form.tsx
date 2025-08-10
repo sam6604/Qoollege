@@ -468,7 +468,7 @@ export function PersonalInfoForm({ initialData, onSubmit }: PersonalInfoFormProp
               variant="default"
               className={
                 isModified && !isLoading
-                  ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                  ? "bg-primary hover:bg-[#1939B7]/90 text-white! rounded-full"
                   : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
               }
               disabled={!isModified || isLoading}

@@ -341,14 +341,14 @@ function UniversityComparisonCard({
   return (
     <div
       className={cn(
-        "border rounded-lg p-4 shadow-sm transition",
-        isMobile ? "min-w-full w-full flex-shrink-0 snap-center" : "",
+        "border rounded-lg p-4 shadow-xs transition",
+        isMobile ? "min-w-full w-full shrink-0 snap-center" : "",
         "flex flex-col h-full"
       )}
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted flex-shrink-0">
+        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted shrink-0">
           {logoUrl && logoUrl.trim() !== "" ? (
             <Image
               src={logoUrl || "/placeholder.svg"}
@@ -365,7 +365,7 @@ function UniversityComparisonCard({
         <div>
           <h3 className="font-bold text-lg line-clamp-1">{universityName}</h3>
           <div className="flex items-center text-sm text-muted-foreground">
-            <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+            <MapPin className="h-3 w-3 mr-1 shrink-0" />
             <span className="line-clamp-1">
               {city && state
                 ? `${city}, ${state}`

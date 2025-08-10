@@ -325,7 +325,7 @@ export default function UniversityForm({
 
   return (
     <div className="w-full">
-      <Card className="border-0 shadow-sm">
+      <Card className="border-0 shadow-xs">
         <CardContent className="pt-6">
           {/* Progress Bar */}
           {/* <ProgressBar percentage={progressPercentage} /> */}

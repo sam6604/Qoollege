@@ -108,7 +108,7 @@ export default function EssayPIQPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
         <LoadingAnimation size="lg" />
       </div>
     );
@@ -116,7 +116,7 @@ export default function EssayPIQPage() {
 
   if (hasError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex flex-col items-center justify-center text-center px-4">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 flex flex-col items-center justify-center text-center px-4">
         <h2 className="text-2xl font-bold text-red-600 mb-4">Failed to load essays</h2>
         <p className="text-gray-600 mb-6">Something went wrong while fetching the PIQs.</p>
         <Button onClick={() => router.refresh()} className="bg-primary text-primary-foreground">

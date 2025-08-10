@@ -424,7 +424,7 @@ export default function AthleticsTab({
                 variant={
                   newCollegiateSport.div.length === 0 ||
                     !newCollegiateSport.sport
-                    ? "outline"
+                    ? "outline-solid"
                     : "default"
                 }
                 className="w-full text-sm h-10 rounded-full"

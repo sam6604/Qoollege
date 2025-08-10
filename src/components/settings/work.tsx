@@ -258,7 +258,7 @@ export default function Work({ userData }: workProps) {
   }
   // Work skeleton
   const WorkSkeleton = () => (
-    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
+    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-xs">
       <div className="flex gap-4">
         <Skeleton className="w-16 h-16 rounded-lg" />
         <div className="space-y-2">
@@ -320,7 +320,7 @@ export default function Work({ userData }: workProps) {
                 {works.map((work) => (
                   <div
                     key={work.id}
-                    className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+                    className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-xs"
                   >
 
                     <div className="flex items-start gap-4">
@@ -508,7 +508,7 @@ export default function Work({ userData }: workProps) {
                   <Button
                     className={
                       (!loading && isFormValid && (!editingId || isFormModified))
-                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        ? "bg-primary hover:bg-[#1939B7]/90 text-white! rounded-full"
                         : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
                     }
                     onClick={handleSave}

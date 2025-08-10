@@ -110,8 +110,8 @@ export function UniversityCard({
     >
       {/* Card content */}
       <div className="mb-4 flex items-start justify-between">
-        <div className="flex items-center gap-3 max-w-[19rem]">
-          <div className="h-10 w-10 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30">
+        <div className="flex items-center gap-3 max-w-76">
+          <div className="h-10 w-10 rounded-lg shrink-0 relative overflow-hidden bg-muted/30">
             {!logoError &&
             university.logo_url &&
             logoUrl &&
@@ -137,7 +137,7 @@ export function UniversityCard({
             </p>
           </div>
         </div>
-        <div className="flex-shrink-0">
+        <div className="shrink-0">
           <Badge variant="outline" className="text-xs">
             {university.type}
           </Badge>

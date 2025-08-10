@@ -308,7 +308,7 @@ export default function LinkedAccountsClient({
           </div>
           <div className="flex items-center space-x-2">
             <Button
-              className="flex items-center gap-2 shadow-sm"
+              className="flex items-center gap-2 shadow-xs"
               onClick={() => setOpen(true)}
             >
               <UserPlus className="h-4 w-4" />

@@ -9,7 +9,7 @@ interface ComparisonButtonProps {
   universityIds: string[];
   variant?:
     | "default"
-    | "outline"
+    | "outline-solid"
     | "secondary"
     | "ghost"
     | "link"

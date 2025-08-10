@@ -37,9 +37,9 @@ export default function OnboardingCard({
   };
 
   return (
-    <div className="bg-white w-full rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div className="bg-white w-full rounded-2xl shadow-xs border border-gray-100 overflow-hidden">
       {/* Header section with main color accent */}
-      <div className="bg-gradient-to-r from-main/5 to-main/10 px-8 pt-12 pb-8">
+      <div className="bg-linear-to-r from-main/5 to-main/10 px-8 pt-12 pb-8">
         {/* <h2 className="text-center font-bold text-2xl md:text-3xl text-gray-900 mb-3">
           {heading}
         </h2> */}
@@ -82,7 +82,7 @@ export default function OnboardingCard({
             )}
             {!hideNextButton && (
               <Button
-                className="rounded-full px-8 py-2.5 text-sm font-medium bg-main hover:bg-main/90 text-white shadow-sm transition-all duration-200 hover:shadow-md"
+                className="rounded-full px-8 py-2.5 text-sm font-medium bg-main hover:bg-main/90 text-white shadow-xs transition-all duration-200 hover:shadow-md"
                 onClick={onNext}
                 disabled={isLoading || disabled}
               >

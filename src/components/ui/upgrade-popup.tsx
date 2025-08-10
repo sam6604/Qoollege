@@ -423,7 +423,7 @@ export function UpgradePopup({
             <Crown className="h-6 w-6 text-white" />
           </div>
         </div>
-        <h2 className="text-2xl font-bold bg-gradient-to-r from-main to-blue-600 bg-clip-text text-transparent">
+        <h2 className="text-2xl font-bold bg-linear-to-r from-main to-blue-600 bg-clip-text text-transparent">
           Unlock Your College Success
         </h2>
         <p className="text-gray-600 text-sm">
@@ -581,7 +581,7 @@ export function UpgradePopup({
           </div>
 
           {/* Sticky Action Area */}
-          <div className="sticky -bottom-12 z-10 -mx-6 px-6 pt-2 pb-3 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-t">
+          <div className="sticky -bottom-12 z-10 -mx-6 px-6 pt-2 pb-3 bg-white/80 backdrop-blur-sm supports-backdrop-filter:bg-white/60 border-t">
             <div className="flex gap-3">
               <Button
                 onClick={() => handlePayment()}
@@ -690,8 +690,8 @@ export function UpgradePopup({
           >
             {/* Confetti Explosion */}
             {showConfetti && (
-              <div className="pointer-events-none absolute inset-0 z-[100]">
-                <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[101]">
+              <div className="pointer-events-none absolute inset-0 z-100">
+                <div className="absolute top-6 left-1/2 -translate-x-1/2 z-101">
                   <ConfettiExplosion
                     force={0.7}
                     duration={3000}
@@ -701,7 +701,7 @@ export function UpgradePopup({
                     style={{ zIndex: 9999 }}
                   />
                 </div>
-                <div className="absolute top-10 left-8 z-[101]">
+                <div className="absolute top-10 left-8 z-101">
                   <ConfettiExplosion
                     force={0.5}
                     duration={2500}
@@ -711,7 +711,7 @@ export function UpgradePopup({
                     style={{ zIndex: 9999 }}
                   />
                 </div>
-                <div className="absolute top-10 right-8 z-[101]">
+                <div className="absolute top-10 right-8 z-101">
                   <ConfettiExplosion
                     force={0.5}
                     duration={2500}
@@ -749,7 +749,7 @@ export function UpgradePopup({
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="w-16 h-16 bg-gradient-to-br from-main to-blue-600 rounded-full flex items-center justify-center shadow-xl"
+                    className="w-16 h-16 bg-linear-to-br from-main to-blue-600 rounded-full flex items-center justify-center shadow-xl"
                   >
                     <Crown className="w-8 h-8 text-white" />
                   </motion.div>
@@ -775,7 +775,7 @@ export function UpgradePopup({
                 transition={{ delay: 0.4 }}
                 className="space-y-2"
               >
-                <h3 className="text-2xl font-bold bg-gradient-to-r from-main to-blue-600 bg-clip-text text-transparent">
+                <h3 className="text-2xl font-bold bg-linear-to-r from-main to-blue-600 bg-clip-text text-transparent">
                   🎉 Welcome to Premium!
                 </h3>
                 <p className="text-base text-gray-700 font-medium">
@@ -785,7 +785,7 @@ export function UpgradePopup({
                   initial={{ width: 0 }}
                   animate={{ width: "100%" }}
                   transition={{ delay: 0.6, duration: 0.8 }}
-                  className="h-1 bg-gradient-to-r from-main via-blue-500 to-green-500 rounded-full mx-auto max-w-40"
+                  className="h-1 bg-linear-to-r from-main via-blue-500 to-green-500 rounded-full mx-auto max-w-40"
                 />
               </motion.div>
 
@@ -838,9 +838,9 @@ export function UpgradePopup({
                     }}
                     className="relative group cursor-pointer"
                   >
-                    <div className="bg-white/90 backdrop-blur-sm rounded-lg p-3 border border-gray-200/50 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="bg-white/90 backdrop-blur-xs rounded-lg p-3 border border-gray-200/50 shadow-md hover:shadow-lg transition-all duration-300">
                       <div
-                        className={`w-8 h-8 bg-gradient-to-br ${feature.color} rounded-lg flex items-center justify-center mb-2 mx-auto group-hover:rotate-6 transition-transform`}
+                        className={`w-8 h-8 bg-linear-to-br ${feature.color} rounded-lg flex items-center justify-center mb-2 mx-auto group-hover:rotate-6 transition-transform`}
                       >
                         <feature.icon className="w-4 h-4 text-white" />
                       </div>
@@ -851,7 +851,7 @@ export function UpgradePopup({
                     </div>
 
                     {/* Hover Glow Effect */}
-                    <div className="absolute inset-0 bg-gradient-to-br from-main/5 to-blue-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
+                    <div className="absolute inset-0 bg-linear-to-br from-main/5 to-blue-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
                   </motion.div>
                 ))}
               </motion.div>
@@ -873,7 +873,7 @@ export function UpgradePopup({
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="bg-gradient-to-r from-main to-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
+                    className="bg-linear-to-r from-main to-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
                   >
                     ✨ Premium Member ✨
                   </motion.div>
@@ -901,7 +901,7 @@ export function UpgradePopup({
               >
                 <Button
                   onClick={handleProceed}
-                  className="w-full bg-gradient-to-r from-main to-blue-600 hover:from-main/90 hover:to-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
+                  className="w-full bg-linear-to-r from-main to-blue-600 hover:from-main/90 hover:to-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
                 >
                   <Rocket className="w-4 h-4 mr-2" />
                   Start Your Success Journey

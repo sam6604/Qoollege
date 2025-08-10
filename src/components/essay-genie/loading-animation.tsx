@@ -66,9 +66,9 @@ export default function LoadingAnimation({
       {showIcon && (
         <div className="relative">
           <div className="absolute inset-0 animate-ping">
-            <div className="p-4 bg-gradient-to-r from-blue-400 to-purple-400 rounded-full opacity-20" />
+            <div className="p-4 bg-linear-to-r from-blue-400 to-purple-400 rounded-full opacity-20" />
           </div>
-          <div className="relative p-4 bg-gradient-to-r from-blue-600 to-purple-600 rounded-full">
+          <div className="relative p-4 bg-linear-to-r from-blue-600 to-purple-600 rounded-full">
             <CurrentIcon className={`${sizeClasses[size]} text-white`} />
           </div>
         </div>

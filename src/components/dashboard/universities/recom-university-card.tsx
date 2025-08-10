@@ -155,7 +155,7 @@ export function RecomUniversityCard({
         };
       default:
         return {
-          variant: "outline" as const,
+          variant: "outline-solid" as const,
           className: "",
           icon: Award,
         };
@@ -205,7 +205,7 @@ export function RecomUniversityCard({
         <div className="p-5 pt-6">
           {/* University header */}
           <div className="flex items-start gap-4 mb-5">
-            <div className="h-14 w-14 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30 border shadow-sm">
+            <div className="h-14 w-14 rounded-lg shrink-0 relative overflow-hidden bg-muted/30 border shadow-xs">
               {!logoError ? (
                 <Image
                   src={`/api/university-logo/${university.university_id}`}
@@ -227,14 +227,14 @@ export function RecomUniversityCard({
                 </h3>
                 {/* <Badge
                   variant="default"
-                  className={`text-sm px-3 py-1.5 font-bold flex-shrink-0 ${acceptanceStyle.badgeClass}`}
+                  className={`text-sm px-3 py-1.5 font-bold shrink-0 ${acceptanceStyle.badgeClass}`}
                 >
                   {formatPercentage(acceptanceRate)} chances
                 </Badge> */}
                 {university.classification && (
                   <Badge
                     variant={classificationStyle.variant}
-                    className={`flex items-center gap-1 text-sm px-3 py-1.5 font-bold flex-shrink-0 ${classificationStyle.className}`}
+                    className={`flex items-center gap-1 text-sm px-3 py-1.5 font-bold shrink-0 ${classificationStyle.className}`}
                   >
                     <classificationStyle.icon className="h-3 w-3" />
                     {university.classification}

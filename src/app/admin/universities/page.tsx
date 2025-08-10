@@ -872,7 +872,7 @@ export default function University() {
   const selectedCount = Object.keys(rowSelection).length;
 
   return (
-    <Card className="shadow-sm">
+    <Card className="shadow-xs">
       <CardHeader className="pb-3">
         <div className="flex justify-end items-center">
           {selectedCount > 0 && (
