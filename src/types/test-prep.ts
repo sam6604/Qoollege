@@ -212,5 +212,5 @@ export interface TestWithUserData {
   created_at: string;
   updated_at: string;
   user_status: UserTestStatus;
-  user_test_data?: UserTestData;
+  started_at: string;
 }

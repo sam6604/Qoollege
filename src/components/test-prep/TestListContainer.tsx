@@ -26,6 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "next-auth/react";
 import { format } from "date-fns";
 import { tryCatch } from "@/lib/try-catch";
+import { parseBackendTimestamp } from "@/lib/utils";
 import InstructionsContent from "./InstructionsContent";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import {
@@ -35,6 +36,7 @@ import {
   Calendar,
   ChevronDown,
   Loader2,
+  Clock,
 } from "lucide-react";
 
 const PAGE_SIZE = 12;
@@ -102,13 +104,22 @@ export default function TestListContainer() {
   const freeTestsRemaining = Math.max(0, freeTestLimit - testCount);
   const hasReachedFreeLimit = isFree && testCount >= freeTestLimit;
 
+  // Helper function to convert UTC timestamp to local timezone
+  const formatDateInLocalTimezone = (timestamp: string) => {
+    return format(parseBackendTimestamp(timestamp), "MMM d, yyyy - hh:mm a");
+  };
+
+  // Helper function to get month key in local timezone
+  const getMonthKeyInLocalTimezone = (timestamp: string) => {
+    return format(parseBackendTimestamp(timestamp), "MMMM yyyy");
+  };
+
   // Group tests by month
   const groupedTests = useMemo(() => {
     const groups: { [key: string]: TestWithUserData[] } = {};
 
     allTests.forEach((test: TestWithUserData) => {
-      const date = new Date(test.created_at);
-      const monthKey = format(date, "MMMM yyyy");
+      const monthKey = getMonthKeyInLocalTimezone(test.created_at);
 
       if (!groups[monthKey]) {
         groups[monthKey] = [];
@@ -124,11 +135,12 @@ export default function TestListContainer() {
     }[] = [];
     Object.entries(groups).forEach(([month, tests]) => {
       // Sort tests within each month by creation date (latest first)
-      const sortedTests = tests.sort(
-        (a, b) =>
-          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      );
-      const date = new Date(sortedTests[0].created_at);
+      const sortedTests = tests.sort((a, b) => {
+        const dateA = parseBackendTimestamp(a.created_at);
+        const dateB = parseBackendTimestamp(b.created_at);
+        return dateB.getTime() - dateA.getTime();
+      });
+      const date = parseBackendTimestamp(sortedTests[0].created_at);
       sortedGroups.push({ month, tests: sortedTests, date });
     });
 
@@ -192,6 +204,111 @@ export default function TestListContainer() {
       cancelled = true;
     };
   }, [allTests, refetch]);
+
+  // Helper function to calculate time remaining for in-progress tests
+  const calculateTimeRemaining = useMemo(
+    () => (test: TestWithUserData) => {
+      if (!test?.started_at || test.user_status !== "in_progress") {
+        return null;
+      }
+
+      const startedAt = parseBackendTimestamp(test.started_at);
+      const now = new Date();
+      const elapsedMs = now.getTime() - startedAt.getTime();
+      const elapsedSeconds = Math.floor(elapsedMs / 1000);
+      const remainingSeconds = Math.max(
+        0,
+        test.total_duration - elapsedSeconds
+      );
+
+      return remainingSeconds;
+    },
+    []
+  );
+
+  // Helper function to format time remaining
+  const formatTimeRemaining = (seconds: number) => {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    if (hours > 0) {
+      return `${hours}h ${minutes}m ${secs}s`;
+    } else if (minutes > 0) {
+      return `${minutes}m ${secs}s`;
+    } else {
+      return `${secs}s`;
+    }
+  };
+
+  // Component for countdown timer
+  const CountdownTimer = ({ test }: { test: TestWithUserData }) => {
+    const [timeRemaining, setTimeRemaining] = useState<number | null>(() =>
+      calculateTimeRemaining(test)
+    );
+
+    useEffect(() => {
+      if (test.user_status !== "in_progress" || !test.started_at) {
+        return;
+      }
+
+      // Update immediately when component mounts or test changes
+      const updateTimeRemaining = () => {
+        const remaining = calculateTimeRemaining(test);
+        setTimeRemaining(remaining);
+
+        // If time is up, refetch to update status
+        if (remaining === 0) {
+          refetch();
+        }
+      };
+
+      updateTimeRemaining();
+      const interval = setInterval(updateTimeRemaining, 1000);
+
+      return () => clearInterval(interval);
+    }, [test.id, test.started_at, refetch]);
+
+    if (timeRemaining === null || timeRemaining === 0) {
+      return null;
+    }
+
+    const isUrgent = timeRemaining < 300; // Less than 5 minutes
+    const isCritical = timeRemaining < 60; // Less than 1 minute
+
+    return (
+      <div
+        className={`flex items-center gap-2 text-sm p-2 rounded-md border ${
+          isCritical
+            ? "bg-red-50 border-red-200 dark:bg-red-950/20 dark:border-red-800"
+            : isUrgent
+              ? "bg-amber-50 border-amber-200 dark:bg-amber-950/20 dark:border-amber-800"
+              : "bg-blue-50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800"
+        }`}
+      >
+        <Clock
+          className={`h-4 w-4 ${
+            isCritical
+              ? "text-red-600 dark:text-red-400"
+              : isUrgent
+                ? "text-amber-600 dark:text-amber-400"
+                : "text-blue-600 dark:text-blue-400"
+          }`}
+        />
+        <span
+          className={`font-medium ${
+            isCritical
+              ? "text-red-700 dark:text-red-300"
+              : isUrgent
+                ? "text-amber-700 dark:text-amber-300"
+                : "text-blue-700 dark:text-blue-300"
+          }`}
+        >
+          Time left: {formatTimeRemaining(timeRemaining)}
+        </span>
+      </div>
+    );
+  };
 
   const StartTestDialog = (
     <Dialog open={isStartDialogOpen} onOpenChange={setIsStartDialogOpen}>
@@ -544,10 +661,7 @@ export default function TestListContainer() {
                     <CardHeader>
                       <CardTitle className="text-base">
                         {t.test_type.toUpperCase()} Test •{" "}
-                        {format(
-                          new Date(t.created_at),
-                          "MMM d, yyyy - hh:mm a"
-                        )}
+                        {formatDateInLocalTimezone(t.created_at)}
                       </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
@@ -578,6 +692,14 @@ export default function TestListContainer() {
                         <span>Questions:</span>
                         <span>{t?.total_questions}</span>
                       </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>Duration:</span>
+                        <span>{Math.floor(t.total_duration / 60)} minutes</span>
+                      </div>
+
+                      {effectiveStatus === "in_progress" && (
+                        <CountdownTimer test={t} />
+                      )}
                       <div className="flex gap-2 pt-2">
                         {effectiveStatus === "in_progress" && (
                           <Link href={`/test-prep/${t.id}/test`}>

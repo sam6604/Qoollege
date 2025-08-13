@@ -43,6 +43,7 @@ import {
   Activity,
 } from "lucide-react";
 import { format, parseISO } from "date-fns";
+import { parseBackendTimestamp } from "@/lib/utils";
 import {
   ResponsiveContainer,
   LineChart,
@@ -154,7 +155,7 @@ export default function SATStatsPage() {
   const accuracySeries = useMemo(() => {
     return (trends?.trends ?? []).map((t) => ({
       date: t.date,
-      dateLabel: format(parseISO(t.date), "MMM d"),
+      dateLabel: format(parseBackendTimestamp(t.date), "MMM d"),
       accuracy: t.accuracy_percentage,
       questions: t.questions_answered,
     }));
@@ -446,7 +447,9 @@ export default function SATStatsPage() {
                         </div>
                         <div className="text-muted-foreground">
                           {format(
-                            parseISO(history.best_performance.test_date),
+                            parseBackendTimestamp(
+                              history.best_performance.test_date
+                            ),
                             "MMM d, yyyy p"
                           )}
                         </div>
@@ -470,7 +473,9 @@ export default function SATStatsPage() {
                         </div>
                         <div className="text-muted-foreground">
                           {format(
-                            parseISO(history.most_recent.test_date),
+                            parseBackendTimestamp(
+                              history.most_recent.test_date
+                            ),
                             "MMM d, yyyy p"
                           )}
                         </div>
@@ -498,7 +503,10 @@ export default function SATStatsPage() {
                   {(history.tests ?? []).map((t) => (
                     <TableRow key={t.test_id}>
                       <TableCell className="whitespace-nowrap">
-                        {format(parseISO(t.test_date), "MMM d, yyyy p")}
+                        {format(
+                          parseBackendTimestamp(t.test_date),
+                          "MMM d, yyyy p"
+                        )}
                       </TableCell>
                       <TableCell>{t.final_score}</TableCell>
                       <TableCell>

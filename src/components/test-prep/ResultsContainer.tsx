@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
+import { cn, parseBackendTimestamp } from "@/lib/utils";
 import { format } from "date-fns";
 import type React from "react";
 import {
@@ -51,7 +51,7 @@ export default function ResultsContainer({ testId }: { testId: string }) {
   const finishedAt =
     results?.finished_at || results?.evaluation_timestamp
       ? format(
-          new Date(
+          parseBackendTimestamp(
             (results?.finished_at || results?.evaluation_timestamp) as string
           ),
           "PPp"
