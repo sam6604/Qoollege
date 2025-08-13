@@ -1,10 +1,9 @@
 'use client'
 
 import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { QuestionData, QuestionItem, SATAnalyticsFilters } from "@/types/sat-analytics";
+import { QuestionItem, SATAnalyticsFilters } from "@/types/sat-analytics";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, useMemo, useCallback } from "react"
+import { useState, useMemo, useCallback, useEffect } from "react"
 import {
     useReactTable,
     getCoreRowModel,
@@ -14,18 +13,18 @@ import {
     createColumnHelper,
     type ColumnDef,
     type SortingState,
-    type ColumnFiltersState,
 } from "@tanstack/react-table"
 import { ChevronDown, ChevronUp, Search, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { useFormContext } from "react-hook-form";
 interface SATAnalyticsTableProps {
     questionsData: QuestionItem[];
     currentFilters: SATAnalyticsFilters;
@@ -43,7 +42,6 @@ export default function SATAnalyticsTable({
     const router = useRouter();
     const pathname = usePathname();
     const [sorting, setSorting] = useState<SortingState>([])
-    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
     const session = useSession()
 
     const pageSize = 10
@@ -60,6 +58,18 @@ export default function SATAnalyticsTable({
         currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
     )
     const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "")
+
+    const [isDialogOpen, setIsDialogOpen] = useState(false);
+    const [questionToDelete, setQuestionToDelete] = useState<{ id: string; text: string } | null>(null);
+
+    const handleConfirmDelete = async () => {
+        if (questionToDelete) {
+            await handleDeleteQuestion(questionToDelete.id);
+            setQuestionToDelete(null);
+            setIsDialogOpen(false);
+        }
+    };
+
     const filterOptions = {
         test_type: [
             { value: "sat", label: "SAT" },
@@ -134,6 +144,10 @@ export default function SATAnalyticsTable({
                 break
             case "subject":
                 newFilters.subject = value === "" ? undefined : value
+                if (value === "math" || value === "ebrw") {
+                    newFilters.category = undefined;
+                    setCategory("");
+                }
                 setSubject(value)
                 break
             case "category":
@@ -164,6 +178,7 @@ export default function SATAnalyticsTable({
         } else if (subject === "ebrw") {
             // Show specific categories for EBRW
             return filterOptions.category.slice(0, 4); // Categories from line 73 to 76
+
         } else if (subject === "math") {
             // Show specific categories for Math
             return filterOptions.category.slice(4, 8); // Categories from line 77 to 80
@@ -280,7 +295,7 @@ export default function SATAnalyticsTable({
         )
     }
 
-    const handleDeleteQuestion = useCallback(async (questionId: string) => {
+    const handleDeleteQuestion = async (questionId: string) => {
         if (!questionId || !session.data?.backendToken) {
             return;
         }
@@ -306,7 +321,7 @@ export default function SATAnalyticsTable({
         } catch (error) {
             console.error("Error deleting question:", error)
         }
-    }, [session.data?.backendToken, router])
+    }
 
     const handleViewQuestion = useCallback((questionId: string) => {
         router.push(`/admin/analytics-dashboard/${questionId}`)
@@ -322,10 +337,10 @@ export default function SATAnalyticsTable({
             skip: 0,
             search: value === "" ? undefined : value,
         };
-    
+
         navigateWithFilters(newFilters);
-    
-      };
+
+    };
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [
@@ -403,14 +418,17 @@ export default function SATAnalyticsTable({
                         variant="ghost"
                         size="sm"
                         className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => { handleDeleteQuestion(row.original.id) }}
+                        onClick={() => {
+                            setQuestionToDelete({ id: row.original.id, text: row.original.content.question_text });
+                            setIsDialogOpen(true);
+                        }}
                     >
                         <Trash2 className="h-4 w-4" />
                     </Button>
                 ),
             }),
         ],
-        [handleDeleteQuestion, handleViewQuestion],
+        [handleViewQuestion],
     )
 
     const table = useReactTable({
@@ -558,6 +576,31 @@ export default function SATAnalyticsTable({
                     </CardContent>
                 </Card>
             </div>
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogTitle>Confirm Deletion</DialogTitle>
+                    <DialogDescription>
+                        Are you sure you want to delete the following question?
+                    </DialogDescription>
+
+                    <p className="p-3 bg-muted rounded-md text-sm line-clamp-3">
+                        {questionToDelete?.text}
+                    </p>
+
+                    <DialogDescription>
+                        This action cannot be undone.
+                    </DialogDescription>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button variant="default" onClick={handleConfirmDelete}>
+                            Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </div>
+
     )
 }

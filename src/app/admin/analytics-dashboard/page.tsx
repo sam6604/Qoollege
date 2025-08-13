@@ -13,17 +13,11 @@ function buildApiUrl(params: SATAnalyticsFilters): string {
 
     const searchParams = new URLSearchParams();
 
-
-    // If name_search exists, only use that parameter and ignore all others
-  if (params.search && params.search.trim() !== "") {
-    searchParams.append("search", params.search);
-  } else {
       Object.entries(params).forEach(([key, value]) => {
-          if (value !== undefined && value !== null && value !== "") {
+          if ( value !== undefined && value !== null && value !== "") {
               searchParams.append(key, value.toString());
           }
       });
-  }
 
 
     return `${baseUrl}?${searchParams.toString()}`;
