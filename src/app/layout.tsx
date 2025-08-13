@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Karla } from "next/font/google";
+import { Geist, Inter, Karla } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { CSPostHogProvider } from "@/lib/PHProvider";
@@ -11,7 +11,7 @@ import Script from "next/script";
 import { auth } from "@/auth";
 import ThemeToggle from "@/components/ui/theme-toggle";
 
-const figtree = Karla({
+const figtree = Inter({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700", "800"],
   variable: "--font-figtree",

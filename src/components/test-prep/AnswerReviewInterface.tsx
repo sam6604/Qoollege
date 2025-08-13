@@ -16,6 +16,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
+import { LaTeXRenderer } from "@/components/latex-renderer";
+import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
   ChevronRight,
@@ -290,56 +292,168 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
             </div>
           ) : (
             <div className="space-y-3">
-              {"paragraph" in (content ?? {}) && content?.paragraph ? (
-                <div className="rounded border p-3 bg-muted/30 max-h-64 overflow-auto">
-                  <p className="text-sm whitespace-pre-wrap">
-                    {content.paragraph}
-                  </p>
-                </div>
-              ) : null}
-
-              <div className="text-sm text-muted-foreground">
+              <div className="text-sm text-muted-foreground mb-4">
                 Question {q.question_data.question_number} of{" "}
                 {q.question_data.total_questions}
               </div>
 
-              <div className="font-medium text-base">{promptText}</div>
-
-              {isMCQ && (
-                <ul className="space-y-2">
-                  {options.map((opt, i) => {
-                    const isSelected = userAns.includes(i);
-                    const isCorrect = correct.includes(i);
-                    const bg = isCorrect
-                      ? "bg-green-50 border-green-200 text-green-900"
-                      : isSelected
-                        ? "bg-red-50 border-red-200 text-red-900"
-                        : "bg-background border-border";
-                    return (
-                      <li
-                        key={i}
-                        className={`text-sm p-3 rounded-md border transition-colors ${bg}`}
-                      >
-                        <div className="flex items-start gap-2">
-                          <span className="font-medium text-xs mt-0.5 min-w-[1.5rem]">
-                            {String.fromCharCode(65 + i)}.
-                          </span>
-                          <span className="flex-1">{opt}</span>
-                          {isSelected && !isCorrect && (
-                            <span className="text-xs font-medium bg-red-100 text-red-800 px-2 py-1 rounded">
-                              Your answer
-                            </span>
-                          )}
-                          {isCorrect && (
-                            <span className="text-xs font-medium bg-green-100 text-green-800 px-2 py-1 rounded">
-                              Correct
-                            </span>
+              {/* Check if this is a paragraph-based question */}
+              {"paragraph" in (content ?? {}) && content?.paragraph ? (
+                <div className="grid gap-6 lg:grid-cols-2">
+                  {/* Left Column - Paragraph */}
+                  <div className="space-y-3">
+                    <div className="text-sm font-medium text-muted-foreground">
+                      Reading Passage
+                    </div>
+                    <div className="rounded-lg border bg-gradient-to-br from-blue-50/50 to-indigo-50/50 p-4 shadow-sm">
+                      {Array.isArray(content.paragraph) ? (
+                        <div className="text-sm leading-relaxed">
+                          {content.paragraph.map(
+                            (line: string, lineIndex: number) => {
+                              const lineNumber = lineIndex + 1;
+                              const isHighlighted =
+                                content.line_references?.includes(lineNumber);
+                              return (
+                                <span
+                                  key={lineIndex}
+                                  className={cn(
+                                    isHighlighted &&
+                                      "bg-yellow-200/60 px-1 rounded"
+                                  )}
+                                >
+                                  <LaTeXRenderer
+                                    content={line}
+                                    className="inline"
+                                  />
+                                  {lineIndex < content.paragraph.length - 1 &&
+                                    " "}
+                                </span>
+                              );
+                            }
                           )}
                         </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+                      ) : (
+                        <LaTeXRenderer
+                          content={content.paragraph}
+                          className="text-sm leading-relaxed whitespace-pre-wrap"
+                        />
+                      )}
+                    </div>
+                    {content.line_references &&
+                      content.line_references.length > 0 && (
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                          <div className="w-3 h-3 bg-yellow-200/60 rounded"></div>
+                          <span>
+                            Highlighted text is referenced in the question
+                          </span>
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Right Column - Question and Options */}
+                  <div className="space-y-4">
+                    <div className="space-y-3">
+                      <div className="text-sm font-medium text-muted-foreground">
+                        Question
+                      </div>
+                      <div className="font-medium text-lg leading-relaxed">
+                        <LaTeXRenderer content={promptText} />
+                      </div>
+                    </div>
+
+                    {isMCQ && (
+                      <div className="space-y-3">
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Answer Choices
+                        </div>
+                        <div className="space-y-3">
+                          {options.map((opt, i) => {
+                            const isSelected = userAns.includes(i);
+                            const isCorrect = correct.includes(i);
+                            const bgClass = isCorrect
+                              ? "bg-green-50 border-green-300 text-green-900 shadow-sm"
+                              : isSelected
+                                ? "bg-red-50 border-red-300 text-red-900 shadow-sm"
+                                : "bg-background border-border hover:bg-muted/50";
+
+                            return (
+                              <div
+                                key={i}
+                                className={`rounded-lg border-2 p-4 transition-all duration-200 ${bgClass}`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <span className="flex-shrink-0 w-8 h-8 rounded-full border-2 border-current flex items-center justify-center text-sm font-bold">
+                                    {String.fromCharCode(65 + i)}
+                                  </span>
+                                  <LaTeXRenderer
+                                    content={opt}
+                                    className="text-sm leading-relaxed flex-1"
+                                  />
+                                  <div className="flex flex-col gap-1">
+                                    {isSelected && !isCorrect && (
+                                      <span className="text-xs font-medium bg-red-100 text-red-800 px-2 py-1 rounded">
+                                        Your answer
+                                      </span>
+                                    )}
+                                    {isCorrect && (
+                                      <span className="text-xs font-medium bg-green-100 text-green-800 px-2 py-1 rounded">
+                                        Correct
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                /* Non-paragraph questions - original layout */
+                <div className="space-y-4">
+                  <div className="font-medium text-lg">
+                    <LaTeXRenderer content={promptText} />
+                  </div>
+
+                  {isMCQ && (
+                    <ul className="space-y-2">
+                      {options.map((opt, i) => {
+                        const isSelected = userAns.includes(i);
+                        const isCorrect = correct.includes(i);
+                        const bg = isCorrect
+                          ? "bg-green-50 border-green-200 text-green-900"
+                          : isSelected
+                            ? "bg-red-50 border-red-200 text-red-900"
+                            : "bg-background border-border";
+                        return (
+                          <li
+                            key={i}
+                            className={`text-sm p-3 rounded-md border transition-colors ${bg}`}
+                          >
+                            <div className="flex items-start gap-2">
+                              <span className="font-medium text-xs mt-0.5 min-w-[1.5rem]">
+                                {String.fromCharCode(65 + i)}.
+                              </span>
+                              <LaTeXRenderer content={opt} className="flex-1" />
+                              {isSelected && !isCorrect && (
+                                <span className="text-xs font-medium bg-red-100 text-red-800 px-2 py-1 rounded">
+                                  Your answer
+                                </span>
+                              )}
+                              {isCorrect && (
+                                <span className="text-xs font-medium bg-green-100 text-green-800 px-2 py-1 rounded">
+                                  Correct
+                                </span>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               )}
 
               {(content?.hint || content?.explanation) && (
@@ -372,9 +486,10 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
                   </div>
                   {isHintOpen ? (
                     <div className="px-3 pb-3">
-                      <p className="text-sm text-yellow-900 whitespace-pre-wrap leading-relaxed">
-                        {content.hint}
-                      </p>
+                      <LaTeXRenderer
+                        content={content.hint}
+                        className="text-sm text-yellow-900 whitespace-pre-wrap leading-relaxed"
+                      />
                     </div>
                   ) : (
                     <div className="px-3 pb-3">
@@ -412,9 +527,10 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
                   </div>
                   {isExplanationOpen ? (
                     <div className="px-3 pb-3">
-                      <p className="text-sm text-emerald-900 whitespace-pre-wrap leading-relaxed">
-                        {content.explanation}
-                      </p>
+                      <LaTeXRenderer
+                        content={content.explanation}
+                        className="text-sm text-emerald-900 whitespace-pre-wrap leading-relaxed"
+                      />
                     </div>
                   ) : (
                     <div className="px-3 pb-3">

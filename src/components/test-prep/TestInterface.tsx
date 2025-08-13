@@ -426,61 +426,180 @@ export default function TestInterface({ testId }: { testId: string }) {
                   Question {currentQ.question_data.question_number} of{" "}
                   {currentQ.question_data.total_questions}
                 </div>
-                {"paragraph" in (content ?? {}) && content?.paragraph && (
-                  <div className="max-h-64 overflow-auto rounded border p-3 bg-muted/30">
-                    <LaTeXRenderer
-                      content={content.paragraph}
-                      className="text-sm whitespace-pre-wrap"
-                    />
+                {/* Check if this is a paragraph-based question */}
+                {"paragraph" in (content ?? {}) && content?.paragraph ? (
+                  <div className="grid gap-6 lg:grid-cols-2">
+                    {/* Left Column - Paragraph */}
+                    <div className="space-y-3">
+                      <div className="text-sm font-medium text-muted-foreground">
+                        Reading Passage
+                      </div>
+                      <div className="rounded-lg border bg-gradient-to-br from-blue-50/50 to-indigo-50/50 p-4 shadow-sm">
+                        {Array.isArray(content.paragraph) ? (
+                          <div className="text-sm leading-relaxed">
+                            {content.paragraph.map(
+                              (line: string, lineIndex: number) => {
+                                const lineNumber = lineIndex + 1;
+                                const isHighlighted =
+                                  content.line_references?.includes(lineNumber);
+                                return (
+                                  <span
+                                    key={lineIndex}
+                                    className={cn(
+                                      isHighlighted &&
+                                        "bg-yellow-200/60 px-1 rounded"
+                                    )}
+                                  >
+                                    <LaTeXRenderer
+                                      content={line}
+                                      className="inline"
+                                    />
+                                    {lineIndex < content.paragraph.length - 1 &&
+                                      " "}
+                                  </span>
+                                );
+                              }
+                            )}
+                          </div>
+                        ) : (
+                          <LaTeXRenderer
+                            content={content.paragraph}
+                            className="text-sm leading-relaxed whitespace-pre-wrap"
+                          />
+                        )}
+                      </div>
+                      {content.line_references &&
+                        content.line_references.length > 0 && (
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <div className="w-3 h-3 bg-yellow-200/60 rounded"></div>
+                            <span>
+                              Highlighted text is referenced in the question
+                            </span>
+                          </div>
+                        )}
+                    </div>
+
+                    {/* Right Column - Question and Options */}
+                    <div className="space-y-4">
+                      <div className="space-y-3">
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Question
+                        </div>
+                        <div className="font-medium text-lg leading-relaxed">
+                          <LaTeXRenderer content={promptText} />
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <div className="text-sm font-medium text-muted-foreground">
+                          Answer Choices
+                        </div>
+                        <RadioGroup
+                          key={currentQ.question_data.question_id}
+                          value={(() => {
+                            const qid = currentQ.question_data.question_id;
+                            const sel = responses[qid] ?? [];
+                            const value =
+                              sel.length > 0 ? String(sel[0]) : undefined;
+                            return value;
+                          })()}
+                          onValueChange={(val) =>
+                            void handleSelectOption(Number(val))
+                          }
+                          className="space-y-3"
+                        >
+                          {options.map((opt, i) => {
+                            const qid = currentQ.question_data.question_id;
+                            const selectedResponse = responses[qid] ?? [];
+                            const isSelected =
+                              selectedResponse.length > 0 &&
+                              selectedResponse[0] === i;
+                            return (
+                              <label
+                                key={`${qid}-${i}`}
+                                htmlFor={`q-${qid}-${i}`}
+                                className={cn(
+                                  "flex items-start gap-3 cursor-pointer rounded-lg border-2 p-4 transition-all duration-200 hover:shadow-md",
+                                  isSelected
+                                    ? "border-primary bg-primary/5 shadow-sm"
+                                    : "border-border hover:border-primary/30 hover:bg-muted/50"
+                                )}
+                              >
+                                <div className="flex items-center gap-3 w-full">
+                                  <span className="flex-shrink-0 w-8 h-8 rounded-full border-2 border-current flex items-center justify-center text-sm font-bold">
+                                    {String.fromCharCode(65 + i)}
+                                  </span>
+                                  <LaTeXRenderer
+                                    content={opt}
+                                    className="text-sm leading-relaxed flex-1"
+                                  />
+                                  <RadioGroupItem
+                                    key={`${qid}-${i}`}
+                                    value={String(i)}
+                                    id={`q-${qid}-${i}`}
+                                    disabled={!currentQ.can_modify_response}
+                                    className="flex-shrink-0"
+                                  />
+                                </div>
+                              </label>
+                            );
+                          })}
+                        </RadioGroup>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  /* Non-paragraph questions - original layout */
+                  <div className="space-y-4">
+                    <div className="font-medium text-lg">
+                      <LaTeXRenderer content={promptText} />
+                    </div>
+                    <div className="space-y-2">
+                      <RadioGroup
+                        key={currentQ.question_data.question_id}
+                        value={(() => {
+                          const qid = currentQ.question_data.question_id;
+                          const sel = responses[qid] ?? [];
+                          const value =
+                            sel.length > 0 ? String(sel[0]) : undefined;
+                          return value;
+                        })()}
+                        onValueChange={(val) =>
+                          void handleSelectOption(Number(val))
+                        }
+                      >
+                        {options.map((opt, i) => {
+                          const qid = currentQ.question_data.question_id;
+                          const selectedResponse = responses[qid] ?? [];
+                          const isSelected =
+                            selectedResponse.length > 0 &&
+                            selectedResponse[0] === i;
+                          return (
+                            <label
+                              key={`${qid}-${i}`}
+                              htmlFor={`q-${qid}-${i}`}
+                              className={cn(
+                                "flex items-center gap-2 cursor-pointer rounded px-2 py-1",
+                                isSelected ? "bg-primary/5" : "hover:bg-muted"
+                              )}
+                            >
+                              <RadioGroupItem
+                                key={`${qid}-${i}`}
+                                value={String(i)}
+                                id={`q-${qid}-${i}`}
+                                disabled={!currentQ.can_modify_response}
+                              />
+                              <LaTeXRenderer
+                                content={opt}
+                                className="text-sm flex-1"
+                              />
+                            </label>
+                          );
+                        })}
+                      </RadioGroup>
+                    </div>
                   </div>
                 )}
-                <div className="font-medium">
-                  <LaTeXRenderer content={promptText} />
-                </div>
-                <div className="space-y-2">
-                  <RadioGroup
-                    key={currentQ.question_data.question_id} // Force re-render for each question
-                    value={(() => {
-                      const qid = currentQ.question_data.question_id;
-                      const sel = responses[qid] ?? [];
-                      const value = sel.length > 0 ? String(sel[0]) : undefined;
-
-                      return value;
-                    })()}
-                    onValueChange={(val) =>
-                      void handleSelectOption(Number(val))
-                    }
-                  >
-                    {options.map((opt, i) => {
-                      const qid = currentQ.question_data.question_id;
-                      const selectedResponse = responses[qid] ?? [];
-                      const isSelected =
-                        selectedResponse.length > 0 &&
-                        selectedResponse[0] === i;
-                      return (
-                        <label
-                          key={`${qid}-${i}`}
-                          htmlFor={`q-${qid}-${i}`}
-                          className={cn(
-                            "flex items-center gap-2 cursor-pointer rounded px-2 py-1",
-                            isSelected ? "bg-primary/5" : "hover:bg-muted"
-                          )}
-                        >
-                          <RadioGroupItem
-                            key={`${qid}-${i}`}
-                            value={String(i)}
-                            id={`q-${qid}-${i}`}
-                            disabled={!currentQ.can_modify_response}
-                          />
-                          <LaTeXRenderer
-                            content={opt}
-                            className="text-sm flex-1"
-                          />
-                        </label>
-                      );
-                    })}
-                  </RadioGroup>
-                </div>
 
                 <div className="flex flex-wrap gap-2 pt-4">
                   <Button
