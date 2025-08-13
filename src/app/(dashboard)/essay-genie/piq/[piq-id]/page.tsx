@@ -150,7 +150,7 @@ export default function EssayGeneratorPage() {
 
   if (isPiqLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <LoadingAnimation size="lg" />
       </div>
     );
@@ -158,22 +158,20 @@ export default function EssayGeneratorPage() {
 
   return (
     <div className="min-h-[calc(100vh-5rem)]">
-      <div className="py-8 px-4">
+      <div className=" px-4">
         {/* Header */}
-        <div className="flex items-center gap-4 mb-8">
-
-        </div>
+        <div className="flex items-center gap-4 mb-8"></div>
 
         <div className="grid lg:grid-cols-2 gap-8">
           {/* Questions Side */}
-          <Card className="shadow-lg border bg-white">
+          <Card className="shadow-lg border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
                   onClick={() => router.back()}
-                  className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+                  className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
                 >
                   <ArrowLeft className="h-4 w-4" />
                   Back
@@ -183,9 +181,9 @@ export default function EssayGeneratorPage() {
             </CardHeader>
             <CardContent className="space-y-6">
               {/* Main PIQ Question */}
-              <div className="p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
-                <p className="text-gray-800 leading-relaxed">
-                  <span className="font-semibold text-blue-900">PIQ: </span>
+              <div className="p-4 rounded-lg border bg-muted/40">
+                <p className="leading-relaxed">
+                  <span className="font-semibold text-foreground">PIQ: </span>
                   {piqDetails?.main_piq_question}
                 </p>
               </div>
@@ -195,8 +193,8 @@ export default function EssayGeneratorPage() {
                 <div className="space-y-6 pr-4">
                   {piqDetails?.ucqs?.map((question: Ucqs, index: number) => (
                     <div key={question.id} className="space-y-3">
-                      <h3 className="font-medium text-gray-800 leading-relaxed">
-                        <span className="text-blue-600 font-semibold">
+                      <h3 className="font-medium leading-relaxed">
+                        <span className="text-primary font-semibold">
                           {index + 1}.{" "}
                         </span>
                         {question.question}
@@ -207,7 +205,7 @@ export default function EssayGeneratorPage() {
                         onChange={(e) =>
                           handleAnswerChange(index, e.target.value)
                         }
-                        className="min-h-[120px] resize-none border-2 focus:border-blue-500 transition-colors"
+                        className="min-h-[120px] resize-none border focus:border-ring transition-colors"
                       />
                     </div>
                   ))}
@@ -219,7 +217,7 @@ export default function EssayGeneratorPage() {
                 <Button
                   onClick={handleGenerate}
                   disabled={!isGenerateEnabled || isGenerating}
-                  className="px-8 py-3 bg-primary text-primary-foreground hover:bg- transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
+                  className="px-8 py-3 transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
                 >
                   {isGenerating ? (
                     <div className="flex items-center gap-2">
@@ -237,10 +235,10 @@ export default function EssayGeneratorPage() {
           </Card>
 
           {/* Drafts Side */}
-          <Card className="shadow-lg border bg-white">
+          <Card className="shadow-lg border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5 text-purple-600" />
+                <Sparkles className="h-5 w-5 text-primary" />
                 Generated Drafts
               </CardTitle>
             </CardHeader>
@@ -270,7 +268,7 @@ export default function EssayGeneratorPage() {
                         value={`draft-${index}`}
                         className="mt-0 h-full"
                       >
-                        <div className="prose prose-sm max-w-none p-4 bg-gray-50 rounded-lg">
+                        <div className="prose prose-sm max-w-none p-4 bg-muted rounded-lg">
                           <Markdown remarkPlugins={[remarkGfm]}>
                             {draft.content}
                           </Markdown>
@@ -282,11 +280,11 @@ export default function EssayGeneratorPage() {
               ) : (
                 <div className="flex items-center justify-center h-[500px] text-center">
                   <div>
-                    <Sparkles className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                    <h3 className="text-lg font-medium text-gray-900 mb-2">
+                    <Sparkles className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-lg font-medium mb-2">
                       Ready to create magic?
                     </h3>
-                    <p className="text-gray-600">
+                    <p className="text-muted-foreground">
                       Answer the questions and generate your personalized essay
                       drafts.
                     </p>

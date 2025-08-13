@@ -265,8 +265,8 @@ function RecommendationComparisonCard({
   return (
     <div
       className={cn(
-        "border rounded-lg p-4 shadow-sm transition border-t-4",
-        isMobile ? "min-w-full w-full flex-shrink-0 snap-center" : "",
+        "border rounded-lg p-4 shadow-xs transition border-t-4",
+        isMobile ? "min-w-full w-full shrink-0 snap-center" : "",
         "flex flex-col h-full"
       )}
       style={{
@@ -280,7 +280,7 @@ function RecommendationComparisonCard({
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted flex-shrink-0 border shadow-sm">
+        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted shrink-0 border shadow-xs">
           {!logoError ? (
             <Image
               src={`/api/university-logo/${university.unid}`}
@@ -314,7 +314,7 @@ function RecommendationComparisonCard({
             </Badge>
           </div>
           <div className="flex items-center text-sm text-muted-foreground">
-            <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+            <MapPin className="h-3 w-3 mr-1 shrink-0" />
             <span className="line-clamp-1">USA</span>
             <Badge variant="outline" className="ml-2 text-xs">
               {safeGet(() => university.academics.ownership, "Not available")}
@@ -636,7 +636,7 @@ function RecommendationComparisonCard({
             />
 
             <div className="space-y-4">
-              <div className="bg-gradient-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-3 rounded-lg">
+              <div className="bg-linear-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-3 rounded-lg">
                 <p className="text-xs text-muted-foreground">
                   In-State Tuition
                 </p>
@@ -645,7 +645,7 @@ function RecommendationComparisonCard({
                 </p>
               </div>
 
-              <div className="bg-gradient-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-3 rounded-lg">
+              <div className="bg-linear-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-3 rounded-lg">
                 <p className="text-xs text-muted-foreground">
                   Out-of-State Tuition
                 </p>

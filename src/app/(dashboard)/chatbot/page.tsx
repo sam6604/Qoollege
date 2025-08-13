@@ -135,7 +135,7 @@ export default async function ChatContainerPage() {
           </AlertDescription>
         </Alert>
         {/* Still show the chat interface with empty messages if history fails */}
-        <div className="w-full flex-grow">
+        <div className="w-full grow">
           <ChatUi
             session={session}
             initialMessages={[]}

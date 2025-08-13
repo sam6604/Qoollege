@@ -84,7 +84,7 @@ export default function SATCoachClient({ user }: SATCoachClientProps) {
   return (
     <div className="min-h-[calc(100vh-5rem)]">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200 shadow-sm">
+      <div className="bg-white border-b border-gray-200 shadow-xs">
         <div className="px-4 py-6">
           <div className="text-center">
             <div className="flex items-center justify-center gap-3 mb-3">

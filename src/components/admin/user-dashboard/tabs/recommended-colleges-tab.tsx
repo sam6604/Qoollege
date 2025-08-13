@@ -63,7 +63,7 @@ export default function RecommendedCollegesTab({ userDetails }: { userDetails: U
                                         <Card key={index} className="border-l-4 border-l-blue-500 hover:shadow-md transition-shadow">
                                             <CardContent className="p-4">
                                                 <div className="flex items-center gap-2">
-                                                    <School className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                                                    <School className="h-4 w-4 text-blue-600 shrink-0" />
                                                     <h5 className="text-sm font-semibold text-gray-900 leading-tight">
                                                         {item.university.name}
                                                     </h5>

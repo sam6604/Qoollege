@@ -253,7 +253,7 @@ export default function PreferencesForm({
 
   return (
     <div className="max-w-4xl">
-      <Card className="border-0 shadow-sm">
+      <Card className="border-0 shadow-xs">
         <CardContent className="pt-6">
           {/* Progress Bar */}
           {/* <ProgressBar percentage={progressPercentage} /> */}

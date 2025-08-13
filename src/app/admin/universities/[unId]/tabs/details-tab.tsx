@@ -417,8 +417,8 @@ export default function DetailsTab({
                   classNames={{
                     control: ({ isFocused }) =>
                       cn(
-                        "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
-                        "placeholder:text-muted-foreground focus-visible:outline-none",
+                        "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+                        "placeholder:text-muted-foreground focus-visible:outline-hidden",
                         "disabled:cursor-not-allowed disabled:opacity-50",
                         isFocused && "ring-1 ring-ring",
                         errors.university_group && "border-destructive ring-destructive"
@@ -430,7 +430,7 @@ export default function DetailsTab({
                     menuList: () => "text-sm",
                     option: ({ isFocused, isSelected }) =>
                       cn(
-                        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
+                        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
                         isSelected && "bg-primary text-primary-foreground",
                         isFocused &&
                         !isSelected &&
@@ -445,7 +445,7 @@ export default function DetailsTab({
                       "p-1 text-muted-foreground hover:text-foreground",
                     dropdownIndicator: () =>
                       "p-1 text-muted-foreground hover:text-foreground",
-                    indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
+                    indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
                     noOptionsMessage: () =>
                       "text-muted-foreground p-2 text-sm",
                     loadingIndicator: () => "text-muted-foreground",

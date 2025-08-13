@@ -84,7 +84,6 @@ export default function AddPIQDialog({
           <Button
             onClick={handleSubmit}
             disabled={!question.trim() || isSubmitting}
-            className="bg-primary text-primary-foreground hover:bg-"
           >
             {isSubmitting ? "Adding..." : "Add Question"}
           </Button>

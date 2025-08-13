@@ -46,7 +46,7 @@
 //             key={role.id}
 //             value={role}
 //             aria-label={role.name}
-//             className="group relative w-[200px] flex flex-col items-center cursor-pointer rounded-lg border bg-white p-4 shadow-sm focus:outline-none data-[focus]:border-primary data-[focus]:ring-2 data-[focus]:ring-primary"
+//             className="group relative w-[200px] flex flex-col items-center cursor-pointer rounded-lg border bg-white p-4 shadow-xs focus:outline-hidden data-focus:border-primary data-focus:ring-2 data-focus:ring-primary"
 //           >
 //             <Image
 //               src={role.image || "/placeholder.svg"}
@@ -62,7 +62,7 @@
 //             />
 //             <span
 //               aria-hidden="true"
-//               className="pointer-events-none absolute -inset-px rounded-lg border-2 border-transparent group-data-[focus]:border group-data-[checked]:border-primary"
+//               className="pointer-events-none absolute -inset-px rounded-lg border-2 border-transparent group-data-focus:border group-data-checked:border-primary"
 //             />
 //           </Radio>
 //         ))}

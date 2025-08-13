@@ -405,7 +405,7 @@ export default function Finalize({ onComplete, onBack }: any) {
           {/* Pricing Table */}
           <div className="w-full">
             {selectedGrade === "12" && (
-              <div className="text-center mb-6 p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 max-w-2xl mx-auto">
+              <div className="text-center mb-6 p-4 bg-linear-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200 max-w-2xl mx-auto">
                 <div className="flex items-center justify-center mb-2">
                   <Zap className="h-5 w-5 text-blue-600 mr-2" />
                   <span className="text-sm font-medium text-blue-600 uppercase tracking-wide">

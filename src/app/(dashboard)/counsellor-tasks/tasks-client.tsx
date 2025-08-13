@@ -94,7 +94,7 @@ export function TasksClient({
           {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
             <div
               key={categoryName}
-              className={`flex-shrink-0 w-full md:w-80 rounded-lg border-2 ${getCategoryColor(categoryName)}`}
+              className={`shrink-0 w-full md:w-80 rounded-lg border-2 ${getCategoryColor(categoryName)}`}
             >
               <div className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)}`}>
                 <h3 className="font-semibold text-sm uppercase tracking-wide">{categoryName}</h3>

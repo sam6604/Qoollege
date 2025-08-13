@@ -94,21 +94,21 @@ export default function EssayGenieClient({ user }: EssayGenieClientProps) {
         <div className="text-center mb-8">
           <div className="flex items-center justify-center gap-3 mb-4">
             <div className="p-3 bg-primary rounded-full">
-              <Sparkles className="h-8 w-8 text-white" />
+              <Sparkles className="h-8 w-8 text-primary-foreground" />
             </div>
-            <h1 className="text-4xl font-bold text-primary">Essay Genie</h1>
+            <h1 className="text-4xl font-bold text-foreground">Essay Genie</h1>
           </div>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
             Transform your college application essays with AI-powered guidance.
             Select your university and program to get started.
           </p>
         </div>
 
         {/* University & Program Selection */}
-        <Card className="mb-8 shadow-lg border bg-white">
+        <Card className="mb-8 shadow-lg border">
           <CardHeader className="text-center pb-4">
             <CardTitle className="flex items-center justify-center gap-2 text-xl">
-              <Target className="h-5 w-5 text-blue-600" />
+              <Target className="h-5 w-5 text-primary" />
               Choose Your Target
             </CardTitle>
           </CardHeader>
@@ -126,7 +126,7 @@ export default function EssayGenieClient({ user }: EssayGenieClientProps) {
                 disabled={
                   !selectedUniversity?.id || !selectedProgram?.id || isStarting
                 }
-                className="px-8 py-3 text-lg font-semibold bg-primary text-primary-foreground hover:bg-primary/90 transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
+                className="px-8 py-3 text-lg font-semibold transition-all duration-300 transform hover:scale-105 disabled:transform-none disabled:opacity-50"
               >
                 {isStarting ? (
                   <div className="flex items-center gap-2">
@@ -146,10 +146,10 @@ export default function EssayGenieClient({ user }: EssayGenieClientProps) {
 
         {/* Dashboard */}
         {universityProgramStats.length > 0 && (
-          <Card className="mb-8 shadow-lg border bg-white">
+          <Card className="mb-8 shadow-lg border">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-blue-600" />
+                <BookOpen className="h-5 w-5 text-primary" />
                 Your Essay Journey
               </CardTitle>
             </CardHeader>
