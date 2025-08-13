@@ -5,12 +5,18 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { getTestSession, submitTest } from "@/components/test-prep/api";
+import { use } from "react";
 
-export default function ReviewPage({ params }: { params: { testId: string } }) {
+export default function ReviewPage({
+  params,
+}: {
+  params: Promise<{ testId: string }>;
+}) {
+  const { testId } = use(params);
   const router = useRouter();
   const { data: session } = useQuery({
-    queryKey: ["test-session", params.testId],
-    queryFn: () => getTestSession(params.testId),
+    queryKey: ["test-session", testId],
+    queryFn: () => getTestSession(testId),
   });
 
   const unanswered =
@@ -28,14 +34,14 @@ export default function ReviewPage({ params }: { params: { testId: string } }) {
           <div className="flex gap-2">
             <Button
               variant="outline"
-              onClick={() => router.push(`/test-prep/${params.testId}/test`)}
+              onClick={() => router.push(`/test-prep/${testId}/test`)}
             >
               Return to Test
             </Button>
             <Button
               onClick={async () => {
-                await submitTest(params.testId);
-                router.push(`/test-prep/${params.testId}/results`);
+                await submitTest(testId);
+                router.push(`/test-prep/${testId}/results`);
               }}
             >
               Submit Test

@@ -1,9 +1,10 @@
 import AnswerReviewInterface from "@/components/test-prep/AnswerReviewInterface";
 
-export default function AnswerReviewPage({
+export default async function AnswerReviewPage({
   params,
 }: {
-  params: { testId: string };
+  params: Promise<{ testId: string }>;
 }) {
-  return <AnswerReviewInterface testId={params.testId} />;
+  const { testId } = await params;
+  return <AnswerReviewInterface testId={testId} />;
 }

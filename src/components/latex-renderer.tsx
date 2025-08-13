@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { useMemo } from "react";
+import { useState, useEffect } from "react";
 
 interface LaTeXRendererProps {
   content: string;
@@ -14,21 +14,41 @@ export function LaTeXRenderer({
   className,
   displayMode = false,
 }: LaTeXRendererProps) {
-  const renderedContent = useMemo(() => {
-    try {
-      // Dynamically import KaTeX to avoid SSR issues
-      const katex = require("katex");
+  const [renderedContent, setRenderedContent] = useState(content);
+  const [katex, setKatex] = useState<any>(null);
 
+  // Load KaTeX dynamically
+  useEffect(() => {
+    import("katex")
+      .then((katexModule) => {
+        setKatex(katexModule.default);
+      })
+      .catch((error) => {
+        console.warn("Failed to load KaTeX:", error);
+      });
+  }, []);
+
+  // Render content when KaTeX is loaded or content changes
+  useEffect(() => {
+    if (!katex) {
+      setRenderedContent(content);
+      return;
+    }
+
+    try {
       // If displayMode is true, render entire content as display math
       if (displayMode) {
         try {
-          return katex.renderToString(content, {
+          const rendered = katex.renderToString(content, {
             displayMode: true,
             throwOnError: false,
           });
+          setRenderedContent(rendered);
+          return;
         } catch (error) {
           console.warn("KaTeX rendering error:", error);
-          return content;
+          setRenderedContent(content);
+          return;
         }
       }
 
@@ -64,12 +84,12 @@ export function LaTeXRenderer({
         });
       }
 
-      return result;
+      setRenderedContent(result);
     } catch (error) {
-      console.warn("Failed to load KaTeX:", error);
-      return content; // Fallback to plain text
+      console.warn("KaTeX processing error:", error);
+      setRenderedContent(content);
     }
-  }, [content, displayMode]);
+  }, [content, displayMode, katex]);
 
   return (
     <div

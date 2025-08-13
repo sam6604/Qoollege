@@ -155,7 +155,7 @@ export function RecomUniversityCard({
         };
       default:
         return {
-          variant: "outline-solid" as const,
+          variant: "outline" as const,
           className: "",
           icon: Award,
         };

@@ -1,9 +1,10 @@
 import ResultsContainer from "@/components/test-prep/ResultsContainer";
 
-export default function ResultsPage({
+export default async function ResultsPage({
   params,
 }: {
-  params: { testId: string };
+  params: Promise<{ testId: string }>;
 }) {
-  return <ResultsContainer testId={params.testId} />;
+  const { testId } = await params;
+  return <ResultsContainer testId={testId} />;
 }
