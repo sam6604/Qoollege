@@ -34,7 +34,7 @@ export default function LoadingAnimation({
 
   useEffect(() => {
     if (currentMessageIndex >= messages.length - 1) return;
-  
+
     const interval = setInterval(() => {
       setIsVisible(false);
       setTimeout(() => {
@@ -42,7 +42,7 @@ export default function LoadingAnimation({
         setIsVisible(true);
       }, 200);
     }, 2000);
-  
+
     return () => clearInterval(interval);
   }, [currentMessageIndex, messages.length]);
 
@@ -50,13 +50,13 @@ export default function LoadingAnimation({
     sm: "h-4 w-4",
     md: "h-8 w-8",
     lg: "h-12 w-12",
-  };
+  } as const;
 
   const textSizeClasses = {
     sm: "text-sm",
     md: "text-base",
     lg: "text-lg",
-  };
+  } as const;
 
   const icons = [Sparkles, BookOpen, PenTool, Target];
   const CurrentIcon = icons[currentMessageIndex % icons.length];
@@ -66,22 +66,24 @@ export default function LoadingAnimation({
       {showIcon && (
         <div className="relative">
           <div className="absolute inset-0 animate-ping">
-            <div className="p-4 bg-linear-to-r from-blue-400 to-purple-400 rounded-full opacity-20" />
+            <div className="p-4 bg-primary rounded-full opacity-20" />
           </div>
-          <div className="relative p-4 bg-linear-to-r from-blue-600 to-purple-600 rounded-full">
-            <CurrentIcon className={`${sizeClasses[size]} text-white`} />
+          <div className="relative p-4 bg-primary rounded-full">
+            <CurrentIcon
+              className={`${sizeClasses[size]} text-primary-foreground`}
+            />
           </div>
         </div>
       )}
 
       <div className="flex items-center gap-3">
-        <Loader2
-          className={`${sizeClasses[size]} animate-spin text-blue-600`}
-        />
+        <Loader2 className={`${sizeClasses[size]} animate-spin text-primary`} />
         <span
-          className={`${textSizeClasses[size]
-            } font-medium text-gray-700 transition-opacity duration-200 ${isVisible ? "opacity-100" : "opacity-0"
-            }`}
+          className={`${
+            textSizeClasses[size]
+          } font-medium text-muted-foreground transition-opacity duration-200 ${
+            isVisible ? "opacity-100" : "opacity-0"
+          }`}
         >
           {messages[currentMessageIndex]}
         </span>

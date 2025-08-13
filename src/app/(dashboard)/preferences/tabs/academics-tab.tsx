@@ -279,17 +279,15 @@ export default function AcademicsTab({
       </div>
 
       {/* Academic Rigor Preference Section */}
-      <div className="mb-6 p-4 bg-linear-to-r from-blue-50 to-purple-50 rounded-lg border border-blue-100">
+      <div className="mb-6 p-4 rounded-lg border bg-card">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-100 rounded-full">
-              <GraduationCap className="h-5 w-5 text-blue-600" />
+            <div className="p-2 rounded-full bg-primary/10">
+              <GraduationCap className="h-5 w-5 text-primary" />
             </div>
             <div>
-              <h3 className="text-lg font-medium text-gray-900">
-                Academic Rigor
-              </h3>
-              <p className="text-sm text-gray-600">
+              <h3 className="text-lg font-medium">Academic Rigor</h3>
+              <p className="text-sm text-muted-foreground">
                 Challenge yourself with advanced coursework
               </p>
             </div>
@@ -298,28 +296,28 @@ export default function AcademicsTab({
         </div>
 
         {isRigor && (
-          <div className="mt-4 p-3 bg-white rounded-md border border-blue-200">
+          <div className="mt-4 p-3 rounded-md border bg-muted/40">
             <div className="flex items-start gap-3">
-              <div className="p-1.5 bg-green-100 rounded-full mt-0.5">
-                <Target className="h-4 w-4 text-green-600" />
+              <div className="p-1.5 rounded-full mt-0.5 bg-green-500/15">
+                <Target className="h-4 w-4 text-green-600 dark:text-green-400" />
               </div>
               <div className="space-y-2">
-                <h4 className="text-sm font-medium text-gray-900 flex items-center gap-2">
+                <h4 className="text-sm font-medium flex items-center gap-2">
                   Great choice! Here's what this means for you:
                 </h4>
-                <ul className="text-sm text-gray-600 space-y-1">
+                <ul className="text-sm text-muted-foreground space-y-1">
                   <li className="flex items-center gap-2">
-                    <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                    <TrendingUp className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
                     Universities will see your commitment to challenging
                     yourself
                   </li>
                   <li className="flex items-center gap-2">
-                    <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                    <TrendingUp className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
                     You'll be recommended for honors programs and advanced
                     courses
                   </li>
                   <li className="flex items-center gap-2">
-                    <TrendingUp className="h-3.5 w-3.5 text-blue-500" />
+                    <TrendingUp className="h-3.5 w-3.5 text-blue-500 dark:text-blue-400" />
                     This preference helps match you with competitive academic
                     programs
                   </li>
@@ -353,7 +351,7 @@ export default function AcademicsTab({
             {/* Search and Button Row */}
             <div className="flex flex-col sm:flex-row gap-3 sm:items-center">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
                   type="text"
                   placeholder="Search themes by name, category, or description"
@@ -366,7 +364,7 @@ export default function AcademicsTab({
               {recommendations.length === 0 && (
                 <Button
                   onClick={getAIRecommendations}
-                  className="bg-primary hover:bg-main/90 whitespace-nowrap rounded-md"
+                  className="whitespace-nowrap rounded-md"
                   disabled={isLoadingRecommendations}
                 >
                   <Sparkles className="mr-2 h-4 w-4" />
@@ -395,13 +393,13 @@ export default function AcademicsTab({
                             <Button
                               variant="outline"
                               onClick={() => toggleTheme(theme)}
-                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground hover:bg-main/90 border-transparent"
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground border-transparent"
                               disabled={updatePreferencesMutation.isPending}
                             >
                               {theme.theme} <X className="ml-2 h-4 w-4" />
                             </Button>
                           </TooltipTrigger>
-                          <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                          <TooltipContent className="w-80 p-4 rounded-lg border bg-popover">
                             <div className="space-y-2">
                               <div className="flex items-center gap-2">
                                 <h4 className="font-semibold text-base">
@@ -414,7 +412,7 @@ export default function AcademicsTab({
                               {theme.common_titles &&
                                 theme.common_titles.length > 0 && (
                                   <div>
-                                    <p className="text-sm font-medium text-gray-600">
+                                    <p className="text-sm font-medium text-muted-foreground">
                                       Common titles:
                                     </p>
                                     <p className="text-sm">
@@ -422,7 +420,7 @@ export default function AcademicsTab({
                                     </p>
                                   </div>
                                 )}
-                              <p className="text-sm text-gray-600">
+                              <p className="text-sm text-muted-foreground">
                                 {theme.description}
                               </p>
                             </div>
@@ -453,7 +451,7 @@ export default function AcademicsTab({
                       {Object.entries(groupedThemes).map(
                         ([category, themes]) => (
                           <div key={category} className="space-y-3">
-                            <h4 className="text-base font-medium text-gray-700 border-b border-gray-200 pb-2">
+                            <h4 className="text-base font-medium text-foreground border-b border-border pb-2">
                               {category}
                             </h4>
                             <div className="flex flex-wrap gap-2">
@@ -466,7 +464,7 @@ export default function AcademicsTab({
                                       <Button
                                         variant="outline"
                                         onClick={() => toggleTheme(theme)}
-                                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50"
+                                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-background hover:bg-muted"
                                         disabled={
                                           updatePreferencesMutation.isPending
                                         }
@@ -475,7 +473,7 @@ export default function AcademicsTab({
                                         <Plus className="ml-2 h-4 w-4" />
                                       </Button>
                                     </TooltipTrigger>
-                                    <TooltipContent className="w-80 p-4 bg-white shadow-lg rounded-lg border">
+                                    <TooltipContent className="w-80 p-4 rounded-lg border bg-popover">
                                       <div className="space-y-2">
                                         <div className="flex items-center gap-2">
                                           <h4 className="font-semibold text-base">
@@ -491,7 +489,7 @@ export default function AcademicsTab({
                                         {theme.common_titles &&
                                           theme.common_titles.length > 0 && (
                                             <div>
-                                              <p className="text-sm font-medium text-gray-600">
+                                              <p className="text-sm font-medium text-muted-foreground">
                                                 Common titles:
                                               </p>
                                               <p className="text-sm">
@@ -499,7 +497,7 @@ export default function AcademicsTab({
                                               </p>
                                             </div>
                                           )}
-                                        <p className="text-sm text-gray-600">
+                                        <p className="text-sm text-muted-foreground">
                                           {theme.description}
                                         </p>
                                       </div>
@@ -514,11 +512,11 @@ export default function AcademicsTab({
                     </div>
                   </>
                 ) : !searchTerm ? (
-                  <p className="text-gray-500 text-sm text-center py-4">
+                  <p className="text-muted-foreground text-sm text-center py-4">
                     All available themes have been selected.
                   </p>
                 ) : (
-                  <p className="text-gray-500 text-sm text-center py-4">
+                  <p className="text-muted-foreground text-sm text-center py-4">
                     No educational themes found with this search. Try searching
                     for something else? 🤔
                   </p>
@@ -545,7 +543,7 @@ export default function AcademicsTab({
                         <h3 className="font-medium text-base">{rec.theme}</h3>
                       </div>
                       {selectedThemes.includes(rec.theme) ? (
-                        <span className="text-xs bg-gray-100 text-gray-500 px-2 py-1 rounded-full">
+                        <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">
                           Already Added
                         </span>
                       ) : (
@@ -553,7 +551,7 @@ export default function AcademicsTab({
                           onClick={() => addRecommendedTheme(rec.theme)}
                           size="sm"
                           variant="outline"
-                          className="h-7 rounded-full border-primary text-primary hover:bg-primary/10 hover:text-primary"
+                          className="h-7 rounded-full"
                           disabled={updatePreferencesMutation.isPending}
                         >
                           <Plus className="h-3.5 w-3.5 mr-1" />
@@ -561,7 +559,9 @@ export default function AcademicsTab({
                         </Button>
                       )}
                     </div>
-                    <p className="text-sm text-gray-600">{rec.reasoning}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {rec.reasoning}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -573,7 +573,7 @@ export default function AcademicsTab({
                 </p>
                 <Button
                   onClick={getAIRecommendations}
-                  className="bg-primary hover:bg-main/90 text-primary-foreground"
+                  className="text-primary-foreground"
                   disabled={isLoadingRecommendations}
                 >
                   <Sparkles className="mr-2 h-4 w-4" />

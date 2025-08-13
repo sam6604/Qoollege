@@ -45,12 +45,12 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
         className="w-full h-full object-cover"
       />
     </div>
-    <Card className="p-4 bg-linear-to-r from-blue-50 to-purple-50 border-blue-200 max-w-md">
+    <Card className="p-4 max-w-md bg-muted/50 border border-border">
       <div className="text-sm">
-        <p className="font-medium text-gray-900 mb-2">
+        <p className="font-medium text-foreground mb-2">
           👋 Hey {userName || "there"}! I'm Ollie, your college advisor!
         </p>
-        <p className="text-gray-600 text-xs leading-relaxed">
+        <p className="text-muted-foreground text-xs leading-relaxed">
           I'm here to help you discover amazing universities, explore programs,
           and plan your college journey. Ask me about specific schools, or let
           me recommend some perfect matches for you!
@@ -90,14 +90,14 @@ const MessageLimitBanner = ({
           : percentage >= 80
             ? "You're running low on messages for this month."
             : "Your usage will reset on the 1st of next month."}
-        <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
+        <div className="w-full bg-muted rounded-full h-1.5 mt-2">
           <div
             className={`h-1.5 rounded-full transition-all duration-300 ${
               isExceeded
-                ? "bg-red-500"
+                ? "bg-destructive"
                 : isWarning
-                  ? "bg-yellow-500"
-                  : "bg-blue-500"
+                  ? "bg-yellow-500 dark:bg-yellow-400"
+                  : "bg-primary"
             }`}
             style={{ width: `${Math.min(percentage, 100)}%` }}
           />
@@ -118,14 +118,16 @@ const TypingIndicator = () => (
         className="w-full h-full object-cover"
       />
     </div>
-    <div className="bg-gray-100 rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
+    <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
       <div className="flex items-center gap-1">
         <div className="flex gap-1">
-          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-          <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+          <div className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+          <div className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+          <div className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce"></div>
         </div>
-        <span className="text-xs text-gray-500 ml-2">Ollie is thinking...</span>
+        <span className="text-xs text-muted-foreground ml-2">
+          Ollie is thinking...
+        </span>
       </div>
     </div>
   </div>
@@ -150,19 +152,19 @@ const MessageLimitIndicator = ({
 
   if (isLimitExceeded) {
     return (
-      <Alert className="mb-4 border-amber-200 bg-linear-to-r from-amber-50 to-orange-50">
+      <Alert className="mb-4">
         <Crown className="h-4 w-4 text-amber-600" />
-        <AlertTitle className="text-amber-800">
+        <AlertTitle className="text-foreground">
           Message Limit Reached
         </AlertTitle>
-        <AlertDescription className="text-amber-700">
+        <AlertDescription className="text-muted-foreground">
           <div className="space-y-3">
             <p className="text-sm">
               You've used all {maxMessages} free messages.
             </p>
             <div className="flex items-center gap-2">
               <div className="flex-1">
-                <Progress value={100} className="h-2 bg-amber-200" />
+                <Progress value={100} className="h-2" />
               </div>
               <span className="text-xs font-medium">
                 {maxMessages}/{maxMessages}
@@ -183,10 +185,10 @@ const MessageLimitIndicator = ({
   }
 
   return (
-    <Alert className="mb-4 border-blue-200 bg-linear-to-r from-blue-50 to-indigo-50">
-      <Sparkles className="h-4 w-4 text-blue-600" />
-      <AlertTitle className="text-blue-800">Free Plan</AlertTitle>
-      <AlertDescription className="text-blue-700">
+    <Alert className="mb-4">
+      <Sparkles className="h-4 w-4 text-primary" />
+      <AlertTitle className="text-foreground">Free Plan</AlertTitle>
+      <AlertDescription className="text-muted-foreground">
         <div className="space-y-3">
           <div className="flex items-center justify-between text-sm">
             <span>{remainingMessages} messages remaining</span>
@@ -196,10 +198,7 @@ const MessageLimitIndicator = ({
           </div>
           <div className="flex items-center gap-2">
             <div className="flex-1">
-              <Progress
-                value={progressPercentage}
-                className="h-2 bg-blue-200"
-              />
+              <Progress value={progressPercentage} className="h-2" />
             </div>
             <span className="text-xs font-medium">
               {Math.round(progressPercentage)}%
@@ -210,7 +209,7 @@ const MessageLimitIndicator = ({
               onClick={onUpgradeClick}
               variant="outline"
               size="sm"
-              className="border-blue-300 text-blue-700 hover:bg-blue-100"
+              className="hover:bg-accent"
             >
               <Crown className="h-3 w-3 mr-1" />
               Upgrade
@@ -371,7 +370,7 @@ export default function ChatUi({
               className="p-4 space-y-4 scroll-smooth"
               style={{
                 scrollbarWidth: "thin",
-                scrollbarColor: "#cbd5e1 transparent",
+                scrollbarColor: "var(--muted-foreground) transparent",
               }}
             >
               {showWelcome && (
@@ -399,12 +398,12 @@ export default function ChatUi({
                     <div
                       className={`shrink-0 w-8 h-8 rounded-full ${
                         message.role === "user"
-                          ? "bg-gray-100 flex items-center justify-center"
+                          ? "bg-muted flex items-center justify-center"
                           : "overflow-hidden"
                       }`}
                     >
                       {message.role === "user" ? (
-                        <User className="w-4 h-4 text-gray-600" />
+                        <User className="w-4 h-4" />
                       ) : (
                         <Image
                           src="/Ollie-logo1.png"
@@ -424,8 +423,8 @@ export default function ChatUi({
                       <div
                         className={`rounded-2xl px-4 py-3 overflow-hidden ${
                           message.role === "user"
-                            ? "bg-blue-600 text-white rounded-br-sm"
-                            : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
+                            ? "bg-primary text-primary-foreground rounded-br-sm"
+                            : "bg-muted text-foreground rounded-bl-sm border border-border"
                         }`}
                       >
                         <div className="text-sm leading-relaxed overflow-hidden">
@@ -434,7 +433,7 @@ export default function ChatUi({
                       </div>
 
                       <div
-                        className={`text-xs text-gray-400 mt-1 px-1 ${
+                        className={`text-xs text-muted-foreground mt-1 px-1 ${
                           message.role === "user" ? "text-right" : "text-left"
                         }`}
                       >
@@ -461,7 +460,7 @@ export default function ChatUi({
 
       {/* Input Area - Fixed height at bottom */}
       <div className="shrink-0 h-auto">
-        <Card className="border border-gray-200 bg-white shadow-xs">
+        <Card className="border border-border bg-card shadow-sm">
           <div className="p-4">
             <form onSubmit={handleFormSubmit} className="flex items-end gap-3">
               <div className="flex-1 relative">
@@ -475,7 +474,7 @@ export default function ChatUi({
                   value={input}
                   onChange={handleInputChange}
                   disabled={isLoading || isLimitExceeded}
-                  className="pr-12 py-3 text-sm resize-none border-gray-200 focus:border-blue-300 focus:ring-blue-200"
+                  className="pr-12 py-3 text-sm resize-none"
                   maxLength={1000}
                 />
                 {input.length > 800 && (
@@ -492,7 +491,7 @@ export default function ChatUi({
                 type="submit"
                 size="icon"
                 disabled={isLoading || !input.trim() || isLimitExceeded}
-                className="shrink-0 h-10 w-10 rounded-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
+                className="shrink-0 h-10 w-10 rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -502,7 +501,7 @@ export default function ChatUi({
               </Button>
             </form>
 
-            <div className="flex items-center justify-between mt-2 text-xs text-gray-500">
+            <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
               <span>Press Enter to send • Shift+Enter for new line</span>
             </div>
           </div>

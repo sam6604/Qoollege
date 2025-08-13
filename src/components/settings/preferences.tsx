@@ -21,7 +21,7 @@ export default function PreferencesContent() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [isUpdating, setIsUpdating] = useState(false);
   const [creatingInterest, setCreatingInterest] = useState(false);
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const fetchInterests = async () => {
@@ -293,7 +293,7 @@ export default function PreferencesContent() {
       // Invalidate the query to refetch preferences
       queryClient.invalidateQueries({ queryKey: ["recommendations"] });
       queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
-      
+
       setTags(
         tags.map((t) => (t.id === tag.id ? { ...t, selected: !t.selected } : t))
       );
@@ -390,13 +390,13 @@ export default function PreferencesContent() {
       {/* Non-Academic Interests subtitle and description */}
       <div>
         <h2 className="text-xl font-semibold">Non-Academic Interests</h2>
-        <p className="text-gray-600 text-sm">
+        <p className="text-muted-foreground text-sm">
           Tell us about your hobbies, passions, and interests outside academics.
         </p>
       </div>
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
             placeholder="Search or add non-academic interest"
@@ -448,7 +448,7 @@ export default function PreferencesContent() {
                       key={tag.id}
                       variant="outline"
                       onClick={() => toggleTag(tag)}
-                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-[#4169E1] hover:text-white text-white border-transparent hover:bg-[#2851db] whitespace-nowrap"
+                      className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground border-transparent"
                       disabled={isUpdating}
                     >
                       {tag.name} <X className="ml-2 h-4 w-4" />
@@ -469,7 +469,7 @@ export default function PreferencesContent() {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-white text-black hover:bg-gray-50 whitespace-nowrap"
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-background hover:bg-muted"
                         disabled={isUpdating}
                       >
                         {tag.name} <Plus className="ml-2 h-4 w-4" />
@@ -477,7 +477,7 @@ export default function PreferencesContent() {
                     ))}
                   </div>
                 ) : searchTag.trim() === "" ? (
-                  <div className="text-gray-500 text-sm">
+                  <div className="text-muted-foreground text-sm">
                     No interests found.
                   </div>
                 ) : tags.some(
@@ -485,7 +485,7 @@ export default function PreferencesContent() {
                       tag.name.trim().toLowerCase() ===
                         searchTag.trim().toLowerCase() && tag.selected
                   ) ? (
-                  <div className="text-gray-500 text-sm">
+                  <div className="text-muted-foreground text-sm">
                     You have already added <strong>{searchTag}</strong>. Perhaps
                     try searching for something else?
                   </div>
@@ -494,12 +494,12 @@ export default function PreferencesContent() {
                       tag.name.trim().toLowerCase() ===
                         searchTag.trim().toLowerCase() && !tag.selected
                   ) ? (
-                  <div className="text-gray-500 text-sm">
+                  <div className="text-muted-foreground text-sm">
                     This interest already exists. You can find it in the list
                     above to add it!
                   </div>
                 ) : (
-                  <div className="text-gray-500 text-sm">
+                  <div className="text-muted-foreground text-sm">
                     No interests found. Would you like to create "
                     <strong>{searchTag}</strong>"?
                     <Button

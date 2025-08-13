@@ -9,6 +9,8 @@ import {
   Clipboard,
   Link2,
   GraduationCap,
+  NotebookPen,
+  User2,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -29,6 +31,7 @@ export const navigationItems: NavItem[] = [
     href: "/chatbot",
     icon: MessageSquare,
   },
+
   {
     title: "Essay Genie",
     href: "/essay-genie",
@@ -36,9 +39,21 @@ export const navigationItems: NavItem[] = [
     icon: WandSparkles,
   },
   {
-    title: "SAT Coach",
-    href: "/sat-coach",
-    icon: Brain,
+    title: "Test Prep",
+    href: "/test-prep",
+    icon: NotebookPen,
+    children: [
+      {
+        title: "Statistics",
+        href: "/test-prep/stats",
+        icon: BarChart2,
+      },
+      {
+        title: "Your Tests",
+        href: "/test-prep",
+        icon: NotebookPen,
+      },
+    ],
   },
 
   // {
@@ -60,6 +75,23 @@ export const navigationItems: NavItem[] = [
 ];
 
 export const accountItems: NavItem[] = [
+  {
+    title: "Profile",
+    href: "/profile",
+    icon: User2,
+    children: [
+      {
+        title: "Preferences",
+        href: "/preferences",
+        icon: Settings,
+      },
+      {
+        title: "Settings",
+        href: "/settings",
+        icon: CogIcon,
+      },
+    ],
+  },
   {
     title: "Linked Accounts",
     href: "/linked-accounts",

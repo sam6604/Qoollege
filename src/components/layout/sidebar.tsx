@@ -42,6 +42,7 @@ import { Button } from "@/components/ui/button";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { NavItem as NavItemType } from "@/types/settings";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -211,14 +212,14 @@ function UpgradePrompt() {
   ];
 
   return (
-    <div className="p-1 rounded-xl bg-main/10 border border-main/20 relative overflow-hidden group hover:shadow-lg transition-all duration-300">
+    <div className="p-1 rounded-xl bg-primary/10 border border-primary/20 relative overflow-hidden group hover:shadow-lg transition-all duration-300">
       {/* Animated glow effect */}
-      <div className="absolute -inset-0.5 bg-main rounded-xl opacity-75 group-hover:opacity-100 animate-pulse"></div>
-      <div className="relative bg-white rounded-lg p-4">
+      <div className="absolute -inset-0.5 bg-primary rounded-xl opacity-75 group-hover:opacity-100 animate-pulse"></div>
+      <div className="relative bg-card rounded-lg p-4">
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <Crown className="h-5 w-5 text-main" />
-          <h3 className="font-bold text-gray-900">Unlock Premium</h3>
+          <Crown className="h-5 w-5 text-primary" />
+          <h3 className="font-bold text-foreground">Unlock Premium</h3>
         </div>
 
         {/* Features list */}
@@ -226,9 +227,9 @@ function UpgradePrompt() {
           {features.map((feature, index) => (
             <div
               key={index}
-              className="flex items-center gap-2 text-sm text-gray-700"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
             >
-              <feature.icon className="h-3.5 w-3.5 text-main" />
+              <feature.icon className="h-3.5 w-3.5 text-primary" />
               <span>{feature.text}</span>
             </div>
           ))}
@@ -237,13 +238,13 @@ function UpgradePrompt() {
         {/* CTA Button */}
         <Button
           onClick={handleUpgradeClick}
-          className="w-full bg-main hover:bg-main/90 text-white font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
         >
           ✨ Upgrade Now
         </Button>
 
         {/* Fun copy */}
-        <p className="text-xs text-gray-500 text-center mt-2">
+        <p className="text-xs text-muted-foreground text-center mt-2">
           Join hundreds of students crushing their college dreams! 🚀
         </p>
       </div>
@@ -254,6 +255,106 @@ function UpgradePrompt() {
         onClose={() => setIsUpgradePopupOpen(false)}
       />
     </div>
+  );
+}
+
+function CollapsibleNavItem({
+  item,
+  subscriptionActive,
+}: {
+  item: NavItemType;
+  subscriptionActive: boolean;
+}) {
+  const { isMobile, setOpenMobile } = useSidebar();
+  const pathname = usePathname();
+  const [isOpen, setIsOpen] = useState(() => {
+    return pathname === item.href || pathname.startsWith(item.href + "/");
+  });
+
+  const isParentActive =
+    pathname === item.href || pathname.startsWith(item.href + "/");
+
+  const handleParentClick = () => setIsOpen((prev) => !prev);
+
+  const handleChildClick = (
+    e: React.MouseEvent,
+    href: string,
+    title: string
+  ) => {
+    if (PREMIUM_FEATURES.includes(href) && !subscriptionActive) {
+      e.preventDefault();
+      toast.error(
+        `${title} requires a premium subscription. Please upgrade to access this feature.`
+      );
+      return;
+    }
+    if (isMobile) setOpenMobile(false);
+  };
+
+  const ParentIcon = item.icon;
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        onClick={handleParentClick}
+        className="w-full justify-between"
+        isActive={isParentActive}
+      >
+        <div className="flex items-center gap-2">
+          <ParentIcon className="h-4 w-4" />
+          <span>{item.title}</span>
+        </div>
+        {isOpen ? (
+          <ChevronDown className="h-4 w-4" />
+        ) : (
+          <ChevronRight className="h-4 w-4" />
+        )}
+      </SidebarMenuButton>
+
+      {isOpen && item.children && item.children.length > 0 && (
+        <SidebarMenuSub className="mx-2 px-1 border-l border-muted">
+          {item.children.map((child) => {
+            const ChildIcon = child.icon;
+            const href = child.href;
+            const title = child.title;
+            const isActive = pathname === href;
+            const isChildPremium = PREMIUM_FEATURES.includes(href);
+            const isDisabled = isChildPremium && !subscriptionActive;
+
+            return (
+              <SidebarMenuSubItem key={href}>
+                <SidebarMenuSubButton
+                  asChild={!isDisabled}
+                  isActive={isActive && !isDisabled}
+                  className={
+                    "hover:bg-main/10" +
+                    (isDisabled ? " opacity-60 cursor-not-allowed" : "")
+                  }
+                >
+                  {isDisabled ? (
+                    <div className="flex items-center justify-between w-full">
+                      <div className="flex items-center gap-2">
+                        <ChildIcon className="h-4 w-4" />
+                        <span>{title}</span>
+                      </div>
+                      <LockIcon className="h-4 w-4" />
+                    </div>
+                  ) : (
+                    <Link
+                      href={href}
+                      onClick={(e) => handleChildClick(e, href, title)}
+                    >
+                      <ChildIcon className="h-4 w-4" />
+                      <span>{title}</span>
+                    </Link>
+                  )}
+                </SidebarMenuSubButton>
+              </SidebarMenuSubItem>
+            );
+          })}
+        </SidebarMenuSub>
+      )}
+    </SidebarMenuItem>
   );
 }
 
@@ -299,13 +400,22 @@ export function AppSidebar({
       <SidebarHeader className="border-b p-1 h-16">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           {/* <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" /> */}
-          <Image
-            width={150}
-            height={39}
-            src={"/qoollege.png"}
-            alt="logo"
-            className="p-2"
-          />
+          <>
+            <Image
+              width={150}
+              height={39}
+              src={"/qoollege.png"}
+              alt="logo"
+              className="block dark:hidden px-2 pt-3"
+            />
+            <Image
+              width={150}
+              height={39}
+              src={"/qoollege-dark.png"}
+              alt="logo"
+              className="hidden dark:block px-2 pt-3"
+            />
+          </>
         </Link>
       </SidebarHeader>
       <SidebarContent>
@@ -327,15 +437,23 @@ export function AppSidebar({
                 );
 
                 // Render free items first, then premium items
-                return [...freeItems, ...premiumItems].map((item) => (
-                  <NavItem
-                    key={item.href}
-                    href={item.href}
-                    icon={item.icon}
-                    title={item.title}
-                    subscriptionActive={effectiveSubscriptionActive}
-                  />
-                ));
+                return [...freeItems, ...premiumItems].map((item) =>
+                  item.children && item.children.length > 0 ? (
+                    <CollapsibleNavItem
+                      key={item.href}
+                      item={item as NavItemType}
+                      subscriptionActive={effectiveSubscriptionActive}
+                    />
+                  ) : (
+                    <NavItem
+                      key={item.href}
+                      href={item.href}
+                      icon={item.icon}
+                      title={item.title}
+                      subscriptionActive={effectiveSubscriptionActive}
+                    />
+                  )
+                );
               })()}
             </SidebarMenu>
           </SidebarGroupContent>
@@ -344,54 +462,6 @@ export function AppSidebar({
           <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {/* Profile submenu (free feature) - render first */}
-              <SidebarMenuItem className="!focus:bg-current">
-                <SidebarMenuButton
-                  onClick={() => setIsProfileOpen(!isProfileOpen)}
-                  className="w-full justify-between "
-                >
-                  <div className="flex items-center gap-2">
-                    <User2 className="h-4 w-4" />
-                    <span>Profile</span>
-                  </div>
-                  {isProfileOpen ? (
-                    <ChevronDown className="h-4 w-4" />
-                  ) : (
-                    <ChevronRight className="h-4 w-4" />
-                  )}
-                </SidebarMenuButton>
-
-                {isProfileOpen && (
-                  <SidebarMenuSub className="mx-2 px-1 border-l border-muted">
-                    <SidebarMenuSubItem>
-                      <SidebarMenuSubButton
-                        asChild
-                        isActive={isPreferencesActive}
-                        className="hover:bg-main/10 data-[active=true]:bg-primary data-[active=true]:text-white"
-                      >
-                        <Link href="/preferences" onClick={handleSubMenuClick}>
-                          <Settings className="h-4 w-4" />
-                          <span>Preferences</span>
-                        </Link>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-
-                    <SidebarMenuSubItem>
-                      <SidebarMenuSubButton
-                        asChild
-                        isActive={isSettingsActive}
-                        className="hover:bg-main/10 data-[active=true]:bg-primary data-[active=true]:text-white"
-                      >
-                        <Link href="/settings" onClick={handleSubMenuClick}>
-                          <CogIcon className="h-4 w-4" />
-                          <span>Settings</span>
-                        </Link>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  </SidebarMenuSub>
-                )}
-              </SidebarMenuItem>
-
               {(() => {
                 const accountItemsList = isParent
                   ? parentAccountItems
@@ -407,15 +477,22 @@ export function AppSidebar({
 
                 // Render free account items first, then premium account items
                 return [...freeAccountItems, ...premiumAccountItems].map(
-                  (item) => (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      subscriptionActive={effectiveSubscriptionActive}
-                    />
-                  )
+                  (item) =>
+                    item.children && item.children.length > 0 ? (
+                      <CollapsibleNavItem
+                        key={item.href}
+                        item={item as NavItemType}
+                        subscriptionActive={effectiveSubscriptionActive}
+                      />
+                    ) : (
+                      <NavItem
+                        key={item.href}
+                        href={item.href}
+                        icon={item.icon}
+                        title={item.title}
+                        subscriptionActive={effectiveSubscriptionActive}
+                      />
+                    )
                 );
               })()}
 

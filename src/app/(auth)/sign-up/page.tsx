@@ -8,7 +8,7 @@ export default function SignupPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <AuthSlider />
-      <main className="bg-linear-to-br from-blue-50 to-white">
+      <main className="bg-background">
         <ScrollArea className="h-screen">
           <div className="flex flex-col items-center justify-center py-8 w-11/12 mx-auto min-h-screen">
             {/* <Alert className="flex items-center justify-between flex-wrap gap-2 mb-6 max-w-md w-full border-blue-200 bg-blue-50/80 shadow-xs">

@@ -23,9 +23,9 @@ export function PreferencesTabs({
       <TabsList className="w-fit justify-start">
         {tabs.map((tab) => (
           <TabsTrigger
-            className="data-[state=active]:bg-primary data-[state=active]:text-white"
             key={tab.value}
             value={tab.value}
+            className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs"
           >
             {tab.title}
           </TabsTrigger>

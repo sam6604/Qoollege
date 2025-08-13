@@ -1,0 +1,599 @@
+"use client";
+
+import { useMemo, useState, useEffect } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { getMyTests, createTest } from "./api";
+import type {
+  TestWithUserData,
+  TestsWithUserDataPublic,
+} from "@/types/test-prep";
+import type { Subject } from "@/types/test-prep";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useSession } from "next-auth/react";
+import { format } from "date-fns";
+import { tryCatch } from "@/lib/try-catch";
+import InstructionsContent from "./InstructionsContent";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
+import {
+  Keyboard,
+  Crown,
+  Sparkles,
+  Calendar,
+  ChevronDown,
+  Loader2,
+} from "lucide-react";
+
+const PAGE_SIZE = 12;
+
+export default function TestListContainer() {
+  const router = useRouter();
+  const { data: session } = useSession();
+
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    isFetching,
+    hasNextPage,
+    fetchNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<
+    TestsWithUserDataPublic,
+    Error,
+    TestsWithUserDataPublic,
+    string[],
+    number
+  >({
+    queryKey: ["my-tests", "sat"],
+    queryFn: ({ pageParam = 0 }) =>
+      getMyTests({
+        test_type: "sat",
+        skip: pageParam as number,
+        limit: PAGE_SIZE,
+      }),
+    getNextPageParam: (lastPage, allPages) => {
+      const totalLoaded = allPages.reduce(
+        (sum, page) => sum + page.data.length,
+        0
+      );
+      return totalLoaded < lastPage.count ? totalLoaded : undefined;
+    },
+    initialPageParam: 0,
+    staleTime: 30_000,
+  });
+
+  const [isStartDialogOpen, setIsStartDialogOpen] = useState(false);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [subjects, setSubjects] = useState<Subject[]>(["ebrw", "math"]);
+  const [isCreating, setIsCreating] = useState(false);
+
+  const isPaid = !session?.user?.isActive;
+  const isFree = !isPaid;
+  const freeTestLimit = 3;
+
+  // Flatten all tests from all pages
+  const allTests = useMemo(() => {
+    return (
+      (data as any)?.pages?.flatMap(
+        (page: TestsWithUserDataPublic) => page.data
+      ) || []
+    );
+  }, [data]);
+
+  const testCount = allTests.length;
+  const totalCount = (data as any)?.pages?.[0]?.count || 0;
+  const freeTestsRemaining = Math.max(0, freeTestLimit - testCount);
+  const hasReachedFreeLimit = isFree && testCount >= freeTestLimit;
+
+  // Group tests by month
+  const groupedTests = useMemo(() => {
+    const groups: { [key: string]: TestWithUserData[] } = {};
+
+    allTests.forEach((test: TestWithUserData) => {
+      const date = new Date(test.created_at);
+      const monthKey = format(date, "MMMM yyyy");
+
+      if (!groups[monthKey]) {
+        groups[monthKey] = [];
+      }
+      groups[monthKey].push(test);
+    });
+
+    // Sort groups by date (latest first)
+    const sortedGroups: {
+      month: string;
+      tests: TestWithUserData[];
+      date: Date;
+    }[] = [];
+    Object.entries(groups).forEach(([month, tests]) => {
+      // Sort tests within each month by creation date (latest first)
+      const sortedTests = tests.sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      const date = new Date(sortedTests[0].created_at);
+      sortedGroups.push({ month, tests: sortedTests, date });
+    });
+
+    return sortedGroups.sort((a, b) => b.date.getTime() - a.date.getTime());
+  }, [allTests]);
+
+  const errorMessage = useMemo(() => {
+    if (!error) return null;
+    if (error instanceof Error) return error.message;
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return "Something went wrong while loading your tests.";
+    }
+  }, [error]);
+
+  const toggleSubject = (sub: Subject) => {
+    setSubjects((prev) =>
+      prev.includes(sub) ? prev.filter((s) => s !== sub) : [...prev, sub]
+    );
+  };
+
+  const handleStartTest = async () => {
+    if (subjects.length === 0) return;
+    setIsCreating(true);
+    const { data: created, error } = await tryCatch(createTest({ subjects }));
+    setIsCreating(false);
+    if (error || !created) return;
+    setIsStartDialogOpen(false);
+    router.push(`/test-prep/${created.id}/test`);
+  };
+
+  const StartTestDialog = (
+    <Dialog open={isStartDialogOpen} onOpenChange={setIsStartDialogOpen}>
+      <DialogContent className="max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="text-lg">
+            Ready to start your SAT practice?
+          </DialogTitle>
+        </DialogHeader>
+        <div className="space-y-2">
+          {/* Friendly overview */}
+          <div className="text-sm text-muted-foreground">
+            A focused mini test to warm up your skills. Pick your subjects, read
+            quick tips, and you are good to go.
+          </div>
+
+          {/* Subjects selection */}
+          <div className="space-y-3">
+            <div className="text-sm font-medium">Choose subjects</div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="ebrw"
+                  checked={subjects.includes("ebrw")}
+                  onCheckedChange={() => toggleSubject("ebrw")}
+                />
+                <Label htmlFor="ebrw">EBRW</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="math"
+                  checked={subjects.includes("math")}
+                  onCheckedChange={() => toggleSubject("math")}
+                />
+                <Label htmlFor="math">Math</Label>
+              </div>
+            </div>
+            <div className="text-xs text-muted-foreground bg-muted p-2 rounded-md border border-border">
+              More practice modes coming soon: timed sections, difficulty goals,
+              and targeted drills.
+            </div>
+          </div>
+
+          {/* Instructions and shortcuts */}
+          <div className="space-y-3">
+            <InstructionsContent />
+            <div className="rounded-md border p-3">
+              <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                <Keyboard className="h-4 w-4" /> Shortcuts
+              </div>
+              <ul className="text-sm space-y-2">
+                <li className="flex items-center justify-between">
+                  <span>Previous question</span>
+                  <kbd className="px-2 py-0.5 rounded border bg-muted">←</kbd>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>Next question</span>
+                  <kbd className="px-2 py-0.5 rounded border bg-muted">→</kbd>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>Select option</span>
+                  <span className="inline-flex gap-1">
+                    {Array.from({ length: 4 }).map((_, i) => (
+                      <kbd
+                        key={i}
+                        className="px-2 py-0.5 rounded border bg-muted"
+                      >
+                        {i + 1}
+                      </kbd>
+                    ))}
+                  </span>
+                </li>
+                <li className="flex items-center justify-between">
+                  <span>Flag / Unflag</span>
+                  <kbd className="px-2 py-0.5 rounded border bg-muted">F</kbd>
+                </li>
+              </ul>
+              <div className="text-xs text-muted-foreground mt-2">
+                Your answers save automatically. The timer will auto-submit when
+                it ends.
+              </div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="flex gap-2 pt-1">
+            <Button
+              onClick={handleStartTest}
+              disabled={subjects.length === 0 || isCreating}
+            >
+              {isCreating ? "Starting..." : "Start Test"}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => setIsStartDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+
+  const PlanBanner = (
+    <div className="space-y-2">
+      {isPaid ? (
+        <Card className="border-emerald-200 bg-gradient-to-r from-emerald-50 to-green-50 dark:from-emerald-950/20 dark:to-green-950/20 dark:border-emerald-800">
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex-shrink-0 p-2 bg-emerald-100 dark:bg-emerald-900/50 rounded-lg">
+                <Crown className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-emerald-900 dark:text-emerald-100 mb-1">
+                  Premium Access Active
+                </h3>
+                <p className="text-sm text-emerald-700 dark:text-emerald-300">
+                  Enjoy unlimited full-length SAT tests, detailed analytics, and
+                  smart review features.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card
+          className={`border transition-colors ${
+            hasReachedFreeLimit
+              ? "border-amber-200 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 dark:border-amber-800"
+              : "border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 dark:border-blue-800"
+          }`}
+        >
+          <CardContent className="p-4">
+            <div className="flex items-start gap-3">
+              <div
+                className={`flex-shrink-0 p-2 rounded-lg ${
+                  hasReachedFreeLimit
+                    ? "bg-amber-100 dark:bg-amber-900/50"
+                    : "bg-blue-100 dark:bg-blue-900/50"
+                }`}
+              >
+                <Sparkles
+                  className={`h-5 w-5 ${
+                    hasReachedFreeLimit
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-blue-600 dark:text-blue-400"
+                  }`}
+                />
+              </div>
+              <div className="flex-1">
+                <h3
+                  className={`font-semibold mb-1 ${
+                    hasReachedFreeLimit
+                      ? "text-amber-900 dark:text-amber-100"
+                      : "text-blue-900 dark:text-blue-100"
+                  }`}
+                >
+                  {hasReachedFreeLimit
+                    ? "Ready to unlock more?"
+                    : "Free Trial Active"}
+                </h3>
+                <p
+                  className={`text-sm mb-3 ${
+                    hasReachedFreeLimit
+                      ? "text-amber-700 dark:text-amber-300"
+                      : "text-blue-700 dark:text-blue-300"
+                  }`}
+                >
+                  {hasReachedFreeLimit
+                    ? "You've completed your 3 free mini tests! Upgrade to access unlimited full-length tests and advanced insights."
+                    : `You have ${freeTestsRemaining} free mini test${freeTestsRemaining !== 1 ? "s" : ""} remaining. Experience our SAT prep platform!`}
+                </p>
+                {hasReachedFreeLimit && (
+                  <Button
+                    size="sm"
+                    onClick={() => setIsUpgradeOpen(true)}
+                    className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0"
+                  >
+                    <Crown className="h-4 w-4 mr-2" />
+                    Upgrade Now
+                  </Button>
+                )}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+
+  if (isLoading) {
+    return (
+      <div className="space-y-4">
+        <div className="flex justify-end">
+          <Skeleton className="h-10 w-36" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, idx) => (
+            <Card key={idx}>
+              <CardHeader>
+                <Skeleton className="h-5 w-40" />
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <Skeleton className="h-4 w-56" />
+                <Skeleton className="h-4 w-40" />
+                <Skeleton className="h-4 w-32" />
+                <div className="flex gap-2 pt-2">
+                  <Skeleton className="h-8 w-20" />
+                  <Skeleton className="h-8 w-20" />
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="space-y-4">
+        <div className="flex justify-end">
+          <Button onClick={() => setIsStartDialogOpen(true)}>
+            Start New Test
+          </Button>
+          {StartTestDialog}
+        </div>
+        <Alert variant="destructive">
+          <AlertTitle>Unable to load your tests</AlertTitle>
+          <AlertDescription>
+            {errorMessage ||
+              "Please try again. If the problem persists, contact support."}
+          </AlertDescription>
+          <div className="mt-3 flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              disabled={isFetching}
+            >
+              {isFetching ? "Retrying..." : "Retry"}
+            </Button>
+            <Link href="/help">
+              <Button variant="ghost" size="sm">
+                Get help
+              </Button>
+            </Link>
+          </div>
+        </Alert>
+        <UpgradePopup
+          isOpen={isUpgradeOpen}
+          onClose={() => setIsUpgradeOpen(false)}
+        />
+      </div>
+    );
+  }
+
+  if (allTests.length === 0) {
+    return (
+      <div className="space-y-6">
+        {PlanBanner}
+        <div className="flex justify-end">
+          {hasReachedFreeLimit ? (
+            <div className="flex items-center gap-2">
+              <Button disabled>Start New Test</Button>
+              <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
+            </div>
+          ) : (
+            <Button onClick={() => setIsStartDialogOpen(true)}>
+              Start New Test
+            </Button>
+          )}
+          {StartTestDialog}
+          <UpgradePopup
+            isOpen={isUpgradeOpen}
+            onClose={() => setIsUpgradeOpen(false)}
+          />
+        </div>
+        <Card className="text-center py-10">
+          <CardHeader>
+            <CardTitle className="text-lg">No tests yet</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-4">
+              {isPaid
+                ? "Create your first full-length SAT practice test and track your progress."
+                : "Create your first mini test to get started. Explore the experience with your free tests."}
+            </p>
+            {hasReachedFreeLimit ? (
+              <div className="flex items-center justify-center gap-2">
+                <Button disabled>Start New Test</Button>
+                <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
+              </div>
+            ) : (
+              <Button onClick={() => setIsStartDialogOpen(true)}>
+                Start New Test
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {PlanBanner}
+      <div className="flex justify-end">
+        {hasReachedFreeLimit ? (
+          <div className="flex items-center gap-2">
+            <Button disabled>Start New Test</Button>
+            <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
+          </div>
+        ) : (
+          <Button onClick={() => setIsStartDialogOpen(true)}>
+            Start New Test
+          </Button>
+        )}
+        {StartTestDialog}
+        <UpgradePopup
+          isOpen={isUpgradeOpen}
+          onClose={() => setIsUpgradeOpen(false)}
+        />
+      </div>
+
+      {/* Tests grouped by month */}
+      <div className="space-y-8">
+        {groupedTests.map(({ month, tests }) => (
+          <div key={month} className="space-y-4">
+            <div className="flex items-center gap-2 text-lg font-semibold text-foreground">
+              <Calendar className="h-5 w-5 text-muted-foreground" />
+              {month}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {tests.map((t: TestWithUserData) => (
+                <Card key={t.id}>
+                  <CardHeader>
+                    <CardTitle className="text-base">
+                      {t.test_type.toUpperCase()} Test •{" "}
+                      {format(new Date(t.created_at), "MMM d, yyyy - hh:mm a")}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    <div className="flex items-center gap-2 text-sm">
+                      <span>Subjects:</span>
+                      <div className="flex gap-1">
+                        {t?.subjects?.map((s) => (
+                          <Badge key={s} variant="secondary">
+                            {s.toUpperCase()}
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <span>Status:</span>
+                      <Badge>
+                        {t.user_status
+                          .replace("_", " ")
+                          .charAt(0)
+                          .toUpperCase() +
+                          t.user_status
+                            .replace("_", " ")
+                            .slice(1)
+                            .toLowerCase() || "not_started"}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm">
+                      <span>Questions:</span>
+                      <span>{t?.total_questions}</span>
+                    </div>
+                    <div className="flex gap-2 pt-2">
+                      {t.user_status === "in_progress" && (
+                        <Link href={`/test-prep/${t.id}/test`}>
+                          <Button size="sm">Resume</Button>
+                        </Link>
+                      )}
+                      {t.user_status === "completed" && (
+                        <>
+                          <Link href={`/test-prep/${t.id}/results`}>
+                            <Button size="sm" variant="secondary">
+                              Results
+                            </Button>
+                          </Link>
+                          <Link href={`/test-prep/${t.id}/review-answers`}>
+                            <Button size="sm" variant="outline">
+                              Review
+                            </Button>
+                          </Link>
+                        </>
+                      )}
+                      {t.user_status === "not_started" && (
+                        <Link href={`/test-prep/${t.id}/instructions`}>
+                          <Button size="sm">Start</Button>
+                        </Link>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Load More Button */}
+      {hasNextPage && (
+        <div className="flex justify-center pt-4">
+          <Button
+            variant="outline"
+            onClick={() => fetchNextPage()}
+            disabled={isFetchingNextPage}
+            className="min-w-32"
+          >
+            {isFetchingNextPage ? (
+              <>
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                Loading...
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4 mr-2" />
+                Load More
+              </>
+            )}
+          </Button>
+        </div>
+      )}
+
+      {/* Show total count if there are tests */}
+      {totalCount > allTests.length && (
+        <div className="text-center text-sm text-muted-foreground">
+          Showing {allTests.length} of {totalCount} tests
+        </div>
+      )}
+    </div>
+  );
+}
