@@ -437,7 +437,7 @@ export default function SATAnalyticsTable({
                     <CardContent className="p-6">
                         {/* Filters */}
                         <div className="flex flex-col items-center justify-between sm:flex-row gap-4 mb-6 mt-4">
-                            <div className="flex flex-wrap gap-2">
+                            <div className="flex flex-wrap gap-2 items-center">
                                 <div className="relative w-96">
                                     <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                                     <Input
