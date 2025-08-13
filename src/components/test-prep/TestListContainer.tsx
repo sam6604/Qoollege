@@ -86,7 +86,7 @@ export default function TestListContainer() {
   const [isCreating, setIsCreating] = useState(false);
   const submittedIdsRef = useRef<Set<string>>(new Set());
 
-  const isPaid = !session?.user?.isActive;
+  const isPaid = session?.user?.isActive;
   const isFree = !isPaid;
   const freeTestLimit = 3;
 

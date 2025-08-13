@@ -123,7 +123,6 @@ export default async function RootLayout({
     //   redirect("/");
     // }
   }
-
   // Check if user has active subscription
   // const subscriptionActive = false;
   const subscriptionActive = session.user.isActive;

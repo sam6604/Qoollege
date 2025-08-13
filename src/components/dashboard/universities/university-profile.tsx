@@ -91,7 +91,7 @@ export default function UniversityProfile({
   // Get university description
   const description = university.description || "";
 
-  const universityGroup = university.university_group
+  const universityGroup = university.university_group;
 
   // Get logo URL
   const logoUrl = safeGet(() => university.media?.logo_url, "");
@@ -125,7 +125,6 @@ export default function UniversityProfile({
     null
   );
 
-
   // Get SAT/ACT information
   const satScores = university.admissions?.SAT;
   const actScores = university.admissions?.ACT;
@@ -157,9 +156,7 @@ export default function UniversityProfile({
     university.academics?.application_methods?.institution_url
   );
 
-  const websiteUrl = ensureUrlProtocol(
-    university.website
-  )
+  const websiteUrl = ensureUrlProtocol(university.website);
 
   const LEVEL_CPC_API_MAPPING = useMemo(
     () => ({
@@ -171,64 +168,79 @@ export default function UniversityProfile({
       6: "DOCTORAL",
       7: "FIRST_PROFESSIONAL",
       8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
-    }), [])
+    }),
+    []
+  );
 
   // Fetch default pricing
-  const {
-    data: defaultPricing
-  } = useQuery<CPCPricingRules | null>({
+  const { data: defaultPricing } = useQuery<CPCPricingRules | null>({
     queryKey: ["defaultPricing", university.id],
     queryFn: async () => {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/default?university_id=${university.id}`
       );
       if (response.status === 404) return null;
-      if (!response.ok) throw new Error("Failed to fetch default pricing rules");
+      if (!response.ok)
+        throw new Error("Failed to fetch default pricing rules");
       return await response.json();
     },
     enabled: !!university.id,
   });
 
   // Fetch override pricing
-  const {
-    data: overrideCPC
-  } = useQuery<{ results: PricingOverride[]; total: number } | null>({
+  const { data: overrideCPC } = useQuery<{
+    results: PricingOverride[];
+    total: number;
+  } | null>({
     queryKey: ["overrideCPC", university.id],
     queryFn: async () => {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides?university_id=${university.id}`
       );
       if (response.status === 404) return null;
-      if (!response.ok) throw new Error("Failed to fetch overrides pricing rules");
+      if (!response.ok)
+        throw new Error("Failed to fetch overrides pricing rules");
       return await response.json();
     },
     enabled: !!university.id,
   });
 
   // Function to calculate tuition based on designation
-  const calculateTuition = useCallback((
-    level: number,
-    credits: number | null,
-    overridePricingData: PricingOverride[] | undefined,
-    inStateCostPerCredit: number | null,
-    outOfStateCostPerCredit: number | null,
-    type: "in" | "out"
-  ) => {
-    if (credits === null) return null;
-    const designation = LEVEL_CPC_API_MAPPING[level as keyof typeof LEVEL_CPC_API_MAPPING];
-    if (!designation) return null;
+  const calculateTuition = useCallback(
+    (
+      level: number,
+      credits: number | null,
+      overridePricingData: PricingOverride[] | undefined,
+      inStateCostPerCredit: number | null,
+      outOfStateCostPerCredit: number | null,
+      type: "in" | "out"
+    ) => {
+      if (credits === null) return null;
+      const designation =
+        LEVEL_CPC_API_MAPPING[level as keyof typeof LEVEL_CPC_API_MAPPING];
+      if (!designation) return null;
 
-    const override = overridePricingData?.find((item) => item.designation === designation);
+      const override = overridePricingData?.find(
+        (item) => item.designation === designation
+      );
 
-    let costPerCredit: number | null = null;
-    if (override) {
-      costPerCredit = type === "in" ? override.cost_per_credit_in_state : override.cost_per_credit_out_of_state;
-    } else {
-      costPerCredit = type === "in" ? inStateCostPerCredit ?? null : outOfStateCostPerCredit ?? null;
-    }
+      let costPerCredit: number | null = null;
+      if (override) {
+        costPerCredit =
+          type === "in"
+            ? override.cost_per_credit_in_state
+            : override.cost_per_credit_out_of_state;
+      } else {
+        costPerCredit =
+          type === "in"
+            ? (inStateCostPerCredit ?? null)
+            : (outOfStateCostPerCredit ?? null);
+      }
 
-    return costPerCredit !== null ? costPerCredit * credits : null;
-  }, [LEVEL_CPC_API_MAPPING])
+      return costPerCredit !== null ? costPerCredit * credits : null;
+    },
+    [LEVEL_CPC_API_MAPPING]
+  );
 
   return (
     <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
@@ -258,11 +270,11 @@ export default function UniversityProfile({
             />
           </div>
         ) : (
-          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-linear-to-r from-blue-500/20 to-indigo-500/20 rounded-2xl"></div>
+          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-muted/30 rounded-2xl"></div>
         )}
 
         {/* University Logo */}
-        <div className="absolute bottom-4 left-4 bg-white rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
+        <div className="absolute bottom-4 left-4 bg-card rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
           {!logoError && logoUrl && isValidUrl(logoUrl) ? (
             <div className="relative w-full h-full">
               <Image
@@ -283,19 +295,19 @@ export default function UniversityProfile({
         {/* Status Badges */}
         <div className="absolute bottom-4 right-4 flex flex-wrap gap-2">
           {schoolType && (
-            <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+            <div className="bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md border">
               <Building2 className="w-4 h-4" />
               {schoolType}
             </div>
           )}
           {universityGroup && (
-            <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+            <div className="bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md border">
               <UniversityIcon className="w-4 h-4" />
               {universityGroup}
             </div>
           )}
           {region && division && (
-            <div className="bg-white/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md">
+            <div className="bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md border">
               <Globe className="w-4 h-4" />
               {region}, {division}
             </div>
@@ -321,11 +333,7 @@ export default function UniversityProfile({
           </div>
           <div className="flex flex-col sm:flex-row gap-2">
             {websiteUrl && (
-              <Link
-                href={websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
+              <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
                 <Button className="flex items-center gap-2">
                   Visit Website <ExternalLink className="w-4 h-4" />
                 </Button>
@@ -339,52 +347,47 @@ export default function UniversityProfile({
 
         {/* Quick Stats */}
         <div className="grid grid-cols-3 md:grid-cols-3 gap-4 my-6">
-          <div className="bg-linear-to-br from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-xs">
+          <div className="bg-linear-to-br from-[hsl(var(--primary)/0.08)] to-[hsl(var(--primary)/0.16)] dark:from-[hsl(var(--primary)/0.2)] dark:to-[hsl(var(--primary)/0.3)] p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">Acceptance Rate</p>
             <p className="text-xl font-semibold">
               {formatPercentage(admissionRate)}
             </p>
             {admissionRate !== null && (
               <Progress
-                indicatorClassName="bg-blue-500"
+                indicatorClassName="bg-primary"
                 value={admissionRate * 100}
                 max={100}
                 className="h-1.5 mt-2"
               />
             )}
           </div>
-          <div className="bg-linear-to-br from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-xs">
+          <div className="bg-linear-to-br from-[hsl(var(--success)/0.08)] to-[hsl(var(--success)/0.16)] dark:from-[hsl(var(--success)/0.2)] dark:to-[hsl(var(--success)/0.3)] p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">Graduation Rate</p>
             <p className="text-xl font-semibold">
               {formatPercentage(graduationRate)}
             </p>
             {graduationRate !== null && (
               <Progress
-                indicatorClassName="bg-green-500"
+                indicatorClassName="bg-[hsl(var(--success))]"
                 value={graduationRate * 100}
                 max={100}
-                className="h-1.5 mt-2 bg-green-200 dark:bg-green-800"
+                className="h-1.5 mt-2 bg-muted"
               />
             )}
           </div>
-          <div className="bg-linear-to-br from-purple-50 to-purple-100 dark:from-purple-950 dark:to-purple-900 p-4 rounded-lg shadow-xs">
+          <div className="bg-linear-to-br from-[hsl(var(--accent)/0.08)] to-[hsl(var(--accent)/0.16)] dark:from-[hsl(var(--accent)/0.2)] dark:to-[hsl(var(--accent)/0.3)] p-4 rounded-lg shadow-xs">
             <p className="text-sm text-muted-foreground">SAT Range</p>
             <p className="text-xl font-semibold">
-              {satScores?.min != null
-                ? `${satScores.min}`
-                : "Not available"}
-              -
-              {satScores?.max != null
-                ? `${satScores.max}`
-                : "1600"}
+              {satScores?.min != null ? `${satScores.min}` : "Not available"}-
+              {satScores?.max != null ? `${satScores.max}` : "1600"}
             </p>
             {satScores && (
               <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
                 <span>Min: {satScores.min}</span>
                 <span>Avg: {satScores.avg}</span>
-                <span>Max: {satScores?.max != null
-                  ? `${satScores.max}`
-                  : "1600"}</span>
+                <span>
+                  Max: {satScores?.max != null ? `${satScores.max}` : "1600"}
+                </span>
               </div>
             )}
           </div>
@@ -409,23 +412,24 @@ export default function UniversityProfile({
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
             <div className="flex items-center gap-2">
-              <Phone className="w-5 h-5 text-blue-500" />
+              <Phone className="w-5 h-5 text-primary" />
               <span className="font-medium text-lg">Contact Information</span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${contactInfoOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                contactInfoOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-white">
+          <CollapsibleContent className="p-4 border-t bg-card">
             <div className="space-y-4">
               {contactPhone && (
                 <div className="flex items-center space-x-3">
                   <p className="text-muted-foreground w-32">Phone Number:</p>
-                  <Phone className="w-5 h-5 text-blue-500" />
+                  <Phone className="w-5 h-5 text-primary" />
                   <a
                     href={`tel:${contactPhone}`}
-                    className="text-blue-600 hover:underline"
+                    className="text-primary hover:underline"
                   >
                     {contactPhone}
                   </a>
@@ -435,10 +439,10 @@ export default function UniversityProfile({
               {contactEmail && (
                 <div className="flex items-center space-x-3">
                   <p className="text-muted-foreground w-32">Email:</p>
-                  <Mail className="w-5 h-5 text-green-500" />
+                  <Mail className="w-5 h-5 text-[hsl(var(--success))]" />
                   <a
                     href={`mailto:${contactEmail}`}
-                    className="text-blue-600 hover:underline"
+                    className="text-primary hover:underline"
                   >
                     {contactEmail}
                   </a>
@@ -448,7 +452,7 @@ export default function UniversityProfile({
               {address && (
                 <div className="flex items-start space-x-3">
                   <p className="text-muted-foreground w-32">Address:</p>
-                  <MapPin className="w-5 h-5 text-red-500 mt-1 shrink-0" />
+                  <MapPin className="w-5 h-5 text-destructive mt-1 shrink-0" />
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                       city && state ? `${address}, ${city}, ${state}` : address
@@ -484,17 +488,18 @@ export default function UniversityProfile({
         >
           <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
             <div className="flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-purple-500" />
+              <GraduationCap className="w-5 h-5 text-accent" />
               <span className="font-medium text-lg">
                 Admissions Information
               </span>
             </div>
             <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${admissionsOpen ? "transform rotate-180" : ""
-                }`}
+              className={`w-5 h-5 transition-transform duration-200 ${
+                admissionsOpen ? "transform rotate-180" : ""
+              }`}
             />
           </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-white">
+          <CollapsibleContent className="p-4 border-t bg-card">
             <Tabs defaultValue="stats" className="w-full">
               <TabsList className="grid w-full grid-cols-3 mb-4">
                 <TabsTrigger value="stats">Statistics</TabsTrigger>
@@ -544,11 +549,11 @@ export default function UniversityProfile({
                 {satScores && (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-purple-500" />
+                      <BarChart3 className="h-4 w-4 text-accent" />
                       SAT Score Distribution
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+                      <div className="bg-accent/10 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           25th Percentile
                         </p>
@@ -558,7 +563,7 @@ export default function UniversityProfile({
                             : "Not available"}
                         </p>
                       </div>
-                      <div className="bg-purple-100 dark:bg-purple-900/30 p-4 rounded-lg">
+                      <div className="bg-accent/15 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           Median (50th)
                         </p>
@@ -568,7 +573,7 @@ export default function UniversityProfile({
                             : "Not available"}
                         </p>
                       </div>
-                      <div className="bg-purple-50 dark:bg-purple-900/20 p-4 rounded-lg">
+                      <div className="bg-accent/10 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           75th Percentile
                         </p>
@@ -605,11 +610,11 @@ export default function UniversityProfile({
                 {actScores && (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-blue-500" />
+                      <BarChart3 className="h-4 w-4 text-primary" />
                       ACT Score Distribution
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                      <div className="bg-primary/10 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           25th Percentile
                         </p>
@@ -619,7 +624,7 @@ export default function UniversityProfile({
                             : "Not available"}
                         </p>
                       </div>
-                      <div className="bg-blue-100 dark:bg-blue-900/30 p-4 rounded-lg">
+                      <div className="bg-primary/15 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           Median (50th)
                         </p>
@@ -629,7 +634,7 @@ export default function UniversityProfile({
                             : "Not available"}
                         </p>
                       </div>
-                      <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-lg">
+                      <div className="bg-primary/10 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           75th Percentile
                         </p>
@@ -666,11 +671,11 @@ export default function UniversityProfile({
                 {cgpaScores && (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
-                      <School className="h-4 w-4 text-green-500" />
+                      <School className="h-4 w-4 text-[hsl(var(--success))]" />
                       GPA Distribution (Unweighted)
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                      <div className="bg-[hsl(var(--success))]/10 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           25th Percentile
                         </p>
@@ -680,7 +685,7 @@ export default function UniversityProfile({
                             : "Not available"}
                         </p>
                       </div>
-                      <div className="bg-green-100 dark:bg-green-900/30 p-4 rounded-lg">
+                      <div className="bg-[hsl(var(--success))]/15 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           Median (50th)
                         </p>
@@ -690,7 +695,7 @@ export default function UniversityProfile({
                             : "Not available"}
                         </p>
                       </div>
-                      <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-lg">
+                      <div className="bg-[hsl(var(--success))]/10 p-4 rounded-lg">
                         <p className="text-sm text-muted-foreground">
                           75th Percentile
                         </p>
@@ -785,10 +790,10 @@ export default function UniversityProfile({
 
               <TabsContent value="deadlines" className="space-y-4">
                 {safeGet(() => university.academics?.deadline, null) !==
-                  null ? (
+                null ? (
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-red-500" />
+                      <Calendar className="h-4 w-4 text-destructive" />
                       Application Deadlines
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -825,28 +830,27 @@ export default function UniversityProfile({
                     </div>
 
                     <h3 className="font-medium mt-6 flex items-center gap-2">
-                      <ExternalLink className="h-4 w-4 text-blue-500" />
+                      <ExternalLink className="h-4 w-4 text-primary" />
                       Application Methods
                     </h3>
                     <div className="space-y-2">
-                      {commonAppUrl
-                        && (
-                          <div className="flex justify-between items-center border p-3 rounded-lg">
-                            <span className="font-medium">
-                              Common Application
-                            </span>
-                            <Link
-                              href={commonAppUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-blue-600 hover:underline flex items-center gap-1"
-                            >
-                              <Button size="sm" variant="outline">
-                                Apply <ExternalLink className="h-3 w-3 ml-1" />
-                              </Button>
-                            </Link>
-                          </div>
-                        )}
+                      {commonAppUrl && (
+                        <div className="flex justify-between items-center border p-3 rounded-lg">
+                          <span className="font-medium">
+                            Common Application
+                          </span>
+                          <Link
+                            href={commonAppUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-primary hover:underline flex items-center gap-1"
+                          >
+                            <Button size="sm" variant="outline">
+                              Apply <ExternalLink className="h-3 w-3 ml-1" />
+                            </Button>
+                          </Link>
+                        </div>
+                      )}
                       {institutionUrl && (
                         <div className="flex justify-between items-center border p-3 rounded-lg">
                           <span className="font-medium">
@@ -856,7 +860,7 @@ export default function UniversityProfile({
                             href={institutionUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-blue-600 hover:underline flex items-center gap-1"
+                            className="text-primary hover:underline flex items-center gap-1"
                           >
                             <Button size="sm" variant="outline">
                               Apply <ExternalLink className="h-3 w-3 ml-1" />
@@ -892,32 +896,32 @@ export default function UniversityProfile({
                 }`}
             />
           </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-white">
+          <CollapsibleContent className="p-4 border-t bg-card">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-4">
                 <h3 className="font-medium">Tuition & Costs</h3>
                 <div className="space-y-4">
-                  <div className="bg-linear-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-4 rounded-lg shadow-xs">
+                  <div className="bg-linear-to-r from-[hsl(var(--success)/0.08)] to-[hsl(var(--success)/0.16)] dark:from-[hsl(var(--success)/0.2)] dark:to-[hsl(var(--success)/0.3)] p-4 rounded-lg shadow-xs">
                     <p className="text-sm text-muted-foreground">
                       In-State Tuition
                     </p>
                     <p className="text-xl font-semibold">
                       {formatCurrency(inStateTuition)}
                     </p>
-                    <div className="mt-2 h-1 bg-green-200 dark:bg-green-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-green-500 dark:bg-green-400 w-full"></div>
+                    <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-[hsl(var(--success))] w-full"></div>
                     </div>
                   </div>
 
-                  <div className="bg-linear-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-4 rounded-lg shadow-xs">
+                  <div className="bg-linear-to-r from-[hsl(var(--primary)/0.08)] to-[hsl(var(--primary)/0.16)] dark:from-[hsl(var(--primary)/0.2)] dark:to-[hsl(var(--primary)/0.3)] p-4 rounded-lg shadow-xs">
                     <p className="text-sm text-muted-foreground">
                       Out-of-State Tuition
                     </p>
                     <p className="text-xl font-semibold">
                       {formatCurrency(outStateTuition)}
                     </p>
-                    <div className="mt-2 h-1 bg-blue-200 dark:bg-blue-800 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 dark:bg-blue-400 w-full"></div>
+                    <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
+                      <div className="h-full bg-primary w-full"></div>
                     </div>
                   </div>
                 </div>
@@ -927,17 +931,17 @@ export default function UniversityProfile({
                   <div className="relative pt-1">
                     <div className="flex items-center justify-between">
                       <div>
-                        <span className="text-xs font-semibold inline-block text-blue-600">
+                        <span className="text-xs font-semibold inline-block text-primary">
                           In-State
                         </span>
                       </div>
                       <div>
-                        <span className="text-xs font-semibold inline-block text-green-600">
+                        <span className="text-xs font-semibold inline-block text-[hsl(var(--success))]">
                           Out-of-State
                         </span>
                       </div>
                     </div>
-                    <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-gray-200 mt-1">
+                    <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-muted mt-1">
                       {inStateTuition && outStateTuition && (
                         <>
                           <div
@@ -947,7 +951,7 @@ export default function UniversityProfile({
                                 100
                                 }%`,
                             }}
-                            className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-blue-500"
+                            className="shadow-none flex flex-col text-center whitespace-nowrap justify-center bg-primary"
                           ></div>
                           <div
                             style={{
@@ -956,7 +960,7 @@ export default function UniversityProfile({
                                 100
                                 }%`,
                             }}
-                            className="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-green-500"
+                            className="shadow-none flex flex-col text-center whitespace-nowrap justify-center bg-[hsl(var(--success))]"
                           ></div>
                         </>
                       )}
@@ -1035,11 +1039,12 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Academic Programs</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${programsOpen ? "transform rotate-180" : ""
-                  }`}
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  programsOpen ? "transform rotate-180" : ""
+                }`}
               />
             </CollapsibleTrigger>
-            <CollapsibleContent className="p-4 border-t bg-white">
+            <CollapsibleContent className="p-4 border-t bg-card">
               <div className="space-y-4">
                 {university.programs.map((program, index) => (
                   <div
@@ -1053,28 +1058,35 @@ export default function UniversityProfile({
                           • {program.duration}
                         </p>
                       </div>
-                      {
-                        program.credits && program.credits !== null && (
-                          <Badge variant="outline">{program.credits} Credits</Badge>
-                        )
-                      }
+                      {program.credits && program.credits !== null && (
+                        <Badge variant="outline">
+                          {program.credits} Credits
+                        </Badge>
+                      )}
                     </div>
-                    {
-                      program.credits && program.credits !== null && overrideCPC?.results && defaultPricing?.cost_per_credit_in_state !== null && defaultPricing?.cost_per_credit_out_of_state !== null && (
+                    {program.credits &&
+                      program.credits !== null &&
+                      overrideCPC?.results &&
+                      defaultPricing?.cost_per_credit_in_state !== null &&
+                      defaultPricing?.cost_per_credit_out_of_state !== null && (
                         <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
                           <div>
                             <p className="text-xs text-muted-foreground">
                               In-State Tuition
                             </p>
                             <p className="font-medium">
-                              {formatCurrency(calculateTuition(
-                                program.level,
-                                program.credits,
-                                overrideCPC?.results,
-                                defaultPricing?.cost_per_credit_in_state ?? null,
-                                defaultPricing?.cost_per_credit_out_of_state ?? null,
-                                "in"
-                              ))}
+                              {formatCurrency(
+                                calculateTuition(
+                                  program.level,
+                                  program.credits,
+                                  overrideCPC?.results,
+                                  defaultPricing?.cost_per_credit_in_state ??
+                                    null,
+                                  defaultPricing?.cost_per_credit_out_of_state ??
+                                    null,
+                                  "in"
+                                )
+                              )}
                             </p>
                           </div>
                           <div>
@@ -1082,19 +1094,22 @@ export default function UniversityProfile({
                               Out-of-State Tuition
                             </p>
                             <p className="font-medium">
-                              {formatCurrency(calculateTuition(
-                                program.level,
-                                program.credits,
-                                overrideCPC?.results,
-                                defaultPricing?.cost_per_credit_in_state ?? null,
-                                defaultPricing?.cost_per_credit_out_of_state ?? null,
-                                "out"
-                              ))}
+                              {formatCurrency(
+                                calculateTuition(
+                                  program.level,
+                                  program.credits,
+                                  overrideCPC?.results,
+                                  defaultPricing?.cost_per_credit_in_state ??
+                                    null,
+                                  defaultPricing?.cost_per_credit_out_of_state ??
+                                    null,
+                                  "out"
+                                )
+                              )}
                             </p>
                           </div>
                         </div>
-                      )
-                    }
+                      )}
                   </div>
                 ))}
               </div>
@@ -1115,11 +1130,12 @@ export default function UniversityProfile({
                 <span className="font-medium text-lg">Athletics</span>
               </div>
               <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${athleticsOpen ? "transform rotate-180" : ""
-                  }`}
+                className={`w-5 h-5 transition-transform duration-200 ${
+                  athleticsOpen ? "transform rotate-180" : ""
+                }`}
               />
             </CollapsibleTrigger>
-            <CollapsibleContent className="p-4 border-t bg-white">
+            <CollapsibleContent className="p-4 border-t bg-card">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {university.athletics.map((sport, index) => (
                   <div
@@ -1150,14 +1166,14 @@ export default function UniversityProfile({
             <Collapsible className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200">
               <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
                 <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-blue-500" />
+                  <Users className="w-5 h-5 text-primary" />
                   <span className="font-medium text-lg">
                     Extracurricular Activities
                   </span>
                 </div>
                 <ChevronDown className="w-5 h-5 transition-transform duration-200" />
               </CollapsibleTrigger>
-              <CollapsibleContent className="p-4 border-t bg-white">
+              <CollapsibleContent className="p-4 border-t bg-card">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {university.extracurriculars.map((activity, index) => (
                     <div key={index} className="border rounded-lg p-3">
@@ -1172,6 +1188,6 @@ export default function UniversityProfile({
             </Collapsible>
           )}
       </div>
-    </div >
+    </div>
   );
 }

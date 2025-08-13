@@ -419,14 +419,14 @@ export function UpgradePopup({
       {/* Header */}
       <div className="text-center space-y-2">
         <div className="flex items-center justify-center mb-4">
-          <div className="p-3 bg-main rounded-full shadow-md shadow-main/20">
+          <div className="p-3 bg-primary rounded-full shadow-md">
             <Crown className="h-6 w-6 text-white" />
           </div>
         </div>
-        <h2 className="text-2xl font-bold bg-linear-to-r from-main to-blue-600 bg-clip-text text-transparent">
+        <h2 className="text-2xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
           Unlock Your College Success
         </h2>
-        <p className="text-gray-600 text-sm">
+        <p className="text-muted-foreground text-sm">
           Get personalized guidance and advanced tools to maximize your college
           planning
         </p>
@@ -434,7 +434,7 @@ export function UpgradePopup({
 
       {/* Grade Selection */}
       <div className="space-y-3">
-        <label className="text-sm font-medium text-gray-700">
+        <label className="text-sm font-medium text-foreground">
           Your Current Grade
         </label>
         <Select value={selectedGrade} onValueChange={handleGradeChange}>
@@ -460,14 +460,14 @@ export function UpgradePopup({
         >
           {/* Special notice for Grade 12 */}
           {selectedGrade === "12" && (
-            <div className="p-4 bg-main/10 rounded-lg border border-main/20">
+            <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
               <div className="flex items-center gap-2 mb-2">
-                <Zap className="h-4 w-4 text-main" />
-                <span className="text-sm font-medium text-main uppercase tracking-wide">
+                <Zap className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium text-primary uppercase tracking-wide">
                   Final Year Special
                 </span>
               </div>
-              <p className="text-sm text-gray-700">
+              <p className="text-sm text-foreground">
                 Last chance before graduation! Get everything you need for your
                 final year.
               </p>
@@ -482,40 +482,40 @@ export function UpgradePopup({
               transition={{ type: "spring", stiffness: 200, damping: 20 }}
               className={`relative p-4 rounded-lg border-2 cursor-pointer transition-all ${
                 paymentOption === "bundle"
-                  ? "border-blue-500 bg-blue-50"
-                  : "border-gray-200 hover:border-gray-300"
+                  ? "border-primary bg-primary/10"
+                  : "border-border hover:border-accent"
               }`}
               onClick={() => setPaymentOption("bundle")}
             >
               {getBundleDiscount(selectedGrade) > 0 && (
                 <div className="absolute -top-3 left-4">
-                  <Badge className="bg-green-600 text-white text-xs px-2 py-1">
+                  <Badge className="bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] text-xs px-2 py-1">
                     {getBundleDiscount(selectedGrade)}% OFF
                   </Badge>
                 </div>
               )}
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-semibold text-gray-900">
+                  <h3 className="font-semibold text-foreground">
                     Grade {selectedGrade} Bundle
                     {selectedGrade === "12" ? " - Final Year Package" : ""}
                   </h3>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-muted-foreground">
                     Valid until graduation • One-time payment
                   </p>
                   {getBundleDiscount(selectedGrade) > 0 && (
-                    <p className="text-xs text-green-600 mt-1">
+                    <p className="text-xs text-[hsl(var(--success))] mt-1">
                       Save ${getSavingsAmount(selectedGrade)}!
                     </p>
                   )}
                 </div>
                 <div className="text-right">
                   {getBundleDiscount(selectedGrade) > 0 && (
-                    <p className="text-sm text-gray-500 line-through">
+                    <p className="text-sm text-muted-foreground line-through">
                       ${getOriginalPrice(selectedGrade)}
                     </p>
                   )}
-                  <p className="text-2xl font-bold text-gray-900">
+                  <p className="text-2xl font-bold text-foreground">
                     ${getBundlePrice(selectedGrade)}
                   </p>
                 </div>
@@ -529,25 +529,25 @@ export function UpgradePopup({
                 transition={{ type: "spring", stiffness: 200, damping: 20 }}
                 className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
                   paymentOption === "subscription"
-                    ? "border-blue-500 bg-blue-50"
-                    : "border-gray-200 hover:border-gray-300"
+                    ? "border-primary bg-primary/10"
+                    : "border-border hover:border-accent"
                 }`}
                 onClick={() => setPaymentOption("subscription")}
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="font-semibold text-gray-900">
+                    <h3 className="font-semibold text-foreground">
                       Single Grade Subscription
                     </h3>
-                    <p className="text-sm text-gray-600">
+                    <p className="text-sm text-muted-foreground">
                       Current grade only • Auto-renews yearly
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-bold text-gray-900">
+                    <p className="text-2xl font-bold text-foreground">
                       ${PLANS.YEARLY.price}
                     </p>
-                    <p className="text-sm text-gray-600">per year</p>
+                    <p className="text-sm text-muted-foreground">per year</p>
                   </div>
                 </div>
               </motion.div>
@@ -555,42 +555,42 @@ export function UpgradePopup({
           </div>
 
           {/* Features */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h4 className="font-medium text-gray-900 mb-3 flex items-center">
-              <Star className="h-4 w-4 text-yellow-500 mr-2" />
+          <div className="bg-muted/30 rounded-lg p-4">
+            <h4 className="font-medium text-foreground mb-3 flex items-center">
+              <Star className="h-4 w-4 text-amber-500 mr-2" />
               What's Included
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-green-500 mr-2" />
+                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
                 Smart Recommendations
               </div>
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-green-500 mr-2" />
+                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
                 24/7 AI Assistant
               </div>
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-green-500 mr-2" />
+                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
                 Expert Mentorship
               </div>
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-green-500 mr-2" />
+                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
                 College Database
               </div>
             </div>
           </div>
 
           {/* Sticky Action Area */}
-          <div className="sticky -bottom-12 z-10 -mx-6 px-6 pt-2 pb-3 bg-white/80 backdrop-blur-sm supports-backdrop-filter:bg-white/60 border-t">
+          <div className="sticky -bottom-12 z-10 -mx-6 px-6 pt-2 pb-3 bg-card/80 backdrop-blur-sm supports-backdrop-filter:bg-card/60 border-t">
             <div className="flex gap-3">
               <Button
                 onClick={() => handlePayment()}
-                className="flex-1 bg-main hover:bg-main/90 text-white font-medium py-3"
+                className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground font-medium py-3"
                 disabled={isProcessing}
               >
                 {isProcessing ? (
                   <div className="flex items-center justify-center">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
                     Processing...
                   </div>
                 ) : (
@@ -606,13 +606,13 @@ export function UpgradePopup({
                 Maybe Later
               </Button>
             </div>
-            <div className="flex items-center justify-center gap-4 text-xs text-gray-500 pt-2">
+            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground pt-2">
               <div className="flex items-center">
-                <Shield className="h-3 w-3 mr-1 text-green-500" />
+                <Shield className="h-3 w-3 mr-1 text-[hsl(var(--success))]" />
                 Secure Payment
               </div>
               <div className="flex items-center">
-                <CreditCard className="h-3 w-3 mr-1 text-blue-500" />
+                <CreditCard className="h-3 w-3 mr-1 text-primary" />
                 Powered by Stripe
               </div>
             </div>
@@ -631,7 +631,7 @@ export function UpgradePopup({
               </Alert>
               <Button
                 onClick={handleRetryPayment}
-                className="w-full bg-main hover:bg-main/90 text-white"
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                 disabled={isProcessing}
               >
                 Retry Payment
@@ -657,19 +657,20 @@ export function UpgradePopup({
       <div
         className={`flex items-center gap-3 pb-4 border-b ${paymentStatus === "success" ? "hidden" : ""}`}
       >
-        {!lockState.isLocked && (
-          <Button
-            onClick={handleBackTopricing}
-            variant="outline"
-            size="sm"
-            className="p-2"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        )}
+        <Button
+          onClick={handleBackTopricing}
+          variant="outline"
+          size="sm"
+          className="p-2"
+          disabled={lockState.isLocked}
+        >
+          <ArrowLeft className="h-4 w-4" />
+        </Button>
         <div>
-          <h3 className="font-semibold text-gray-900">Complete Your Payment</h3>
-          <p className="text-sm text-gray-600">
+          <h3 className="font-semibold text-foreground">
+            Complete Your Payment
+          </h3>
+          <p className="text-sm text-muted-foreground">
             Grade {selectedGrade}{" "}
             {paymentOption === "bundle" ? "Bundle" : "Subscription"} - $
             {paymentOption === "bundle"
@@ -749,7 +750,7 @@ export function UpgradePopup({
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="w-16 h-16 bg-linear-to-br from-main to-blue-600 rounded-full flex items-center justify-center shadow-xl"
+                    className="w-16 h-16 bg-linear-to-br from-primary to-accent rounded-full flex items-center justify-center shadow-xl"
                   >
                     <Crown className="w-8 h-8 text-white" />
                   </motion.div>
@@ -763,7 +764,7 @@ export function UpgradePopup({
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="absolute inset-0 w-16 h-16 bg-main/20 rounded-full"
+                    className="absolute inset-0 w-16 h-16 bg-primary/20 rounded-full"
                   />
                 </div>
               </motion.div>
@@ -775,17 +776,17 @@ export function UpgradePopup({
                 transition={{ delay: 0.4 }}
                 className="space-y-2"
               >
-                <h3 className="text-2xl font-bold bg-linear-to-r from-main to-blue-600 bg-clip-text text-transparent">
+                <h3 className="text-2xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
                   🎉 Welcome to Premium!
                 </h3>
-                <p className="text-base text-gray-700 font-medium">
+                <p className="text-base text-foreground font-medium">
                   You've unlocked your college success toolkit
                 </p>
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: "100%" }}
                   transition={{ delay: 0.6, duration: 0.8 }}
-                  className="h-1 bg-linear-to-r from-main via-blue-500 to-green-500 rounded-full mx-auto max-w-40"
+                  className="h-1 bg-linear-to-r from-primary via-accent to-[hsl(var(--success))] rounded-full mx-auto max-w-40"
                 />
               </motion.div>
 
@@ -801,25 +802,25 @@ export function UpgradePopup({
                     icon: Target,
                     title: "SAT Coach",
                     desc: "For your practice!",
-                    color: "from-blue-500 to-blue-600",
+                    color: "from-primary to-primary/80",
                   },
                   {
                     icon: PenTool,
                     title: "Essay Genie",
                     desc: "Perfect, authentic essays",
-                    color: "from-main to-blue-500",
+                    color: "from-primary to-accent",
                   },
                   {
                     icon: MessageSquare,
                     title: "Unlimited Chat",
                     desc: "24/7 AI assistant",
-                    color: "from-blue-500 to-emerald-600",
+                    color: "from-primary to-[hsl(var(--success))]",
                   },
                   {
                     icon: TrendingUp,
                     title: "Curated Recommendations",
                     desc: "Powered by AI",
-                    color: "from-blue-600 to-cyan-500",
+                    color: "from-primary to-accent",
                   },
                 ].map((feature, index) => (
                   <motion.div
@@ -838,20 +839,22 @@ export function UpgradePopup({
                     }}
                     className="relative group cursor-pointer"
                   >
-                    <div className="bg-white/90 backdrop-blur-xs rounded-lg p-3 border border-gray-200/50 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="bg-card/90 backdrop-blur-xs rounded-lg p-3 border border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
                       <div
                         className={`w-8 h-8 bg-linear-to-br ${feature.color} rounded-lg flex items-center justify-center mb-2 mx-auto group-hover:rotate-6 transition-transform`}
                       >
                         <feature.icon className="w-4 h-4 text-white" />
                       </div>
-                      <h4 className="font-semibold text-gray-800 text-xs mb-1">
+                      <h4 className="font-semibold text-foreground text-xs mb-1">
                         {feature.title}
                       </h4>
-                      <p className="text-xs text-gray-600">{feature.desc}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {feature.desc}
+                      </p>
                     </div>
 
                     {/* Hover Glow Effect */}
-                    <div className="absolute inset-0 bg-linear-to-br from-main/5 to-blue-500/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
+                    <div className="absolute inset-0 bg-linear-to-br from-primary/5 to-accent/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
                   </motion.div>
                 ))}
               </motion.div>
@@ -873,7 +876,7 @@ export function UpgradePopup({
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="bg-linear-to-r from-main to-blue-600 text-white px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
+                    className="bg-linear-to-r from-primary to-accent text-primary-foreground px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
                   >
                     ✨ Premium Member ✨
                   </motion.div>
@@ -887,7 +890,7 @@ export function UpgradePopup({
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="absolute inset-0 bg-main/20 rounded-full blur-md -z-10"
+                    className="absolute inset-0 bg-primary/20 rounded-full blur-md -z-10"
                   />
                 </div>
               </motion.div>
@@ -901,7 +904,7 @@ export function UpgradePopup({
               >
                 <Button
                   onClick={handleProceed}
-                  className="w-full bg-linear-to-r from-main to-blue-600 hover:from-main/90 hover:to-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
+                  className="w-full bg-linear-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
                 >
                   <Rocket className="w-4 h-4 mr-2" />
                   Start Your Success Journey
@@ -913,7 +916,7 @@ export function UpgradePopup({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 2.5 }}
-                className="text-sm text-gray-500 italic pb-2"
+                className="text-sm text-muted-foreground italic pb-2"
               >
                 Thank you for investing in your future! 🚀
               </motion.p>
@@ -934,7 +937,7 @@ export function UpgradePopup({
           </Alert>
           <Button
             onClick={handleRetryPayment}
-            className="w-full bg-main hover:bg-main/90 text-white"
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
           >
             Try Again
           </Button>
@@ -943,7 +946,7 @@ export function UpgradePopup({
 
       {paymentStatus === "processing" && (
         <Alert>
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-main"></div>
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
           <AlertTitle>Processing Payment...</AlertTitle>
           <AlertDescription>
             Please wait while we verify your payment.
@@ -978,7 +981,7 @@ export function UpgradePopup({
       }}
     >
       <DialogContent
-        className="sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate"
+        className={`sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate ${lockState.isLocked ? "[&_[data-radix-dialog-close]]:hidden" : ""}`}
         // Prevent outside click / esc key when locked
         onInteractOutside={(e) => lockState.isLocked && e.preventDefault()}
         onEscapeKeyDown={(e) => lockState.isLocked && e.preventDefault()}
