@@ -3,7 +3,7 @@ export interface QuestionData {
     count: number;
 }
 
-interface QuestionItem {
+export interface QuestionItem {
     content: QuestionContent;
     test_type: string;
     subject: string;
@@ -42,4 +42,9 @@ export interface SATAnalyticsFilters {
     difficulty?: string | null;
     status?: string | null;
     needs_cal?: boolean | null;
-  }
+}
+
+
+export type Question = QuestionItem
+export type QuestionsResponse = QuestionData
+export type QuestionResponse = QuestionItem

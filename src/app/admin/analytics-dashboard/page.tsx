@@ -6,9 +6,10 @@ import Link from "next/link";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import SATAnalyticsTable from "@/components/admin/sat-analytics/sat-analytics-table";
 
 function buildApiUrl(params: SATAnalyticsFilters): string {
-    const baseUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions`;
+    const baseUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions/`;
 
     const searchParams = new URLSearchParams();
 
@@ -22,12 +23,21 @@ function buildApiUrl(params: SATAnalyticsFilters): string {
 }
 
 async function getQuestions(
-    params: SATAnalyticsFilters
+    params: SATAnalyticsFilters,
+    token: string
 ): Promise<{ data: QuestionData | null; error: string | null }> {
     try {
         const apiUrl = buildApiUrl(params)
-        console.log(buildApiUrl, "Api url")
-        const response = await fetch(apiUrl, { cache: "no-store" })
+        const response = await fetch(
+            apiUrl, 
+            { 
+                cache: "no-store",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Content-Type": "application/json"
+                }
+            }
+        )
 
         if (!response.ok) {
             return {
@@ -52,6 +62,8 @@ async function getQuestions(
         }
     }
 }
+
+
 
 function ErrorMessage({ message }: { message: string }) {
     return (
@@ -83,14 +95,14 @@ export default async function SATAnalyticsPage({
 
     const params = await searchParams;
 
-    const skip = params.skip ? Number(params.skip) : undefined;
-    const limit = params.limit ? Number(params.limit) : undefined;
+    const skip = params.skip ? Number(params.skip) : 0;
+    const limit = params.limit ? Number(params.limit) : 10;
     const test_type = params.test_type ? String(params.test_type) : undefined;
     const subject = params.subject ? String(params.subject) : undefined;
     const category = params.category ? String(params.category) : undefined;
     const difficulty = params.difficulty ? String(params.difficulty) : undefined;
     const status = params.status ? String(params.status) : undefined;
-    const needs_cal = params.needs_cal ? Boolean(params.needs_cal) : undefined;
+    const needs_cal = params.needs_cal === "true" ? true : params.needs_cal === "false" ? false : undefined;
 
     const filterParams: SATAnalyticsFilters = {
         skip,
@@ -103,7 +115,7 @@ export default async function SATAnalyticsPage({
         needs_cal,
     };
 
-    const { data: satAnalyticsData, error } = await getQuestions(filterParams);
+    const { data: satAnalyticsData, error } = await getQuestions(filterParams, session.backendToken);
 
     if (!satAnalyticsData) {
         return (
