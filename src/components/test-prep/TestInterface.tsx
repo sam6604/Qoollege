@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,7 @@ import type {
 import { useTestPrepStore } from "@/store/testPrepStore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
+import { LaTeXRenderer } from "@/components/latex-renderer";
 import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
@@ -61,34 +62,30 @@ export default function TestInterface({ testId }: { testId: string }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
-  const {
-    sessionInfo,
-    setSessionInfo,
-    questions,
-    setQuestionsIndex,
-    responses,
-    setResponse,
-    setFlagged,
-    clearResponse,
-  } = useTestPrepStore();
 
-  // Close sidebar when test interface loads for maximum focus during tests (only once on mount)
+  // Local state for test responses - single source of truth
+  const [responses, setResponses] = useState<Record<string, number[]>>({});
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [flaggedQuestions, setFlaggedQuestions] = useState<
+    Record<string, boolean>
+  >({});
+  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+
+  // Close sidebar when test interface loads for maximum focus during tests
   useEffect(() => {
     if (isMobile) {
       setOpenMobile(false);
     } else {
-      // Also close desktop sidebar to provide full screen focus for test-taking
       setOpen(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // Empty dependency array - only run once on mount
+  }, []); // Only run once on mount
 
+  // Get test session
   const { data: session } = useQuery<TestSessionResponse>({
     queryKey: ["test-session", testId],
     queryFn: () => getTestSession(testId),
     refetchOnWindowFocus: false,
     refetchOnMount: "always",
-    // Sync time with server every 30s while test is active
     refetchInterval: (query) => {
       const data = query.state.data as TestSessionResponse | undefined;
       if (!data) return 30000;
@@ -98,28 +95,6 @@ export default function TestInterface({ testId }: { testId: string }) {
     refetchIntervalInBackground: true,
   });
 
-  useEffect(() => {
-    if (!session) return;
-    const prev = useTestPrepStore.getState().sessionInfo;
-    const prevKey =
-      prev && prev.test_info
-        ? `${prev.test_info.test_id}:${prev.test_info.started_at ?? "null"}`
-        : null;
-    const newKey = `${session.test_info.test_id}:${session.test_info.started_at ?? "null"}`;
-    const hasPrev = Boolean(prevKey);
-    const isNewAttempt = hasPrev && prevKey !== newKey;
-    const hasLocalResponses =
-      Object.keys(useTestPrepStore.getState().responses).length > 0;
-    const serverHasNoAnswers =
-      (session.answered_question_ids ?? []).length === 0;
-
-    if (isNewAttempt || (serverHasNoAnswers && hasLocalResponses)) {
-      useTestPrepStore.getState().reset();
-    }
-
-    setSessionInfo(session);
-  }, [session, setSessionInfo]);
-
   // Redirect to results if test already completed
   useEffect(() => {
     if (session?.test_info.current_status === "completed") {
@@ -127,6 +102,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     }
   }, [session?.test_info.current_status, router, testId]);
 
+  // Get all question IDs in order
   const allQuestionIds = useMemo(() => {
     const ids: string[] = [];
     if (!session) return ids;
@@ -136,8 +112,9 @@ export default function TestInterface({ testId }: { testId: string }) {
     return ids;
   }, [session]);
 
-  const currentQuestionId = allQuestionIds[questions.currentIndex];
+  const currentQuestionId = allQuestionIds[currentQuestionIndex];
 
+  // Get current question data
   const { data: currentQ, isLoading: loadingQ } =
     useQuery<SingleQuestionResponse>({
       queryKey: ["question", testId, currentQuestionId],
@@ -145,8 +122,30 @@ export default function TestInterface({ testId }: { testId: string }) {
       enabled: Boolean(currentQuestionId),
     });
 
-  const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  // Initialize responses from server data when question loads
+  useEffect(() => {
+    if (!currentQ?.question_data?.question_id) return;
 
+    const qid = currentQ.question_data.question_id;
+    const serverResponse = currentQ.question_data.user_response?.ans ?? [];
+
+    // Only initialize if we don't have local data for this question
+    setResponses((prev) => {
+      if (prev[qid] !== undefined) {
+        return prev; // Already have data
+      }
+
+      return {
+        ...prev,
+        [qid]: [...serverResponse], // Initialize with server data or empty array
+      };
+    });
+  }, [
+    currentQ?.question_data?.question_id,
+    currentQ?.question_data?.user_response?.ans,
+  ]);
+
+  // Submit test handler
   const handleSubmitTest = useCallback(async () => {
     const res = await submitTest(testId);
     queryClient.invalidateQueries({ queryKey: ["test-session", testId] });
@@ -154,10 +153,12 @@ export default function TestInterface({ testId }: { testId: string }) {
     return res;
   }, [queryClient, router, testId]);
 
+  // Timer handler
   const handleTimerExpire = useCallback(() => {
     void handleSubmitTest();
   }, [handleSubmitTest]);
 
+  // Calculate remaining time
   const baseRemaining = useMemo(() => {
     const info = session?.test_info;
     if (!info) return null;
@@ -177,44 +178,9 @@ export default function TestInterface({ testId }: { testId: string }) {
   ]);
 
   const timeLeft = useTestTimer(baseRemaining, handleTimerExpire);
-
   const lowTime = timeLeft != null && timeLeft <= 5 * 60; // 5 minutes
 
-  // Sync local responses with server answered questions on session load
-  useEffect(() => {
-    if (!session?.answered_question_ids) return;
-
-    const serverAnsweredIds = new Set(session.answered_question_ids);
-    const currentResponses = useTestPrepStore.getState().responses;
-
-    // For each server-answered question, ensure we have a local response
-    // For each local response not on server, clear it if it's empty
-    Object.keys(currentResponses).forEach((qid) => {
-      const localResponse = currentResponses[qid] ?? [];
-      const hasLocalAnswer = localResponse.length > 0;
-      const hasServerAnswer = serverAnsweredIds.has(qid);
-
-      // If we have a local answer but server doesn't have it, this is fine (pending save)
-      // If we don't have a local answer but server has it, we should clear local state
-      if (!hasLocalAnswer && !hasServerAnswer) {
-        clearResponse(qid);
-      }
-    });
-  }, [session?.answered_question_ids, clearResponse]);
-
-  // Initialize response for current question if needed
-  useEffect(() => {
-    if (!currentQ?.question_data?.question_id) return;
-
-    const qid = currentQ.question_data.question_id;
-    const existing = responses[qid];
-
-    // Only initialize if no response exists at all
-    if (existing === undefined) {
-      setResponse(qid, []);
-    }
-  }, [currentQ, responses, setResponse]);
-
+  // Answer submission mutation
   const { mutateAsync: saveAnswer, isPending: saving } = useMutation({
     mutationFn: async (payload: {
       qid: string;
@@ -224,10 +190,12 @@ export default function TestInterface({ testId }: { testId: string }) {
       return submitAnswer(testId, payload.qid, payload.answer, payload.qType);
     },
     onSuccess: () => {
+      // Only invalidate test session to update server state
       queryClient.invalidateQueries({ queryKey: ["test-session", testId] });
     },
   });
 
+  // Handle option selection
   const handleSelectOption = useCallback(
     async (idx: number) => {
       if (!currentQ) return;
@@ -244,50 +212,50 @@ export default function TestInterface({ testId }: { testId: string }) {
       // Toggle selection: if already selected, clear the response; otherwise set new response
       const newAnswer = isAlreadySelected ? [] : [idx];
 
-      setResponse(qid, newAnswer);
+      // Update local state immediately
+      setResponses((prev) => ({
+        ...prev,
+        [qid]: [...newAnswer],
+      }));
 
-      // Only save to server if we have an actual answer
+      // Save to server if we have an actual answer
       if (newAnswer.length > 0) {
         const vt = String(q.visual_type ?? "").toLowerCase();
         const normalized =
           vt === "paragraph_mcq"
             ? ("paragraph_mcq" as const)
             : ("mcq" as const);
-        await saveAnswer({ qid, answer: newAnswer, qType: normalized });
+        await saveAnswer({ qid, answer: [...newAnswer], qType: normalized });
       }
     },
-    [currentQ, responses, saveAnswer, setResponse]
+    [currentQ, responses, saveAnswer]
   );
 
+  // Navigation functions
   const goPrev = () => {
-    setQuestionsIndex(Math.max(0, questions.currentIndex - 1));
+    const newIndex = Math.max(0, currentQuestionIndex - 1);
+
+    setCurrentQuestionIndex(newIndex);
   };
 
   const goNext = () => {
-    setQuestionsIndex(
-      Math.min(allQuestionIds.length - 1, questions.currentIndex + 1)
+    const newIndex = Math.min(
+      allQuestionIds.length - 1,
+      currentQuestionIndex + 1
     );
+
+    setCurrentQuestionIndex(newIndex);
   };
 
+  // Toggle flag for current question
   const toggleFlagCurrent = () => {
     const qid = currentQ?.question_data?.question_id;
     if (!qid) return;
-    const currentlyFlagged = Boolean(
-      useTestPrepStore.getState().questions.flaggedIds[qid]
-    );
-    setFlagged(qid, !currentlyFlagged);
+    setFlaggedQuestions((prev) => ({
+      ...prev,
+      [qid]: !prev[qid],
+    }));
   };
-
-  // Derived content helpers (compat with new/legacy shapes)
-  const content = currentQ?.question_data.content as any | undefined;
-  const isMCQ = currentQ?.question_data.visual_type
-    ?.toString()
-    .toLowerCase()
-    .includes("mcq");
-  const promptText = content?.question_text ?? content?.question ?? "";
-  const options: string[] = Array.isArray(content?.options)
-    ? content.options
-    : [];
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -305,6 +273,10 @@ export default function TestInterface({ testId }: { testId: string }) {
       } else if (/^[1-9]$/.test(e.key)) {
         if (!currentQ || !currentQ.can_modify_response) return;
         const idx = Number(e.key) - 1;
+        const content = currentQ?.question_data.content as any | undefined;
+        const options: string[] = Array.isArray(content?.options)
+          ? content.options
+          : [];
         if (idx >= 0 && idx < options.length) {
           void handleSelectOption(idx);
         }
@@ -312,9 +284,9 @@ export default function TestInterface({ testId }: { testId: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentQ, options.length, handleSelectOption]);
+  }, [currentQ, handleSelectOption]);
 
-  // Calculate answered count using consistent logic
+  // Calculate answered count
   const answeredCount = useMemo(() => {
     return Object.values(responses).filter((response) => response.length > 0)
       .length;
@@ -323,13 +295,25 @@ export default function TestInterface({ testId }: { testId: string }) {
   const total = session?.test_info.total_questions ?? 0;
   const percent = total ? Math.round((answeredCount / total) * 100) : 0;
 
+  // Current question details
   const currentSubject = currentQ?.question_data.subject;
   const currentDifficulty = currentQ?.question_data.difficulty;
   const isCurrentFlagged = currentQ?.question_data?.question_id
-    ? Boolean(questions.flaggedIds[currentQ.question_data.question_id])
+    ? Boolean(flaggedQuestions[currentQ.question_data.question_id])
     : false;
 
-  // Helper function to check if a question is answered
+  // Content helpers
+  const content = currentQ?.question_data.content as any | undefined;
+  const isMCQ = currentQ?.question_data.visual_type
+    ?.toString()
+    .toLowerCase()
+    .includes("mcq");
+  const promptText = content?.question_text ?? content?.question ?? "";
+  const options: string[] = Array.isArray(content?.options)
+    ? content.options
+    : [];
+
+  // Check if a question is answered
   const isQuestionAnswered = useCallback(
     (questionId: string) => {
       const response = responses[questionId] ?? [];
@@ -401,9 +385,6 @@ export default function TestInterface({ testId }: { testId: string }) {
                             {i + 1}
                           </kbd>
                         ))}
-                        {/* <span className="text-xs text-muted-foreground ml-1">
-                          (1-9)
-                        </span> */}
                       </span>
                     </li>
                     <li className="flex items-center justify-between">
@@ -447,18 +428,24 @@ export default function TestInterface({ testId }: { testId: string }) {
                 </div>
                 {"paragraph" in (content ?? {}) && content?.paragraph && (
                   <div className="max-h-64 overflow-auto rounded border p-3 bg-muted/30">
-                    <p className="text-sm whitespace-pre-wrap">
-                      {content.paragraph}
-                    </p>
+                    <LaTeXRenderer
+                      content={content.paragraph}
+                      className="text-sm whitespace-pre-wrap"
+                    />
                   </div>
                 )}
-                <div className="font-medium">{promptText}</div>
+                <div className="font-medium">
+                  <LaTeXRenderer content={promptText} />
+                </div>
                 <div className="space-y-2">
                   <RadioGroup
+                    key={currentQ.question_data.question_id} // Force re-render for each question
                     value={(() => {
-                      const sel =
-                        responses[currentQ.question_data.question_id] ?? [];
-                      return sel.length > 0 ? String(sel[0]) : undefined;
+                      const qid = currentQ.question_data.question_id;
+                      const sel = responses[qid] ?? [];
+                      const value = sel.length > 0 ? String(sel[0]) : undefined;
+
+                      return value;
                     })()}
                     onValueChange={(val) =>
                       void handleSelectOption(Number(val))
@@ -472,7 +459,7 @@ export default function TestInterface({ testId }: { testId: string }) {
                         selectedResponse[0] === i;
                       return (
                         <label
-                          key={i}
+                          key={`${qid}-${i}`}
                           htmlFor={`q-${qid}-${i}`}
                           className={cn(
                             "flex items-center gap-2 cursor-pointer rounded px-2 py-1",
@@ -480,11 +467,15 @@ export default function TestInterface({ testId }: { testId: string }) {
                           )}
                         >
                           <RadioGroupItem
+                            key={`${qid}-${i}`}
                             value={String(i)}
                             id={`q-${qid}-${i}`}
                             disabled={!currentQ.can_modify_response}
                           />
-                          <span className="text-sm">{opt}</span>
+                          <LaTeXRenderer
+                            content={opt}
+                            className="text-sm flex-1"
+                          />
                         </label>
                       );
                     })}
@@ -495,22 +486,30 @@ export default function TestInterface({ testId }: { testId: string }) {
                   <Button
                     variant="outline"
                     onClick={goPrev}
-                    disabled={questions.currentIndex === 0}
+                    disabled={currentQuestionIndex === 0}
                   >
                     <ChevronLeft className="h-4 w-4 mr-1" /> Previous
                   </Button>
                   <Button
                     onClick={goNext}
-                    disabled={
-                      questions.currentIndex >= allQuestionIds.length - 1
-                    }
+                    disabled={currentQuestionIndex >= allQuestionIds.length - 1}
                   >
                     Next <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
                   <Button
+                    variant="outline"
+                    onClick={toggleFlagCurrent}
+                    className={cn(
+                      "ml-auto mr-2",
+                      isCurrentFlagged && "bg-yellow-50 border-yellow-300"
+                    )}
+                  >
+                    <Flag className="h-4 w-4 mr-1" />
+                    {isCurrentFlagged ? "Unflag" : "Flag"}
+                  </Button>
+                  <Button
                     onClick={() => setConfirmSubmitOpen(true)}
                     disabled={saving}
-                    className="ml-auto"
                   >
                     Submit Test
                   </Button>
@@ -540,9 +539,9 @@ export default function TestInterface({ testId }: { testId: string }) {
             </div>
             <div className="grid grid-cols-5 gap-2">
               {allQuestionIds.map((id, idx) => {
-                const isCurrent = idx === questions.currentIndex;
+                const isCurrent = idx === currentQuestionIndex;
                 const isAnswered = isQuestionAnswered(id);
-                const isFlagged = Boolean(questions.flaggedIds[id]);
+                const isFlagged = Boolean(flaggedQuestions[id]);
                 return (
                   <button
                     key={id}
@@ -559,7 +558,7 @@ export default function TestInterface({ testId }: { testId: string }) {
                         ? "outline outline-1 outline-yellow-400"
                         : ""
                     )}
-                    onClick={() => setQuestionsIndex(idx)}
+                    onClick={() => setCurrentQuestionIndex(idx)}
                     title={
                       isFlagged
                         ? "Flagged"

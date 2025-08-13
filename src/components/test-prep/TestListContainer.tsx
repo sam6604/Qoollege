@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { getMyTests, createTest } from "./api";
+import { getMyTests, createTest, submitTest } from "./api";
 import type {
   TestWithUserData,
   TestsWithUserDataPublic,
@@ -82,6 +82,7 @@ export default function TestListContainer() {
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [subjects, setSubjects] = useState<Subject[]>(["ebrw", "math"]);
   const [isCreating, setIsCreating] = useState(false);
+  const submittedIdsRef = useRef<Set<string>>(new Set());
 
   const isPaid = !session?.user?.isActive;
   const isFree = !isPaid;
@@ -159,6 +160,38 @@ export default function TestListContainer() {
     setIsStartDialogOpen(false);
     router.push(`/test-prep/${created.id}/test`);
   };
+
+  const isTestExpired = (t: TestWithUserData) => {
+    return t.user_status == "expired";
+  };
+
+  // Auto-submit any expired in-progress tests (one-time per test id)
+  useEffect(() => {
+    if (!allTests || allTests.length === 0) return;
+    const expired = allTests.filter((t: TestWithUserData) => isTestExpired(t));
+    console.log("expired", expired);
+    if (expired.length === 0) return;
+
+    let cancelled = false;
+    (async () => {
+      for (const t of expired) {
+        if (submittedIdsRef.current.has(t.id)) continue;
+        submittedIdsRef.current.add(t.id);
+        const { error } = await tryCatch(submitTest(t.id));
+        if (error) {
+          // keep it marked to avoid infinite retry loops during this session
+        }
+        if (!cancelled) {
+          // Refresh list to reflect completed status from server
+          refetch();
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allTests, refetch]);
 
   const StartTestDialog = (
     <Dialog open={isStartDialogOpen} onOpenChange={setIsStartDialogOpen}>
@@ -350,10 +383,12 @@ export default function TestListContainer() {
     </div>
   );
 
+  // Loading state
   if (isLoading) {
     return (
       <div className="space-y-4">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-semibold">Test Prep</h1>
           <Skeleton className="h-10 w-36" />
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -378,15 +413,17 @@ export default function TestListContainer() {
     );
   }
 
+  // Error state
   if (isError) {
     return (
       <div className="space-y-4">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-semibold">Test Prep</h1>
           <Button onClick={() => setIsStartDialogOpen(true)}>
             Start New Test
           </Button>
-          {StartTestDialog}
         </div>
+        {StartTestDialog}
         <Alert variant="destructive">
           <AlertTitle>Unable to load your tests</AlertTitle>
           <AlertDescription>
@@ -417,11 +454,12 @@ export default function TestListContainer() {
     );
   }
 
+  // Empty state
   if (allTests.length === 0) {
     return (
       <div className="space-y-6">
-        {PlanBanner}
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-semibold">Test Prep</h1>
           {hasReachedFreeLimit ? (
             <div className="flex items-center gap-2">
               <Button disabled>Start New Test</Button>
@@ -432,12 +470,13 @@ export default function TestListContainer() {
               Start New Test
             </Button>
           )}
-          {StartTestDialog}
-          <UpgradePopup
-            isOpen={isUpgradeOpen}
-            onClose={() => setIsUpgradeOpen(false)}
-          />
         </div>
+        {StartTestDialog}
+        <UpgradePopup
+          isOpen={isUpgradeOpen}
+          onClose={() => setIsUpgradeOpen(false)}
+        />
+        {PlanBanner}
         <Card className="text-center py-10">
           <CardHeader>
             <CardTitle className="text-lg">No tests yet</CardTitle>
@@ -464,10 +503,11 @@ export default function TestListContainer() {
     );
   }
 
+  // Default state with list
   return (
     <div className="space-y-6">
-      {PlanBanner}
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-semibold">Test Prep</h1>
         {hasReachedFreeLimit ? (
           <div className="flex items-center gap-2">
             <Button disabled>Start New Test</Button>
@@ -478,13 +518,14 @@ export default function TestListContainer() {
             Start New Test
           </Button>
         )}
-        {StartTestDialog}
-        <UpgradePopup
-          isOpen={isUpgradeOpen}
-          onClose={() => setIsUpgradeOpen(false)}
-        />
       </div>
+      {StartTestDialog}
+      <UpgradePopup
+        isOpen={isUpgradeOpen}
+        onClose={() => setIsUpgradeOpen(false)}
+      />
 
+      {PlanBanner}
       {/* Tests grouped by month */}
       <div className="space-y-8">
         {groupedTests.map(({ month, tests }) => (
@@ -494,71 +535,79 @@ export default function TestListContainer() {
               {month}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {tests.map((t: TestWithUserData) => (
-                <Card key={t.id}>
-                  <CardHeader>
-                    <CardTitle className="text-base">
-                      {t.test_type.toUpperCase()} Test •{" "}
-                      {format(new Date(t.created_at), "MMM d, yyyy - hh:mm a")}
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-2">
-                    <div className="flex items-center gap-2 text-sm">
-                      <span>Subjects:</span>
-                      <div className="flex gap-1">
-                        {t?.subjects?.map((s) => (
-                          <Badge key={s} variant="secondary">
-                            {s.toUpperCase()}
-                          </Badge>
-                        ))}
+              {tests.map((t: TestWithUserData) => {
+                const effectiveStatus = isTestExpired(t)
+                  ? "completed"
+                  : t.user_status;
+                return (
+                  <Card key={t.id}>
+                    <CardHeader>
+                      <CardTitle className="text-base">
+                        {t.test_type.toUpperCase()} Test •{" "}
+                        {format(
+                          new Date(t.created_at),
+                          "MMM d, yyyy - hh:mm a"
+                        )}
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-2">
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>Subjects:</span>
+                        <div className="flex gap-1">
+                          {t?.subjects?.map((s) => (
+                            <Badge key={s} variant="secondary">
+                              {s.toUpperCase()}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span>Status:</span>
-                      <Badge>
-                        {t.user_status
-                          .replace("_", " ")
-                          .charAt(0)
-                          .toUpperCase() +
-                          t.user_status
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>Status:</span>
+                        <Badge>
+                          {effectiveStatus
                             .replace("_", " ")
-                            .slice(1)
-                            .toLowerCase() || "not_started"}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm">
-                      <span>Questions:</span>
-                      <span>{t?.total_questions}</span>
-                    </div>
-                    <div className="flex gap-2 pt-2">
-                      {t.user_status === "in_progress" && (
-                        <Link href={`/test-prep/${t.id}/test`}>
-                          <Button size="sm">Resume</Button>
-                        </Link>
-                      )}
-                      {t.user_status === "completed" && (
-                        <>
-                          <Link href={`/test-prep/${t.id}/results`}>
-                            <Button size="sm" variant="secondary">
-                              Results
-                            </Button>
+                            .charAt(0)
+                            .toUpperCase() +
+                            effectiveStatus
+                              .replace("_", " ")
+                              .slice(1)
+                              .toLowerCase() || "not_started"}
+                        </Badge>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>Questions:</span>
+                        <span>{t?.total_questions}</span>
+                      </div>
+                      <div className="flex gap-2 pt-2">
+                        {effectiveStatus === "in_progress" && (
+                          <Link href={`/test-prep/${t.id}/test`}>
+                            <Button size="sm">Resume</Button>
                           </Link>
-                          <Link href={`/test-prep/${t.id}/review-answers`}>
-                            <Button size="sm" variant="outline">
-                              Review
-                            </Button>
+                        )}
+                        {effectiveStatus === "completed" && (
+                          <>
+                            <Link href={`/test-prep/${t.id}/results`}>
+                              <Button size="sm" variant="secondary">
+                                Results
+                              </Button>
+                            </Link>
+                            <Link href={`/test-prep/${t.id}/review-answers`}>
+                              <Button size="sm" variant="outline">
+                                Review
+                              </Button>
+                            </Link>
+                          </>
+                        )}
+                        {effectiveStatus === "not_started" && (
+                          <Link href={`/test-prep/${t.id}/instructions`}>
+                            <Button size="sm">Start</Button>
                           </Link>
-                        </>
-                      )}
-                      {t.user_status === "not_started" && (
-                        <Link href={`/test-prep/${t.id}/instructions`}>
-                          <Button size="sm">Start</Button>
-                        </Link>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
           </div>
         ))}

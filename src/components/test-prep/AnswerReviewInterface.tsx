@@ -25,12 +25,14 @@ import {
   EyeOff,
 } from "lucide-react";
 import { useSidebar } from "@/components/ui/sidebar";
+import { useRouter } from "next/navigation";
 
 const HINTS_PREF_KEY = "testPrep.review.showHints";
 const EXPL_PREF_KEY = "testPrep.review.showExplanations";
 
 export default function AnswerReviewInterface({ testId }: { testId: string }) {
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
+  const router = useRouter();
 
   // Close sidebar when review interface loads for better focus
   useEffect(() => {
@@ -173,6 +175,15 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
     <div className="max-w-4xl mx-auto space-y-4">
       <div className="sticky top-16 z-10 bg-background p-3 rounded-md border flex items-center justify-between">
         <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => router.back()}
+            className="h-8"
+            aria-label="Go back"
+          >
+            <ChevronLeft className="h-4 w-4 mr-1" /> Back
+          </Button>
           <Badge variant="secondary">
             {q?.question_data.question_number ?? index + 1}/
             {q?.question_data.total_questions ?? total}

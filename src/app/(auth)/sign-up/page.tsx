@@ -1,8 +1,6 @@
 import { SignUpForm } from "@/components/auth/signup-form";
 import { AuthSlider } from "@/components/auth/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
 export default function SignupPage() {
   return (
