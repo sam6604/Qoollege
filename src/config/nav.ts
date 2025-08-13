@@ -7,25 +7,27 @@ import {
   WandSparkles,
   Brain,
   Clipboard,
-  Link2
+  Link2,
+  GraduationCap,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 export const navigationItems: NavItem[] = [
   {
-    title: "My Dashboard",
-    href: "/",
-    icon: BarChart2,
+    title: "Explore Colleges",
+    href: "/universities",
+    icon: Building2,
   },
+  {
+    title: "Recommendations",
+    href: "/recommendations",
+    icon: GraduationCap,
+  },
+
   {
     title: "Ollie",
     href: "/chatbot",
     icon: MessageSquare,
-  },
-  {
-    title: "SAT Coach",
-    href: "/sat-coach",
-    icon: Brain,
   },
   {
     title: "Essay Genie",
@@ -34,10 +36,11 @@ export const navigationItems: NavItem[] = [
     icon: WandSparkles,
   },
   {
-    title: "Explore Colleges",
-    href: "/universities",
-    icon: Building2,
+    title: "SAT Coach",
+    href: "/sat-coach",
+    icon: Brain,
   },
+
   // {
   //   title: "Compare",
   //   href: "/compare",
@@ -58,11 +61,6 @@ export const navigationItems: NavItem[] = [
 
 export const accountItems: NavItem[] = [
   {
-    title: "Preferences",
-    href: "/preferences",
-    icon: Settings,
-  },
-  {
     title: "Linked Accounts",
     href: "/linked-accounts",
     icon: Link2,
@@ -72,9 +70,4 @@ export const accountItems: NavItem[] = [
   //   href: "/notifications",
   //   icon: Bell,
   // },
-  {
-    title: "Settings",
-    href: "/settings",
-    icon: CogIcon,
-  },
 ];

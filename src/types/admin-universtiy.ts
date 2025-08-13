@@ -34,16 +34,16 @@ export interface CostPerCredit {
   out_of_state: number | null;
 }
 
-// Academic program
+// Academic program - Make cost_per_credit optional since it's not in API response
 export interface Program {
   id: string | null;
   title: string;
-  // designation: string;
   level: number;
   duration: string | null;
   credits: number | null;
   cip_code: number | null;
-  cost_per_credit: {
+  // Make optional since not present in API response but used in UI
+  cost_per_credit?: {
     in_state: number;
     out_of_state: number;
   };
@@ -68,13 +68,14 @@ export interface Extracurricular {
 export interface University {
   id: string;
   version: string;
-
+  unid?: string; // Add unid field that exists in API response
   s_card_id: number;
   name: string;
   // description: string;
   website: string;
   campus_setting: string | null;
   school_size: string | null;
+  university_group: string | null;
 
   // Media
   logo_url: string | null;
@@ -225,7 +226,7 @@ interface Deadline {
 interface Academics {
   ownership?: string | null;
   tuition?: Tuition | null;
-  application_methods?: ApplicationMethods | null;  
+  application_methods?: ApplicationMethods | null;
   deadline?: Deadline | null;
   admission_rate?: number | null;
   graduation_rate?: number | null;
@@ -282,6 +283,7 @@ export interface UniversityResponse {
   unid?: string | null;
   s_card_id?: number | null;
   status?: string | null;
+  university_group: string | null;
   campus_setting?: string | null;
   school_size?: number | null;
   name?: string | null;
@@ -304,6 +306,29 @@ export interface UniversityFieldSource {
   field: string;
   id: string;
   source: string[];
+}
+
+export interface CPCPricingRules {
+  id: string,
+  university_id: string,
+  designation: null,
+  cost_per_credit_in_state: number | null,
+  cost_per_credit_out_of_state: number | null
+}
+
+export interface PricingOverride {
+  id: string;
+  university_id: string;
+  designation: string;
+  cost_per_credit_in_state: number | null;
+  cost_per_credit_out_of_state: number | null;
+}
+
+export interface UniversityStatesResponse {
+  state: string;
+  abb: string;
+  published: number;
+  ready: number;
 }
 
 export const UniversityDetailsSchema = z.object({
@@ -336,6 +361,41 @@ export const UniversityDetailsSchema = z.object({
     .optional()
     .nullable(),
 });
+
+export const CostPerCreditSchema = z.object({
+  in_state: z
+    .number()
+    .min(100, "In-state cost per credit must be at least 100")
+    .max(10000, "In-state cost per credit must be less than 10000")
+    .nullable()
+    .refine((val) => val === null || (val >= 100 && val <= 10000), {
+      message: "In-state cost must be between 100 and 10000 or null",
+    })
+  ,
+
+  out_of_state: z
+    .number()
+    .min(100, "Out-of-state cost per credit must be at least 100")
+    .max(10000, "Out-of-state cost per credit must be less than 10000")
+    .nullable()
+    .refine((val) => val === null || (val >= 100 && val <= 10000), {
+      message: "Out-of-state cost must be between 100 and 10000 or null",
+    }),
+})
+
+export const AdmissionAndGraduationRatesSchema = z.object({
+  admission_rate: z
+    .number()
+    .min(0.01, "Admission rate must be greater than 0%")
+    .max(1, "Admission rate cannot exceed 100%")
+    .nullable(),
+
+  graduation_rate: z
+    .number()
+    .min(0.01, "Graduation rate must be greater than 0%")
+    .max(1, "Graduation rate cannot exceed 100%")
+    .nullable(),
+})
 
 export const satScoresSchema = z
   .object({

@@ -7,13 +7,40 @@ import { RecomUniversityCard } from "./recom-university-card";
 import type { UniversityRecommendation } from "@/types/recommendation";
 import { RecommendationComparisonModal } from "./recommendation-comparison-modal";
 
+// Function to sort universities by classification priority
+const sortUniversitiesByClassification = (
+  universities: UniversityRecommendation[]
+) => {
+  const classificationOrder = { target: 1, reach: 2, safe: 3, safety: 3 };
+
+  return [...universities].sort((a, b) => {
+    const aClassification = a.classification?.toLowerCase() || "";
+    const bClassification = b.classification?.toLowerCase() || "";
+
+    const aOrder =
+      classificationOrder[
+        aClassification as keyof typeof classificationOrder
+      ] || 999;
+    const bOrder =
+      classificationOrder[
+        bClassification as keyof typeof classificationOrder
+      ] || 999;
+
+    return aOrder - bOrder;
+  });
+};
+
 export function UniversityList({
   initialUniversities,
+  status,
 }: {
   initialUniversities: UniversityRecommendation[];
+  status?: string;
 }) {
   const [universities, setUniversities] = useState<UniversityRecommendation[]>(
-    initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
+    sortUniversitiesByClassification(
+      initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
+    )
   );
   const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
 
@@ -21,6 +48,15 @@ export function UniversityList({
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
+
+  // Update universities when initialUniversities prop changes
+  useEffect(() => {
+    setUniversities(
+      sortUniversitiesByClassification(
+        initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
+      )
+    );
+  }, [initialUniversities]);
 
   // Update comparedUniversities whenever universities state changes
   useEffect(() => {
@@ -30,22 +66,24 @@ export function UniversityList({
     setComparedUniversities(compared);
   }, [universities]);
 
+  // Determine if enrichment is pending
+  const isEnrichmentPending = status === "COMPLETED";
+
   if (universities.length === 0) {
     return (
       <p className="text-center text-gray-600 py-8">
-        Sorry, but we couldn't find any colleges matching your profile at
-        this moment. Please try again later, or contact one of our executives at
+        Sorry, but we couldn't find any colleges matching your profile at this
+        moment. Please try again later, or contact one of our executives at
         help@qoollege.com for personalized recommendations.
       </p>
     );
   }
 
   const toggleCompare = (id: string) => {
-    setUniversities(
-      universities.map((uni) =>
-        uni.id === id ? { ...uni, isCompared: !uni.isCompared } : uni
-      )
+    const updatedUniversities = universities.map((uni) =>
+      uni.id === id ? { ...uni, isCompared: !uni.isCompared } : uni
     );
+    setUniversities(sortUniversitiesByClassification(updatedUniversities));
   };
 
   const compareCount = universities.filter((uni) => uni.isCompared).length;
@@ -113,6 +151,7 @@ export function UniversityList({
             university={university}
             onToggleCompare={toggleCompare}
             compareCount={compareCount}
+            isEnrichmentPending={isEnrichmentPending}
           />
         ))}
       </div>

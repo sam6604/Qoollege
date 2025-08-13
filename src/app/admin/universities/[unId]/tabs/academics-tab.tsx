@@ -11,18 +11,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DatePicker } from "@/components/ui/date-picker";
-import type { University, UniversityFieldSource } from "@/types/admin-universtiy";
+import { University, UniversityFieldSource, CostPerCreditSchema, CostPerCredit, AcademicInfo, AdmissionAndGraduationRatesSchema } from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
-import { useRouter } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import { DayMonthPicker } from "@/components/ui/day-month-picker";
 import { ensureUrlProtocol } from "@/lib/utils";
+import { useEffect, useState, useCallback } from "react";
 interface AcademicsTabProps {
   university: University;
-  universitySourceData: UniversityFieldSource[],
+  universitySourceData: UniversityFieldSource[];
   updateUniversityData: (
     section: keyof University,
     value: string | number | null
@@ -32,6 +31,62 @@ interface AcademicsTabProps {
   isSaving: boolean;
 }
 
+// Standard ownership options
+const STANDARD_OWNERSHIP_OPTIONS = [
+  { value: "public", label: "Public" },
+  { value: "private", label: "Private" },
+  { value: "private-non-profit", label: "Private Non-Profit" },
+  { value: "for-profit", label: "For-Profit" },
+  { value: "proprietary", label: "Proprietary" },
+];
+
+// Function to normalize ownership values from backend
+const normalizeOwnership = (ownership: string | null | undefined): string => {
+  if (!ownership) return "";
+
+  const normalized = ownership.toLowerCase().trim();
+
+  // Handle common variations
+  const mappings: Record<string, string> = {
+    "private nonprofit": "private-non-profit",
+    "private non-profit": "private-non-profit",
+    "private non profit": "private-non-profit",
+    privatenonprofit: "private-non-profit",
+    private_nonprofit: "private-non-profit",
+    private_non_profit: "private-non-profit",
+    nonprofit: "private-non-profit",
+    "non-profit": "private-non-profit",
+    forprofit: "for-profit",
+    for_profit: "for-profit",
+    "for profit": "for-profit",
+  };
+
+  return mappings[normalized] || ownership;
+};
+
+// Get available ownership options including the current value if it's not standard
+const getOwnershipOptions = (currentValue: string | null | undefined) => {
+  const normalizedCurrent = normalizeOwnership(currentValue);
+  const standardValues = STANDARD_OWNERSHIP_OPTIONS.map((opt) => opt.value);
+
+  // If the current value (after normalization) isn't in standard options, add it
+  if (
+    normalizedCurrent &&
+    !standardValues.includes(normalizedCurrent) &&
+    currentValue
+  ) {
+    return [
+      ...STANDARD_OWNERSHIP_OPTIONS,
+      {
+        value: currentValue,
+        label: currentValue.charAt(0).toUpperCase() + currentValue.slice(1),
+      },
+    ];
+  }
+
+  return STANDARD_OWNERSHIP_OPTIONS;
+};
+
 export default function AcademicsTab({
   university,
   updateUniversityData,
@@ -40,7 +95,16 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
-  const router = useRouter()
+  const [admissionAndGraduationRatesErrors, setAdmissionAndGraduationRatesErrors] = useState<Partial<Record<keyof AcademicInfo, string>>>({});
+
+  // Get the normalized value for the select
+  const currentOwnership = university.ownership;
+  const normalizedOwnership = normalizeOwnership(currentOwnership);
+  const ownershipOptions = getOwnershipOptions(currentOwnership);
+
+  // Use the original value if it exists, otherwise use normalized
+  const selectValue = currentOwnership || "";
+
   // Helper function to parse date strings to Date objects
   const parseDate = (dateString: string | null): Date | null => {
     if (!dateString) return null;
@@ -52,6 +116,30 @@ export default function AcademicsTab({
     }
   };
 
+  useEffect(() => {
+    const result = AdmissionAndGraduationRatesSchema.safeParse({
+      admission_rate: university.admission_rate,
+      graduation_rate: university.graduation_rate,
+    });
+    if (!result.success) {
+      const formatted = result.error.format();
+      setAdmissionAndGraduationRatesErrors((prev) => ({
+        ...prev,
+        admission_rate: formatted.admission_rate?._errors?.[0],
+        graduation_rate: formatted.graduation_rate?._errors?.[0],
+      }));
+    } else {
+      setAdmissionAndGraduationRatesErrors((prev) => ({
+        ...prev,
+        admission_rate: undefined,
+        graduation_rate: undefined,
+      }));
+    }
+  }
+    , [university.admission_rate, university.graduation_rate]);
+
+
+
   // Helper function to format Date objects to ISO strings
   const formatDate = (date: Date): string => {
     return format(date, "yyyy-MM-dd");
@@ -62,10 +150,11 @@ export default function AcademicsTab({
     updateUniversityData(field, formatDate(date));
   };
 
-  const boundGetSources = (field: string) => getSources(field, universitySourceData);
+  const boundGetSources = (field: string) =>
+    getSources(field, universitySourceData);
 
   const commonAppUrl = ensureUrlProtocol(university.common_app_url || "");
-  const institutionUrl = ensureUrlProtocol(university.institution_url || "")
+  const institutionUrl = ensureUrlProtocol(university.institution_url || "");
 
   return (
     <div className="space-y-6 w-full">
@@ -97,21 +186,23 @@ export default function AcademicsTab({
                         target="_blank"
                         rel="noopener noreferrer"
                       >
-                        <Button type="button" className="h-8">Open <ExternalLink /></Button>
+                        <Button type="button" className="h-8">
+                          Open <ExternalLink />
+                        </Button>
                       </a>
                     ) : (
-                      <Button
-                        type="button"
-                        className="h-8"
-                        disabled
-                      >
+                      <Button type="button" className="h-8" disabled>
                         Open <ExternalLink />
                       </Button>
-
                     )}
                   </div>
                   <div className="flex justify-end">
-                    <SourcesPopover field="Common App URL" sources={boundGetSources("academics.application_methods.common_app_url")} />
+                    <SourcesPopover
+                      field="Common App URL"
+                      sources={boundGetSources(
+                        "academics.application_methods.common_app_url"
+                      )}
+                    />
                   </div>
                 </div>
 
@@ -129,22 +220,29 @@ export default function AcademicsTab({
                       }
                       placeholder="Enter institution application URL"
                     />
-                    {
-                      institutionUrl ? (
-                        <a
-                          href={institutionUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <Button type="button" className="h-8">Open <ExternalLink /></Button>
-                        </a>
-                      ) : (
-                        <Button type="button" disabled className="h-8">Open <ExternalLink /></Button>
-                      )
-                    }
+                    {institutionUrl ? (
+                      <a
+                        href={institutionUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <Button type="button" className="h-8">
+                          Open <ExternalLink />
+                        </Button>
+                      </a>
+                    ) : (
+                      <Button type="button" disabled className="h-8">
+                        Open <ExternalLink />
+                      </Button>
+                    )}
                   </div>
                   <div className="flex justify-end">
-                    <SourcesPopover field="Institution URL" sources={boundGetSources("academics.application_methods.ins_url")} />
+                    <SourcesPopover
+                      field="Institution URL"
+                      sources={boundGetSources(
+                        "academics.application_methods.ins_url"
+                      )}
+                    />
                   </div>
                 </div>
               </div>
@@ -229,7 +327,7 @@ export default function AcademicsTab({
                     Ownership
                   </Label>
                   <Select
-                    value={university.ownership || ""}
+                    value={selectValue}
                     onValueChange={(value) =>
                       updateUniversityData("ownership", value)
                     }
@@ -237,18 +335,28 @@ export default function AcademicsTab({
                     <SelectTrigger id="ownership">
                       <SelectValue placeholder="Select ownership type" />
                     </SelectTrigger>
-                    <SelectContent className="w-[180px]">
-                      <SelectItem value="public">Public</SelectItem>
-                      <SelectItem value="private">Private</SelectItem>
-                      <SelectItem value="proprietary">Proprietary</SelectItem>
-                      <SelectItem value="private-non-profit">
-                        Private Non-Profit
-                      </SelectItem>
-                      <SelectItem value="for-profit">For-Profit</SelectItem>
+                    <SelectContent className="w-[200px]">
+                      {ownershipOptions.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
+                  {currentOwnership &&
+                    !STANDARD_OWNERSHIP_OPTIONS.some(
+                      (opt) => opt.value === currentOwnership
+                    ) && (
+                      <p className="text-xs text-amber-600">
+                        ⚠️ Backend value "{currentOwnership}" - consider
+                        standardizing
+                      </p>
+                    )}
                   <div className="flex justify-end">
-                    <SourcesPopover field="Institution" sources={boundGetSources("academics.ownership")} />
+                    <SourcesPopover
+                      field="Institution"
+                      sources={boundGetSources("academics.ownership")}
+                    />
                   </div>
                 </div>
 
@@ -270,10 +378,14 @@ export default function AcademicsTab({
                           ? null
                           : Number.parseFloat(e.target.value);
                       updateUniversityData("admission_rate", value);
+                      setAdmissionAndGraduationRatesErrors((prev) => ({ ...prev, admission_rate: undefined }));
                     }}
                     placeholder="Enter admission rate"
                   />
-                  <div className="flex justify-end">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-red-500">
+                      {admissionAndGraduationRatesErrors.admission_rate || ""}
+                    </span>
                     <SourcesPopover field="Admission Rate" sources={boundGetSources("academics.admission_rate")} />
                   </div>
                 </div>
@@ -296,62 +408,15 @@ export default function AcademicsTab({
                           ? null
                           : Number.parseFloat(e.target.value);
                       updateUniversityData("graduation_rate", value);
+                      setAdmissionAndGraduationRatesErrors((prev) => ({ ...prev, graduation_rate: undefined }));
                     }}
                     placeholder="Enter graduation rate"
                   />
-                  <div className="flex justify-end">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs text-red-500">
+                      {admissionAndGraduationRatesErrors.graduation_rate || ""}
+                    </span>
                     <SourcesPopover field="Graduation Rate" sources={boundGetSources("academics.graduation_rate")} />
-                  </div>
-                </div>
-                <div className="flex gap-4">
-                  <div className="flex-1 grid gap-2">
-                    <Label className="text-xs" htmlFor="in-state-cost-per-credit">
-                      In-State Cost Per Credit ($)
-                    </Label>
-                    <Input
-                      id="in-state-cost-per-credit"
-                      className="text-xs h-8"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={university.cost_per_credit_in_state?.toString() || ""}
-                      onChange={(e) => {
-                        const value = e.target.value === "" ? null : Number.parseFloat(e.target.value)
-                        updateUniversityData("cost_per_credit_in_state", value)
-                      }}
-                      placeholder="Enter in-state cost per credit"
-                    />
-                    <div className="flex justify-end">
-                      <SourcesPopover
-                        field="Cost Per Credit"
-                        sources={boundGetSources("academics.cost_per_credit_in_state")}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex-1 grid gap-2">
-                    <Label className="text-xs" htmlFor="out-of-state-cost-per-credit">
-                      Out-of-State Cost Per Credit ($)
-                    </Label>
-                    <Input
-                      id="out-of-state-cost-per-credit"
-                      className="text-xs h-8"
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={university.cost_per_credit_out_of_state?.toString() || ""}
-                      onChange={(e) => {
-                        const value = e.target.value === "" ? null : Number.parseFloat(e.target.value)
-                        updateUniversityData("cost_per_credit_out_of_state", value)
-                      }}
-                      placeholder="Enter out-of-state cost per credit"
-                    />
-                    <div className="flex justify-end">
-                      <SourcesPopover
-                        field="Cost Per Credit"
-                        sources={boundGetSources("academics.cost_per_credit_out_of_state")}
-                      />
-                    </div>
                   </div>
                 </div>
               </div>
@@ -370,11 +435,18 @@ export default function AcademicsTab({
                     Early Action Deadline
                   </Label>
                   <DayMonthPicker
-                    date={parseDate(university.early_action_deadline) ?? undefined}
+                    date={
+                      parseDate(university.early_action_deadline) ?? undefined
+                    }
                     onChange={handleDateChange("early_action_deadline")}
                   />
                   <div className="flex justify-end">
-                    <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.early_action_deadline")} />
+                    <SourcesPopover
+                      field="Deadline"
+                      sources={boundGetSources(
+                        "academics.application_methods.deadline.early_action_deadline"
+                      )}
+                    />
                   </div>
                 </div>
 
@@ -387,7 +459,12 @@ export default function AcademicsTab({
                     onChange={handleDateChange("regular_deadline")}
                   />
                   <div className="flex justify-end">
-                    <SourcesPopover field="Deadline" sources={boundGetSources("academics.application_methods.deadline.regular_deadline")} />
+                    <SourcesPopover
+                      field="Deadline"
+                      sources={boundGetSources(
+                        "academics.application_methods.deadline.regular_deadline"
+                      )}
+                    />
                   </div>
                 </div>
 
@@ -405,6 +482,8 @@ export default function AcademicsTab({
           </CardContent>
         </Card>
       </div>
+
+
 
       <div className="flex justify-end">
         <Button onClick={onSave} disabled={!hasChanges || isSaving}>

@@ -50,15 +50,15 @@ const getBundlePrice = (grade: string): number => {
     "11": BUNDLES.GRADE_11.price,
     "12": BUNDLES.GRADE_12.price,
   };
-  return bundleMap[grade] || 599;
+  return bundleMap[grade] || 999;
 };
 
 // Get discount percentage for bundle
 const getBundleDiscount = (grade: string): number => {
   const discountMap: Record<string, number> = {
-    "9": 15,
-    "10": 12,
-    "11": 10,
+    "9": 20,
+    "10": 20,
+    "11": 20,
     "12": 0, // No discount for Grade 12
   };
   return discountMap[grade] || 0;
@@ -66,10 +66,13 @@ const getBundleDiscount = (grade: string): number => {
 
 // Get original price (before discount)
 const getOriginalPrice = (grade: string): number => {
-  const bundlePrice = getBundlePrice(grade);
-  const discount = getBundleDiscount(grade);
-  if (discount === 0) return bundlePrice;
-  return Math.round(bundlePrice / (1 - discount / 100));
+  const bundleMap: Record<string, number> = {
+    "9": BUNDLES.GRADE_9.originalPrice,
+    "10": BUNDLES.GRADE_10.originalPrice,
+    "11": BUNDLES.GRADE_11.originalPrice,
+    "12": BUNDLES.GRADE_12.originalPrice,
+  };
+  return bundleMap[grade] || 999;
 };
 
 // Get bundle ID based on grade
@@ -114,6 +117,12 @@ const getCurrentAcademicYear = (): string => {
 const getMonthlyPayment = (totalPrice: number): string => {
   const monthlyAmount = totalPrice / 24;
   return monthlyAmount.toFixed(2);
+};
+
+const getSavingsAmount = (grade: string): number => {
+  const originalPrice = getOriginalPrice(grade);
+  const bundlePrice = getBundlePrice(grade);
+  return originalPrice - bundlePrice;
 };
 
 declare global {
@@ -305,6 +314,7 @@ export default function Finalize({ onComplete, onBack }: any) {
               ? "subscription"
               : "payment",
           grade: selectedGrade,
+          returnPath: "/onboarding", // Explicit return path for onboarding
         }),
       });
 
@@ -333,11 +343,15 @@ export default function Finalize({ onComplete, onBack }: any) {
     setIsCheckoutOpen(false);
   };
 
+  const handleContinueForFree = () => {
+    router.push("/");
+  };
+
   return (
     <>
       <OnboardingCard
-        heading="Finalize Your Subscription"
-        subHeading="Choose your plan and complete your payment to unlock premium features."
+        heading="Upgrade to Premium"
+        subHeading="Unlock advanced features and personalized guidance to maximize your college planning success."
         onNext={onComplete}
         onBack={onBack}
         hideNextButton={true}
@@ -402,7 +416,7 @@ export default function Finalize({ onComplete, onBack }: any) {
                   Last chance before graduation!
                 </p>
                 <p className="text-sm text-gray-600 mt-1">
-                  Get everything you need for your final year 
+                  Get everything you need for your final year
                 </p>
               </div>
             )}
@@ -629,7 +643,6 @@ export default function Finalize({ onComplete, onBack }: any) {
                             "Choose Bundle"
                           )}
                         </Button>
-                        
                       </td>
                       {selectedGrade !== "12" && (
                         <td
@@ -663,15 +676,16 @@ export default function Finalize({ onComplete, onBack }: any) {
                     </tr>
                   </tbody>
                 </table>
-                <div className="w-full max-w-4xl mx-auto mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                <div className="text-xs text-center text-gray-500">
-                          With Affirm and Klarna so you can split payments over time. Subject to approval.
-                          <br />
-                          As low as $
-                          {getMonthlyPayment(getBundlePrice(selectedGrade))}
-                          /month
-                        </div>
-              </div>
+                <div className="w-full max-w-4xl mx-auto mt-4 p-4 bg-main/10 rounded-lg border border-gray-200">
+                  <div className="text-xs text-center text-gray-800">
+                    {/* With Affirm and Klarna so you can split payments over time.
+                    Subject to approval. */}
+                    {/* <br /> */}
+                    Starts at low as $
+                    {getMonthlyPayment(getBundlePrice(selectedGrade))}
+                    /month, subject to approval from Affirm and Klarna.
+                  </div>
+                </div>
               </div>
             ) : (
               <p className="text-center text-gray-500 italic">
@@ -714,6 +728,23 @@ export default function Finalize({ onComplete, onBack }: any) {
                 </p>
                 <p className="mt-2 font-medium">- Michael T.</p>
               </div>
+            </div>
+          </div>
+
+          {/* Continue for Free Option */}
+          <div className="pt-6 border-t border-gray-200 mt-8">
+            <div className="text-center">
+              <p className="text-sm text-gray-600 mb-3">
+                Not ready to upgrade? You can access basic features for free.
+              </p>
+              <Button
+                onClick={handleContinueForFree}
+                variant="outline"
+                className="rounded-full px-6"
+                disabled={isProcessing}
+              >
+                Continue for Free
+              </Button>
             </div>
           </div>
         </div>

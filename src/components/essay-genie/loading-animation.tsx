@@ -33,16 +33,18 @@ export default function LoadingAnimation({
   const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
+    if (currentMessageIndex >= messages.length - 1) return;
+  
     const interval = setInterval(() => {
       setIsVisible(false);
       setTimeout(() => {
-        setCurrentMessageIndex((prev) => (prev + 1) % messages.length);
+        setCurrentMessageIndex((prev) => prev + 1);
         setIsVisible(true);
       }, 200);
     }, 2000);
-
+  
     return () => clearInterval(interval);
-  }, [messages.length]);
+  }, [currentMessageIndex, messages.length]);
 
   const sizeClasses = {
     sm: "h-4 w-4",
@@ -77,11 +79,9 @@ export default function LoadingAnimation({
           className={`${sizeClasses[size]} animate-spin text-blue-600`}
         />
         <span
-          className={`${
-            textSizeClasses[size]
-          } font-medium text-gray-700 transition-opacity duration-200 ${
-            isVisible ? "opacity-100" : "opacity-0"
-          }`}
+          className={`${textSizeClasses[size]
+            } font-medium text-gray-700 transition-opacity duration-200 ${isVisible ? "opacity-100" : "opacity-0"
+            }`}
         >
           {messages[currentMessageIndex]}
         </span>

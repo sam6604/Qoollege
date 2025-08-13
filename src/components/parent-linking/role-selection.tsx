@@ -10,12 +10,39 @@ import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { Badge } from "@/components/ui/badge";
 
 export default function RoleSelection() {
   const [selectedRole, setSelectedRole] = useState<string | null>(null);
   const router = useRouter();
-  const { data: session, update } = useSession();
+  const { data: session, update, status } = useSession();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Show loading state while session is being hydrated
+  if (status === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="w-full max-w-lg mx-auto">
+          <Card className="">
+            <CardContent className="p-8">
+              <div className="flex items-center justify-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+              </div>
+              <p className="text-center text-muted-foreground mt-4">
+                Loading...
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle unauthenticated state (shouldn't happen due to server-side check, but good safety net)
+  // if (status === "unauthenticated") {
+  //   router.push("/sign-in");
+  //   return null;
+  // }
 
   const roles = [
     {
@@ -29,6 +56,7 @@ export default function RoleSelection() {
       title: "Parent",
       description: "I'm helping my child with college",
       icon: Users,
+      disabled: true,
     },
   ];
 
@@ -42,41 +70,51 @@ export default function RoleSelection() {
       return;
     }
 
-    if (session?.user?.sub) {
-      setIsLoading(true);
+    // Prevent continuing with disabled roles (defense-in-depth)
+    if (selectedRole === "PARENT") {
+      toast.error("Parent role is coming soon");
+      return;
+    }
 
-      try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/user/role-selection`,
-          {
-            method: "POST",
-            body: JSON.stringify({ role: selectedRole }),
-          }
-        );
+    // Ensure we have a valid authenticated session
+    // if (status !== "authenticated" || !session?.user?.sub) {
+    //   toast.error("Session expired. Please sign in again.");
+    //   router.push("/sign-in");
+    //   return;
+    // }
 
-        const result = await response.json();
+    setIsLoading(true);
 
-        if (!response.ok) {
-          toast.error(result.detail || "Failed to assign role");
-          return;
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/user/role-selection`,
+        {
+          method: "POST",
+          body: JSON.stringify({ role: selectedRole }),
         }
+      );
 
-        // Update the session with the new role
-        await update({
-          roles: [...(session.user.roles || []), selectedRole],
-        });
-        // if (selectedRole === "PARENT") {
-        //   router.push("/");
-        // } else {
-        //   router.push("/onboarding");
-        // }
-        router.push("/");
-      } catch (error) {
-        console.error("Role assignment error:", error);
-        toast.error("Failed to assign role");
-      } finally {
-        setIsLoading(false);
+      const result = await response.json();
+
+      if (!response.ok) {
+        toast.error(result.detail || "Failed to assign role");
+        return;
       }
+
+      // Update the session with the new role
+      await update({
+        roles: [...(session?.user.roles || []), selectedRole],
+      });
+      // if (selectedRole === "PARENT") {
+      //   router.push("/");
+      // } else {
+      //   router.push("/onboarding");
+      // }
+      router.push("/");
+    } catch (error) {
+      console.error("Role assignment error:", error);
+      toast.error("Failed to assign role");
+      setIsLoading(false);
     }
   };
 
@@ -103,16 +141,23 @@ export default function RoleSelection() {
               {roles.map((role) => {
                 const Icon = role.icon;
                 const isSelected = selectedRole === role.id;
+                const isDisabled = Boolean((role as any).disabled);
 
                 return (
                   <Card
                     key={role.id}
-                    className={`cursor-pointer transition-all duration-200 hover:shadow-md ${
+                    className={`relative cursor-pointer transition-all duration-200 hover:shadow-md ${
                       isSelected
                         ? "border-primary shadow-lg ring-2 ring-primary/20 bg-primary/5"
-                        : "border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
+                        : isDisabled
+                          ? "border-gray-200 opacity-60 cursor-not-allowed"
+                          : "border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
                     }`}
-                    onClick={() => handleRoleSelect(role.id)}
+                    onClick={() => {
+                      if (isDisabled) return;
+                      handleRoleSelect(role.id);
+                    }}
+                    aria-disabled={isDisabled}
                   >
                     <CardContent className="p-4">
                       <div className="flex items-center gap-4">
@@ -128,9 +173,14 @@ export default function RoleSelection() {
                           />
                         </div>
                         <div className="flex-1">
-                          <h3 className="font-medium text-gray-900 mb-1">
-                            {role.title}
-                          </h3>
+                          <div className="flex items-center gap-2 mb-1">
+                            <h3 className="font-medium text-gray-900">
+                              {role.title}
+                            </h3>
+                            {isDisabled && (
+                              <Badge variant="secondary">Coming soon</Badge>
+                            )}
+                          </div>
                           <p className="text-sm text-muted-foreground">
                             {role.description}
                           </p>

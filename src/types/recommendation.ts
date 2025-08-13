@@ -1,6 +1,14 @@
 // Types for the recommendation API response
 export interface RecommendationResponse {
-  status: "none" | "processing" | "completed";
+  status:
+    | "NONE"
+    | "none"
+    | "PROCESSING"
+    | "COMPLETED"
+    | "COMPLETED_WITH_ENRICHMENT"
+    | "MAJOR_NOT_FOUND"
+    | "CGPA_NOT_FOUND"
+    | "RECOMMENDATION_ENGINE_ERROR";
   recommendations: UniversityRecommendation[];
 }
 

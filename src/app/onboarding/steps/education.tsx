@@ -49,6 +49,7 @@ interface EducationProps {
   data: EducationData;
   isLoading: boolean;
   dateOfbirth: string;
+  currentStep?: string;
 }
 
 export default function Education({
@@ -57,6 +58,7 @@ export default function Education({
   data,
   isLoading,
   dateOfbirth,
+  currentStep,
 }: EducationProps) {
   const [educations, setEducations] = useState<EducationData["educations"]>(
     data?.educations || []
@@ -449,7 +451,7 @@ export default function Education({
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
-        schoolName,
+          schoolName,
         {
           method: "POST",
         }
@@ -806,6 +808,7 @@ export default function Education({
       onBack={onBack}
       isLoading={isLoading}
       disabled={isCardNextDisabled}
+      currentStep={currentStep}
     >
       {loading ? (
         <EducationSkeleton />

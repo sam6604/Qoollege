@@ -13,7 +13,14 @@ import FacilitiesTab from "./tabs/facilities-tab";
 import DemographicsTab from "./tabs/demographics-tab";
 import AthleticsTab from "./tabs/athletics-tab";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
-import { Dialog, DialogTrigger, DialogContent, DialogHeader, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogFooter,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useQueryClient } from "@tanstack/react-query";
 
@@ -71,7 +78,7 @@ export default function PreferencesForm({
   const [pendingTab, setPendingTab] = useState<string | null>(null);
   const [preferences, setPreferences] = useState<PreferencesState>({
     geography: initialPreferences?.geography || {
-      state: "",
+      state: [],
       urbanRural: "",
       localAmenities: [],
       campusSize: "",
@@ -92,11 +99,12 @@ export default function PreferencesForm({
     },
     demographic: initialPreferences?.demographic ||
       initialPreferences?.Demographic || {
-      genderParticipation: "",
-    },
+        genderParticipation: "",
+      },
     athletics: initialPreferences?.athletics || {
       collegiate: [],
     },
+    is_rigor: initialPreferences?.is_rigor || false,
   });
 
   const queryClient = useQueryClient();
@@ -105,12 +113,15 @@ export default function PreferencesForm({
   const [originalPreferences, setOriginalPreferences] =
     useState<PreferencesState>(preferences);
 
-  const checkChanges = useCallback((section?: keyof PreferencesState): boolean => {
-    if (section) {
-      return !isEqual(preferences[section], originalPreferences[section]);
-    }
-    return !isEqual(preferences, originalPreferences);
-  }, [preferences, originalPreferences]);
+  const checkChanges = useCallback(
+    (section?: keyof PreferencesState): boolean => {
+      if (section) {
+        return !isEqual(preferences[section], originalPreferences[section]);
+      }
+      return !isEqual(preferences, originalPreferences);
+    },
+    [preferences, originalPreferences]
+  );
 
   useEffect(() => {
     setHasUnsavedChanges(checkChanges());
@@ -125,7 +136,9 @@ export default function PreferencesForm({
     setPreferences((prev) => ({
       ...prev,
       [section]: {
-        ...prev[section],
+        ...(typeof prev[section] === "object" && prev[section] !== null
+          ? prev[section]
+          : {}),
         [field]: value,
       },
     }));
@@ -142,9 +155,10 @@ export default function PreferencesForm({
 
   const handleProceedWithoutSaving = () => {
     if (pendingTab) {
-      setPreferences(prev => ({
+      setPreferences((prev) => ({
         ...prev,
-        [activeTab as keyof PreferencesState]: originalPreferences[activeTab as keyof PreferencesState],
+        [activeTab as keyof PreferencesState]:
+          originalPreferences[activeTab as keyof PreferencesState],
       }));
       setActiveTab(pendingTab);
       setPendingTab(null);
@@ -154,7 +168,7 @@ export default function PreferencesForm({
 
   const handleSaveAndProceed = async () => {
     await saveCurrentTab();
-    setOriginalPreferences(JSON.parse(JSON.stringify(preferences)));  // Manually set after save
+    setOriginalPreferences(JSON.parse(JSON.stringify(preferences))); // Manually set after save
 
     if (pendingTab) {
       setActiveTab(pendingTab);
@@ -167,8 +181,6 @@ export default function PreferencesForm({
     setPendingTab(null);
     setShowConfirmDialog(false);
   };
-
-
 
   // Update the saveCurrentTab function to update originalPreferences after successful save
   const saveCurrentTab = async () => {
@@ -269,8 +281,15 @@ export default function PreferencesForm({
                   preferences={preferences.academics}
                   updatePreferences={updatePreferences}
                   onSave={saveCurrentTab}
-                  hasChanges={checkChanges("academics")}
+                  hasChanges={
+                    checkChanges("academics") ||
+                    preferences.is_rigor !== originalPreferences.is_rigor
+                  }
                   isSaving={isSaving}
+                  isRigor={preferences.is_rigor}
+                  onRigorChange={(value) =>
+                    setPreferences((prev) => ({ ...prev, is_rigor: value }))
+                  }
                 />
               </TabsContent>
 
@@ -323,12 +342,22 @@ export default function PreferencesForm({
           <DialogHeader>
             <DialogTitle>Unsaved Changes</DialogTitle>
           </DialogHeader>
-          <p>You have unsaved changes in this tab. What would you like to do?</p>
+          <p>
+            You have unsaved changes in this tab. What would you like to do?
+          </p>
           <DialogFooter className="flex flex-col sm:flex-row sm:justify-end gap-2 mt-4">
-            <Button variant="outline" onClick={handleCancelDialog} disabled={isSaving}>
+            <Button
+              variant="outline"
+              onClick={handleCancelDialog}
+              disabled={isSaving}
+            >
               Cancel
             </Button>
-            <Button variant="secondary" onClick={handleProceedWithoutSaving} disabled={isSaving}>
+            <Button
+              variant="secondary"
+              onClick={handleProceedWithoutSaving}
+              disabled={isSaving}
+            >
               Proceed without Saving
             </Button>
             <Button onClick={handleSaveAndProceed} disabled={isSaving}>
@@ -337,7 +366,6 @@ export default function PreferencesForm({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
     </div>
   );
 }

@@ -7,10 +7,12 @@ import type {
 import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import UniversityStoreUpdater from "./university-store-updater"
+import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import { auth } from "@/auth";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
+import toast from "react-hot-toast";
+import { Suspense } from "react";
 
 async function getUniversity(
   universityId: string
@@ -29,8 +31,7 @@ async function getUniversity(
       throw new Error("Failed to fetch university data");
     }
 
-
-    return response.json();
+    return await response.json()
   } catch (error) {
     console.error("Error fetching preferences:", error);
     // Return empty preferences if fetch fails
@@ -38,31 +39,28 @@ async function getUniversity(
   }
 }
 
-async function getUniversitySources(
-  universityId: string
-) {
+async function getUniversitySources(universityId: string) {
   try {
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/sources`,
       {
-        method: "GET"
+        method: "GET",
       }
-    )
+    );
 
     if (!response.ok) {
       const errorText = await response.text(); // log the actual response
       console.error("API Error Response:", response.status, errorText);
       // throw new Error("Failed to fetch university sources data");
-      return []
+      return [];
     }
 
-    const result = await response.json()
+    const result = await response.json();
 
-    return result
-
+    return result;
   } catch (error) {
     console.error("Error fetching university sources:", error);
-    return []
+    return [];
   }
 }
 
@@ -113,19 +111,22 @@ export default async function University({
   const { unId } = await params;
 
   const formatPhoneNumber = (phone: string) => {
-    let numericValue = phone.replace(/\D/g, "")
-    numericValue = numericValue.slice(0, 10)
+    let numericValue = phone.replace(/\D/g, "");
+    numericValue = numericValue.slice(0, 10);
     return numericValue.length === 10
-      ? numericValue.replace(/(\d{3})(\d{3})(\d{4})/, (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`)
-      : numericValue
-  }
-  
+      ? numericValue.replace(
+        /(\d{3})(\d{3})(\d{4})/,
+        (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+      )
+      : numericValue;
+  };
+
   const session = await auth();
   const token = session?.backendToken;
 
   const university = await getUniversity(unId);
 
-  const universitySources = await getUniversitySources(unId)
+  const universitySources = await getUniversitySources(unId);
   // const university = universities.map((university) => university)
 
   const universityData = {
@@ -137,7 +138,9 @@ export default async function University({
     website: university.website,
     logo_url: university.media?.logo_url,
     banner_image_url: university.media?.banner_image_url,
-    contact_phone: university.contact?.phone ? formatPhoneNumber(university.contact.phone) : null,
+    contact_phone: university.contact?.phone
+      ? formatPhoneNumber(university.contact.phone)
+      : null,
     contact_email: university.contact?.email,
     city: university.location?.city,
     state: university.location?.state,
@@ -177,11 +180,15 @@ export default async function University({
     extracurriculars: university.extracurriculars || [],
     campus_setting: university.campus_setting,
     school_size: university.school_size,
-    cost_per_credit_in_state: university.cost_per_credit_in_state,
-    cost_per_credit_out_of_state: university.cost_per_credit_out_of_state,
+    // Fix cost per credit mapping to use correct nested structure from API
+    cost_per_credit_in_state:
+      university.academics?.cost_per_credit?.in_state || null,
+    cost_per_credit_out_of_state:
+      university.academics?.cost_per_credit?.out_of_state || null,
+    university_group: university.university_group
   } as University;
 
-  const universitySourceData = universitySources
+  const universitySourceData = universitySources;
   return (
     <main className="container mx-auto mt-4">
       {/* Client component to update the store */}
@@ -191,22 +198,31 @@ export default async function University({
         universityStatus={university.status || ""}
       />
 
+      {/* <Suspense fallback={<div>Loading...</div>}>
+        <h2>{university.name}</h2>
+      </Suspense> */}
+
       <h1 className="font-bold text-2xl px-4 flex items-center gap-2 pt-4">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
+
         <div> Editing {university.name}</div>
         {/* Request for Approval Button */}
-        {(university.status?.toLowerCase() === "draft" || university.status?.toLowerCase() === "rejected") && (
-          <ApprovalButton universityId={university.id} />
-        )}
+        {(university.status?.toLowerCase() === "draft" ||
+          university.status?.toLowerCase() === "rejected") && (
+            <ApprovalButton universityId={university.id} />
+          )}
         {university.status?.toLowerCase() === "pending_approval" && (
           <ApproveRejectButton universityId={university.id} />
         )}
       </h1>
 
       <div className="">
-        <UniversityFormWrapper university={universityData} universitySourceData={universitySourceData} />
+        <UniversityFormWrapper
+          university={universityData}
+          universitySourceData={universitySourceData}
+        />
       </div>
     </main>
   );

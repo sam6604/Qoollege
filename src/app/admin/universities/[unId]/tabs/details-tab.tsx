@@ -13,10 +13,19 @@ import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import Image from "next/image";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import React from "react";
-import { ensureUrlProtocol } from "@/lib/utils";
-import { Select, SelectValue, SelectTrigger, SelectItem, SelectContent } from "@/components/ui/select";
+import { cn, ensureUrlProtocol } from "@/lib/utils";
+import {
+  Select,
+  SelectValue,
+  SelectTrigger,
+  SelectItem,
+  SelectContent,
+} from "@/components/ui/select";
+import CreatableSelect from "react-select/creatable";
+import { useQuery } from "@tanstack/react-query";
+import { fetchWithAuth } from "@/lib/api";
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
@@ -27,6 +36,11 @@ interface DetailsTabProps {
   onSave: () => Promise<void>;
   hasChanges: boolean;
   isSaving: boolean;
+}
+
+interface Group {
+  id: string;
+  name: string;
 }
 
 export default function DetailsTab({
@@ -42,6 +56,41 @@ export default function DetailsTab({
   const [errors, setErrors] = React.useState<
     Partial<Record<keyof University, string>>
   >({});
+
+  // Add state to track failed image loads
+  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
+  const [isCreatingGroup, setIsCreatingGroup] = useState(false);
+  const [groups, setGroups] = useState<Group[]>([])
+
+  const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
+    queryKey: ["groupsData"],
+    queryFn: async () => {
+      try {
+        const response = await fetchWithAuth(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
+        );
+        if (!response.ok) {
+          throw new Error("Failed to fetch university groups");
+        }
+        const data = await response.json();
+
+        return data.map((name: string, index: number) => ({
+          id: name,
+          name,
+        }));
+
+      } catch (error) {
+        console.error("Error fetching university groups:", error);
+        throw new Error("Failed to fetch university groups");
+      }
+    }
+  })
+
+  useEffect(() => {
+    if (groupsData) {
+      setGroups(groupsData);
+    }
+  }, [groupsData]);
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
@@ -74,9 +123,39 @@ export default function DetailsTab({
       setErrors({});
     }
   }, [university.name, university.contact_phone, university.contact_email]);
-  const websiteUrl = ensureUrlProtocol(university.website || '');
-  const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || '');
-  const logoUrl = ensureUrlProtocol(university.logo_url || '');
+
+  // Reset failed images when URLs change
+  useEffect(() => {
+    setFailedImages(new Set());
+  }, [university.logo_url, university.banner_image_url]);
+
+  const websiteUrl = ensureUrlProtocol(university.website || "");
+  const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || "");
+  const logoUrl = ensureUrlProtocol(university.logo_url || "");
+
+  // Helper function to check if image URL is valid and not failed
+  const isValidImageUrl = (url: string | null): boolean => {
+    if (!url || url.trim() === "" || url === "http://" || url === "https://")
+      return false;
+    return !failedImages.has(url);
+  };
+
+  const handleImageError = (url: string) => {
+    setFailedImages((prev) => new Set(prev).add(url));
+  };
+
+  const handleCreateGroup = (inputValue: string) => {
+    // Handle creating a new university group
+    const newGroup = { id: inputValue, name: inputValue };  // Example, adjust as needed
+    setGroups((prev) => [...prev, newGroup]);  // Assuming `groups` is a mutable list, adjust based on your data structure
+    updateUniversityData("university_group", newGroup.name);  // Set the new group
+  };
+
+  const groupOptions = groups.map((group) => ({
+    value: group.id,
+    label: group.name,
+    ...group,
+  }));
 
   return (
     <div className="space-y-6 w-full">
@@ -244,7 +323,9 @@ export default function DetailsTab({
 
           <CardContent className="pt-4">
             <div className="space-y-3">
-              <h3 className="text-md font-medium">School & Campus Information</h3>
+              <h3 className="text-md font-medium">
+                School & Campus Information
+              </h3>
 
               <div className="flex items-center justify-between gap-4">
                 <div className="grid w-full gap-2">
@@ -285,16 +366,10 @@ export default function DetailsTab({
                   <Select
                     value={String(university.campus_setting || "")}
                     onValueChange={(value) =>
-                      updateUniversityData(
-                        "campus_setting",
-                        value
-                      )
+                      updateUniversityData("campus_setting", value)
                     }
                   >
-                    <SelectTrigger
-                      className="text-xs h-8"
-                      id="campus_setting"
-                    >
+                    <SelectTrigger className="text-xs h-8" id="campus_setting">
                       <SelectValue placeholder="Select campus setting" />
                     </SelectTrigger>
                     <SelectContent>
@@ -315,6 +390,78 @@ export default function DetailsTab({
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div className="grid w-full gap-2">
+                <Label className="text-xs" htmlFor="university_group">
+                  University Group
+                </Label>
+                <CreatableSelect
+                  id="university_group"
+                  isClearable
+                  isDisabled={isCreatingGroup}  // Control this flag to disable while creating a new group
+                  placeholder={
+                    isCreatingGroup
+                      ? "Creating new group..."
+                      : "Select or create a university group..."
+                  }
+                  options={groupOptions}
+                  onChange={(newValue: any) => {
+                    // Handle the selected group
+                    const selectedGroup = newValue ? newValue.name : null; // Pass only the 'value' (the ID)
+                    updateUniversityData("university_group", selectedGroup); // Pass the selected group ID
+                  }}
+                  onCreateOption={handleCreateGroup}  // Function to handle new group creation
+                  value={groupOptions.find(o => o.name === university.university_group) || null}
+                  unstyled
+                  classNames={{
+                    control: ({ isFocused }) =>
+                      cn(
+                        "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
+                        "placeholder:text-muted-foreground focus-visible:outline-none",
+                        "disabled:cursor-not-allowed disabled:opacity-50",
+                        isFocused && "ring-1 ring-ring",
+                        errors.university_group && "border-destructive ring-destructive"
+                      ),
+                    placeholder: () => "text-muted-foreground",
+                    input: () => "text-sm",
+                    menu: () =>
+                      "mt-2 rounded-md border bg-popover text-popover-foreground shadow-md py-1",
+                    menuList: () => "text-sm",
+                    option: ({ isFocused, isSelected }) =>
+                      cn(
+                        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
+                        isSelected && "bg-primary text-primary-foreground",
+                        isFocused &&
+                        !isSelected &&
+                        "bg-accent text-accent-foreground",
+                        !isFocused &&
+                        !isSelected &&
+                        "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                      ),
+                    singleValue: () => "text-foreground",
+                    valueContainer: () => "gap-1 flex flex-wrap items-center",
+                    clearIndicator: () =>
+                      "p-1 text-muted-foreground hover:text-foreground",
+                    dropdownIndicator: () =>
+                      "p-1 text-muted-foreground hover:text-foreground",
+                    indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
+                    noOptionsMessage: () =>
+                      "text-muted-foreground p-2 text-sm",
+                    loadingIndicator: () => "text-muted-foreground",
+                    loadingMessage: () => "text-muted-foreground p-2 text-sm",
+                  }}
+                  components={{
+                    LoadingIndicator: () => (
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                    ),
+                  }}
+                />
+                {errors.university_group && (
+                  <p className="text-sm text-destructive mt-1">
+                    {errors.university_group}
+                  </p>
+                )}
               </div>
             </div>
           </CardContent>
@@ -342,21 +489,19 @@ export default function DetailsTab({
                     placeholder="Enter logo URL"
                   />
                 </div>
-                {logoUrl ? (
+                {isValidImageUrl(logoUrl) ? (
                   <Image
                     width={100}
                     height={50}
-                    src={logoUrl}
+                    src={logoUrl!}
                     alt="College Logo"
                     className="object-contain"
-                    onError={(e) => {
-                      e.currentTarget.src = ""; // Clear image
-                      e.currentTarget.alt = "Invalid URL";
-                      e.currentTarget.className = "text-sm mt-2"; // Apply error style
-                    }}
+                    onError={() => handleImageError(logoUrl!)}
                   />
                 ) : (
-                  <div className="text-sm text-gray-500">No logo available</div>
+                  <div className="w-[100px] h-[50px] flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
+                    {university.logo_url ? "Invalid URL" : "No logo"}
+                  </div>
                 )}
               </div>
               <div className="flex justify-end">
@@ -374,7 +519,7 @@ export default function DetailsTab({
                   <Input
                     id="banner"
                     className="text-sm h-8"
-                    value={bannerImageUrl ? bannerImageUrl : ""}
+                    value={university.banner_image_url || ""}
                     onChange={(e) => {
                       updateUniversityData("banner_image_url", e.target.value);
                     }}
@@ -389,19 +534,23 @@ export default function DetailsTab({
                 </div>
               </div>
 
-              {university.banner_image_url && (
+              {university.banner_image_url &&
+                isValidImageUrl(university.banner_image_url) ? (
                 <Image
-                  src={university.banner_image_url.toString()}
+                  src={university.banner_image_url as string}
                   alt="College Banner"
                   className="mt-4 w-full object-contain"
-                  width={100}
-                  height={50}
-                  onError={(e) => {
-                    e.currentTarget.src = ""; // Clear image
-                    e.currentTarget.alt = "Invalid URL";
-                  }}
+                  width={400}
+                  height={200}
+                  onError={() =>
+                    handleImageError(university.banner_image_url as string)
+                  }
                 />
-              )}
+              ) : university.banner_image_url ? (
+                <div className="mt-4 w-full h-[200px] flex items-center justify-center text-sm text-gray-500 border border-gray-200 rounded">
+                  Invalid banner image URL
+                </div>
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -414,10 +563,7 @@ export default function DetailsTab({
             isSaving ||
             !!errors.name ||
             !!errors.contact_email ||
-            !!errors.contact_phone ||
-            !university.name || 
-            !university.campus_setting ||
-            !university.school_size
+            !!errors.contact_phone
           }
         >
           {/* || !university.contact_email || !university.contact_phone */}

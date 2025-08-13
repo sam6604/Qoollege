@@ -13,7 +13,7 @@ import { tryCatch } from "@/lib/try-catch";
 
 const fallbackData = {
   geography: {
-    state: "",
+    state: [],
     urbanRural: "",
     localAmenities: [],
     campusSize: "",
@@ -38,6 +38,7 @@ const fallbackData = {
   athletics: {
     collegiate: [],
   },
+  is_rigor: false,
 };
 
 // Error display component

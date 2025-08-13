@@ -47,9 +47,11 @@ export const {
   session: {
     strategy: "jwt",
     maxAge: 30 * 24 * 60 * 60, // 30 days
+    updateAge: 24 * 60 * 60, // Update session every 24 hours
   },
   debug: true, // Enable debug mode
   secret: process.env.AUTH_SECRET,
+  trustHost: true, // Trust the host for better compatibility
   providers: [
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
@@ -118,33 +120,28 @@ export const {
   callbacks: {
     async jwt({ token, user, account, trigger, session }) {
       if (trigger === "update" && session) {
-        // console.log(
-        //   "JWT Callback - Update triggered with session:",
-        //   JSON.stringify(session)
-        // );
-
-        // Handle scidUpdate
-        if (session.scidUpdate) {
-          // console.log(
-          //   `JWT Callback - Updating scid from "${token.scid}" to "${session.scidUpdate}"`
-          // );
-          token.scid = session.scidUpdate;
+        // Accept custom fields
+        if ((session as any).scidUpdate !== undefined) {
+          token.scid = (session as any).scidUpdate;
         }
-
-        // Handle isActiveUpdate
-        if (session.isActiveUpdate !== undefined) {
-          // console.log(
-          //   `JWT Callback - Updating isActive from "${token.isActive}" to "${session.isActiveUpdate}"`
-          // );
-          token.isActive = session.isActiveUpdate;
+        if ((session as any).isActiveUpdate !== undefined) {
+          token.isActive = (session as any).isActiveUpdate;
         }
-
-        // Handle roles update
-        if (session.roles) {
-          // console.log(
-          //   `JWT Callback - Updating roles from "${JSON.stringify(token.roles)}" to "${JSON.stringify(session.roles)}"`
-          // );
-          token.roles = session.roles;
+        if ((session as any).roles) {
+          token.roles = (session as any).roles;
+        }
+        // Also accept nested user updates for compatibility with update({ user: { ... } })
+        const sessUser = (session as any).user;
+        if (sessUser) {
+          if (sessUser.scid !== undefined) {
+            token.scid = sessUser.scid;
+          }
+          if (sessUser.isActive !== undefined) {
+            token.isActive = sessUser.isActive;
+          }
+          if (Array.isArray(sessUser.roles)) {
+            token.roles = sessUser.roles;
+          }
         }
       }
 
@@ -205,7 +202,7 @@ export const {
           }
         } else {
           // For credentials, we already have the access token
-          backendToken = user.access_token;
+          backendToken = (user as any).access_token;
         }
 
         try {
@@ -218,7 +215,7 @@ export const {
           return {
             ...token,
             backendToken,
-            tokenType: user.token_type || "bearer",
+            tokenType: (user as any).token_type || "bearer",
             firstName: decodedToken.first_name,
             lastName: decodedToken.last_name,
             exp: decodedToken.exp,
@@ -257,9 +254,9 @@ export const {
           stripeSubscriptionStatus: token.stripeSubscriptionStatus || null,
         },
         expires: new Date(token.exp * 1000).toISOString(),
-      };
+      } as Session as any;
 
-      return updatedSession;
+      return updatedSession as any;
     },
   },
   pages: {
