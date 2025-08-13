@@ -13,11 +13,18 @@ function buildApiUrl(params: SATAnalyticsFilters): string {
 
     const searchParams = new URLSearchParams();
 
-    Object.entries(params).forEach(([key, value]) => {
-        if (value !== undefined && value !== null && value !== "") {
-            searchParams.append(key, value.toString());
-        }
-    });
+
+    // If name_search exists, only use that parameter and ignore all others
+  if (params.search && params.search.trim() !== "") {
+    searchParams.append("search", params.search);
+  } else {
+      Object.entries(params).forEach(([key, value]) => {
+          if (value !== undefined && value !== null && value !== "") {
+              searchParams.append(key, value.toString());
+          }
+      });
+  }
+
 
     return `${baseUrl}?${searchParams.toString()}`;
 }
@@ -95,6 +102,7 @@ export default async function SATAnalyticsPage({
 
     const params = await searchParams;
 
+    const search = typeof params.search === "string" ? params.search : undefined;
     const skip = params.skip ? Number(params.skip) : 0;
     const limit = params.limit ? Number(params.limit) : 10;
     const test_type = params.test_type ? String(params.test_type) : undefined;
@@ -105,6 +113,7 @@ export default async function SATAnalyticsPage({
     const needs_cal = params.needs_cal === "true" ? true : params.needs_cal === "false" ? false : undefined;
 
     const filterParams: SATAnalyticsFilters = {
+        search,
         skip,
         limit,
         test_type,

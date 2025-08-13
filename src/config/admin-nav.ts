@@ -1,4 +1,4 @@
-import { Lock, List, LayoutDashboard, Building2, UserPlus, User, ChartBar } from "lucide-react";
+import { Lock, List, LayoutDashboard, Building2, UserPlus, User, ChartBar, FileQuestion, ClipboardList } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 // Main navigation items
@@ -19,11 +19,6 @@ export const adminNavigationItems: NavItem[] = [
     icon: User,
   },
   {
-    title: "SAT Analytics",
-    href: "/admin/analytics-dashboard",
-    icon: ChartBar,
-  },
-  {
     title: "Access Management",
     href: "/admin/access-management",
     icon: Lock,
@@ -40,6 +35,14 @@ export const adminNavigationItems: NavItem[] = [
   //   icon: HelpCircle,
   // },
 ];
+
+export const testsItems: NavItem[] = [
+  {
+    title: "Questions",
+    href: "/admin/analytics-dashboard",
+    icon: ClipboardList,
+  },
+]
 
 // University submenu items
 export const counsellorItems: NavItem[] = [

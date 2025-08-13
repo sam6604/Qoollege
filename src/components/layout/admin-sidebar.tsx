@@ -15,7 +15,7 @@ import {
   SidebarMenuButton,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { adminNavigationItems, counsellorItems } from "@/config/admin-nav";
+import { adminNavigationItems, counsellorItems, testsItems } from "@/config/admin-nav";
 import { useSession } from "next-auth/react";
 
 import { type LucideIcon } from "lucide-react";
@@ -102,6 +102,25 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
                     />
                   );
                 })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup>
+          <SidebarGroupLabel className="uppercase">
+            Tests
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {testsItems.map((item) => (
+                <NavItem
+                  key={item.href}
+                  href={item.href}
+                  icon={item.icon}
+                  title={item.title}
+                  isActive={false}
+                />
+              ))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

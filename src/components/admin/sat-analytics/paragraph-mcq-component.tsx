@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { QuestionResponse } from "@/types/sat-analytics"
-import { Calculator, Clock, Tag, BookOpen, CheckCircle, GraduationCap, Signal, Folder, CheckSquare, NotepadText } from "lucide-react"
+import { Calculator, Clock, Tag, BookOpen, CheckCircle, GraduationCap, Signal, Folder, CheckSquare, NotepadText, Brain } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
@@ -81,32 +81,6 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                             <Clock className="h-4 w-4 text-muted-foreground" />
                         </div>
                     </div>
-
-                    {question.tags.topics.length > 0 && (
-                        <div className="flex items-start gap-2">
-                            <h4 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                                <Tag className="h-3 w-3" />
-                                Tags:
-                            </h4>
-                            <div className="flex flex-wrap gap-1">
-                                {question.tags.topics.map((topic, index) => (
-                                    <Badge
-                                        key={index}
-                                        variant="outline"
-                                        className="text-xs flex items-center gap-1"
-                                    >
-                                        <Tag className="h-3 w-3" />
-                                        {topic}
-                                    </Badge>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    {/* {
-                        question.tags.skills.length > 0 && ()
-                    } */}
-
                 </CardHeader>
 
                 <CardContent className="space-y-6">
@@ -182,6 +156,50 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                                 </p>
                             </div>
                         )}
+
+                        {
+                            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                                {
+                                    question.tags.topics.length > 0 && (
+                                        <>
+                                            <h4 className="font-medium text-yellow-800 mb-2">Tags:</h4>
+                                            <div className="flex flex-wrap gap-1">
+                                                {question.tags.topics.map((topic, index) => (
+                                                    <Badge
+                                                        key={index}
+                                                        variant="outline"
+                                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
+                                                    >
+                                                        <Tag className="h-3 w-3" />
+                                                        {topic}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )
+
+                                }
+                                {
+                                    question.tags.skills.length > 0 && (
+                                        <>
+                                            <h4 className="font-medium text-yellow-800 mb-2 mt-5">Skills:</h4>
+                                            <div className="flex flex-wrap gap-1">
+                                                {question.tags.skills.map((skill, index) => (
+                                                    <Badge
+                                                        key={index}
+                                                        variant="outline"
+                                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
+                                                    >
+                                                        <Brain className="h-3 w-3" />
+                                                        {skill}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )
+                                }
+                            </div>
+                        }
                     </div>
                 </CardContent>
             </Card>

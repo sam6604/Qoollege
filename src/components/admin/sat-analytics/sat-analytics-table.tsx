@@ -16,7 +16,7 @@ import {
     type SortingState,
     type ColumnFiltersState,
 } from "@tanstack/react-table"
-import { ChevronDown, ChevronUp, Trash2, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -25,6 +25,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
+import { Input } from "@/components/ui/input";
 interface SATAnalyticsTableProps {
     questionsData: QuestionItem[];
     currentFilters: SATAnalyticsFilters;
@@ -58,7 +59,7 @@ export default function SATAnalyticsTable({
     const [needsCal, setNeedsCal] = useState<string>(
         currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
     )
-
+    const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "")
     const filterOptions = {
         test_type: [
             { value: "sat", label: "SAT" },
@@ -307,9 +308,24 @@ export default function SATAnalyticsTable({
         }
     }, [session.data?.backendToken, router])
 
-    const handleViewQuestion = (questionId: string) => {
+    const handleViewQuestion = useCallback((questionId: string) => {
         router.push(`/admin/analytics-dashboard/${questionId}`)
-    }
+    }, [router])
+
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const value = e.target.value
+
+        setQuestionSearch(value)
+
+        const newFilters: SATAnalyticsFilters = {
+            ...currentFilters,
+            skip: 0,
+            search: value === "" ? undefined : value,
+        };
+    
+        navigateWithFilters(newFilters);
+    
+      };
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [
@@ -394,7 +410,7 @@ export default function SATAnalyticsTable({
                 ),
             }),
         ],
-        [handleDeleteQuestion],
+        [handleDeleteQuestion, handleViewQuestion],
     )
 
     const table = useReactTable({
@@ -422,6 +438,15 @@ export default function SATAnalyticsTable({
                         {/* Filters */}
                         <div className="flex flex-col items-center justify-between sm:flex-row gap-4 mb-6 mt-4">
                             <div className="flex flex-wrap gap-2">
+                                <div className="relative w-96">
+                                    <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input
+                                        placeholder="Search questions..."
+                                        className="pl-8"
+                                        value={questionSearch || ""}
+                                        onChange={handleSearchChange}
+                                    />
+                                </div>
                                 {Object.entries(filterOptions).map(([filterType, options]) => {
                                     const opts =
                                         filterType === "category" ? renderCategoryOptions() : options;
@@ -436,51 +461,48 @@ export default function SATAnalyticsTable({
                         </div>
 
                         {/* Table */}
-                        {questionsData.length === 0 ? (
-                            <div className="rounded-lg border bg-card p-6 text-center">
-                                <p className="text-muted-foreground">No questions match your filters.</p>
-                            </div>
-                        ) : (
-                            <>
-                                <div className="rounded-md border">
-                                    <Table>
-                                        <TableHeader>
-                                            {table.getHeaderGroups().map((headerGroup) => (
-                                                <TableRow key={headerGroup.id}>
-                                                    {headerGroup.headers.map((header) => (
-                                                        <TableHead key={header.id} className="px-4 py-3">
-                                                            {header.isPlaceholder ? null : (
-                                                                <div
-                                                                    className={`flex items-center gap-2 ${header.column.getCanSort() ? "cursor-pointer select-none" : ""
-                                                                        }`}
-                                                                    onClick={header.column.getToggleSortingHandler()}
-                                                                >
-                                                                    {flexRender(header.column.columnDef.header, header.getContext())}
-                                                                    {header.column.getCanSort() && (
-                                                                        <div className="flex flex-col">
-                                                                            <ChevronUp
-                                                                                className={`h-3 w-3 ${header.column.getIsSorted() === "asc"
-                                                                                    ? "text-foreground"
-                                                                                    : "text-muted-foreground"
-                                                                                    }`}
-                                                                            />
-                                                                            <ChevronDown
-                                                                                className={`h-3 w-3 -mt-1 ${header.column.getIsSorted() === "desc"
-                                                                                    ? "text-foreground"
-                                                                                    : "text-muted-foreground"
-                                                                                    }`}
-                                                                            />
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            )}
-                                                        </TableHead>
-                                                    ))}
-                                                </TableRow>
-                                            ))}
-                                        </TableHeader>
-                                        <TableBody>
-                                            {table.getRowModel().rows.map((row) => (
+                        <>
+                            <div className="rounded-md border">
+                                <Table>
+                                    <TableHeader>
+                                        {table.getHeaderGroups().map((headerGroup) => (
+                                            <TableRow key={headerGroup.id}>
+                                                {headerGroup.headers.map((header) => (
+                                                    <TableHead key={header.id} className="px-4 py-3">
+                                                        {header.isPlaceholder ? null : (
+                                                            <div
+                                                                className={`flex items-center gap-2 ${header.column.getCanSort() ? "cursor-pointer select-none" : ""
+                                                                    }`}
+                                                                onClick={header.column.getToggleSortingHandler()}
+                                                            >
+                                                                {flexRender(header.column.columnDef.header, header.getContext())}
+                                                                {header.column.getCanSort() && (
+                                                                    <div className="flex flex-col">
+                                                                        <ChevronUp
+                                                                            className={`h-3 w-3 ${header.column.getIsSorted() === "asc"
+                                                                                ? "text-foreground"
+                                                                                : "text-muted-foreground"
+                                                                                }`}
+                                                                        />
+                                                                        <ChevronDown
+                                                                            className={`h-3 w-3 -mt-1 ${header.column.getIsSorted() === "desc"
+                                                                                ? "text-foreground"
+                                                                                : "text-muted-foreground"
+                                                                                }`}
+                                                                        />
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </TableHead>
+                                                ))}
+                                            </TableRow>
+                                        ))}
+                                    </TableHeader>
+                                    <TableBody>
+                                        {table.getRowModel().rows.length > 0 ? (
+
+                                            table.getRowModel().rows.map((row) => (
                                                 <TableRow key={row.id} className="hover:bg-muted/50">
                                                     {row.getVisibleCells().map((cell) => (
                                                         <TableCell key={cell.id} className="px-4 py-3">
@@ -488,41 +510,51 @@ export default function SATAnalyticsTable({
                                                         </TableCell>
                                                     ))}
                                                 </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </Table>
-                                </div>
+                                            ))
+                                        ) : (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={columns.length}
+                                                    className="h-24 text-center"
+                                                >
+                                                    No results found. No questions match your filter. Please clear the filter and try again.
+                                                </TableCell>
+                                            </TableRow>
+                                        )
+                                        }
+                                    </TableBody>
+                                </Table>
+                            </div>
 
-                                {/* Pagination */}
-                                <div className="flex items-center justify-between space-x-2 py-4">
-                                    <div className="text-sm text-muted-foreground">
-                                        Showing {currentFilters.skip! + 1} to{" "}
-                                        {Math.min(currentFilters.skip! + pageSize, totalCount)} of {totalCount} questions
-                                    </div>
-                                    <div className="flex items-center space-x-2">
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handlePageChange(currentPage - 1)}
-                                            disabled={currentPage === 1}
-                                        >
-                                            Previous
-                                        </Button>
-                                        <span className="text-sm">
-                                            Page {currentPage} of {totalPages}
-                                        </span>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => handlePageChange(currentPage + 1)}
-                                            disabled={currentPage === totalPages}
-                                        >
-                                            Next
-                                        </Button>
-                                    </div>
+                            {/* Pagination */}
+                            <div className="flex items-center justify-between space-x-2 py-4">
+                                <div className="text-sm text-muted-foreground">
+                                    Showing {currentFilters.skip! + 1} to{" "}
+                                    {Math.min(currentFilters.skip! + pageSize, totalCount)} of {totalCount} questions
                                 </div>
-                            </>
-                        )}
+                                <div className="flex items-center space-x-2">
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handlePageChange(currentPage - 1)}
+                                        disabled={currentPage === 1}
+                                    >
+                                        Previous
+                                    </Button>
+                                    <span className="text-sm">
+                                        Page {currentPage} of {totalPages}
+                                    </span>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => handlePageChange(currentPage + 1)}
+                                        disabled={currentPage === totalPages}
+                                    >
+                                        Next
+                                    </Button>
+                                </div>
+                            </div>
+                        </>
                     </CardContent>
                 </Card>
             </div>

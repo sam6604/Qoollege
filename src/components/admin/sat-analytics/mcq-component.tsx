@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { QuestionResponse } from "@/types/sat-analytics"
-import { Calculator, Clock, Tag, CheckCircle, GraduationCap, BookOpen, Signal, Folder, CheckSquare, ArrowLeft, NotepadText } from "lucide-react"
+import { Calculator, Clock, Tag, CheckCircle, GraduationCap, BookOpen, Signal, Folder, CheckSquare, ArrowLeft, NotepadText, Brain } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 
@@ -81,27 +81,6 @@ export function MCQComponent({ question }: MCQComponentProps) {
                     </div>
 
                     <CardTitle className="text-lg font-medium leading-relaxed">{content.question_text}</CardTitle>
-
-                    {question.tags.topics.length > 0 && (
-                        <div className="flex items-start gap-2">
-                            <h4 className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                                <Tag className="h-3 w-3" />
-                                Tags:
-                            </h4>
-                            <div className="flex flex-wrap gap-1">
-                                {question.tags.topics.map((topic, index) => (
-                                    <Badge
-                                        key={index}
-                                        variant="outline"
-                                        className="text-xs flex items-center gap-1"
-                                    >
-                                        <Tag className="h-3 w-3" />
-                                        {topic}
-                                    </Badge>
-                                ))}
-                            </div>
-                        </div>
-                    )}
                 </CardHeader>
 
                 <CardContent className="space-y-4">
@@ -137,6 +116,50 @@ export function MCQComponent({ question }: MCQComponentProps) {
                                 <p className="text-blue-700">{content.hint}</p>
                             </div>
                         )}
+
+                        {
+                            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                                {
+                                    question.tags.topics.length > 0 && (
+                                        <>
+                                            <h4 className="font-medium text-yellow-800 mb-2">Tags:</h4>
+                                            <div className="flex flex-wrap gap-1">
+                                                {question.tags.topics.map((topic, index) => (
+                                                    <Badge
+                                                        key={index}
+                                                        variant="outline"
+                                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
+                                                    >
+                                                        <Tag className="h-3 w-3" />
+                                                        {topic}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )
+
+                                }
+                                {
+                                    question.tags.skills.length > 0 && (
+                                        <>
+                                            <h4 className="font-medium text-yellow-800 mb-2 mt-5">Skills:</h4>
+                                            <div className="flex flex-wrap gap-1">
+                                                {question.tags.skills.map((skill, index) => (
+                                                    <Badge
+                                                        key={index}
+                                                        variant="outline"
+                                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
+                                                    >
+                                                        <Brain className="h-3 w-3" />
+                                                        {skill}
+                                                    </Badge>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )
+                                }
+                            </div>
+                        }
                     </div>
                 </CardContent>
             </Card>

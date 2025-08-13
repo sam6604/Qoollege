@@ -34,6 +34,7 @@ interface QuestionTags {
 }
 
 export interface SATAnalyticsFilters {
+    search?: string; // string, optional
     skip?: number; // integer, minimum 0
     limit?: number; // integer, maximum 100
     test_type?: string | null;
