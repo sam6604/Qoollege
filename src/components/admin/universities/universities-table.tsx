@@ -135,6 +135,22 @@ export default function AdminUniversityTable<TData, TValue>({
 }: AdminUniversityTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([{ id: "name", desc: false }]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+  const [stateFilterSearch, setStateFilterSearch] = useState("");
+  const [assigneeFilterSearch, setAssigneeFilterSearch] = useState("");
+
+  const getFilteredStateOptions = () => {
+    if (!stateFilterSearch) return stateOptions;
+    return stateOptions.filter(option => 
+      option.label.toLowerCase().includes(stateFilterSearch.toLowerCase())
+    );
+  };
+
+  const getFilteredAssigneeOptions = () => {
+    if (!assigneeFilterSearch) return assigneeOptions;
+    return assigneeOptions.filter(option => 
+      option.label.toLowerCase().includes(assigneeFilterSearch.toLowerCase())
+    );
+  };
 
   const table = useReactTable({
     data,
@@ -237,7 +253,15 @@ export default function AdminUniversityTable<TData, TValue>({
                   )}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-64 p-0" align="start">
+              <PopoverContent className="w-auto p-0" align="start">
+                <div className="p-2">
+                  <Input
+                    placeholder="Search states..."
+                    value={stateFilterSearch}
+                    onChange={(e) => setStateFilterSearch(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                </div>
                 <div className="max-h-[200px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
                   <RadioGroup
                     value={stateOptions.find((option) => option.checked)?.value || ""}
@@ -248,7 +272,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     }}
                     className="p-2 space-y-2"
                   >
-                    {stateOptions.map((option) => (
+                    {getFilteredStateOptions().map((option) => (
                       <div
                         key={option.value}
                         className="flex items-center justify-between w-full px-2 py-1 gap-2 rounded-md hover:bg-muted transition"
@@ -290,6 +314,14 @@ export default function AdminUniversityTable<TData, TValue>({
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-56 p-0" align="start">
+                <div className="p-2">
+                  <Input
+                    placeholder="Search assignees..."
+                    value={assigneeFilterSearch}
+                    onChange={(e) => setAssigneeFilterSearch(e.target.value)}
+                    className="h-8 text-sm"
+                  />
+                </div>
                 <div className="max-h-[200px] overflow-auto">
                   <RadioGroup
                     value={assigneeOptions.find(option => option.checked)?.value || ""}
@@ -300,7 +332,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     }}
                     className="max-h-[200px] overflow-auto p-2 space-y-2"
                   >
-                    {assigneeOptions.map((option) => (
+                    {getFilteredAssigneeOptions().map((option) => (
                       <div key={option.value} className="flex items-center space-x-2">
                         <RadioGroupItem value={option.value} id={`assignee-${option.value}`} />
                         <label htmlFor={`assignee-${option.value}`} className="text-sm cursor-pointer">
