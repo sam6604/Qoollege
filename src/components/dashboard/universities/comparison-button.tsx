@@ -45,7 +45,9 @@ export function ComparisonButton({
         size={size}
         className={className}
         onClick={handleCompare}
-        disabled={universityIds.length > 3 || universityIds.length === 1|| disabled}
+        disabled={
+          universityIds.length > 3 || universityIds.length === 1 || disabled
+        }
       >
         <BarChart3 className="mr-2 h-4 w-4" />
         Compare Colleges

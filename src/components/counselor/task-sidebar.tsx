@@ -253,7 +253,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
           </SheetDescription>
         </SheetHeader>
 
-        <div className="flex-grow overflow-y-auto pr-4 space-y-4 py-4">
+        <div className="grow overflow-y-auto pr-4 space-y-4 py-4">
           <div className="space-y-2 px-2">
             <Label htmlFor="title">Title</Label>
             <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Enter task title" />
@@ -293,7 +293,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
                 <Command>
                   <CommandInput placeholder="Search task types..." />
                   <CommandList>
@@ -334,7 +334,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
                 <Command>
                   <CommandInput placeholder="Search status..." />
                   <CommandList>
@@ -385,7 +385,7 @@ export function TaskSidebar({ isOpen, onClose, backendToken, onSuccess, currentU
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+              <PopoverContent className="w-(--radix-popover-trigger-width) p-0">
                 <Command>
                   <CommandInput placeholder="Search students..." />
                   <CommandList>

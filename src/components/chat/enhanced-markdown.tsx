@@ -30,7 +30,7 @@ const markdownComponents = {
     <h3 className="text-base font-medium mb-2">{children}</h3>
   ),
   blockquote: ({ children }: any) => (
-    <blockquote className="border-l-4 border-gray-300 pl-4 italic mb-4">
+    <blockquote className="border-l-4 border-border pl-4 italic mb-4">
       {children}
     </blockquote>
   ),
@@ -42,13 +42,13 @@ const markdownComponents = {
     return !inline && match ? (
       <pre
         {...props}
-        className={`${className} text-sm w-full max-w-full overflow-x-scroll bg-zinc-100 p-3 rounded-lg mt-2 mb-4`}
+        className={`${className} text-sm w-full max-w-full overflow-x-scroll bg-muted p-3 rounded-lg mt-2 mb-4`}
       >
         <code className={match[1]}>{children}</code>
       </pre>
     ) : (
       <code
-        className={`${className} text-sm bg-zinc-100 py-0.5 px-1 rounded-md`}
+        className={`${className} text-sm bg-muted py-0.5 px-1 rounded-md`}
         {...props}
       >
         {children}
@@ -202,11 +202,11 @@ export default function EnhancedMarkdown({ children }: EnhancedMarkdownProps) {
 
   if (isOnlyJson) {
     return (
-      <div className="flex items-center gap-2 text-sm text-gray-500 italic">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground italic">
         <div className="flex gap-1">
-          <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-          <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-          <div className="w-1 h-1 bg-gray-400 rounded-full animate-bounce"></div>
+          <div className="w-1 h-1 bg-muted-foreground rounded-full animate-bounce [animation-delay:-0.3s]"></div>
+          <div className="w-1 h-1 bg-muted-foreground rounded-full animate-bounce [animation-delay:-0.15s]"></div>
+          <div className="w-1 h-1 bg-muted-foreground rounded-full animate-bounce"></div>
         </div>
         <span>Processing your request...</span>
       </div>

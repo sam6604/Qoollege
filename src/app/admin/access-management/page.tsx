@@ -226,7 +226,7 @@ export default function AccessManagementLayout() {
   }
 
   return (
-    <Card className="shadow-sm">
+    <Card className="shadow-xs">
       <CardContent className="mt-9">
         <div className="space-y-4">
           <AccessManagementTable

@@ -117,7 +117,9 @@ export function UniversityComparisonModal({
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <DialogTitle className="text-lg sm:text-xl font-bold">College Comparison</DialogTitle>
+            <DialogTitle className="text-lg sm:text-xl font-bold">
+              College Comparison
+            </DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
               <span className="sr-only">Close</span>
@@ -132,7 +134,7 @@ export function UniversityComparisonModal({
                   <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
                 </div>
               ) : error ? (
-                <div className="text-center p-6 text-red-500">{error}</div>
+                <div className="text-center p-6 text-destructive">{error}</div>
               ) : (
                 <>
                   {/* Desktop View - Grid Layout */}
@@ -289,66 +291,67 @@ function UniversityComparisonCard({
 
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
-  
+
   // Get website URL
   const websiteUrl = ensureUrlProtocol(university.website);
 
   const hasValidSAT = (() => {
     if (!satScores) return false;
-  
+
     return (
       (satScores.perc25 !== null && satScores.perc25 !== 0) ||
       (satScores.perc50 !== null && satScores.perc50 !== 0) ||
-      (satScores.perc75 !== null && satScores.perc75 !== 0) 
+      (satScores.perc75 !== null && satScores.perc75 !== 0)
     );
   })();
-  
-  const hasValidACT = actScores &&
-  (
-    (actScores.perc25 !== null && actScores.perc25 !== 0) ||
-    (actScores.perc50 !== null && actScores.perc50 !== 0) ||
-    (actScores.perc75 !== null && actScores.perc75 !== 0) 
-  );
 
-  const hasValidCGPA = cgpaScores &&
-  (
-    (cgpaScores.perc25 !== null && cgpaScores.perc25 !== 0) ||
-    (cgpaScores.perc50 !== null && cgpaScores.perc50 !== 0) ||
-    (cgpaScores.perc75 !== null && cgpaScores.perc75 !== 0)
-  );
+  const hasValidACT =
+    actScores &&
+    ((actScores.perc25 !== null && actScores.perc25 !== 0) ||
+      (actScores.perc50 !== null && actScores.perc50 !== 0) ||
+      (actScores.perc75 !== null && actScores.perc75 !== 0));
+
+  const hasValidCGPA =
+    cgpaScores &&
+    ((cgpaScores.perc25 !== null && cgpaScores.perc25 !== 0) ||
+      (cgpaScores.perc50 !== null && cgpaScores.perc50 !== 0) ||
+      (cgpaScores.perc75 !== null && cgpaScores.perc75 !== 0));
 
   const hasValidDeadline = (() => {
     const deadline = safeGet(() => university.academics?.deadline, null);
     if (!deadline) return false;
-  
+
     return (
       (deadline.early_action != null && deadline.early_action !== "") ||
       (deadline.regular != null && deadline.regular !== "") ||
       (deadline.transfer != null && deadline.transfer !== "")
     );
   })();
-  
+
   const hasValidApplicationMethods = (() => {
-    const methods = safeGet(() => university.academics?.application_methods, null);
+    const methods = safeGet(
+      () => university.academics?.application_methods,
+      null
+    );
     if (!methods) return false;
-  
+
     return (
       (methods.common_app_url != null && methods.common_app_url !== "") ||
       (methods.institution_url != null && methods.institution_url !== "")
     );
   })();
-  
+
   return (
     <div
       className={cn(
-        "border rounded-lg p-4 shadow-sm transition",
-        isMobile ? "min-w-full w-full flex-shrink-0 snap-center" : "",
+        "border rounded-lg p-4 shadow-xs transition",
+        isMobile ? "min-w-full w-full shrink-0 snap-center" : "",
         "flex flex-col h-full"
       )}
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted flex-shrink-0">
+        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted shrink-0">
           {logoUrl && logoUrl.trim() !== "" ? (
             <Image
               src={logoUrl || "/placeholder.svg"}
@@ -365,7 +368,7 @@ function UniversityComparisonCard({
         <div>
           <h3 className="font-bold text-lg line-clamp-1">{universityName}</h3>
           <div className="flex items-center text-sm text-muted-foreground">
-            <MapPin className="h-3 w-3 mr-1 flex-shrink-0" />
+            <MapPin className="h-3 w-3 mr-1 shrink-0" />
             <span className="line-clamp-1">
               {city && state
                 ? `${city}, ${state}`
@@ -396,13 +399,13 @@ function UniversityComparisonCard({
               <p className="text-xs text-muted-foreground">Website</p>
               {websiteUrl ? (
                 <Link
-                href={websiteUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-600 underline inline-flex items-center gap-1"
-              >
-                Visit <ExternalLink className="h-3 w-3" />
-              </Link>
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary underline inline-flex items-center gap-1"
+                >
+                  Visit <ExternalLink className="h-3 w-3" />
+                </Link>
               ) : (
                 <p className="font-medium">Not available</p>
               )}
@@ -427,7 +430,7 @@ function UniversityComparisonCard({
                 </div>
                 {admissionRate !== null && (
                   <Progress
-                    indicatorClassName="bg-blue-500"
+                    indicatorClassName="bg-primary"
                     value={admissionRate * 100}
                     max={100}
                     className="h-2"
@@ -446,7 +449,7 @@ function UniversityComparisonCard({
                 </div>
                 {graduationRate !== null && (
                   <Progress
-                    indicatorClassName="bg-green-500"
+                    indicatorClassName="bg-[hsl(var(--success))]"
                     value={graduationRate * 100}
                     max={100}
                     className="h-2"
@@ -465,10 +468,10 @@ function UniversityComparisonCard({
             <div className="space-y-2">
               {contactPhone && (
                 <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-blue-500" />
+                  <Phone className="h-4 w-4 text-primary" />
                   <a
                     href={`tel:${contactPhone}`}
-                    className="text-sm text-blue-600 hover:underline"
+                    className="text-sm text-primary hover:underline"
                   >
                     {contactPhone}
                   </a>
@@ -477,10 +480,10 @@ function UniversityComparisonCard({
 
               {contactEmail && (
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-green-500" />
+                  <Mail className="h-4 w-4 text-[hsl(var(--success))]" />
                   <a
                     href={`mailto:${contactEmail}`}
-                    className="text-sm text-blue-600 hover:underline"
+                    className="text-sm text-primary hover:underline"
                   >
                     {contactEmail}
                   </a>
@@ -489,14 +492,14 @@ function UniversityComparisonCard({
 
               {address && (
                 <div className="flex items-start gap-2">
-                  <MapPin className="h-4 w-4 text-red-500 mt-0.5" />
+                  <MapPin className="h-4 w-4 text-destructive mt-0.5" />
                   <a
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
                       city && state ? `${address}, ${city}, ${state}` : address
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-blue-600 hover:underline"
+                    className="text-sm text-primary hover:underline"
                   >
                     {city && state ? `${address}, ${city}, ${state}` : address}
                   </a>
@@ -526,8 +529,7 @@ function UniversityComparisonCard({
                   <div key={index} className="border rounded-lg p-2">
                     <p className="font-medium text-sm">{program.title}</p>
                     <p className="text-xs text-muted-foreground">
-                      • {program.duration} years •{" "}
-                      {program.credits} credits
+                      • {program.duration} years • {program.credits} credits
                     </p>
                   </div>
                 ))}
@@ -589,102 +591,120 @@ function UniversityComparisonCard({
             />
 
             <div className="space-y-4">
-              
-                <div>
-                  <p className="text-sm font-medium mb-2">SAT Scores</p>
-                  {hasValidSAT && (
+              <div>
+                <p className="text-sm font-medium mb-2">SAT Scores</p>
+                {hasValidSAT && (
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
+                    <div className="bg-accent/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         25th Percentile
                       </p>
-                      <p className="text-sm font-medium">{satScores.perc25 != null ? satScores.perc25 : "Not available"}</p>
+                      <p className="text-sm font-medium">
+                        {safeGet(() => university.admissions.SAT.perc25, "N/A")}
+                      </p>
                     </div>
-                    <div className="bg-purple-100 dark:bg-purple-900/30 p-2 rounded-lg">
+                    <div className="bg-accent/15 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">{satScores.perc50 != null ? satScores.perc50 : "Not available"}</p>
+                      <p className="text-sm font-medium">
+                        {safeGet(() => university.admissions.SAT.perc50, "N/A")}
+                      </p>
                     </div>
-                    <div className="bg-purple-50 dark:bg-purple-900/20 p-2 rounded-lg">
+                    <div className="bg-accent/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         75th Percentile
                       </p>
-                      <p className="text-sm font-medium">{satScores.perc75 != null ? satScores.perc75 : "Not available"}</p>
+                      <p className="text-sm font-medium">
+                        {safeGet(() => university.admissions.SAT.perc75, "N/A")}
+                      </p>
                     </div>
                   </div>
-                  )}
-                  <div className="flex justify-between mt-1">
-                    <span className="text-xs text-muted-foreground">
-                      Range: {satScores.min != null && satScores.max != null
-                        ? `${satScores.min}-${satScores.max}`
-                        : "Not available"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Avg: {satScores.avg != null ? satScores.avg : "Not available"}
-                    </span>
-                  </div>
+                )}
+                <div className="flex justify-between mt-1">
+                  <span className="text-xs text-muted-foreground">
+                    Range: {university?.admissions?.SAT?.min ?? "N/A"}-
+                    {university?.admissions?.SAT?.max ?? "N/A"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Avg: {university?.admissions?.SAT?.avg ?? "N/A"}
+                  </span>
                 </div>
-              
+              </div>
 
-              
-                <div>
-                  <p className="text-sm font-medium mb-2">ACT Scores</p>
-                  {hasValidACT && (
+              <div>
+                <p className="text-sm font-medium mb-2">ACT Scores</p>
+                {hasValidACT && (
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
+                    <div className="bg-primary/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         25th Percentile
                       </p>
-                      <p className="text-sm font-medium">{actScores.perc25 != null ? actScores.perc25 : "Not available"}</p>
+                      <p className="text-sm font-medium">
+                        {safeGet(() => university.admissions.ACT.perc25, "N/A")}
+                      </p>
                     </div>
-                    <div className="bg-blue-100 dark:bg-blue-900/30 p-2 rounded-lg">
+                    <div className="bg-primary/15 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">{actScores.perc50 != null ? actScores.perc50 : "Not available"}</p>
+                      <p className="text-sm font-medium">
+                        {safeGet(() => university.admissions.ACT.perc50, "N/A")}
+                      </p>
                     </div>
-                    <div className="bg-blue-50 dark:bg-blue-900/20 p-2 rounded-lg">
+                    <div className="bg-primary/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         75th Percentile
                       </p>
-                      <p className="text-sm font-medium">{actScores.perc75 != null ? actScores.perc75 : "Not available"}</p>
+                      <p className="text-sm font-medium">
+                        {safeGet(() => university.admissions.ACT.perc75, "N/A")}
+                      </p>
                     </div>
                   </div>
-                   )}
-                  <div className="flex justify-between mt-1">
-                    <span className="text-xs text-muted-foreground">
-                      Range: {actScores.min != null && actScores.max != null
-                        ? `${actScores.min}-${actScores.max}`
-                        : "Not available"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      Avg: {actScores.avg != null ? actScores.avg : "Not available"}
-                    </span>
-                  </div>
+                )}
+                <div className="flex justify-between mt-1">
+                  <span className="text-xs text-muted-foreground">
+                    Range:{" "}
+                    {actScores.min != null && actScores.max != null
+                      ? `${actScores.min}-${actScores.max}`
+                      : "Not available"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Avg:{" "}
+                    {actScores.avg != null ? actScores.avg : "Not available"}
+                  </span>
                 </div>
-             
+              </div>
 
               {hasValidCGPA && (
                 <div>
                   <p className="text-sm font-medium mb-2">GPA (Unweighted)</p>
                   <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-green-50 dark:bg-green-900/20 p-2 rounded-lg">
+                    <div className="bg-[hsl(var(--success))]/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores.perc25 != null ? cgpaScores.perc25.toFixed(2) : "Not available"}
+                        {cgpaScores?.perc25 != null &&
+                        typeof cgpaScores.perc25 === "number"
+                          ? cgpaScores.perc25.toFixed(2)
+                          : "Not available"}
                       </p>
                     </div>
-                    <div className="bg-green-100 dark:bg-green-900/30 p-2 rounded-lg">
+                    <div className="bg-[hsl(var(--success))]/15 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {cgpaScores.perc50 != null ? cgpaScores.perc50.toFixed(2) : "Not available"}
+                        {cgpaScores?.perc50 != null &&
+                        typeof cgpaScores.perc50 === "number"
+                          ? cgpaScores.perc50.toFixed(2)
+                          : "Not available"}
                       </p>
                     </div>
-                    <div className="bg-green-50 dark:bg-green-900/20 p-2 rounded-lg">
+                    <div className="bg-[hsl(var(--success))]/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores.perc75 != null ? cgpaScores.perc75.toFixed(2) : "Not available"}
+                        {cgpaScores?.perc75 != null &&
+                        typeof cgpaScores.perc75 === "number"
+                          ? cgpaScores.perc75.toFixed(2)
+                          : "Not available"}
                       </p>
                     </div>
                   </div>
@@ -759,51 +779,55 @@ function UniversityComparisonCard({
               )}
 
               {hasValidApplicationMethods && (
-                  <div className="space-y-2 mt-3">
-                    <p className="text-sm font-medium">Application Methods</p>
+                <div className="space-y-2 mt-3">
+                  <p className="text-sm font-medium">Application Methods</p>
 
-                    {university.academics.application_methods.common_app_url && (
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">
-                          Common App
-                        </span>
-                        <a
-                          href={
-                            university.academics.application_methods.common_app_url
-                          }
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-                        >
-                          Apply <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </div>
-                    )}
+                  {university.academics.application_methods.common_app_url && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">
+                        Common App
+                      </span>
+                      <a
+                        href={
+                          university.academics.application_methods
+                            .common_app_url
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-primary hover:underline flex items-center gap-1"
+                      >
+                        Apply <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
 
-                    {university.academics.application_methods.institution_url && (
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm text-muted-foreground">
-                          Institutional
-                        </span>
-                        <a
-                          href={university.academics.application_methods.institution_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs text-blue-600 hover:underline flex items-center gap-1"
-                        >
-                          Apply <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </div>
-                    )}
-                  </div>
-                )}
+                  {university.academics.application_methods.institution_url && (
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm text-muted-foreground">
+                        Institutional
+                      </span>
+                      <a
+                        href={
+                          university.academics.application_methods
+                            .institution_url
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-primary hover:underline flex items-center gap-1"
+                      >
+                        Apply <ExternalLink className="h-3 w-3" />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </TabsContent>
 
         {/* Costs Tab */}
         <TabsContent value="costs" className="space-y-4">
-            <div className="space-y-3">
+          <div className="space-y-3">
             <SectionHeader
               icon={<School className="h-4 w-4" />}
               title="Program Costs"

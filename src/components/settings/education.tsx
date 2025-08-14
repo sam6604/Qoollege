@@ -441,7 +441,7 @@ export default function EducationContent({ userData }: educationProps) {
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
-        schoolName,
+          schoolName,
         {
           method: "POST",
         }
@@ -452,8 +452,6 @@ export default function EducationContent({ userData }: educationProps) {
           "Something went wrong while adding a new school. Please try again later."
         );
       }
-
-
 
       const newSchool: School = await response.json();
       toast.success("New school added successfully");
@@ -626,7 +624,7 @@ export default function EducationContent({ userData }: educationProps) {
       if (!response.ok) {
         throw new Error(
           result.message ||
-          `Failed to ${editingId ? "update" : "save"} education details`
+            `Failed to ${editingId ? "update" : "save"} education details`
         );
       }
 
@@ -643,9 +641,9 @@ export default function EducationContent({ userData }: educationProps) {
           prev.map((edu) =>
             edu.id === editingId
               ? {
-                ...validatedEducation,
-                id: editingId,
-              }
+                  ...validatedEducation,
+                  id: editingId,
+                }
               : edu
           )
         );
@@ -681,7 +679,7 @@ export default function EducationContent({ userData }: educationProps) {
   };
 
   const EducationSkeleton = () => (
-    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
+    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-xs">
       <div className="flex gap-4">
         <Skeleton className="w-16 h-16 rounded-lg" />
         <div className="space-y-2">
@@ -731,13 +729,13 @@ export default function EducationContent({ userData }: educationProps) {
               {educations.map((education) => (
                 <div
                   key={education.id}
-                  className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0"
+                  className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-xs gap-4 sm:gap-0"
                 >
                   <div className="flex flex-col sm:flex-row gap-4 w-full">
                     <div className="space-y-2 sm:space-y-3 w-full">
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-3">
-                          <div className="p-3 sm:p-4 bg-main/10 rounded-lg flex items-center justify-center">
+                          <div className="p-3 sm:p-4 bg-primary/10 rounded-lg flex items-center justify-center">
                             <GraduationCap className="size-6 sm:size-7 text-primary" />
                           </div>
                           <h3 className="font-semibold text-sm sm:text-base md:text-lg">
@@ -773,7 +771,7 @@ export default function EducationContent({ userData }: educationProps) {
                           </p>
                           <p className="text-xs sm:text-sm text-muted-foreground">
                             {education.graduationYear &&
-                              education.graduationYear !== "null"
+                            education.graduationYear !== "null"
                               ? education.graduationYear
                               : "N/A"}
                           </p>
@@ -848,12 +846,12 @@ export default function EducationContent({ userData }: educationProps) {
                       // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
-                          id: newValue.value,
-                          name: newValue.label,
-                          city: newValue.city,
-                          state: newValue.state,
-                          website: newValue.website,
-                        }
+                            id: newValue.value,
+                            name: newValue.label,
+                            city: newValue.city,
+                            state: newValue.state,
+                            website: newValue.website,
+                          }
                         : null;
                       handleSchoolChange(selectedSchool);
                     }}
@@ -861,17 +859,17 @@ export default function EducationContent({ userData }: educationProps) {
                     value={
                       formData.school
                         ? {
-                          value: formData.school.id,
-                          label: formData.school.name,
-                        }
+                            value: formData.school.id,
+                            label: formData.school.name,
+                          }
                         : null
                     }
                     unstyled
                     classNames={{
                       control: ({ isFocused }) =>
                         cn(
-                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
-                          "placeholder:text-muted-foreground focus-visible:outline-none",
+                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+                          "placeholder:text-muted-foreground focus-visible:outline-hidden",
                           "disabled:cursor-not-allowed disabled:opacity-50",
                           isFocused && "ring-1 ring-ring",
                           errors.school && "border-destructive ring-destructive"
@@ -883,14 +881,14 @@ export default function EducationContent({ userData }: educationProps) {
                       menuList: () => "text-sm",
                       option: ({ isFocused, isSelected }) =>
                         cn(
-                          "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
+                          "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
-                          !isSelected &&
-                          "bg-accent text-accent-foreground",
+                            !isSelected &&
+                            "bg-accent text-accent-foreground",
                           !isFocused &&
-                          !isSelected &&
-                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                            !isSelected &&
+                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                         ),
                       singleValue: () => "text-foreground",
                       valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -898,7 +896,7 @@ export default function EducationContent({ userData }: educationProps) {
                         "p-1 text-muted-foreground hover:text-foreground",
                       dropdownIndicator: () =>
                         "p-1 text-muted-foreground hover:text-foreground",
-                      indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
+                      indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
                       noOptionsMessage: () =>
                         "text-muted-foreground p-2 text-sm",
                       loadingIndicator: () => "text-muted-foreground",
@@ -1088,8 +1086,8 @@ export default function EducationContent({ userData }: educationProps) {
                     onClick={handleAdd}
                     className={
                       isFormModified && !loading
-                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
-                        : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
+                        ? ""
+                        : "bg-muted text-muted-foreground cursor-not-allowed rounded-full"
                     }
                     disabled={!isFormModified || loading}
                   >

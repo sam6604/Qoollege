@@ -71,7 +71,7 @@ export function UniversityList({
 
   if (universities.length === 0) {
     return (
-      <p className="text-center text-gray-600 py-8">
+      <p className="text-center text-muted-foreground py-8">
         Sorry, but we couldn't find any colleges matching your profile at this
         moment. Please try again later, or contact one of our executives at
         help@qoollege.com for personalized recommendations.
@@ -101,7 +101,7 @@ export function UniversityList({
 
   return (
     <>
-      <div className="sticky top-16 md:top-16 bg-white z-40 border-b border-gray-200">
+      <div className="sticky top-16 md:top-16 bg-background z-40 border-b border">
         {/* Mobile view (single column) */}
         <div className="flex flex-col p-3 sm:hidden">
           <h2 className="text-base font-medium leading-tight pt-2 pb-2">
@@ -127,7 +127,7 @@ export function UniversityList({
           <h2 className="text-lg md:text-xl font-medium">
             Here are some colleges matching your profile:
           </h2>
-          <div className="flex-shrink-0">
+          <div className="shrink-0">
             {compareCount > 0 ? (
               <Button
                 className="gap-2 h-9 md:h-10 text-sm px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"

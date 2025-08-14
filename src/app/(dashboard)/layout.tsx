@@ -89,6 +89,7 @@ export default async function RootLayout({
   // Calculate user access permissions on server side
   const userAccess = getUserAccess(roles);
 
+  // handling internal-role redirects
   if (login === "true" && roles.includes("COUNSELOR")) {
     redirect("/counselor/tasks");
   }
@@ -99,6 +100,7 @@ export default async function RootLayout({
     redirect("/staff");
   }
 
+  // handling student/parent redirects
   if (
     !roles.includes("COUNSELOR") &&
     !roles.includes("SUPERUSER") &&
@@ -110,7 +112,9 @@ export default async function RootLayout({
 
     if (!hasStudentRole && !hasParentRole) {
       redirect("/role-selection");
-    } else if (hasStudentRole && user.state === "basic-info") {
+    }
+
+    if (hasStudentRole && user.state === "basic-info") {
       // Only redirect to onboarding if they haven't completed basic info
       redirect("/onboarding");
     }
@@ -119,7 +123,6 @@ export default async function RootLayout({
     //   redirect("/");
     // }
   }
-
   // Check if user has active subscription
   // const subscriptionActive = false;
   const subscriptionActive = session.user.isActive;

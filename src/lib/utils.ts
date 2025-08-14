@@ -194,7 +194,7 @@ export function buildFilterQueryString(
 }
 
 export const ensureUrlProtocol = (url?: string): string | null => {
-  if (!url || typeof url !== "string") return null
+  if (!url || typeof url !== "string") return null;
 
   // Reject URLs that don't start with http(s):// or www.
   if (!/^(https?:\/\/|www\.)/i.test(url.trim())) return null;
@@ -206,3 +206,24 @@ export const ensureUrlProtocol = (url?: string): string | null => {
 
   return url;
 };
+
+/**
+ * Converts a backend timestamp to a proper Date object, assuming the backend timestamp is in UTC.
+ * This handles the case where backend timestamps don't include timezone information.
+ *
+ * @param timestamp - The timestamp string from the backend (e.g., "2025-08-13T10:52:35.349486")
+ * @returns A Date object representing the timestamp in UTC, which will display in user's local timezone
+ */
+export function parseBackendTimestamp(timestamp: string): Date {
+  // If the timestamp already has timezone info (ends with 'Z' or has offset), use it as-is
+  if (
+    timestamp.endsWith("Z") ||
+    timestamp.includes("+") ||
+    timestamp.match(/-\d{2}:\d{2}$/)
+  ) {
+    return new Date(timestamp);
+  }
+
+  // Otherwise, assume it's UTC and append 'Z' to make it explicit
+  return new Date(timestamp + "Z");
+}
