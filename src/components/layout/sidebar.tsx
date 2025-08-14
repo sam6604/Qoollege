@@ -327,8 +327,7 @@ function CollapsibleNavItem({
                   asChild={!isDisabled}
                   isActive={isActive && !isDisabled}
                   className={
-                    "hover:bg-main/10" +
-                    (isDisabled ? " opacity-60 cursor-not-allowed" : "")
+                    "" + (isDisabled ? " opacity-60 cursor-not-allowed" : "")
                   }
                 >
                   {isDisabled ? (
@@ -369,24 +368,7 @@ export function AppSidebar({
   userRoles,
   scid,
 }: AppSidebarProps) {
-  const { isMobile, setOpenMobile } = useSidebar();
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
   const { data: clientSession } = useSession();
-
-  const handleLogoutClick = () => {
-    if (isMobile) setOpenMobile(false);
-  };
-
-  const handleSubMenuClick = () => {
-    if (isMobile) {
-      setOpenMobile(false);
-    }
-  };
-
-  const pathname = usePathname();
-
-  const isPreferencesActive = pathname === "/preferences";
-  const isSettingsActive = pathname === "/settings";
 
   const isParent = userRoles.includes("PARENT");
 
@@ -396,8 +378,8 @@ export function AppSidebar({
   const effectiveScid = scid || clientSession?.user?.scid;
 
   return (
-    <Sidebar>
-      <SidebarHeader className="border-b p-1 h-16">
+    <Sidebar variant="inset" className="backdrop-blur-md p-0">
+      <SidebarHeader className="p-1 h-16">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           {/* <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" /> */}
           <>
@@ -406,21 +388,21 @@ export function AppSidebar({
               height={39}
               src={"/qoollege.png"}
               alt="logo"
-              className="block dark:hidden px-2 pt-3"
+              className="block dark:hidden px-2 pt-3 ml-2"
             />
             <Image
               width={150}
               height={39}
               src={"/qoollege-dark.png"}
               alt="logo"
-              className="hidden dark:block px-2 pt-3"
+              className="hidden dark:block px-2 pt-3 ml-2"
             />
           </>
         </Link>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel>
+          {/* <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel> */}
           <SidebarGroupContent>
             <SidebarMenu>
               {(() => {

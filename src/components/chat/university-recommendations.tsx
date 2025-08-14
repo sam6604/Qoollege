@@ -37,15 +37,15 @@ interface UniversityRecommendationsProps {
 const getClassificationColor = (classification: string) => {
   switch (classification.toLowerCase()) {
     case "safety":
-      return "bg-green-100 text-green-800 border-green-200";
+      return "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800";
     case "target":
-      return "bg-blue-100 text-blue-800 border-blue-200";
+      return "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800";
     case "reach":
-      return "bg-orange-100 text-orange-800 border-orange-200";
+      return "bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-900/20 dark:text-orange-400 dark:border-orange-800";
     case "dream":
-      return "bg-purple-100 text-purple-800 border-purple-200";
+      return "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/20 dark:text-purple-400 dark:border-purple-800";
     default:
-      return "bg-gray-100 text-gray-800 border-gray-200";
+      return "bg-muted text-muted-foreground border-border";
   }
 };
 
@@ -79,8 +79,8 @@ export default function UniversityRecommendations({
   return (
     <div className="space-y-4 my-4">
       <div className="flex items-center gap-2 mb-3">
-        <GraduationCap className="w-5 h-5 text-blue-600" />
-        <h3 className="font-semibold text-gray-900">
+        <GraduationCap className="w-5 h-5 text-primary" />
+        <h3 className="font-semibold text-foreground">
           Personalized University Recommendations
         </h3>
         {profileSummary?.name && (
@@ -94,13 +94,13 @@ export default function UniversityRecommendations({
         {recommendations.map((university, index) => (
           <Card
             key={index}
-            className="hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-200 border border-gray-200 hover:border-blue-300 hover:scale-[1.01]"
+            className="hover:shadow-lg hover:shadow-primary/10 transition-all duration-200 border border-border hover:border-primary/50 hover:scale-[1.01]"
           >
             <CardHeader className="pb-2">
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <CardTitle className="text-base font-semibold text-gray-900">
+                    <CardTitle className="text-base font-semibold text-foreground">
                       {university.name}
                     </CardTitle>
                     {university.website && (
@@ -108,14 +108,14 @@ export default function UniversityRecommendations({
                         href={formatWebsiteUrl(university.website)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-blue-600 hover:text-blue-800 transition-colors"
+                        className="text-primary hover:text-primary/80 transition-colors"
                         title="Visit university website"
                       >
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-gray-600 mb-1">
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mb-1">
                     {university.location && (
                       <div className="flex items-center gap-1">
                         <MapPin className="w-3 h-3" />
@@ -124,7 +124,7 @@ export default function UniversityRecommendations({
                     )}
                     {/* {university.matchScore && (
                       <div className="flex items-center gap-1">
-                        <span className="font-medium text-blue-600">
+                        <span className="font-medium text-primary">
                           {Math.round(university.matchScore)}% match
                         </span>
                       </div>
@@ -144,8 +144,8 @@ export default function UniversityRecommendations({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2 text-xs">
                 {university.admissionRate && (
                   <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-gray-400" />
-                    <span className="text-gray-600">
+                    <Users className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-muted-foreground">
                       <span className="font-medium">Acceptance:</span>{" "}
                       {formatAdmissionRate(university.admissionRate)}
                     </span>
@@ -153,8 +153,8 @@ export default function UniversityRecommendations({
                 )}
                 {university.tuition && (
                   <div className="flex items-center gap-2">
-                    <DollarSign className="w-4 h-4 text-gray-400" />
-                    <span className="text-gray-600">
+                    <DollarSign className="w-4 h-4 text-muted-foreground" />
+                    <span className="text-muted-foreground">
                       <span className="font-medium">Tuition:</span>{" "}
                       {formatTuition(university.tuition)}
                     </span>
@@ -164,7 +164,7 @@ export default function UniversityRecommendations({
 
               {university.programs && university.programs.length > 0 && (
                 <div className="mb-2">
-                  <p className="text-xs font-medium text-gray-700 mb-1">
+                  <p className="text-xs font-medium text-foreground mb-1">
                     Popular Programs:
                   </p>
                   <div className="flex flex-wrap gap-1">
@@ -183,13 +183,13 @@ export default function UniversityRecommendations({
 
               {university.reasons && university.reasons.length > 0 && (
                 <div className="mb-3">
-                  <p className="text-xs font-medium text-gray-700 mb-1">
+                  <p className="text-xs font-medium text-foreground mb-1">
                     Why it's a great match:
                   </p>
-                  <ul className="text-xs text-gray-600 space-y-1">
+                  <ul className="text-xs text-muted-foreground space-y-1">
                     {university.reasons.slice(0, 1).map((reason, idx) => (
                       <li key={idx} className="flex items-start gap-2">
-                        <span className="text-blue-500 mt-0.5">•</span>
+                        <span className="text-primary mt-0.5">•</span>
                         <span>{reason}</span>
                       </li>
                     ))}
@@ -241,8 +241,8 @@ export default function UniversityRecommendations({
       </div>
 
       {profileSummary?.interests && profileSummary.interests.length > 0 && (
-        <div className="mt-4 p-3 bg-blue-50 rounded-lg border border-blue-200">
-          <p className="text-sm text-blue-800">
+        <div className="mt-4 p-3 bg-primary/5 rounded-lg border border-primary/20">
+          <p className="text-sm text-primary">
             <span className="font-medium">Based on your interests:</span>{" "}
             {profileSummary.interests.join(", ")}
           </p>

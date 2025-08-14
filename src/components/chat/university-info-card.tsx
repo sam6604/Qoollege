@@ -68,18 +68,18 @@ export default function UniversityInfoCard({
 }: UniversityInfoCardProps) {
   return (
     <div className="my-4">
-      <Card className="hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-200 border border-gray-200 hover:border-blue-300 hover:scale-[1.01] max-w-2xl">
+      <Card className="hover:shadow-lg hover:shadow-primary/10 transition-all duration-200 border border-border hover:border-primary/50 hover:scale-[1.01] max-w-2xl">
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between">
             <div className="flex-1">
               <div className="flex items-center gap-2 mb-1">
-                <GraduationCap className="w-5 h-5 text-blue-600" />
-                <CardTitle className="text-lg font-semibold text-gray-900">
+                <GraduationCap className="w-5 h-5 text-primary" />
+                <CardTitle className="text-lg font-semibold text-foreground">
                   {university.name}
                 </CardTitle>
               </div>
               {university.location && (
-                <div className="flex items-center gap-1 text-sm text-gray-600">
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
                   <MapPin className="w-3 h-3" />
                   <span>{university.location}</span>
                 </div>
@@ -90,7 +90,7 @@ export default function UniversityInfoCard({
                 asChild
                 variant="ghost"
                 size="sm"
-                className="text-blue-600 hover:text-blue-700"
+                className="text-primary hover:text-primary/80"
               >
                 <a
                   href={formatWebsiteUrl(university.website)}
@@ -106,7 +106,7 @@ export default function UniversityInfoCard({
 
         <CardContent className="pt-0">
           {university.description && (
-            <p className="text-sm text-gray-700 mb-3 leading-relaxed">
+            <p className="text-sm text-foreground mb-3 leading-relaxed">
               {university.description}
             </p>
           )}
@@ -114,12 +114,12 @@ export default function UniversityInfoCard({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3 text-sm">
             {university.admissionRate && (
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-gray-400" />
+                <Users className="w-4 h-4 text-muted-foreground" />
                 <div>
-                  <div className="font-medium text-gray-700">
+                  <div className="font-medium text-foreground">
                     Acceptance Rate
                   </div>
-                  <div className="text-gray-600">
+                  <div className="text-muted-foreground">
                     {formatAdmissionRate(university.admissionRate)}
                   </div>
                 </div>
@@ -127,12 +127,12 @@ export default function UniversityInfoCard({
             )}
             {university.tuitionInState && (
               <div className="flex items-center gap-2">
-                <DollarSign className="w-4 h-4 text-gray-400" />
+                <DollarSign className="w-4 h-4 text-muted-foreground" />
                 <div>
-                  <div className="font-medium text-gray-700">
+                  <div className="font-medium text-foreground">
                     In-State Tuition
                   </div>
-                  <div className="text-gray-600">
+                  <div className="text-muted-foreground">
                     {formatTuition(university.tuitionInState)}
                   </div>
                 </div>
@@ -140,10 +140,12 @@ export default function UniversityInfoCard({
             )}
             {university.studentBody && (
               <div className="flex items-center gap-2">
-                <GraduationCap className="w-4 h-4 text-gray-400" />
+                <GraduationCap className="w-4 h-4 text-muted-foreground" />
                 <div>
-                  <div className="font-medium text-gray-700">Student Body</div>
-                  <div className="text-gray-600">
+                  <div className="font-medium text-foreground">
+                    Student Body
+                  </div>
+                  <div className="text-muted-foreground">
                     {formatStudentBody(university.studentBody)}
                   </div>
                 </div>
@@ -154,10 +156,10 @@ export default function UniversityInfoCard({
           {university.keyPrograms &&
             university.keyPrograms !== "Not specified" && (
               <div className="mb-3">
-                <p className="text-sm font-medium text-gray-700 mb-1">
+                <p className="text-sm font-medium text-foreground mb-1">
                   Popular Programs:
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {university.keyPrograms}
                 </p>
               </div>
