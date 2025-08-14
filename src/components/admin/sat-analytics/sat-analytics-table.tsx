@@ -24,7 +24,7 @@ import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import { useFormContext } from "react-hook-form";
+import { useDebounce } from "@/hooks/use-debounce";
 interface SATAnalyticsTableProps {
     questionsData: QuestionItem[];
     currentFilters: SATAnalyticsFilters;
@@ -61,6 +61,8 @@ export default function SATAnalyticsTable({
 
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [questionToDelete, setQuestionToDelete] = useState<{ id: string; text: string } | null>(null);
+
+    const debouncedSearchQuery = useDebounce(questionSearch, 500);
 
     const handleConfirmDelete = async () => {
         if (questionToDelete) {
@@ -114,7 +116,7 @@ export default function SATAnalyticsTable({
         });
     };
 
-    const navigateWithFilters = (newFilters: SATAnalyticsFilters) => {
+    const navigateWithFilters = useCallback( (newFilters: SATAnalyticsFilters) => {
         const searchParams = new URLSearchParams();
 
         // Add each filter parameter if it has a value
@@ -127,7 +129,7 @@ export default function SATAnalyticsTable({
 
         // Navigate to the same page with updated query parameters
         router.push(`${pathname}?${searchParams.toString()}`);
-    }
+    }, [pathname, router]);
 
     // Handle filter changes and navigate
     const handleFilterChange = (filterType: string, value: string) => {
@@ -329,18 +331,17 @@ export default function SATAnalyticsTable({
 
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const value = e.target.value
-
         setQuestionSearch(value)
+    };
 
+    useEffect(() => {
         const newFilters: SATAnalyticsFilters = {
             ...currentFilters,
             skip: 0,
-            search: value === "" ? undefined : value,
-        };
-
-        navigateWithFilters(newFilters);
-
-    };
+            search: debouncedSearchQuery === "" ? undefined : debouncedSearchQuery,
+          };
+          navigateWithFilters(newFilters);
+    }, [debouncedSearchQuery, currentFilters, navigateWithFilters]);
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [

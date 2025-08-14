@@ -1,10 +1,6 @@
 import { auth } from "@/auth";
 import { QuestionRenderer } from "@/components/admin/sat-analytics/question-renderer";
 
-type PageProps = {
-    id: string;
-};
-
 async function getQuestionData(id: string, token: string) {
     if (!id || !token) {
         return;
@@ -36,10 +32,10 @@ async function getQuestionData(id: string, token: string) {
 export default async function QuestionDetail({
     params,
 }: {
-    params: Promise<PageProps>;
+    params: {id: string};
 }) {
 
-    const { id } = await params
+    const { id } = params
     const session = await auth()
 
     if (!session?.backendToken) {
