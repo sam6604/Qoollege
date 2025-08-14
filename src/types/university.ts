@@ -92,24 +92,24 @@ export interface University {
       min: number;
       max: number;
       avg: number;
-      perc25: number;
-      perc50: number;
-      perc75: number;
+      perc25: number | string;
+      perc50: number | string;
+      perc75: number | string;
     };
     ACT: {
       min: number;
       max: number;
       avg: number;
-      perc25: number;
-      perc50: number;
-      perc75: number;
+      perc25: number | string;
+      perc50: number | string;
+      perc75: number | string;
     };
     CGPA: {
       min: number;
       avg: number;
-      perc25: number;
-      perc50: number;
-      perc75: number;
+      perc25: number | string;
+      perc50: number | string;
+      perc75: number | string;
     };
     weighted_CGPA: {
       min: number;

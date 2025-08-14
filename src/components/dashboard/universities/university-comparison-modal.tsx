@@ -681,7 +681,8 @@ function UniversityComparisonCard({
                         25th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores?.perc25 != null
+                        {cgpaScores?.perc25 != null &&
+                        typeof cgpaScores.perc25 === "number"
                           ? cgpaScores.perc25.toFixed(2)
                           : "Not available"}
                       </p>
@@ -689,7 +690,8 @@ function UniversityComparisonCard({
                     <div className="bg-[hsl(var(--success))]/15 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">Median</p>
                       <p className="text-sm font-medium">
-                        {cgpaScores?.perc50 != null
+                        {cgpaScores?.perc50 != null &&
+                        typeof cgpaScores.perc50 === "number"
                           ? cgpaScores.perc50.toFixed(2)
                           : "Not available"}
                       </p>
@@ -699,7 +701,8 @@ function UniversityComparisonCard({
                         75th Percentile
                       </p>
                       <p className="text-sm font-medium">
-                        {cgpaScores?.perc75 != null
+                        {cgpaScores?.perc75 != null &&
+                        typeof cgpaScores.perc75 === "number"
                           ? cgpaScores.perc75.toFixed(2)
                           : "Not available"}
                       </p>

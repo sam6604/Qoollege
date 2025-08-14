@@ -680,7 +680,8 @@ export default function UniversityProfile({
                           25th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores.perc25 != null
+                          {cgpaScores.perc25 != null &&
+                          typeof cgpaScores.perc25 === "number"
                             ? cgpaScores.perc25.toFixed(2)
                             : "Not available"}
                         </p>
@@ -690,7 +691,8 @@ export default function UniversityProfile({
                           Median (50th)
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores.perc50 != null
+                          {cgpaScores.perc50 != null &&
+                          typeof cgpaScores.perc50 === "number"
                             ? cgpaScores.perc50.toFixed(2)
                             : "Not available"}
                         </p>
@@ -700,7 +702,8 @@ export default function UniversityProfile({
                           75th Percentile
                         </p>
                         <p className="text-xl font-semibold">
-                          {cgpaScores.perc75 != null
+                          {cgpaScores.perc75 != null &&
+                          typeof cgpaScores.perc75 === "number"
                             ? cgpaScores.perc75.toFixed(2)
                             : "Not available"}
                         </p>
