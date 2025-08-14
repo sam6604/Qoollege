@@ -83,14 +83,14 @@ function ErrorMessage({ message }: { message: string }) {
 export default async function SATAnalyticsPage({
     searchParams,
 }: {
-    searchParams: { [key: string]: string | string[] | undefined };
+    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
     const session = await auth();
     if (!session) {
         redirect("/sign-in");
     }
 
-    const params = searchParams;
+    const params = await searchParams;
 
     const search = typeof params.search === "string" ? params.search : undefined;
     const skip = params.skip ? Number(params.skip) : 0;

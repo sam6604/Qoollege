@@ -29,13 +29,14 @@ async function getQuestionData(id: string, token: string) {
         return null;
     }
 }
+
 export default async function QuestionDetail({
     params,
-}: {
-    params: {id: string};
-}) {
+  }: {
+    params: Promise<{ id: string }>;
+  }) {
 
-    const { id } = params
+    const { id } = await params
     const session = await auth()
 
     if (!session?.backendToken) {
@@ -54,9 +55,9 @@ export default async function QuestionDetail({
         )
     }
 
-        return (
-            <div className="container mx-auto p-6">
-              <QuestionRenderer question={questionData} />
-            </div>
-          )
+    return (
+        <div className="container mx-auto p-6">
+            <QuestionRenderer question={questionData} />
+        </div>
+    )
 }
