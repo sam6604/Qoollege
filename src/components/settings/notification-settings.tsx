@@ -35,9 +35,11 @@ export default function NotificationSettings() {
   ]);
 
   const handleToggle = (id: string) => {
-    setSettings(settings.map(setting => 
-      setting.id === id ? { ...setting, enabled: !setting.enabled } : setting
-    ));
+    setSettings(
+      settings.map((setting) =>
+        setting.id === id ? { ...setting, enabled: !setting.enabled } : setting
+      )
+    );
   };
 
   return (
@@ -51,10 +53,12 @@ export default function NotificationSettings() {
             className="flex flex-row items-center justify-between space-x-4"
           >
             <div className="flex-1 space-y-1">
-              <Label htmlFor={setting.id} className="text-base text-[#18181B]">
+              <Label htmlFor={setting.id} className="text-base">
                 {setting.title}
               </Label>
-              <p className="text-sm text-[#71717A]">{setting.description}</p>
+              <p className="text-sm text-muted-foreground">
+                {setting.description}
+              </p>
             </div>
             <Switch
               id={setting.id}
@@ -72,4 +76,3 @@ export default function NotificationSettings() {
     </div>
   );
 }
-

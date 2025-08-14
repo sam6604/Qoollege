@@ -91,7 +91,7 @@ export default function NotificationsPanel() {
     <div className="">
       {/* Notifications Content */}
       <div className="max-w-8xl my-3 ">
-      <div className="bg-white rounded-lg shadow">
+      <div className="bg-white rounded-lg shadow-sm">
       <div className="flex items-center justify-between mt-8 p-4 border-b">
             <h2 className="text-lg font-semibold">Notifications</h2>
             <Button variant="link" className="text-blue-600 hover:text-blue-700">
@@ -101,7 +101,7 @@ export default function NotificationsPanel() {
           </div>
           </div>
       <div className="max-w-8xl mx-auto">
-        <div className="bg-white rounded-lg shadow ">
+        <div className="bg-white rounded-lg shadow-sm ">
             {Object.entries(notifications).map(([date, items]) => (
               <div key={date} className="mb-3 ">
                 <div className=" px-4 py-2 bg-gray-50 border-y">

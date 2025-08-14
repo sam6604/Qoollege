@@ -208,14 +208,14 @@ export default function UniversityProgramSelector({
     <div className="grid md:grid-cols-2 gap-4">
       {/* University Selector */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700">College</label>
+        <label className="text-sm font-medium text-foreground">College</label>
         <Popover open={openUniversity} onOpenChange={setOpenUniversity}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
               role="combobox"
               aria-expanded={openUniversity}
-              className="w-full justify-between h-12 text-left font-normal border-2 hover:border-blue-300 focus:border-blue-500 transition-colors"
+              className="w-full justify-between h-12 text-left font-normal border hover:border-ring focus:border-ring transition-colors"
             >
               <span className="truncate">
                 {selectedUniversity
@@ -246,25 +246,29 @@ export default function UniversityProgramSelector({
                   )}
                 </CommandEmpty>
 
-                {
-                  recommendedUniversities.length > 0 && (
-                    <CommandGroup heading="Recommended">
-                      {recommendedUniversities
-                        .map((university) => (
-                          <CommandItem
-                            key={university.id}
-                            value={university.name}
-                            onSelect={() => handleUniversitySelect({ id: university.id, name: university.name })}
-                          >
-                            <div>
-                              <div className="font-medium">{university.name}</div>
-                              <div className="text-sm text-gray-500">{university.state}</div>
-                            </div>
-                          </CommandItem>
-                        ))}
-                    </CommandGroup>
-                  )
-                }
+                {recommendedUniversities.length > 0 && (
+                  <CommandGroup heading="Recommended">
+                    {recommendedUniversities.map((university) => (
+                      <CommandItem
+                        key={university.id}
+                        value={university.name}
+                        onSelect={() =>
+                          handleUniversitySelect({
+                            id: university.id,
+                            name: university.name,
+                          })
+                        }
+                      >
+                        <div>
+                          <div className="font-medium">{university.name}</div>
+                          <div className="text-sm text-muted-foreground">
+                            {university.state}
+                          </div>
+                        </div>
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                )}
 
                 <CommandGroup heading="All colleges">
                   {universities
@@ -282,7 +286,7 @@ export default function UniversityProgramSelector({
                       >
                         <div>
                           <div className="font-medium">{university.name}</div>
-                          <div className="text-sm text-gray-500">
+                          <div className="text-sm text-muted-foreground">
                             {university.state}
                           </div>
                         </div>
@@ -297,7 +301,7 @@ export default function UniversityProgramSelector({
 
       {/* Program Selector */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700">Program</label>
+        <label className="text-sm font-medium text-foreground">Program</label>
         <Popover open={openProgram} onOpenChange={setOpenProgram}>
           <PopoverTrigger asChild>
             <Button
@@ -305,7 +309,7 @@ export default function UniversityProgramSelector({
               role="combobox"
               aria-expanded={openProgram}
               disabled={!selectedUniversity}
-              className="w-full justify-between h-12 text-left font-normal border-2 hover:border-blue-300 focus:border-blue-500 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full justify-between h-12 text-left font-normal border hover:border-ring focus:border-ring transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <span className="truncate">
                 {selectedProgram && selectedProgram.name
@@ -352,7 +356,7 @@ export default function UniversityProgramSelector({
                       >
                         <div>
                           <div className="font-medium">{program.title}</div>
-                          <div className="text-sm text-gray-500">
+                          <div className="text-sm text-muted-foreground">
                             {program.designation}
                           </div>
                         </div>

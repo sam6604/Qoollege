@@ -254,7 +254,7 @@ export default function UniversityListWithComparison({
     <div className="flex flex-col md:flex-row gap-8">
       <div className="flex-1">
         {/* Sticky header section */}
-        <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-gray-200/60">
+        <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
             <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
               <span className="whitespace-nowrap">College List</span>

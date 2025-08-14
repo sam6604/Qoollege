@@ -158,7 +158,7 @@ export const JsonFieldRenderer: React.FC<JsonFieldRendererProps> = ({
 
   return (
     <div className="flex items-start gap-2 p-2 border rounded-md bg-background">
-      <div className="space-y-2 flex-grow">
+      <div className="space-y-2 grow">
         <div className="flex items-center gap-2">
           <Input
             value={currentKey} // Use local state for display and editing

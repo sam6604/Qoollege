@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Geist, Karla } from "next/font/google";
+import { Geist, Inter, Karla } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { CSPostHogProvider } from "@/lib/PHProvider";
 import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
-import Head from "next/head";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
 import { auth } from "@/auth";
+import ThemeToggle from "@/components/ui/theme-toggle";
 
-const figtree = Karla({
+const figtree = Inter({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700", "800"],
   variable: "--font-figtree",
@@ -21,6 +21,9 @@ const figtree = Karla({
 export const metadata: Metadata = {
   title: "Qoollege",
   description: "WIP",
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default async function RootLayout({
@@ -30,12 +33,9 @@ export default async function RootLayout({
 }>) {
   const session = await auth();
   return (
-    <html lang="en">
-      <Head>
-        <link rel="icon" href="/favicon.ico" />
-      </Head>
+    <html lang="en" suppressHydrationWarning>
       <CSPostHogProvider>
-        <body className={figtree.className + " text-[#171717]"}>
+        <body className={figtree.className}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
           <SessionProvider
             session={session}
@@ -47,6 +47,7 @@ export default async function RootLayout({
             <Toaster />
             <QueryProvider>{children}</QueryProvider>
           </SessionProvider>
+          <ThemeToggle />
           <Script
             async
             src="https://cdn.promotekit.com/promotekit.js"

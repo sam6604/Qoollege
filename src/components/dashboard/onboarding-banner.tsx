@@ -13,7 +13,7 @@ export function OnboardingBanner({
   link,
 }: OnboardingBannerProps) {
   return (
-    <div className="pointer-events-auto overflow-hidden bg-gradient-to-r from-main to-main/90 text-white shadow-lg transition-all hover:shadow-2xl group sm:rounded-xl duration-200">
+    <div className="pointer-events-auto overflow-hidden bg-linear-to-r from-main to-main/90 text-white shadow-lg transition-all hover:shadow-2xl group sm:rounded-xl duration-200">
       <Link
         href={link}
         className="flex items-center justify-between px-6 py-4 sm:px-8"
@@ -41,7 +41,7 @@ export function OnboardingBanner({
             <p className="mt-1 text-sm text-primary-light/90">{subtitle}</p>
           </div>
         </div>
-        <div className="ml-4 flex-shrink-0">
+        <div className="ml-4 shrink-0">
           <ArrowRight className="size-8 text-primary-light group-hover:translate-x-2 duration-200" />
         </div>
       </Link>

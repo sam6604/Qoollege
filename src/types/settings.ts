@@ -5,6 +5,7 @@ export interface NavItem {
   title: string;
   href: string;
   icon: LucideIcon;
+  children?: NavItem[];
 }
 
 export interface SettingsTab {

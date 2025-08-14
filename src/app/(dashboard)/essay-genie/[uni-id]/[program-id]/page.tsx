@@ -22,7 +22,6 @@ export default function EssayPIQPage() {
   const addQuestionButtonRef = useRef<HTMLButtonElement>(null);
   const [hasError, setHasError] = useState(false);
 
-
   const router = useRouter();
   const params = useParams();
   const uniId = params["uni-id"];
@@ -36,7 +35,7 @@ export default function EssayPIQPage() {
 
   const generatePIQ = useCallback(async () => {
     setIsLoading(true);
-    setHasError(false)
+    setHasError(false);
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
@@ -54,7 +53,7 @@ export default function EssayPIQPage() {
     if (error) {
       console.error("Error starting essay generation:", error);
       toast.error("Failed to load essays. Please try again.");
-      setHasError(true)
+      setHasError(true);
       setIsLoading(false);
       return;
     }
@@ -108,7 +107,7 @@ export default function EssayPIQPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex items-center justify-center">
+      <div className="min-h-screen bg-background flex items-center justify-center">
         <LoadingAnimation size="lg" />
       </div>
     );
@@ -116,10 +115,17 @@ export default function EssayPIQPage() {
 
   if (hasError) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50 flex flex-col items-center justify-center text-center px-4">
-        <h2 className="text-2xl font-bold text-red-600 mb-4">Failed to load essays</h2>
-        <p className="text-gray-600 mb-6">Something went wrong while fetching the PIQs.</p>
-        <Button onClick={() => router.refresh()} className="bg-primary text-primary-foreground">
+      <div className="min-h-screen bg-linear-to-br from-blue-50 via-white to-purple-50 flex flex-col items-center justify-center text-center px-4">
+        <h2 className="text-2xl font-bold text-red-600 mb-4">
+          Failed to load essays
+        </h2>
+        <p className="text-gray-600 mb-6">
+          Something went wrong while fetching the PIQs.
+        </p>
+        <Button
+          onClick={() => router.refresh()}
+          className="bg-primary text-primary-foreground"
+        >
           Refresh Page
         </Button>
       </div>
@@ -129,38 +135,36 @@ export default function EssayPIQPage() {
   return (
     <div className="min-h-[calc(100vh-5rem)]">
       <div className="py-4 px-4">
-        <Card className="mb-8 shadow-lg border bg-white">
+        <Card className="mb-8 shadow-lg border">
           <CardContent className="pt-4">
             <div className="text-center">
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => router.push("/essay-genie")}
-                className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+                className="flex items-center gap-2 text-muted-foreground hover:text-foreground"
               >
                 <ArrowLeft className="h-4 w-4" />
                 Back
               </Button>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                {universityName}
-              </h1>
-              <p className="text-lg text-gray-600">{programName}</p>
+              <h1 className="text-3xl font-bold mb-2">{universityName}</h1>
+              <p className="text-lg text-muted-foreground">{programName}</p>
             </div>
           </CardContent>
         </Card>
 
         {/* PIQ List */}
-        <Card className="shadow-lg border bg-white">
+        <Card className="shadow-lg border">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-blue-600" />
+                <BookOpen className="h-5 w-5 text-primary" />
                 Personal Insight Questions
               </CardTitle>
               <Button
                 ref={addQuestionButtonRef}
                 onClick={() => setShowAddDialog(true)}
-                className="flex items-center gap-2 bg-primary text-primary-foreground hover:bg-"
+                className="flex items-center gap-2"
               >
                 <Plus className="h-4 w-4" />
                 Add Question
@@ -170,16 +174,16 @@ export default function EssayPIQPage() {
           <CardContent>
             {essayPiq.length === 0 ? (
               <div className="text-center py-12">
-                <BookOpen className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
+                <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">
                   No questions available
                 </h3>
-                <p className="text-gray-600 mb-4">
+                <p className="text-muted-foreground mb-4">
                   Get started by adding your first question
                 </p>
                 <Button
                   onClick={() => setShowAddDialog(true)}
-                  className="bg-primary text-primary-foreground hover:bg- flex items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   Add Question
@@ -190,20 +194,20 @@ export default function EssayPIQPage() {
                 {essayPiq.map((piq, index) => (
                   <Card
                     key={piq.id}
-                    className="border-2 hover:border-blue-200 transition-colors cursor-pointer group"
+                    className="border hover:border-ring transition-colors cursor-pointer group"
                   >
                     <CardContent className="p-6">
                       <div className="flex items-start justify-between">
                         <div className="flex-1">
                           <div className="flex items-center gap-3 mb-3">
-                            <span className="flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-600 rounded-full text-sm font-semibold">
+                            <span className="flex items-center justify-center w-8 h-8 bg-primary/10 text-primary rounded-full text-sm font-semibold">
                               {index + 1}
                             </span>
                           </div>
-                          <p className="text-gray-800 leading-relaxed mb-4 line-clamp-3">
+                          <p className="leading-relaxed mb-4 line-clamp-3">
                             {piq.question}
                           </p>
-                          <div className="text-sm text-gray-500">
+                          <div className="text-sm text-muted-foreground">
                             Word limit: {piq.wordLimit} words
                           </div>
                         </div>
@@ -211,7 +215,7 @@ export default function EssayPIQPage() {
                           onClick={() =>
                             router.push(`/essay-genie/piq/${piq.id}`)
                           }
-                          className="ml-4 bg-primary text-primary-foreground hover:bg- group-hover:scale-105 transition-transform"
+                          className="ml-4 group-hover:scale-105 transition-transform"
                         >
                           {piq.ucq_generated ? "Continue" : "Start"}
                         </Button>

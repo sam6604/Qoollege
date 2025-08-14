@@ -94,7 +94,7 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
                                     className={`flex items-start gap-3 ${message.sender === "user" ? "flex-row-reverse" : ""}`}
                                 >
                                     <div
-                                        className={`flex-shrink-0 w-10 h-10 rounded-full shadow-md ${message.sender === "user"
+                                        className={`shrink-0 w-10 h-10 rounded-full shadow-md ${message.sender === "user"
                                             ? "bg-gray-100 flex items-center justify-center"
                                             : "overflow-hidden"
                                             }`}

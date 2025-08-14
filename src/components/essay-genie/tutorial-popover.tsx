@@ -95,11 +95,10 @@ export default function TutorialPopover({
             <X className="h-4 w-4" />
           </Button>
         </div>
-        <div className="text-sm text-gray-600 space-y-2">{description}</div>
-        <Button
-          onClick={handleDismiss}
-          className="w-full mt-4 bg-primary text-primary-foreground hover:bg-main/90"
-        >
+        <div className="text-sm text-muted-foreground space-y-2">
+          {description}
+        </div>
+        <Button onClick={handleDismiss} className="w-full mt-4">
           Got it!
         </Button>
       </PopoverContent>

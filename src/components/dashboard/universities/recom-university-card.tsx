@@ -111,18 +111,19 @@ export function RecomUniversityCard({
 
     if (percentage >= 80) {
       return {
-        badgeClass: "bg-green-600 hover:bg-green-700 text-white",
-        borderClass: "border-t-green-500",
+        badgeClass:
+          "bg-[hsl(var(--success))] hover:brightness-110 text-[hsl(var(--success-foreground))]",
+        borderClass: "border-t-[hsl(var(--success))]",
       };
     } else if (percentage >= 50) {
       return {
-        badgeClass: "bg-blue-600 hover:bg-blue-700 text-white",
-        borderClass: "border-t-blue-500",
+        badgeClass: "bg-primary hover:brightness-110 text-primary-foreground",
+        borderClass: "border-t-primary",
       };
     } else {
       return {
-        badgeClass: "bg-yellow-700 hover:bg-yellow-800 text-white",
-        borderClass: "border-t-yellow-500",
+        badgeClass: "bg-amber-600 hover:brightness-110 text-amber-50",
+        borderClass: "border-t-amber-500",
       };
     }
   };
@@ -136,14 +137,14 @@ export function RecomUniversityCard({
         return {
           variant: "default" as const,
           className:
-            "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/20 dark:text-green-400 dark:border-green-800 hover:bg-green-200",
+            "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/30 hover:bg-[hsl(var(--success))]/20",
           icon: Shield,
         };
       case "target":
         return {
           variant: "default" as const,
           className:
-            "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/20 dark:text-blue-400 dark:border-blue-800 hover:bg-blue-200",
+            "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20",
           icon: Target,
         };
       case "reach":
@@ -205,7 +206,7 @@ export function RecomUniversityCard({
         <div className="p-5 pt-6">
           {/* University header */}
           <div className="flex items-start gap-4 mb-5">
-            <div className="h-14 w-14 rounded-lg flex-shrink-0 relative overflow-hidden bg-muted/30 border shadow-sm">
+            <div className="h-14 w-14 rounded-lg shrink-0 relative overflow-hidden bg-muted/30 border shadow-xs">
               {!logoError ? (
                 <Image
                   src={`/api/university-logo/${university.university_id}`}
@@ -227,14 +228,14 @@ export function RecomUniversityCard({
                 </h3>
                 {/* <Badge
                   variant="default"
-                  className={`text-sm px-3 py-1.5 font-bold flex-shrink-0 ${acceptanceStyle.badgeClass}`}
+                  className={`text-sm px-3 py-1.5 font-bold shrink-0 ${acceptanceStyle.badgeClass}`}
                 >
                   {formatPercentage(acceptanceRate)} chances
                 </Badge> */}
                 {university.classification && (
                   <Badge
                     variant={classificationStyle.variant}
-                    className={`flex items-center gap-1 text-sm px-3 py-1.5 font-bold flex-shrink-0 ${classificationStyle.className}`}
+                    className={`flex items-center gap-1 text-sm px-3 py-1.5 font-bold shrink-0 ${classificationStyle.className}`}
                   >
                     <classificationStyle.icon className="h-3 w-3" />
                     {university.classification}
@@ -271,81 +272,18 @@ export function RecomUniversityCard({
           {/* Match indicators - removed since classification is now next to the name */}
 
           {/* Key stats */}
-          <div className="grid grid-cols-2 gap-x-6 gap-y-4 mb-5">
-            <div className="flex items-center gap-2">
-              <div className="bg-blue-50 dark:bg-blue-900/20 p-1.5 rounded-md">
-                <BarChart3 className="h-4 w-4 text-blue-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Acceptance</p>
-                <p className="font-medium">
-                  {safeGet(
-                    () => formatPercentage(university.acceptance_rate),
-                    "Not available"
-                  )}
-                </p>
-              </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div className="bg-primary/10 p-1.5 rounded-md">
+              <BarChart3 className="h-4 w-4 text-primary" />
             </div>
-            <div className="flex items-center gap-2">
-              <div className="bg-green-50 dark:bg-green-900/20 p-1.5 rounded-md">
-                <Award className="h-4 w-4 text-green-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">Graduation Rate</p>
-                <p className="font-medium">
-                  {safeGet(
-                    () =>
-                      university.university.academics.graduation_rate
-                        ? formatPercentage(
-                            university.university.academics.graduation_rate
-                          )
-                        : "Not available",
-                    "Not available"
-                  )}
-                </p>
-              </div>
+            <div className="bg-[hsl(var(--success))]/10 p-1.5 rounded-md">
+              <Award className="h-4 w-4 text-[hsl(var(--success))]" />
             </div>
-            <div className="flex items-center gap-2">
-              <div className="bg-purple-50 dark:bg-purple-900/20 p-1.5 rounded-md">
-                <BookOpen className="h-4 w-4 text-purple-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">SAT Range</p>
-
-                <p className="font-medium">
-                  {university.university.admissions.SAT.min &&
-                  university.university.admissions.SAT.max ? (
-                    <span>
-                      {university.university.admissions.SAT.min}-
-                      {university.university.admissions.SAT.max}
-                    </span>
-                  ) : (
-                    "Not available"
-                  )}
-                  {/* {safeGet(
-                    () =>
-                      `${university.university.admissions.SAT.min}-${university.university.admissions.SAT.max}`,
-                    "Not available"
-                  )} */}
-                </p>
-              </div>
+            <div className="bg-accent/10 p-1.5 rounded-md">
+              <BookOpen className="h-4 w-4 text-accent" />
             </div>
-            <div className="flex items-center gap-2">
-              <div className="bg-amber-50 dark:bg-amber-900/20 p-1.5 rounded-md">
-                <DollarSign className="h-4 w-4 text-amber-600" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">In-State</p>
-                <p className="font-medium">
-                  {safeGet(
-                    () =>
-                      formatCurrency(
-                        university.university.academics.tuition.in_state
-                      ),
-                    "Not available"
-                  )}
-                </p>
-              </div>
+            <div className="bg-amber-100 dark:bg-amber-900/20 p-1.5 rounded-md">
+              <DollarSign className="h-4 w-4 text-amber-600" />
             </div>
           </div>
         </div>
@@ -371,7 +309,7 @@ export function RecomUniversityCard({
               {hasReason ? (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <Award className="h-4 w-4 text-green-600" />
+                    <Award className="h-4 w-4 text-[hsl(var(--success))]" />
                     Why This College Matches Your Profile
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
@@ -390,17 +328,17 @@ export function RecomUniversityCard({
               ) : showEnrichmentIndicators ? (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <Award className="h-4 w-4 text-green-600" />
+                    <Award className="h-4 w-4 text-[hsl(var(--success))]" />
                     Why This College Matches Your Profile
                     <div className="flex items-center gap-1 ml-2">
-                      <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent"></div>
-                      <span className="text-xs text-blue-600">
+                      <div className="animate-spin rounded-full h-3 w-3 border border-primary border-t-transparent"></div>
+                      <span className="text-xs text-primary">
                         Generating...
                       </span>
                     </div>
                   </h4>
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                    <p className="text-sm text-blue-700">
+                  <div className="bg-primary/10 border border-primary/20 rounded-lg p-3">
+                    <p className="text-sm text-primary">
                       ⚡ We're analyzing this college's fit with your profile
                       and will show personalized match reasons shortly. This
                       helps you understand why this college is recommended for
@@ -458,8 +396,8 @@ export function RecomUniversityCard({
                     <Lightbulb className="h-4 w-4 text-amber-600" />
                     Recommendations for You
                     <div className="flex items-center gap-1 ml-2">
-                      <div className="animate-spin rounded-full h-3 w-3 border border-blue-600 border-t-transparent"></div>
-                      <span className="text-xs text-blue-600">
+                      <div className="animate-spin rounded-full h-3 w-3 border border-primary border-t-transparent"></div>
+                      <span className="text-xs text-primary">
                         Generating...
                       </span>
                     </div>

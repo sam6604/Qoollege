@@ -467,12 +467,12 @@ export default function ResumeUpload({ userData }: ResumeUploadProps) {
       <div className="mb-6">
         <h2 className="text-lg font-medium mb-2">Education Details</h2>
         <Tabs defaultValue="education" className="w-full">
-          <TabsList className="bg-transparent data-[state=active]:bg-transparent">
+          <TabsList className="bg-muted">
             {TABS.map((tab) => (
               <TabsTrigger
                 key={tab.id}
                 value={tab.id}
-                className="data-[state=active]:shadow-none data-[state=active]:border-b-2 border-b-primary rounded-none"
+                className="data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-none data-[state=active]:border-b-2 border-b-primary rounded-none"
               >
                 {tab.label}
               </TabsTrigger>

@@ -223,7 +223,7 @@ export function TaskDetailDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <div className="flex-grow overflow-y-auto flex flex-col gap-6 pr-2">
+          <div className="grow overflow-y-auto flex flex-col gap-6 pr-2">
             {/* Task Details */}
             <div className="space-y-4 mb-6">
               {/* Task Type and Category */}
@@ -327,7 +327,7 @@ export function TaskDetailDialog({
             <Separator />
 
             {/* Comments Section */}
-            <div className="flex-grow flex flex-col mt-6">
+            <div className="grow flex flex-col mt-6">
               <div className="flex items-center mb-4">
                 <MessageSquare className="h-5 w-5 mr-2" />
                 <h3 className="font-semibold">Comments</h3>
@@ -337,7 +337,7 @@ export function TaskDetailDialog({
               </div>
 
               {/* Comments List */}
-              <ScrollArea className="flex-grow mb-4 max-h-60">
+              <ScrollArea className="grow mb-4 max-h-60">
                 {isLoadingComments ? (
                   <div className="flex items-center justify-center py-8">
                     <Loader2 className="h-6 w-6 animate-spin" />
@@ -356,7 +356,7 @@ export function TaskDetailDialog({
                               comment.author.last_name[0]}
                           </AvatarFallback>
                         </Avatar>
-                        <div className="flex-grow">
+                        <div className="grow">
                           <div className="bg-muted rounded-lg p-3">
                             <div className="flex items-center justify-between mb-1">
                               <span className="font-medium text-sm">
