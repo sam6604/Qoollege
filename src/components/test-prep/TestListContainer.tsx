@@ -721,7 +721,7 @@ export default function TestListContainer() {
                           </>
                         )}
                         {effectiveStatus === "not_started" && (
-                          <Link href={`/test-prep/${t.id}/instructions`}>
+                          <Link href={`/test-prep/${t.id}/test`}>
                             <Button size="sm">Start</Button>
                           </Link>
                         )}

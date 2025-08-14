@@ -436,7 +436,11 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
                               <span className="font-medium text-xs mt-0.5 min-w-[1.5rem]">
                                 {String.fromCharCode(65 + i)}.
                               </span>
-                              <LaTeXRenderer content={opt} className="flex-1" />
+                              <LaTeXRenderer
+                                content={opt}
+                                className="flex-1"
+                                compactSpacing={true}
+                              />
                               {isSelected && !isCorrect && (
                                 <span className="text-xs font-medium bg-red-100 text-red-800 px-2 py-1 rounded">
                                   Your answer

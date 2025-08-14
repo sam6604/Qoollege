@@ -532,6 +532,7 @@ export default function TestInterface({ testId }: { testId: string }) {
                                   <LaTeXRenderer
                                     content={opt}
                                     className="text-sm leading-relaxed flex-1"
+                                    compactSpacing={true}
                                   />
                                   <RadioGroupItem
                                     key={`${qid}-${i}`}
