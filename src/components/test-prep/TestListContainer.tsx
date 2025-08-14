@@ -39,7 +39,7 @@ import {
   Clock,
 } from "lucide-react";
 
-const PAGE_SIZE = 12;
+const PAGE_SIZE = 10;
 
 export default function TestListContainer() {
   const router = useRouter();
