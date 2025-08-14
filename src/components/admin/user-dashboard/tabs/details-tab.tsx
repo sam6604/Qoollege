@@ -42,7 +42,7 @@ export default function DetailsTab({ userDetails }: { userDetails: User }) {
                                 {/* Left Column */}
                                 <div className="space-y-3">
                                     <div className="flex items-center text-gray-600">
-                                        <Mail className="h-4 w-4 mr-2 flex-shrink-0" />
+                                        <Mail className="h-4 w-4 mr-2 shrink-0" />
                                         <div>
                                             <span className="text-xs text-gray-500 block">Email</span>
                                             <span className="text-sm">{userDetails?.email || "N/A"}</span>
@@ -50,7 +50,7 @@ export default function DetailsTab({ userDetails }: { userDetails: User }) {
                                     </div>
 
                                     <div className="flex items-center text-gray-600">
-                                        <Users className="h-4 w-4 mr-2 flex-shrink-0" />
+                                        <Users className="h-4 w-4 mr-2 shrink-0" />
                                         <div>
                                             <span className="text-xs text-gray-500 block">Gender</span>
                                             <span className="text-sm capitalize">{userDetails?.gender || "N/A"}</span>
@@ -58,7 +58,7 @@ export default function DetailsTab({ userDetails }: { userDetails: User }) {
                                     </div>
 
                                     <div className="flex items-center text-gray-600">
-                                        <Calendar className="h-4 w-4 mr-2 flex-shrink-0" />
+                                        <Calendar className="h-4 w-4 mr-2 shrink-0" />
                                         <div>
                                             <span className="text-xs text-gray-500 block">Date of Birth</span>
                                             <span className="text-sm">
@@ -73,7 +73,7 @@ export default function DetailsTab({ userDetails }: { userDetails: User }) {
                                 {/* Right Column */}
                                 <div className="space-y-3">
                                     <div className="flex items-center text-gray-600">
-                                        <Hash className="h-4 w-4 mr-2 flex-shrink-0" />
+                                        <Hash className="h-4 w-4 mr-2 shrink-0" />
                                         <div>
                                             <span className="text-xs text-gray-500 block">User ID</span>
                                             <span className="text-sm font-mono">{userDetails?.id || "N/A"}</span>
@@ -81,7 +81,7 @@ export default function DetailsTab({ userDetails }: { userDetails: User }) {
                                     </div>
 
                                     <div className="flex items-center text-gray-600">
-                                        <Phone className="h-4 w-4 mr-2 flex-shrink-0" />
+                                        <Phone className="h-4 w-4 mr-2 shrink-0" />
                                         <div>
                                             <span className="text-xs text-gray-500 block">Phone Number</span>
                                             <span className="text-sm">{userDetails?.phone_number || "N/A"}</span>
@@ -89,7 +89,7 @@ export default function DetailsTab({ userDetails }: { userDetails: User }) {
                                     </div>
 
                                     <div className="flex items-center text-gray-600">
-                                        <Users className="h-4 w-4 mr-2 flex-shrink-0" />
+                                        <Users className="h-4 w-4 mr-2 shrink-0" />
                                         <div>
                                             <span className="text-xs text-gray-500 block">Parent Email</span>
                                             <span className="text-sm">{userDetails?.parent_email || "N/A"}</span>

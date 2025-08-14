@@ -430,7 +430,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
   };
 
   return (
-    <div className="w-full min-h-screen bg-gradient-to-br from-main/5 via-white to-main/10">
+    <div className="w-full min-h-screen bg-linear-to-br from-main/5 via-white to-main/10">
       {/* Floating User Info */}
       <FloatingUserInfo user={user} />
 

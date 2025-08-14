@@ -1,17 +1,17 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { Card, CardContent, CardHeader } from "@/components/ui/card"
-import { useEffect, useState } from "react"
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useEffect, useState } from "react";
 
 interface EnrollmentStatsProps {
-  title: string
-  totalStudents: number
-  localStudents: number
-  internationalStudents: number
-  Label1: string
-  Label2: string
+  title: string;
+  totalStudents: number;
+  localStudents: number;
+  internationalStudents: number;
+  Label1: string;
+  Label2: string;
 }
 
 export default function EnrollmentStats({
@@ -22,27 +22,27 @@ export default function EnrollmentStats({
   Label1,
   Label2,
 }: EnrollmentStatsProps) {
-  const internationalPercentage = (internationalStudents / totalStudents) * 100
-  const localPercentage = (localStudents / totalStudents) * 100
-  const [chartSize, setChartSize] = useState(100)
+  const internationalPercentage = (internationalStudents / totalStudents) * 100;
+  const localPercentage = (localStudents / totalStudents) * 100;
+  const [chartSize, setChartSize] = useState(100);
 
   // Responsive chart sizing based on screen width
   useEffect(() => {
     const handleResize = () => {
-      const width = window.innerWidth
-       if (width < 1170) {
+      const width = window.innerWidth;
+      if (width < 1170) {
         // Small tablet
-        setChartSize(100)
+        setChartSize(100);
       } else {
         // Desktop
-        setChartSize(130)
+        setChartSize(130);
       }
-    }
+    };
 
-    handleResize() // Set initial size
-    window.addEventListener("resize", handleResize)
-    return () => window.removeEventListener("resize", handleResize)
-  }, [])
+    handleResize(); // Set initial size
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   return (
     <Card className="w-full mx-auto">
@@ -57,7 +57,7 @@ export default function EnrollmentStats({
         <div className="flex flex-col sm:flex-row md:flex-row lg:flex-row items-center justify-center gap-4 sm:gap-6 md:gap-8 lg:gap-10 mb-6 sm:mb-8">
           <DonutChart
             percentage={internationalPercentage}
-            color="#4F46E5"
+            color="hsl(var(--primary))"
             size={chartSize}
             strokeWidth={chartSize > 100 ? 14 : 12}
           >
@@ -65,7 +65,7 @@ export default function EnrollmentStats({
           </DonutChart>
           <DonutChart
             percentage={localPercentage}
-            color="#10B981"
+            color="hsl(var(--success))"
             size={chartSize}
             strokeWidth={chartSize > 100 ? 14 : 12}
           >
@@ -74,36 +74,53 @@ export default function EnrollmentStats({
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-indigo-600 rounded-sm" />
-            <span className="text-sm font-medium text-gray-600">{Label1}</span>
+            <div className="w-3 h-3 bg-primary rounded-sm" />
+            <span className="text-sm font-medium text-muted-foreground">
+              {Label1}
+            </span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 bg-emerald-500 rounded-sm" />
-            <span className="text-sm font-medium text-gray-600">{Label2}</span>
+            <div className="w-3 h-3 bg-[hsl(var(--success))] rounded-sm" />
+            <span className="text-sm font-medium text-muted-foreground">
+              {Label2}
+            </span>
           </div>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }
 
 interface DonutChartProps {
-  percentage: number
-  color: string
-  size?: number
-  strokeWidth?: number
-  children?: React.ReactNode
+  percentage: number;
+  color: string;
+  size?: number;
+  strokeWidth?: number;
+  children?: React.ReactNode;
 }
 
-function DonutChart({ percentage, color, size = 120, strokeWidth = 12, children }: DonutChartProps) {
-  const radius = (size - strokeWidth) / 2
-  const circumference = radius * 2 * Math.PI
-  const strokeDashoffset = circumference - (percentage / 100) * circumference
+function DonutChart({
+  percentage,
+  color,
+  size = 120,
+  strokeWidth = 12,
+  children,
+}: DonutChartProps) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = radius * 2 * Math.PI;
+  const strokeDashoffset = circumference - (percentage / 100) * circumference;
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
       <svg className="transform -rotate-90 w-full h-full">
-        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="#f3f4f6" strokeWidth={strokeWidth} />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="hsl(var(--muted))"
+          strokeWidth={strokeWidth}
+        />
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -116,7 +133,9 @@ function DonutChart({ percentage, color, size = 120, strokeWidth = 12, children 
           className="transition-all duration-1000 ease-out rounded-full"
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center">{children}</div>
+      <div className="absolute inset-0 flex items-center justify-center">
+        {children}
+      </div>
     </div>
-    );
+  );
 }

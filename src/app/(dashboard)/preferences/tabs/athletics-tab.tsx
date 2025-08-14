@@ -160,7 +160,7 @@ export default function AthleticsTab({
         sportsOptions.find((s) => s.value === newCollegiateSport.sport)
           ?.label ||
         newCollegiateSport.sport.charAt(0).toUpperCase() +
-        newCollegiateSport.sport.slice(1);
+          newCollegiateSport.sport.slice(1);
 
       // Create the new sport with capitalized sport name
       const newSport = {
@@ -321,8 +321,9 @@ export default function AthleticsTab({
                     className="w-full justify-between text-sm h-10 rounded-md"
                   >
                     {newCollegiateSport.div.length > 0
-                      ? `${newCollegiateSport.div.length} division${newCollegiateSport.div.length > 1 ? "s" : ""
-                      } selected`
+                      ? `${newCollegiateSport.div.length} division${
+                          newCollegiateSport.div.length > 1 ? "s" : ""
+                        } selected`
                       : "Select divisions..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -341,8 +342,12 @@ export default function AthleticsTab({
                           >
                             <label className="flex items-center w-full cursor-pointer px-2 py-2 gap-2">
                               <Checkbox
-                                checked={newCollegiateSport.div.includes(div.value)}
-                                onCheckedChange={() => toggleDivision(div.value)}
+                                checked={newCollegiateSport.div.includes(
+                                  div.value
+                                )}
+                                onCheckedChange={() =>
+                                  toggleDivision(div.value)
+                                }
                               />
                               <span>{div.label}</span>
                             </label>
@@ -371,8 +376,8 @@ export default function AthleticsTab({
                   >
                     {newCollegiateSport.sport
                       ? sportsOptions.find(
-                        (sport) => sport.value === newCollegiateSport.sport
-                      )?.label
+                          (sport) => sport.value === newCollegiateSport.sport
+                        )?.label
                       : "Select sport..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
@@ -423,7 +428,7 @@ export default function AthleticsTab({
               <Button
                 variant={
                   newCollegiateSport.div.length === 0 ||
-                    !newCollegiateSport.sport
+                  !newCollegiateSport.sport
                     ? "outline"
                     : "default"
                 }

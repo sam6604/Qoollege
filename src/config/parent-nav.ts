@@ -8,6 +8,7 @@ import {
   Brain,
   Clipboard,
   Link2,
+  User2,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -57,6 +58,23 @@ export const parentNavigationItems: NavItem[] = [
 ];
 
 export const parentAccountItems: NavItem[] = [
+  {
+    title: "Profile",
+    href: "/profile",
+    icon: User2,
+    children: [
+      {
+        title: "Preferences",
+        href: "/preferences",
+        icon: Settings,
+      },
+      {
+        title: "Settings",
+        href: "/settings",
+        icon: CogIcon,
+      },
+    ],
+  },
   // {
   //   title: "Preferences",
   //   href: "/preferences",

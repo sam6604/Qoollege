@@ -762,7 +762,7 @@ export default function Education({
   }, [educations]);
   // Education skeleton
   const EducationSkeleton = () => (
-    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm">
+    <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-xs">
       <div className="flex gap-4">
         <Skeleton className="w-16 h-16 rounded-lg" />
         <div className="space-y-2">
@@ -819,7 +819,7 @@ export default function Education({
               {educations.map((education) => (
                 <div
                   key={education.id}
-                  className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-sm gap-4 sm:gap-0"
+                  className="flex flex-col sm:flex-row sm:items-start justify-between p-4 sm:p-6 rounded-lg border bg-card text-card-foreground shadow-xs gap-4 sm:gap-0"
                 >
                   <div className="flex flex-col sm:flex-row gap-4 w-full">
                     <div className="space-y-2 sm:space-y-3 w-full">
@@ -959,8 +959,8 @@ export default function Education({
                     classNames={{
                       control: ({ isFocused }) =>
                         cn(
-                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
-                          "placeholder:text-muted-foreground focus-visible:outline-none",
+                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+                          "placeholder:text-muted-foreground focus-visible:outline-hidden",
                           "disabled:cursor-not-allowed disabled:opacity-50",
                           isFocused && "ring-1 ring-ring",
                           errors.school && "border-destructive ring-destructive"
@@ -972,7 +972,7 @@ export default function Education({
                       menuList: () => "text-sm",
                       option: ({ isFocused, isSelected }) =>
                         cn(
-                          "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
+                          "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
                           isSelected && "bg-primary text-primary-foreground",
                           isFocused &&
                             !isSelected &&
@@ -987,7 +987,7 @@ export default function Education({
                         "p-1 text-muted-foreground hover:text-foreground",
                       dropdownIndicator: () =>
                         "p-1 text-muted-foreground hover:text-foreground",
-                      indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
+                      indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
                       noOptionsMessage: () =>
                         "text-muted-foreground p-2 text-sm",
                       loadingIndicator: () => "text-muted-foreground",
@@ -1183,7 +1183,7 @@ export default function Education({
                   <Button
                     className={
                       !loading && isFormValid && (!editingId || isFormModified)
-                        ? "bg-primary hover:bg-[#1939B7]/90 !text-white rounded-full"
+                        ? "bg-primary hover:bg-[#1939B7]/90 text-white! rounded-full"
                         : "bg-gray-300 text-gray-500 cursor-not-allowed rounded-full"
                     }
                     onClick={handleAdd}

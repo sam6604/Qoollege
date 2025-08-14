@@ -305,7 +305,7 @@ export default function GeographyTab({
                 variant={
                   preferences.localAmenities.includes(amenity.value)
                     ? "default"
-                    : "outline"
+                    : "outline-solid"
                 }
                 className={`cursor-pointer text-sm py-1.5 px-3 ${
                   preferences.localAmenities.includes(amenity.value)

@@ -387,7 +387,7 @@
 //         {educations.map((education) => (
 //           <div
 //             key={education.id}
-//             className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-sm"
+//             className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-xs"
 //           >
 //             <div className="flex gap-4">
 //               <div className="p-4 bg-main/10 rounded-lg flex items-center">
@@ -491,8 +491,8 @@
 //                 classNames={{
 //                   control: ({ isFocused }) =>
 //                     cn(
-//                       "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors",
-//                       "placeholder:text-muted-foreground focus-visible:outline-none",
+//                       "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+//                       "placeholder:text-muted-foreground focus-visible:outline-hidden",
 //                       "disabled:cursor-not-allowed disabled:opacity-50",
 //                       isFocused && "ring-1 ring-ring",
 //                       errors.school && "border-destructive ring-destructive"
@@ -504,7 +504,7 @@
 //                   menuList: () => "text-sm",
 //                   option: ({ isFocused, isSelected }) =>
 //                     cn(
-//                       "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-none transition-colors",
+//                       "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
 //                       isSelected && "bg-primary text-primary-foreground",
 //                       isFocused &&
 //                         !isSelected &&
@@ -519,7 +519,7 @@
 //                     "p-1 text-muted-foreground hover:text-foreground",
 //                   dropdownIndicator: () =>
 //                     "p-1 text-muted-foreground hover:text-foreground",
-//                   indicatorSeparator: () => "bg-input mx-2 my-2 w-[1px]",
+//                   indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
 //                   noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
 //                   loadingIndicator: () => "text-muted-foreground",
 //                   loadingMessage: () => "text-muted-foreground p-2 text-sm",

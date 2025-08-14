@@ -247,7 +247,7 @@ export default function SendInviteDialog({
 
           {/* Helper text */}
           <div className="text-sm text-gray-600 bg-blue-50 border border-blue-200 p-3 rounded-lg flex items-start gap-2">
-            <Info className="h-4 w-4 text-blue-500 mt-0.5 flex-shrink-0" />
+            <Info className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
             <div>
               {isParent ? (
                 <p>
