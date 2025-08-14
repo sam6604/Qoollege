@@ -49,10 +49,6 @@ async function getQuestions(
 
         const data: QuestionData = await response.json()
 
-        data.data = data.data.map((question) => ({
-            ...question,
-        }))
-
         return { data, error: null }
 
     } catch (error) {
@@ -74,7 +70,7 @@ function ErrorMessage({ message }: { message: string }) {
             <AlertDescription className="flex items-center justify-between">
                 <span>{message}</span>
                 <Button variant="outline" size="sm" asChild className="ml-4">
-                    <Link href="/universities">
+                    <Link href="/admin/analytics-dashboard">
                         <RefreshCw className="h-3 w-3 mr-1" />
                         Try Again
                     </Link>
@@ -87,14 +83,14 @@ function ErrorMessage({ message }: { message: string }) {
 export default async function SATAnalyticsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+    searchParams: { [key: string]: string | string[] | undefined };
 }) {
     const session = await auth();
     if (!session) {
         redirect("/sign-in");
     }
 
-    const params = await searchParams;
+    const params = searchParams;
 
     const search = typeof params.search === "string" ? params.search : undefined;
     const skip = params.skip ? Number(params.skip) : 0;
