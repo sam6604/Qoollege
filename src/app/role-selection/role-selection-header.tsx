@@ -23,7 +23,7 @@ export default function RoleSelectionHeader({
   user,
 }: RoleSelectionHeaderProps) {
   return (
-    <header className="fixed top-0 w-full h-16 bg-white  border-b flex items-center justify-between px-6 z-50">
+    <header className="fixed top-0 w-full h-16 bg-background border-b border-border flex items-center justify-between px-6 z-50">
       <div className="flex items-center gap-4">
         <Logo />
       </div>

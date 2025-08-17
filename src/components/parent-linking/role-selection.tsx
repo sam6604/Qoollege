@@ -23,7 +23,7 @@ export default function RoleSelection() {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <div className="w-full max-w-lg mx-auto">
-          <Card className="">
+          <Card>
             <CardContent className="p-8">
               <div className="flex items-center justify-center">
                 <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
@@ -122,7 +122,7 @@ export default function RoleSelection() {
     <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-lg mx-auto">
         {/* Main Card */}
-        <Card className="">
+        <Card>
           <CardHeader className="space-y-6 text-center pb-6">
             <Logo />
             <div>
@@ -148,8 +148,8 @@ export default function RoleSelection() {
                       isSelected
                         ? "border-primary shadow-lg ring-2 ring-primary/20 bg-primary/5"
                         : isDisabled
-                          ? "border-gray-200 opacity-60 cursor-not-allowed"
-                          : "border-gray-200 hover:border-gray-300 hover:bg-gray-50/50"
+                          ? "border-border opacity-60 cursor-not-allowed"
+                          : "border-border hover:border-border/80 hover:bg-muted/50"
                     }`}
                     onClick={() => {
                       if (isDisabled) return;
@@ -161,18 +161,20 @@ export default function RoleSelection() {
                       <div className="flex items-center gap-4">
                         <div
                           className={`p-3 rounded-full ${
-                            isSelected ? "bg-primary/10" : "bg-gray-100"
+                            isSelected ? "bg-primary/10" : "bg-muted"
                           }`}
                         >
                           <Icon
                             className={`w-6 h-6 ${
-                              isSelected ? "text-primary" : "text-gray-600"
+                              isSelected
+                                ? "text-primary"
+                                : "text-muted-foreground"
                             }`}
                           />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
-                            <h3 className="font-medium text-gray-900">
+                            <h3 className="font-medium text-foreground">
                               {role.title}
                             </h3>
                             {isDisabled && (
@@ -187,11 +189,11 @@ export default function RoleSelection() {
                           className={`w-4 h-4 rounded-full border-2 ${
                             isSelected
                               ? "bg-primary border-primary"
-                              : "border-gray-300"
+                              : "border-border"
                           }`}
                         >
                           {isSelected && (
-                            <div className="w-full h-full rounded-full bg-white scale-50" />
+                            <div className="w-full h-full rounded-full bg-primary-foreground scale-50" />
                           )}
                         </div>
                       </div>
@@ -215,7 +217,7 @@ export default function RoleSelection() {
             <div className="flex items-center justify-center gap-6 text-xs text-muted-foreground pt-4">
               <Link
                 href={process.env.NEXT_PUBLIC_MARKETING_URL + "/privacy-policy"}
-                className="hover:text-gray-700 transition-colors"
+                className="hover:text-foreground transition-colors"
               >
                 Privacy Policy
               </Link>
@@ -223,7 +225,7 @@ export default function RoleSelection() {
                 href={
                   process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"
                 }
-                className="hover:text-gray-700 transition-colors"
+                className="hover:text-foreground transition-colors"
               >
                 Terms & Conditions
               </Link>
