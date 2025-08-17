@@ -127,11 +127,9 @@ export default function RoleSelection() {
             <Logo />
             <div>
               <CardTitle className="text-2xl font-semibold mb-2">
-                Before you get started
-              </CardTitle>
-              <p className="text-sm text-muted-foreground">
                 Tell us how you'll be using Qoollege
-              </p>
+              </CardTitle>
+              {/* <p className="text-sm text-muted-foreground"></p> */}
             </div>
           </CardHeader>
 

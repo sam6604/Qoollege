@@ -299,9 +299,6 @@ export function DashboardContent() {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const { data: session } = useSession();
 
-  // TODO: Replace with your actual Lottie JSON data
-  const processingAnimationData = null; // Add your Lottie JSON here
-
   // Fetch recommendations with react-query
   const {
     data: recommendationsData,
@@ -348,29 +345,6 @@ export function DashboardContent() {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
           );
-        }
-      }
-
-      // Handle 400 errors for missing preferences
-      if (response.status === 400) {
-        if (
-          jsonData?.detail?.includes(
-            "Invalid recommendation status: MAJOR_NOT_FOUND"
-          )
-        ) {
-          // Return a special response that we can handle in the UI
-          return { status: "MAJOR_NOT_FOUND", recommendations: [] };
-        }
-
-        if (
-          jsonData?.detail?.includes(
-            "Invalid recommendation status: CGPA_NOT_FOUND"
-          ) ||
-          jsonData?.detail?.includes(
-            "Invalid recommendation status: EDUCATION_NOT_FOUND"
-          )
-        ) {
-          return { status: "CGPA_NOT_FOUND", recommendations: [] };
         }
       }
 
@@ -430,18 +404,6 @@ export function DashboardContent() {
           throw new AccessError(
             "You don't have access to view recommendations. Please check your subscription status or contact support."
           );
-        }
-      }
-
-      // Handle 400 errors for missing preferences
-      if (response.status === 400) {
-        if (
-          jsonData?.detail?.includes(
-            "Invalid recommendation status: MAJOR_NOT_FOUND"
-          )
-        ) {
-          // Return a special response that we can handle in the UI
-          return { status: "MAJOR_NOT_FOUND", recommendations: [] };
         }
       }
 
@@ -551,9 +513,57 @@ export function DashboardContent() {
     );
   }
 
-  const { status, recommendations } = currentData || {
-    status: null,
-    recommendations: [],
+  const { status, recommendations, status_details, is_error, metadata } =
+    currentData || {
+      status: null,
+      recommendations: [],
+      status_details: undefined,
+      is_error: false,
+      metadata: undefined,
+    };
+
+  // Helper function to determine if status is a success state
+  const isSuccessStatus = (status: string | null) => {
+    if (!status) return false;
+    return [
+      "NEW",
+      "PROCESSING",
+      "COMPLETED",
+      "COMPLETED_WITH_ENRICHMENT",
+    ].includes(status);
+  };
+
+  // Helper function to determine if status is a warning state
+  const isWarningStatus = (status: string | null) => {
+    if (!status) return false;
+    return status.startsWith("WARNING_");
+  };
+
+  // Helper function to determine if status is an error state
+  const isErrorStatus = (status: string | null) => {
+    if (!status) return false;
+    return status.startsWith("ERROR_") || is_error;
+  };
+
+  // Helper function to get the appropriate action URL based on status
+  const getActionUrl = (status: string) => {
+    switch (status) {
+      case "ERROR_EDUCATION_NOT_FOUND":
+        return "/settings?section=education";
+      case "ERROR_CGPA_NOT_FOUND":
+        return "/settings?section=education";
+      case "ERROR_MAJOR_NOT_FOUND":
+        return "/preferences";
+      case "ERROR_PREFERENCES_INVALID":
+        return "/preferences";
+      // Legacy support
+      case "MAJOR_NOT_FOUND":
+        return "/preferences";
+      case "CGPA_NOT_FOUND":
+        return "/settings";
+      default:
+        return "/preferences";
+    }
   };
 
   return (
@@ -581,62 +591,245 @@ export function DashboardContent() {
       )}
 
       {/* Handle "none" status */}
-      {(status === "NONE" || status === "none") && (
+      {(status === "none" || status === "NONE") && (
         <>
-          <Alert className="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <div className="flex items-center gap-1">
-                <AlertTitle>Complete Your Profile!</AlertTitle>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
+          >
+            <div className="text-center mb-6">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <GraduationCap className="h-8 w-8 text-blue-600" />
               </div>
-              <AlertDescription>
-                We would love to know your preferences to provide personalized
-                college recommendations. Please add your preferences to get
-                started.
-              </AlertDescription>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">
+                {status_details?.title ||
+                  "Let's Get Started on Your College Journey!"}
+              </h2>
+              <p className="text-gray-600 text-base leading-relaxed max-w-2xl mx-auto">
+                {status_details?.message ||
+                  "We're excited to help you find your perfect college match! To provide you with personalized recommendations tailored to your goals, we need to learn a bit about your preferences."}
+              </p>
             </div>
-            <div className="flex justify-center mt-4">
-              <Button asChild>
-                <Link href="/preferences">Add Preferences</Link>
+
+            <div className="grid md:grid-cols-3 gap-4 mb-6">
+              <div className="bg-white/70 rounded-lg p-4 text-center">
+                <div className="text-2xl mb-2">🎯</div>
+                <h3 className="font-semibold text-sm mb-1">
+                  Academic Interests
+                </h3>
+                <p className="text-xs text-gray-600">
+                  Tell us about your preferred majors and fields of study
+                </p>
+              </div>
+              <div className="bg-white/70 rounded-lg p-4 text-center">
+                <div className="text-2xl mb-2">📍</div>
+                <h3 className="font-semibold text-sm mb-1">
+                  Location & Campus
+                </h3>
+                <p className="text-xs text-gray-600">
+                  Choose your ideal location and campus environment
+                </p>
+              </div>
+              <div className="bg-white/70 rounded-lg p-4 text-center">
+                <div className="text-2xl mb-2">💰</div>
+                <h3 className="font-semibold text-sm mb-1">
+                  Budget & Financial Aid
+                </h3>
+                <p className="text-xs text-gray-600">
+                  Set your financial preferences and aid requirements
+                </p>
+              </div>
+            </div>
+
+            <div className="text-center">
+              <Button asChild size="lg" className="px-8 py-3">
+                <Link href="/preferences">
+                  <GraduationCap className="mr-2 h-5 w-5" />
+                  Set Up My Preferences
+                </Link>
               </Button>
+              <p className="text-xs text-gray-500 mt-3">
+                Takes just 3-5 minutes • Get instant recommendations
+              </p>
             </div>
-          </Alert>
+          </motion.div>
         </>
       )}
 
-      {/* Handle "major_not_found" status */}
-      {status === "MAJOR_NOT_FOUND" && (
+      {/* Handle error states */}
+      {isErrorStatus(status) && status !== "none" && status !== "NONE" && (
         <>
-          <Alert className="border-purple-200 bg-purple-50">
-            <BookOpen className="h-4 w-4 text-purple-600" />
-            <AlertTitle className="text-purple-800">
-              Academic Interest Required
-            </AlertTitle>
-            <AlertDescription className="text-purple-700">
-              To provide personalized college recommendations, we need to know
-              your academic interests and preferred majors. This helps us match
-              you with colleges that excel in your areas of interest.
-            </AlertDescription>
-            <div className="flex gap-2 mt-3">
-              <Button asChild size="sm">
-                <Link href="/preferences">Add Academic Interests</Link>
-              </Button>
-            </div>
-          </Alert>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+          >
+            {/* Education/GPA Related Errors */}
+            {(status === "ERROR_EDUCATION_NOT_FOUND" ||
+              status === "ERROR_CGPA_NOT_FOUND" ||
+              status === "CGPA_NOT_FOUND") && (
+              <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl border border-orange-200 p-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
+                    <GraduationCap className="h-6 w-6 text-orange-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-orange-900 mb-2">
+                      {status_details?.title || "Academic Details Needed"}
+                    </h3>
+                    <p className="text-orange-800 mb-4 leading-relaxed">
+                      {status_details?.message ||
+                        "To match you with colleges where you'll thrive academically, we need your educational background including your GPA, courses, and academic achievements."}
+                    </p>
+
+                    <div className="bg-white/60 rounded-lg p-4 mb-4">
+                      <h4 className="font-semibold text-sm text-orange-900 mb-2">
+                        📋 What we'll ask for:
+                      </h4>
+                      <ul className="text-sm text-orange-800 space-y-1">
+                        <li>• Current GPA (weighted/unweighted)</li>
+                        <li>• High school information</li>
+                        <li>• Course rigor (AP, IB, Honors classes)</li>
+                        <li>• Academic achievements</li>
+                      </ul>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                      <Button asChild>
+                        <Link href={getActionUrl(status)}>
+                          <BookOpen className="mr-2 h-4 w-4" />
+                          {status_details?.action || "Add Education Details"}
+                        </Link>
+                      </Button>
+                      <Button variant="outline" asChild>
+                        <Link href="/help">Need Help?</Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Major/Academic Interests Errors */}
+            {(status === "ERROR_MAJOR_NOT_FOUND" ||
+              status === "MAJOR_NOT_FOUND") && (
+              <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl border border-purple-200 p-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
+                    <BookOpen className="h-6 w-6 text-purple-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-purple-900 mb-2">
+                      {status_details?.title || "Choose Your Academic Path"}
+                    </h3>
+                    <p className="text-purple-800 mb-4 leading-relaxed">
+                      {status_details?.message ||
+                        "Help us find colleges that excel in your areas of interest! Tell us about the subjects and career paths that excite you most."}
+                    </p>
+
+                    <div className="bg-white/60 rounded-lg p-4 mb-4">
+                      <h4 className="font-semibold text-sm text-purple-900 mb-2">
+                        🎓 Popular areas to explore:
+                      </h4>
+                      <div className="grid grid-cols-2 gap-2 text-sm text-purple-800">
+                        <div>• Engineering & Technology</div>
+                        <div>• Business & Economics</div>
+                        <div>• Health & Medicine</div>
+                        <div>• Arts & Humanities</div>
+                        <div>• Natural Sciences</div>
+                        <div>• Social Sciences</div>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                      <Button asChild>
+                        <Link href={getActionUrl(status)}>
+                          <BookOpen className="mr-2 h-4 w-4" />
+                          {status_details?.action ||
+                            "Explore Academic Interests"}
+                        </Link>
+                      </Button>
+                      <Button variant="outline" asChild>
+                        <Link href="/universities">Browse All Colleges</Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Other Error States */}
+            {status &&
+              ![
+                "ERROR_EDUCATION_NOT_FOUND",
+                "ERROR_CGPA_NOT_FOUND",
+                "CGPA_NOT_FOUND",
+                "ERROR_MAJOR_NOT_FOUND",
+                "MAJOR_NOT_FOUND",
+              ].includes(status) && (
+                <div className="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center shrink-0">
+                      <AlertCircle className="h-6 w-6 text-red-600" />
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-lg font-bold text-red-900 mb-2">
+                        {status_details?.title || "Let's Fix This Together"}
+                      </h3>
+                      <p className="text-red-800 mb-4 leading-relaxed">
+                        {status_details?.message ||
+                          "We're here to help you get your recommendations back on track. Most issues can be resolved quickly by updating your profile."}
+                      </p>
+
+                      <div className="flex flex-wrap gap-3">
+                        {status_details?.action && (
+                          <Button asChild>
+                            <Link href={getActionUrl(status)}>
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              {status_details.action}
+                            </Link>
+                          </Button>
+                        )}
+                        <Button variant="outline" asChild>
+                          <Link href="/preferences">Review Preferences</Link>
+                        </Button>
+                        <Button variant="outline" asChild>
+                          <Link href="/help">Contact Support</Link>
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+          </motion.div>
 
           {/* Show existing recommendations if available */}
           {recommendations.length > 0 && (
             <>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <p className="text-sm text-blue-700">
-                  📚 Here are your previous recommendations while you update
-                  your academic interests:
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.2 }}
+                className="bg-blue-50 border border-blue-200 rounded-lg p-4"
+              >
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="h-5 w-5 text-blue-600" />
+                  <p className="text-sm text-blue-700 font-medium">
+                    📚 Good news! Here are your previous recommendations while
+                    you update your profile:
+                  </p>
+                </div>
+                <p className="text-xs text-blue-600 mt-1">
+                  Complete your profile above to get even better matches!
                 </p>
-              </div>
+              </motion.div>
               <Suspense
                 fallback={
-                  <p className="text-center text-gray-500">
-                    Loading colleges...
-                  </p>
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  </div>
                 }
               >
                 <UniversityList
@@ -649,40 +842,67 @@ export function DashboardContent() {
         </>
       )}
 
-      {/* Handle "cgpa_not_found" status */}
-      {status === "CGPA_NOT_FOUND" && (
+      {/* Handle warning states */}
+      {isWarningStatus(status) && (
         <>
-          <Alert className="border-orange-200 bg-orange-50">
-            <GraduationCap className="h-4 w-4 text-orange-600" />
-            <AlertTitle className="text-orange-800">
-              Educational Details Required
-            </AlertTitle>
-            <AlertDescription className="text-orange-700">
-              We need your educational details including CGPA to provide
-              accurate college recommendations and assess your admission
-              chances. Please add your education information in settings.
-            </AlertDescription>
-            <div className="flex gap-2 mt-3">
-              <Button asChild size="sm">
-                <Link href="/settings">Add Education Details</Link>
-              </Button>
-            </div>
-          </Alert>
-
-          {/* Show existing recommendations if available */}
-          {recommendations.length > 0 && (
-            <>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
-                <p className="text-sm text-blue-700">
-                  🎓 Here are your previous recommendations while you update
-                  your education details:
-                </p>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl border border-amber-200 p-6"
+          >
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center shrink-0">
+                <AlertCircle className="h-6 w-6 text-amber-600" />
               </div>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-amber-900 mb-2">
+                  {status_details?.title ||
+                    "Recommendations Generated with Limited Data"}
+                </h3>
+                <p className="text-amber-800 mb-4 leading-relaxed">
+                  {status_details?.message ||
+                    "We found some great college matches for you! However, with more complete profile information, we could provide even better and more personalized recommendations."}
+                </p>
+
+                <div className="bg-white/60 rounded-lg p-4 mb-4">
+                  <h4 className="font-semibold text-sm text-amber-900 mb-2">
+                    💡 To get better matches:
+                  </h4>
+                  <ul className="text-sm text-amber-800 space-y-1">
+                    <li>• Complete your academic preferences</li>
+                    <li>• Add detailed education information</li>
+                    <li>• Specify location and campus preferences</li>
+                    <li>• Include extracurricular interests</li>
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild>
+                    <Link href="/preferences">
+                      <CheckCircle className="mr-2 h-4 w-4" />
+                      Improve My Matches
+                    </Link>
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <Link href="/settings">Update Profile</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {recommendations.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.2 }}
+            >
               <Suspense
                 fallback={
-                  <p className="text-center text-gray-500">
-                    Loading colleges...
-                  </p>
+                  <div className="flex items-center justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  </div>
                 }
               >
                 <UniversityList
@@ -690,7 +910,7 @@ export function DashboardContent() {
                   status={status}
                 />
               </Suspense>
-            </>
+            </motion.div>
           )}
         </>
       )}
@@ -719,8 +939,6 @@ export function DashboardContent() {
               </Suspense>
             </div>
           )}
-
-          {/* Show hero slider only if no recommendations */}
         </>
       )}
 
@@ -734,12 +952,11 @@ export function DashboardContent() {
               </div>
               <div className="flex-1">
                 <h4 className="font-medium text-blue-900 mb-1">
-                  Enhancing Your Recommendations
+                  {status_details?.title || "Enhancing Your Recommendations"}
                 </h4>
                 <p className="text-sm text-blue-700 mb-2">
-                  Your college matches are ready! We're currently adding
-                  personalized insights, match reasons, and tailored suggestions
-                  to help you make informed decisions.
+                  {status_details?.message ||
+                    "Your college matches are ready! We're currently adding personalized insights, match reasons, and tailored suggestions to help you make informed decisions."}
                 </p>
                 <p className="text-xs text-blue-600">
                   💡 Enhanced details like "Why this college matches your
@@ -771,25 +988,27 @@ export function DashboardContent() {
                 <CheckCircle className="h-5 w-5 text-green-600" />
                 <div className="flex-1">
                   <p className="text-sm text-green-800 font-medium">
-                    ✨ Your personalized recommendations are complete!
+                    {status_details?.title ||
+                      "✨ Your personalized recommendations are complete!"}
                   </p>
                   <p className="text-xs text-green-700 mt-1">
-                    These are based on your current preferences and education
-                    details.
+                    {status_details?.message ||
+                      "These are based on your current preferences and education details."}
+                    {" For best results, make sure your"}
                     <Link
                       href="/preferences"
                       className="underline hover:text-green-800 ml-1"
                     >
-                      Update preferences
+                      preferences
                     </Link>{" "}
-                    or{" "}
+                    {" and "}
                     <Link
                       href="/settings"
                       className="underline hover:text-green-800"
                     >
                       education details
                     </Link>{" "}
-                    for even better matches.
+                    are up to date.
                   </p>
                 </div>
               </div>
@@ -808,122 +1027,166 @@ export function DashboardContent() {
         </div>
       )}
 
-      {/* Handle "recommendation_engine_error" status */}
-      {status === "RECOMMENDATION_ENGINE_ERROR" && (
+      {/* Handle "NEW" status */}
+      {status === "NEW" && (
         <>
-          <Alert className="border-red-200 bg-red-50">
-            <AlertCircle className="h-4 w-4 text-red-600" />
-            <AlertTitle className="text-red-800">Temporary Issue</AlertTitle>
-            <AlertDescription className="text-red-700">
-              We encountered an issue while generating your latest
-              recommendations. Don't worry -
-              {recommendations.length > 0
-                ? " your previous recommendations are shown below."
-                : " please try refreshing in a moment."}
+          <Alert className="border-blue-200 bg-blue-50">
+            <Clock className="h-4 w-4 text-blue-600" />
+            <AlertTitle className="text-blue-800">
+              {status_details?.title || "Starting Recommendations"}
+            </AlertTitle>
+            <AlertDescription className="text-blue-700">
+              {status_details?.message ||
+                "We're beginning to analyze your profile and generate recommendations."}
             </AlertDescription>
-            <div className="flex gap-2 mt-3">
-              <Button onClick={() => refetch()} variant="outline" size="sm">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Try Again
-              </Button>
-            </div>
           </Alert>
-
-          {/* Show existing recommendations if available */}
-          {recommendations.length > 0 && (
-            <>
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                <p className="text-sm text-amber-700">
-                  📋 Showing your most recent recommendations while we resolve
-                  the issue:
-                </p>
-              </div>
-              <Suspense
-                fallback={
-                  <p className="text-center text-gray-500">
-                    Loading colleges...
-                  </p>
-                }
-              >
-                <UniversityList
-                  initialUniversities={recommendations}
-                  status={status}
-                />
-              </Suspense>
-            </>
-          )}
         </>
       )}
 
       {/* Handle empty recommendations for completed statuses */}
       {(status === "COMPLETED" || status === "COMPLETED_WITH_ENRICHMENT") &&
         recommendations.length === 0 && (
-          <>
-            <div className="mx-auto">
-              <p className="text-left text-gray-600 pt-2">
-                We don't have any recommendations matching your profile as of
-                now. We'll keep you updated. Feel free to explore and check
-                colleges meanwhile.
-              </p>
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-br from-gray-50 to-blue-50 rounded-xl border border-gray-200 p-8 text-center"
+          >
+            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <AlertCircle className="h-8 w-8 text-gray-600" />
             </div>
-          </>
+            <h3 className="text-xl font-bold text-gray-900 mb-3">
+              No Matches Found Right Now
+            </h3>
+            <p className="text-gray-600 mb-6 max-w-md mx-auto leading-relaxed">
+              We couldn't find colleges that perfectly match your current
+              criteria. Don't worry - this often means we can help you explore
+              new possibilities!
+            </p>
+
+            <div className="grid md:grid-cols-2 gap-4 max-w-lg mx-auto mb-6">
+              <div className="bg-white/70 rounded-lg p-4">
+                <h4 className="font-semibold text-sm mb-2">
+                  🔍 Broaden Your Search
+                </h4>
+                <p className="text-xs text-gray-600">
+                  Consider expanding location preferences or exploring related
+                  majors
+                </p>
+              </div>
+              <div className="bg-white/70 rounded-lg p-4">
+                <h4 className="font-semibold text-sm mb-2">
+                  💬 Get Personal Help
+                </h4>
+                <p className="text-xs text-gray-600">
+                  Our counselors can help identify great options you might not
+                  have considered
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-3 justify-center">
+              <Button asChild>
+                <Link href="/preferences">
+                  <CheckCircle className="mr-2 h-4 w-4" />
+                  Adjust My Preferences
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/universities">
+                  <BookOpen className="mr-2 h-4 w-4" />
+                  Explore All Colleges
+                </Link>
+              </Button>
+              <Button variant="outline" asChild>
+                <Link href="/help">Talk to a Counselor</Link>
+              </Button>
+            </div>
+          </motion.div>
         )}
 
-      {/* Handle any other unexpected status as recommendation engine error */}
+      {/* Handle any other unexpected status */}
       {status &&
-        ![
-          "none",
-          "NONE",
-          "PROCESSING",
-          "COMPLETED",
-          "COMPLETED_WITH_ENRICHMENT",
-          "MAJOR_NOT_FOUND",
-          "CGPA_NOT_FOUND",
-          "RECOMMENDATION_ENGINE_ERROR",
-        ].includes(status) && (
-          <>
-            <Alert className="border-red-200 bg-red-50">
-              <AlertCircle className="h-4 w-4 text-red-600" />
-              <AlertTitle className="text-red-800">Temporary Issue</AlertTitle>
-              <AlertDescription className="text-red-700">
-                We encountered an issue while generating your latest
-                recommendations. Don't worry -
-                {recommendations.length > 0
-                  ? " your previous recommendations are shown below."
-                  : " please try refreshing in a moment."}
-              </AlertDescription>
-              <div className="flex gap-2 mt-3">
-                <Button onClick={() => refetch()} variant="outline" size="sm">
-                  <RefreshCw className="w-4 h-4 mr-2" />
-                  Try Again
-                </Button>
+        !isSuccessStatus(status) &&
+        !isWarningStatus(status) &&
+        !isErrorStatus(status) &&
+        !["none", "NONE"].includes(status) && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6"
+          >
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center shrink-0">
+                <AlertCircle className="h-6 w-6 text-red-600" />
               </div>
-            </Alert>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-red-900 mb-2">
+                  {status_details?.title || "Technical Issue - We're On It!"}
+                </h3>
+                <p className="text-red-800 mb-4 leading-relaxed">
+                  {status_details?.message ||
+                    "We're experiencing a temporary issue with our recommendation system. Our team has been notified and is working to resolve this quickly."}
+                  {recommendations.length > 0
+                    ? " Your previous recommendations are shown below."
+                    : " Please try refreshing in a few moments."}
+                </p>
+
+                <div className="bg-white/60 rounded-lg p-4 mb-4">
+                  <h4 className="font-semibold text-sm text-red-900 mb-2">
+                    ⚡ Quick fixes to try:
+                  </h4>
+                  <ul className="text-sm text-red-800 space-y-1">
+                    <li>• Refresh the page or try again in a few minutes</li>
+                    <li>• Check your internet connection</li>
+                    <li>• Clear your browser cache if the issue persists</li>
+                  </ul>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                  <Button onClick={() => refetch()} variant="default">
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Try Again
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <Link href="/universities">Browse Colleges</Link>
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <Link href="/help">Contact Support</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
 
             {/* Show existing recommendations if available */}
             {recommendations.length > 0 && (
               <>
-                <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
-                  <p className="text-sm text-amber-700">
-                    📋 Showing your most recent recommendations while we resolve
-                    the issue:
-                  </p>
-                </div>
-                <Suspense
-                  fallback={
-                    <p className="text-center text-gray-500">
-                      Loading colleges...
+                <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 mt-6">
+                  <div className="flex items-center gap-2">
+                    <CheckCircle className="h-5 w-5 text-amber-600" />
+                    <p className="text-sm text-amber-700 font-medium">
+                      📋 Your most recent recommendations are available below:
                     </p>
-                  }
-                >
-                  <UniversityList
-                    initialUniversities={recommendations}
-                    status={status}
-                  />
-                </Suspense>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <Suspense
+                    fallback={
+                      <div className="flex items-center justify-center py-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                      </div>
+                    }
+                  >
+                    <UniversityList
+                      initialUniversities={recommendations}
+                      status={status}
+                    />
+                  </Suspense>
+                </div>
               </>
             )}
-          </>
+          </motion.div>
         )}
     </div>
   );

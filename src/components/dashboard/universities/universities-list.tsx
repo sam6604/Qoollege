@@ -1,33 +1,33 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MoveUpRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { RecomUniversityCard } from "./recom-university-card";
 import type { UniversityRecommendation } from "@/types/recommendation";
+import { Button } from "@/components/ui/button";
+import { MoveUpRight } from "lucide-react";
 import { RecommendationComparisonModal } from "./recommendation-comparison-modal";
 
-// Function to sort universities by classification priority
 const sortUniversitiesByClassification = (
   universities: UniversityRecommendation[]
 ) => {
-  const classificationOrder = { target: 1, reach: 2, safe: 3, safety: 3 };
-
-  return [...universities].sort((a, b) => {
-    const aClassification = a.classification?.toLowerCase() || "";
-    const bClassification = b.classification?.toLowerCase() || "";
-
+  return universities.sort((a, b) => {
+    const classificationOrder = { Safe: 1, Target: 2, Reach: 3 };
     const aOrder =
       classificationOrder[
-        aClassification as keyof typeof classificationOrder
-      ] || 999;
+        a.classification as keyof typeof classificationOrder
+      ] || 4;
     const bOrder =
       classificationOrder[
-        bClassification as keyof typeof classificationOrder
-      ] || 999;
+        b.classification as keyof typeof classificationOrder
+      ] || 4;
 
     return aOrder - bOrder;
   });
+};
+
+// Helper function to get unique ID from university recommendation
+const getUniqueId = (uni: UniversityRecommendation): string => {
+  return uni.university_id || uni.recommendation_id || uni.id || "";
 };
 
 export function UniversityList({
@@ -35,11 +35,16 @@ export function UniversityList({
   status,
 }: {
   initialUniversities: UniversityRecommendation[];
-  status?: string;
+  status?: string | null;
 }) {
   const [universities, setUniversities] = useState<UniversityRecommendation[]>(
     sortUniversitiesByClassification(
-      initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
+      initialUniversities.map((uni) => ({
+        ...uni,
+        isCompared: false,
+        // Ensure legacy id field is available for backward compatibility
+        id: getUniqueId(uni),
+      }))
     )
   );
   const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
@@ -53,7 +58,12 @@ export function UniversityList({
   useEffect(() => {
     setUniversities(
       sortUniversitiesByClassification(
-        initialUniversities.map((uni) => ({ ...uni, isCompared: false }))
+        initialUniversities.map((uni) => ({
+          ...uni,
+          isCompared: false,
+          // Ensure legacy id field is available for backward compatibility
+          id: getUniqueId(uni),
+        }))
       )
     );
   }, [initialUniversities]);
@@ -62,7 +72,7 @@ export function UniversityList({
   useEffect(() => {
     const compared = universities
       .filter((uni) => uni.isCompared)
-      .map((uni) => uni.id);
+      .map((uni) => getUniqueId(uni));
     setComparedUniversities(compared);
   }, [universities]);
 
@@ -81,7 +91,7 @@ export function UniversityList({
 
   const toggleCompare = (id: string) => {
     const updatedUniversities = universities.map((uni) =>
-      uni.id === id ? { ...uni, isCompared: !uni.isCompared } : uni
+      getUniqueId(uni) === id ? { ...uni, isCompared: !uni.isCompared } : uni
     );
     setUniversities(sortUniversitiesByClassification(updatedUniversities));
   };
@@ -118,36 +128,44 @@ export function UniversityList({
                 Compare Selected ({compareCount}/3)
                 <MoveUpRight className="h-3 w-3" />
               </Button>
-            ) : null}
+            ) : (
+              <p className="text-muted-foreground text-xs py-1">
+                Select colleges to compare
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Tablet and desktop view (row) */}
-        <div className="hidden sm:flex items-center justify-between gap-4 px-0 py-3">
-          <h2 className="text-lg md:text-xl font-medium">
+        {/* Desktop view (side-by-side) */}
+        <div className="hidden sm:flex items-center justify-between p-3">
+          <h2 className="text-base font-medium leading-tight">
             Here are some colleges matching your profile:
           </h2>
-          <div className="shrink-0">
+          <div className="">
             {compareCount > 0 ? (
               <Button
-                className="gap-2 h-9 md:h-10 text-sm px-3 md:px-4 py-1 md:py-2 whitespace-nowrap rounded-full"
+                className="gap-1 h-9 text-xs px-2.5 py-1 whitespace-nowrap rounded-full"
+                size="sm"
                 onClick={handleCompareButtonClick}
                 disabled={compareCount > 3 || compareCount === 1}
               >
                 Compare Selected ({compareCount}/3)
-                <MoveUpRight className="h-4 w-4" />
+                <MoveUpRight className="h-3 w-3" />
               </Button>
             ) : (
-              <div className="h-9 md:h-10 w-[140px] invisible"></div>
+              <p className="text-muted-foreground text-xs py-1">
+                Select colleges to compare
+              </p>
             )}
           </div>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2 mt-4">
+      {/* Universities grid */}
+      <div className="pt-3 grid gap-6 lg:grid-cols-2">
         {universities.map((university) => (
           <RecomUniversityCard
-            key={university.id}
+            key={getUniqueId(university)}
             university={university}
             onToggleCompare={toggleCompare}
             compareCount={compareCount}

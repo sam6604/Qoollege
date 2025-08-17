@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { logout } from "@/app/(auth)/actions/auth-actions";
 import Image from "next/image";
+import ThemeToggle from "@/components/ui/theme-toggle";
 
 interface OnboardingClientProps {
   user: Session["user"];
@@ -95,13 +96,13 @@ function FloatingUserInfo({ user }: { user: Session["user"] }) {
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-12 w-12 rounded-full bg-white shadow-lg hover:shadow-xl transition-all duration-200 border border-gray-100"
+            className="relative h-12 w-12 rounded-full bg-background shadow-lg hover:shadow-xl transition-all duration-200 border border-border"
           >
             <Avatar className="h-10 w-10">
               {user.image && (
                 <AvatarImage src={user.image} alt={`${user.name}`} />
               )}
-              <AvatarFallback className="bg-main text-white text-sm font-medium">
+              <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
                 {user?.firstName?.charAt(0) + user?.lastName?.charAt(0)}
               </AvatarFallback>
             </Avatar>
@@ -430,7 +431,7 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
   };
 
   return (
-    <div className="w-full min-h-screen bg-linear-to-br from-main/5 via-white to-main/10">
+    <div className="w-full min-h-screen bg-gradient-to-br from-primary/5 via-background to-primary/10">
       {/* Floating User Info */}
       <FloatingUserInfo user={user} />
 
@@ -463,21 +464,28 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
                   Qoollege
                 </span> */}
                 <Image
-                  src="/qoollege.png"
-                  alt="Qoollege"
-                  className="-ml-4"
                   width={200}
                   height={200}
+                  src={"/qoollege.png"}
+                  alt="logo"
+                  className="block dark:hidden px-2 pt-3 ml-2"
+                />
+                <Image
+                  width={200}
+                  height={200}
+                  src={"/qoollege-dark.png"}
+                  alt="logo"
+                  className="hidden dark:block px-2 pt-3 ml-2"
                 />
               </div>
 
               {/* Main Heading */}
               <div className="space-y-4">
-                <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 leading-tight">
+                <h1 className="text-4xl lg:text-5xl font-bold text-foreground">
                   Before you get
-                  <span className="block text-main">started...</span>
+                  <span className="block text-primary">started...</span>
                 </h1>
-                <p className="text-xl lg:text-2xl text-gray-600 leading-relaxed">
+                <p className="text-xl lg:text-2xl text-muted-foreground leading-relaxed">
                   {"Let's personalize your experience."}
                 </p>
                 {/* <p className="text-lg text-gray-500 leading-relaxed max-w-md">
@@ -555,22 +563,25 @@ function OnboardingClient({ user, basicDetails }: OnboardingClientProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-center gap-6 text-gray-500 text-sm py-8 mt-16">
+        <div className="flex items-center justify-center gap-6 text-muted-foreground text-sm py-8 mt-16">
           <Link
-            className="hover:text-main transition-colors"
+            className="hover:text-primary transition-colors"
             href={process.env.NEXT_PUBLIC_MARKETING_URL + "/privacy-policy"}
           >
             Privacy Policy
           </Link>
-          <div className="w-1 h-1 bg-gray-300 rounded-full"></div>
+          <div className="w-1 h-1 bg-border rounded-full"></div>
           <Link
-            className="hover:text-main transition-colors"
+            className="hover:text-primary transition-colors"
             href={process.env.NEXT_PUBLIC_MARKETING_URL + "/terms-conditions"}
           >
             Terms & Conditions
           </Link>
         </div>
       </div>
+
+      {/* Theme Toggle */}
+      <ThemeToggle />
     </div>
   );
 }

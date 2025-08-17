@@ -49,7 +49,6 @@ export function RecomUniversityCard({
   compareCount,
   isEnrichmentPending = false,
 }: RecomUniversityCardProps) {
-  // console.log("university", university);
   const router = useRouter();
 
   const [logoError, setLogoError] = useState(false);
@@ -82,15 +81,6 @@ export function RecomUniversityCard({
     }
   };
 
-  // Format currency
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
   // Format percentage
   const formatPercentage = (value: number) => {
     const adjustedValue = value < 1 ? value : value / 100;
@@ -101,8 +91,9 @@ export function RecomUniversityCard({
     }).format(adjustedValue);
   };
 
-  // Get acceptance rate
-  const acceptanceRate = safeGet(() => university.acceptance_rate, 0);
+  // Get acceptance rate from university data
+  const acceptanceRate =
+    safeGet(() => university.university.academics.admission_rate, 0) || 0;
 
   // Get acceptance rate styling
   const getAcceptanceRateStyle = (rate: number) => {
@@ -172,6 +163,9 @@ export function RecomUniversityCard({
     router.push(`/universities/${university.university_id}`);
   };
 
+  // Generate unique ID for comparison (use university_id as primary for uniqueness)
+  const uniqueId = university.university_id || university.recommendation_id;
+
   // Handle compare toggle with limit check
   const handleCompareToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -184,15 +178,17 @@ export function RecomUniversityCard({
       return;
     }
 
-    onToggleCompare(university.id);
+    onToggleCompare(uniqueId);
   };
 
   // Check if enrichment data is available
   const hasReason = safeGetArray(() => university.extra_data.reason).length > 0;
   const hasSuggestions =
     safeGetArray(() => university.extra_data.suggest).length > 0;
-  const hasPrograms =
-    safeGetArray(() => university.extra_data.programs).length > 0;
+  const hasAthletics =
+    safeGetArray(() => university.extra_data.athletics).length > 0;
+  const hasExtracurriculars =
+    safeGetArray(() => university.extra_data.extracurriculars).length > 0;
 
   // Determine if we should show enrichment loading indicators
   const showEnrichmentIndicators =
@@ -226,12 +222,6 @@ export function RecomUniversityCard({
                 <h3 className="font-semibold text-xl line-clamp-1">
                   {safeGet(() => university.university.name, "College")}
                 </h3>
-                {/* <Badge
-                  variant="default"
-                  className={`text-sm px-3 py-1.5 font-bold shrink-0 ${acceptanceStyle.badgeClass}`}
-                >
-                  {formatPercentage(acceptanceRate)} chances
-                </Badge> */}
                 {university.classification && (
                   <Badge
                     variant={classificationStyle.variant}
@@ -243,47 +233,49 @@ export function RecomUniversityCard({
                 )}
               </div>
               <div className="flex items-center gap-2">
-                {/* <div className="flex items-center text-sm text-muted-foreground">
+                <div className="flex items-center text-sm text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5 mr-1" />
-                  <span>USA</span>
-                </div> */}
+                  <span>
+                    {safeGet(() => university.university.state, "USA")}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Match score */}
-          {/* <div className="mb-5">
-            <div className="flex justify-between text-sm mb-1.5">
-              <span className="text-muted-foreground font-medium">
-                Match Score
-              </span>
-              <span className="font-semibold">
-                {safeGet(() => university.user_score, 0)} /{" "}
-                {safeGet(() => Math.round(university.max_score), 0)}
-              </span>
-            </div>
-            <Progress
-              value={matchPercentage}
-              className="h-2.5 rounded-full"
-              indicatorClassName={cn("rounded-full", matchColor)}
-            />
-          </div> */}
-
-          {/* Match indicators - removed since classification is now next to the name */}
-
-          {/* Key stats */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            <div className="bg-primary/10 p-1.5 rounded-md">
+          {/* Key stats indicators */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+            <div className="bg-primary/10 p-1.5 rounded-md flex items-center justify-center">
               <BarChart3 className="h-4 w-4 text-primary" />
             </div>
-            <div className="bg-[hsl(var(--success))]/10 p-1.5 rounded-md">
+            <div className="bg-[hsl(var(--success))]/10 p-1.5 rounded-md flex items-center justify-center">
               <Award className="h-4 w-4 text-[hsl(var(--success))]" />
             </div>
-            <div className="bg-accent/10 p-1.5 rounded-md">
+            <div className="bg-accent/10 p-1.5 rounded-md flex items-center justify-center">
               <BookOpen className="h-4 w-4 text-accent" />
             </div>
-            <div className="bg-amber-100 dark:bg-amber-900/20 p-1.5 rounded-md">
+            <div className="bg-amber-100 dark:bg-amber-900/20 p-1.5 rounded-md flex items-center justify-center">
               <DollarSign className="h-4 w-4 text-amber-600" />
+            </div>
+          </div>
+
+          {/* Match indicators */}
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="flex items-center gap-1">
+              {university.extra_data.major_match ? (
+                <CheckCircle className="h-3 w-3 text-[hsl(var(--success))]" />
+              ) : (
+                <XCircle className="h-3 w-3 text-muted-foreground" />
+              )}
+              <span className="text-muted-foreground">Major Match</span>
+            </div>
+            <div className="flex items-center gap-1">
+              {university.extra_data.location_match ? (
+                <CheckCircle className="h-3 w-3 text-[hsl(var(--success))]" />
+              ) : (
+                <XCircle className="h-3 w-3 text-muted-foreground" />
+              )}
+              <span className="text-muted-foreground">Location Match</span>
             </div>
           </div>
         </div>
@@ -348,27 +340,46 @@ export function RecomUniversityCard({
                 </div>
               ) : null}
 
-              {/* Programs */}
-              {/* {hasPrograms && (
+              {/* Athletics */}
+              {hasAthletics && (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Bookmark className="h-4 w-4 text-blue-600" />
-                    Available Programs
+                    Athletic Programs
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {safeGetArray(() => university.extra_data.programs).map(
-                      (program, index) => (
+                    {safeGetArray(() => university.extra_data.athletics).map(
+                      (athletic, index) => (
                         <li
                           key={index}
                           className="text-sm text-muted-foreground"
                         >
-                          {program}
+                          {athletic}
                         </li>
                       )
                     )}
                   </ul>
                 </div>
-              )} */}
+              )}
+
+              {/* Extracurriculars */}
+              {hasExtracurriculars && (
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <BookOpen className="h-4 w-4 text-purple-600" />
+                    Extracurricular Activities
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {safeGetArray(
+                      () => university.extra_data.extracurriculars
+                    ).map((activity, index) => (
+                      <li key={index} className="text-sm text-muted-foreground">
+                        {activity}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
 
               {/* Suggestions */}
               {hasSuggestions ? (
@@ -428,14 +439,14 @@ export function RecomUniversityCard({
       <CardFooter className="flex justify-between p-4 pt-3 border-t bg-muted/5">
         <div className="flex items-center gap-2">
           <Checkbox
-            id={`compare-${university.id}`}
+            id={`compare-${uniqueId}`}
             checked={university.isCompared}
             disabled={!university.isCompared && compareCount >= 3}
-            onCheckedChange={() => onToggleCompare(university.id)}
+            onCheckedChange={() => onToggleCompare(uniqueId)}
             onClick={(e) => e.stopPropagation()}
           />
           <label
-            htmlFor={`compare-${university.id}`}
+            htmlFor={`compare-${uniqueId}`}
             className={`text-sm font-medium leading-none ${
               !university.isCompared && compareCount >= 3
                 ? "cursor-not-allowed opacity-70"
