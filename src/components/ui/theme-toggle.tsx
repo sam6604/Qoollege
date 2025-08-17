@@ -8,8 +8,16 @@ function applyThemeClass(mode: ThemeMode) {
   const root = document.documentElement;
   const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const isDark = mode === "dark" || (mode === "system" && prefersDark);
-  root.classList.toggle("dark", isDark);
+
+  // Set color scheme
   root.style.colorScheme = isDark ? "dark" : "light";
+
+  // Toggle dark class for CSS variables
+  if (isDark) {
+    root.classList.add("dark");
+  } else {
+    root.classList.remove("dark");
+  }
 }
 
 export default function ThemeToggle() {

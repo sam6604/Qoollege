@@ -624,7 +624,7 @@ export default function BasicInfo({
                 Phone Number <span className="text-red-500">*</span>
               </Label>
               <div className="flex">
-                <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
+                <span className="inline-flex items-center px-3 text-sm text-foreground bg-background border border-r-0 border-input rounded-l-md">
                   +1
                 </span>
                 <Input

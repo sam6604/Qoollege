@@ -18,13 +18,13 @@ export default async function RoleSelectionPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-muted/50">
+    <div className="min-h-screen w-full bg-background">
       {/* Header */}
       <RoleSelectionHeader user={session.user} />
 
       {/* Main Content */}
-      <main className="pt-10 w-full flex justify-center items-center bg-secondary">
-        <div className=" w-full px-4">
+      <main className="pt-10 w-full flex justify-center items-center bg-muted/30">
+        <div className="w-full px-4">
           <RoleSelection />
         </div>
       </main>

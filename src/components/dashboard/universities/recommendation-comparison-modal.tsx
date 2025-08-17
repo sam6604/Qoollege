@@ -29,6 +29,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
+
 interface RecommendationComparisonModalProps {
   recommendations: UniversityRecommendation[];
   isOpen: boolean;
@@ -99,7 +100,7 @@ export function RecommendationComparisonModal({
               >
                 {recommendations.map((recommendation) => (
                   <RecommendationComparisonCard
-                    key={recommendation.id}
+                    key={recommendation.university_id}
                     recommendation={recommendation}
                     isMobile={false}
                   />
@@ -144,7 +145,7 @@ export function RecommendationComparisonModal({
                 >
                   {recommendations.map((recommendation, index) => (
                     <RecommendationComparisonCard
-                      key={recommendation.id}
+                      key={recommendation.university_id}
                       recommendation={recommendation}
                       isMobile={true}
                       index={index}
@@ -206,12 +207,11 @@ function RecommendationComparisonCard({
     }).format(adjustedValue);
   };
 
-  // Calculate match percentage
-  const rawMatchPercentage = safeGet(
-    () => (recommendation.user_score / recommendation.max_score) * 100,
-    0
+  // Calculate match percentage based on university score (to match the progress bar value)
+  const matchPercentage = Math.min(
+    Math.round(recommendation.extra_data.university_score || 0),
+    100
   );
-  const matchPercentage = Math.min(Math.round(rawMatchPercentage), 100);
 
   const university = recommendation.university;
 
@@ -219,7 +219,7 @@ function RecommendationComparisonCard({
     university.academics.application_methods.common_app_url
   );
 
-  // Determine match color based on percentage
+  // Determine match color based on university score percentage
   const matchColor =
     matchPercentage >= 90
       ? "bg-[hsl(var(--success))]"
@@ -280,7 +280,7 @@ function RecommendationComparisonCard({
         <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted shrink-0 border shadow-xs">
           {!logoError ? (
             <Image
-              src={`/api/university-logo/${university.unid}`}
+              src={`/api/university-logo/${university.id}`}
               alt={`${university.name} logo`}
               fill
               className="object-contain p-1"
@@ -300,19 +300,19 @@ function RecommendationComparisonCard({
             <Badge
               variant={
                 matchPercentage >= 90
-                  ? "success"
+                  ? "default"
                   : matchPercentage >= 75
                     ? "default"
                     : "secondary"
               }
               className="ml-1"
             >
-              {Math.round(matchPercentage)}% Match
+              {recommendation.classification || "N/A"}
             </Badge>
           </div>
           <div className="flex items-center text-sm text-muted-foreground">
             <MapPin className="h-3 w-3 mr-1 shrink-0" />
-            <span className="line-clamp-1">USA</span>
+            <span className="line-clamp-1">{university.state}</span>
             <Badge variant="outline" className="ml-2 text-xs">
               {safeGet(() => university.academics.ownership, "Not available")}
             </Badge>
@@ -323,13 +323,13 @@ function RecommendationComparisonCard({
       {/* Match score */}
       <div className="mb-4">
         <div className="flex justify-between text-sm mb-1">
-          <span className="text-muted-foreground">Match Score</span>
+          <span className="text-muted-foreground">University Score</span>
           <span className="font-medium">
-            {safeGet(() => recommendation.user_score, 0)}
+            {safeGet(() => recommendation.extra_data.university_score, 0)}
           </span>
         </div>
         <Progress
-          value={matchPercentage}
+          value={recommendation.extra_data.university_score || 0}
           className="h-2"
           indicatorClassName={matchColor}
         />
@@ -352,9 +352,11 @@ function RecommendationComparisonCard({
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">Website</p>
-              {commonAppUrl ? (
+              {university.website ? (
                 <a
-                  href={commonAppUrl}
+                  href={
+                    ensureUrlProtocol(university.website ?? undefined) || "#"
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary hover:underline flex items-center gap-1 font-medium text-sm"
@@ -377,17 +379,17 @@ function RecommendationComparisonCard({
               <div>
                 <div className="flex justify-between mb-1">
                   <span className="text-sm text-muted-foreground">
-                    Acceptance Rate
+                    Admission Rate
                   </span>
                   <span className="text-sm font-medium">
-                    {recommendation?.acceptance_rate != null
-                      ? formatPercentage(recommendation.acceptance_rate)
+                    {university.academics.admission_rate != null
+                      ? formatPercentage(university.academics.admission_rate)
                       : "Not available"}
                   </span>
                 </div>
                 <Progress
                   indicatorClassName="bg-primary"
-                  value={recommendation.acceptance_rate}
+                  value={university.academics.admission_rate || 0}
                   max={100}
                   className="h-2"
                 />
@@ -416,19 +418,23 @@ function RecommendationComparisonCard({
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">
-                  In-State Tuition
+                  In-State Cost
                 </span>
                 <span className="text-sm font-medium">
-                  {formatCurrency(university.academics.tuition.in_state)}
+                  {formatCurrency(
+                    university.academics.cost_per_credit.in_state
+                  )}
                 </span>
               </div>
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">
-                  Out-of-State Tuition
+                  Out-of-State Cost
                 </span>
                 <span className="text-sm font-medium">
-                  {formatCurrency(university.academics.tuition.out_of_state)}
+                  {formatCurrency(
+                    university.academics.cost_per_credit.out_of_state
+                  )}
                 </span>
               </div>
             </div>
@@ -446,7 +452,7 @@ function RecommendationComparisonCard({
             <div className="space-y-4">
               <div>
                 <p className="text-sm font-medium mb-2">SAT Scores</p>
-                {hasValidSAT && (
+                {hasValidSAT ? (
                   <div className="grid grid-cols-3 gap-2">
                     <div className="bg-accent/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
@@ -471,14 +477,18 @@ function RecommendationComparisonCard({
                       </p>
                     </div>
                   </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    No SAT data available
+                  </p>
                 )}
                 <div className="flex justify-between mt-1">
                   <span className="text-xs text-muted-foreground">
-                    Range: {safeGet(() => university.admissions.SAT.min, "N/A")}
-                    -{safeGet(() => university.admissions.SAT.max, "N/A")}
+                    Range: {safeGet(() => university.admissions.SAT.min, 0)}-
+                    {safeGet(() => university.admissions.SAT.perc75, 0)}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Avg: {safeGet(() => university.admissions.SAT.avg, "N/A")}
+                    Avg: {safeGet(() => university.admissions.SAT.avg, 0)}
                   </span>
                 </div>
               </div>
@@ -583,19 +593,18 @@ function RecommendationComparisonCard({
             <div className="space-y-4">
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">
-                  Acceptance Rate
+                  Admission Rate
                 </span>
                 <span className="text-sm font-medium">
-                  {safeGet(
-                    () => formatPercentage(recommendation.acceptance_rate),
-                    "Not available"
-                  )}
+                  {university.academics.admission_rate != null
+                    ? formatPercentage(university.academics.admission_rate)
+                    : "Not available"}
                 </span>
               </div>
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">
-                  Your Match Score
+                  Your User Score
                 </span>
                 <span className="text-sm font-medium">
                   {recommendation.user_score}
@@ -604,19 +613,19 @@ function RecommendationComparisonCard({
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">
-                  Minimum Score
+                  University Score
                 </span>
                 <span className="text-sm font-medium">
-                  {recommendation.min_score.toFixed(2)}
+                  {recommendation.extra_data.university_score}
                 </span>
               </div>
 
               <div className="flex justify-between">
                 <span className="text-sm text-muted-foreground">
-                  Maximum Score
+                  Academic Score
                 </span>
                 <span className="text-sm font-medium">
-                  {recommendation.max_score.toFixed(2)}
+                  {recommendation.extra_data.academic_score}
                 </span>
               </div>
             </div>
@@ -625,25 +634,29 @@ function RecommendationComparisonCard({
           <div className="space-y-3">
             <SectionHeader
               icon={<DollarSign className="h-4 w-4" />}
-              title="Tuition & Fees"
+              title="Cost Information"
             />
 
             <div className="space-y-4">
               <div className="bg-linear-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-3 rounded-lg">
                 <p className="text-xs text-muted-foreground">
-                  In-State Tuition
+                  In-State Cost per Credit
                 </p>
                 <p className="text-base font-medium">
-                  {formatCurrency(university.academics.tuition.in_state)}
+                  {formatCurrency(
+                    university.academics.cost_per_credit.in_state
+                  )}
                 </p>
               </div>
 
               <div className="bg-linear-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-3 rounded-lg">
                 <p className="text-xs text-muted-foreground">
-                  Out-of-State Tuition
+                  Out-of-State Cost per Credit
                 </p>
                 <p className="text-base font-medium">
-                  {formatCurrency(university.academics.tuition.out_of_state)}
+                  {formatCurrency(
+                    university.academics.cost_per_credit.out_of_state
+                  )}
                 </p>
               </div>
             </div>
@@ -717,25 +730,25 @@ function RecommendationComparisonCard({
             <div className="grid grid-cols-2 gap-3">
               <div
                 className={`p-3 rounded-lg border ${
-                  recommendation.extra_data.budget_match
+                  recommendation.extra_data.major_match
                     ? "bg-[hsl(var(--success))]/10"
                     : "bg-destructive/10"
                 }`}
               >
                 <div className="flex items-center gap-2 mb-1">
-                  <DollarSign
+                  <BookOpen
                     className={`h-4 w-4 ${
-                      recommendation.extra_data.budget_match
+                      recommendation.extra_data.major_match
                         ? "text-[hsl(var(--success))]"
                         : "text-destructive"
                     }`}
                   />
-                  <p className="text-sm font-medium">Budget Match</p>
+                  <p className="text-sm font-medium">Major Match</p>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {recommendation.extra_data.budget_match
-                    ? "This college's costs align with your budget preferences."
-                    : "This college may exceed your budget preferences."}
+                  {recommendation.extra_data.major_match
+                    ? "This college offers programs in your areas of interest."
+                    : "This college may not have your preferred programs."}
                 </p>
               </div>
 
@@ -767,10 +780,10 @@ function RecommendationComparisonCard({
         </TabsContent>
       </Tabs>
 
-      {commonAppUrl && (
+      {university.website && (
         <div className="mt-auto pt-4">
           <Link
-            href={commonAppUrl}
+            href={ensureUrlProtocol(university.website ?? undefined) || "#"}
             target="_blank"
             rel="noopener noreferrer"
             className="block w-full"

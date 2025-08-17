@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import {
   Dialog,
   DialogContent,
@@ -6,19 +6,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Button } from "@/components/ui/button"
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 
 interface ParentConsentDialogProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  onConfirm: () => void
-  onCancel?: () => void
-  title?: string
-  description?: string
-  confirmText?: string
-  showCancelButton?: boolean
-  cancelText?: string
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+  onCancel?: () => void;
+  title?: string;
+  description?: string;
+  confirmText?: string;
+  showCancelButton?: boolean;
+  cancelText?: string;
 }
 
 export function ParentConsentDialog({
@@ -37,10 +37,10 @@ export function ParentConsentDialog({
     // Only allow closing the dialog through the confirm/cancel buttons
     // If trying to close the dialog (newOpen = false), do nothing
     if (newOpen === false) {
-      return
+      return;
     }
-    onOpenChange(newOpen)
-  }
+    onOpenChange(newOpen);
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange} modal={true}>
@@ -56,9 +56,10 @@ export function ParentConsentDialog({
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <div className="py-4">
-          <p className="text-sm text-gray-500">
-            By continuing, you confirm that you have permission from your parent or guardian to use this service. We
-            will send a verification email to your parent's email address.
+          <p className="text-sm text-muted-foreground">
+            By continuing, you confirm that you have permission from your parent
+            or guardian to use this service. We will send a verification email
+            to your parent's email address.
           </p>
         </div>
         <DialogFooter className="flex flex-row justify-between sm:justify-between">
@@ -71,5 +72,5 @@ export function ParentConsentDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
+  );
 }

@@ -423,7 +423,7 @@ export function UpgradePopup({
             <Crown className="h-6 w-6 text-white" />
           </div>
         </div>
-        <h2 className="text-2xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
+        <h2 className="text-2xl font-bold text-primary  ">
           Unlock Your College Success
         </h2>
         <p className="text-muted-foreground text-sm">
@@ -489,7 +489,7 @@ export function UpgradePopup({
             >
               {getBundleDiscount(selectedGrade) > 0 && (
                 <div className="absolute -top-3 left-4">
-                  <Badge className="bg-[hsl(var(--success))] text-[hsl(var(--success-foreground))] text-xs px-2 py-1">
+                  <Badge className="bg-primary text-primary-foreground text-xs px-2 py-1">
                     {getBundleDiscount(selectedGrade)}% OFF
                   </Badge>
                 </div>
@@ -555,26 +555,26 @@ export function UpgradePopup({
           </div>
 
           {/* Features */}
-          <div className="bg-muted/30 rounded-lg p-4">
+          <div className="bg-accent rounded-lg p-4">
             <h4 className="font-medium text-foreground mb-3 flex items-center">
               <Star className="h-4 w-4 text-amber-500 mr-2" />
               What's Included
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
+                <Check className="h-4 w-4 text-primary mr-2" />
                 Smart Recommendations
               </div>
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
+                <Check className="h-4 w-4 text-primary mr-2" />
                 24/7 AI Assistant
               </div>
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
+                <Check className="h-4 w-4 text-primary mr-2" />
                 Expert Mentorship
               </div>
               <div className="flex items-center">
-                <Check className="h-4 w-4 text-[hsl(var(--success))] mr-2" />
+                <Check className="h-4 w-4 text-primary mr-2" />
                 College Database
               </div>
             </div>
