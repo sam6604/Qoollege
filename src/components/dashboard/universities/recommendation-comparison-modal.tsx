@@ -207,9 +207,9 @@ function RecommendationComparisonCard({
     }).format(adjustedValue);
   };
 
-  // Calculate match percentage based on user score (simplified since max_score is removed)
+  // Calculate match percentage based on university score (to match the progress bar value)
   const matchPercentage = Math.min(
-    Math.round(recommendation.user_score || 0),
+    Math.round(recommendation.extra_data.university_score || 0),
     100
   );
 
@@ -219,7 +219,7 @@ function RecommendationComparisonCard({
     university.academics.application_methods.common_app_url
   );
 
-  // Determine match color based on percentage
+  // Determine match color based on university score percentage
   const matchColor =
     matchPercentage >= 90
       ? "bg-[hsl(var(--success))]"

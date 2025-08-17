@@ -164,7 +164,11 @@ export function RecomUniversityCard({
   };
 
   // Generate unique ID for comparison (use university_id as primary for uniqueness)
-  const uniqueId = university.university_id || university.recommendation_id;
+  const uniqueId =
+    university.university_id ||
+    university.recommendation_id ||
+    university.id ||
+    "";
 
   // Handle compare toggle with limit check
   const handleCompareToggle = (e: React.MouseEvent) => {

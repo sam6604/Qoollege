@@ -11,14 +11,16 @@ const sortUniversitiesByClassification = (
   universities: UniversityRecommendation[]
 ) => {
   return universities.sort((a, b) => {
-    const classificationOrder = { Safe: 1, Target: 2, Reach: 3 };
+    const classificationOrder = { safe: 1, target: 2, reach: 3 };
+    const aClassification = a.classification?.toLowerCase() || "";
+    const bClassification = b.classification?.toLowerCase() || "";
     const aOrder =
       classificationOrder[
-        a.classification as keyof typeof classificationOrder
+        aClassification as keyof typeof classificationOrder
       ] || 4;
     const bOrder =
       classificationOrder[
-        b.classification as keyof typeof classificationOrder
+        bClassification as keyof typeof classificationOrder
       ] || 4;
 
     return aOrder - bOrder;
