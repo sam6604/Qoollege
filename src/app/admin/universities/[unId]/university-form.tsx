@@ -119,8 +119,6 @@ export default function UniversityForm({
     cgpa_perc25: universityData.cgpa_perc25 || null,
     cgpa_perc50: universityData.cgpa_perc50 || null,
     cgpa_perc75: universityData.cgpa_perc75 || null,
-    weighted_cgpa_min: universityData.weighted_cgpa_min || null,
-    weighted_cgpa_avg: universityData.weighted_cgpa_avg || null,
     programs: universityData.programs || [],
     athletics: universityData.athletics || [],
     extracurriculars: universityData.extracurriculars || [],
@@ -416,9 +414,7 @@ export default function UniversityForm({
                     hasChanges("cgpa_avg") ||
                     hasChanges("cgpa_perc25") ||
                     hasChanges("cgpa_perc50") ||
-                    hasChanges("cgpa_perc75") ||
-                    hasChanges("weighted_cgpa_min") ||
-                    hasChanges("weighted_cgpa_avg")
+                    hasChanges("cgpa_perc75")
                   }
                   isSaving={isSaving}
                 />

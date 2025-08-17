@@ -173,8 +173,6 @@ export default async function University({
     cgpa_perc25: university.admissions?.CGPA?.perc25,
     cgpa_perc50: university.admissions?.CGPA?.perc50,
     cgpa_perc75: university.admissions?.CGPA?.perc75,
-    weighted_cgpa_min: university.admissions?.weighted_CGPA?.min,
-    weighted_cgpa_avg: university.admissions?.weighted_CGPA?.avg,
     programs: university.programs || [],
     athletics: university.athletics || [],
     extracurriculars: university.extracurriculars || [],

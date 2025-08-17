@@ -674,7 +674,7 @@ function UniversityComparisonCard({
 
               {hasValidCGPA && (
                 <div>
-                  <p className="text-sm font-medium mb-2">GPA (Unweighted)</p>
+                  <p className="text-sm font-medium mb-2">GPA</p>
                   <div className="grid grid-cols-3 gap-2">
                     <div className="bg-[hsl(var(--success))]/10 p-2 rounded-lg">
                       <p className="text-xs text-muted-foreground">
