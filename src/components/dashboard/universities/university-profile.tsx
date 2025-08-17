@@ -129,7 +129,6 @@ export default function UniversityProfile({
   const satScores = university.admissions?.SAT;
   const actScores = university.admissions?.ACT;
   const cgpaScores = university.admissions?.CGPA;
-  const weightedCgpaScores = university.admissions?.weighted_CGPA;
 
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
@@ -672,7 +671,7 @@ export default function UniversityProfile({
                   <div className="space-y-4">
                     <h3 className="font-medium flex items-center gap-2">
                       <School className="h-4 w-4 text-[hsl(var(--success))]" />
-                      GPA Distribution (Unweighted)
+                      GPA Distribution
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                       <div className="bg-[hsl(var(--success))]/10 p-4 rounded-lg">
@@ -726,65 +725,9 @@ export default function UniversityProfile({
                   </div>
                 )}
 
-                {weightedCgpaScores && (
-                  <div className="space-y-4">
-                    <h3 className="font-medium flex items-center gap-2">
-                      <School className="h-4 w-4 text-amber-500" />
-                      GPA Distribution (Weighted)
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {/* <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          25th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {weightedCgpaScores.perc25 != null
-                            ? weightedCgpaScores.perc25
-                            : "Not available"}
-                        </p>
-                      </div> */}
-                      {/* <div className="bg-amber-100 dark:bg-amber-900/30 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          Median (50th)
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {weightedCgpaScores.perc50 != null
-                            ? weightedCgpaScores.perc50
-                            : "Not available"}
-                        </p>
-                      </div> */}
-                      {/* <div className="bg-amber-50 dark:bg-amber-900/20 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          75th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {weightedCgpaScores.perc75 != null
-                            ? weightedCgpaScores.perc75
-                            : "Not available"}
-                        </p>
-                      </div> */}
-                    </div>
-                    <div className="flex justify-between items-center mt-2">
-                      <span className="text-sm text-muted-foreground">
-                        Min:{" "}
-                        {weightedCgpaScores.min != null
-                          ? weightedCgpaScores.min
-                          : "Not available"}
-                      </span>
-                      <span className="text-sm font-medium">
-                        Average:{" "}
-                        {weightedCgpaScores.avg != null
-                          ? weightedCgpaScores.avg
-                          : "Not available"}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
                 {!satScores &&
                   !actScores &&
-                  !cgpaScores &&
-                  !weightedCgpaScores && (
+                  !cgpaScores && (
                     <p className="text-muted-foreground">
                       No test score information available
                     </p>

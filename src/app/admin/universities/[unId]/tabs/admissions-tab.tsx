@@ -489,7 +489,7 @@ export default function AdmissionsTab({
         <Card className="w-[50%]">
           <CardContent className="pt-6">
             <div className="space-y-4">
-              <h3 className="text-lg font-medium">GPA (Unweighted)</h3>
+              <h3 className="text-lg font-medium">GPA</h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="grid gap-2">
@@ -541,76 +541,6 @@ export default function AdmissionsTab({
                       field="CGPA Scorers"
                       sources={boundGetSources(
                         "academics.admissions.cgpa_scores"
-                      )}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="w-[50%]">
-          <CardContent className="pt-6">
-            <div className="space-y-4">
-              <h3 className="text-lg font-medium">GPA (Weighted)</h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="grid gap-2">
-                  <Label className="text-xs" htmlFor="wgpa-min">
-                    Minimum
-                  </Label>
-                  <Input
-                    id="wgpa-min"
-                    className="text-xs h-8"
-                    type="number"
-                    min="0"
-                    max="5.0"
-                    step="0.1"
-                    value={university.weighted_cgpa_min?.toString() || ""}
-                    onChange={(e) =>
-                      updateTestScores(
-                        "weighted_cgpa_min",
-                        parseValue(e.target.value)
-                      )
-                    }
-                    placeholder="Enter minimum weighted GPA"
-                  />
-                  <div className="flex justify-end">
-                    <SourcesPopover
-                      field="Weighted CGPA Scorers"
-                      sources={boundGetSources(
-                        "academics.admissions.weighted_cgpa_scores"
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-2">
-                  <Label className="text-xs" htmlFor="wgpa-avg">
-                    Average
-                  </Label>
-                  <Input
-                    id="wgpa-avg"
-                    className="text-xs h-8"
-                    type="number"
-                    min="0"
-                    max="5.0"
-                    step="0.1"
-                    value={university.weighted_cgpa_avg?.toString() || ""}
-                    onChange={(e) =>
-                      updateTestScores(
-                        "weighted_cgpa_avg",
-                        parseValue(e.target.value)
-                      )
-                    }
-                    placeholder="Enter average weighted GPA"
-                  />
-                  <div className="flex justify-end">
-                    <SourcesPopover
-                      field="Weighted CGPA Scorers"
-                      sources={boundGetSources(
-                        "academics.admissions.weighted_cgpa_scores"
                       )}
                     />
                   </div>

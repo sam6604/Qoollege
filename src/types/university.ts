@@ -111,10 +111,6 @@ export interface University {
       perc50: number | string;
       perc75: number | string;
     };
-    weighted_CGPA: {
-      min: number;
-      avg: number;
-    };
   };
   programs: Array<{
     id: string;

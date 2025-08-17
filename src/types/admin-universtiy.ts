@@ -25,7 +25,6 @@ export interface AdmissionsInfo {
   SAT: TestScores;
   ACT: TestScores;
   CGPA: TestScores;
-  weighted_CGPA: TestScores;
 }
 
 // Program cost per credit
@@ -134,14 +133,6 @@ export interface University {
   cgpa_perc25: number | null;
   cgpa_perc50: number | null;
   cgpa_perc75: number | null;
-
-  // Weighted CGPA
-  weighted_cgpa_min: number | null;
-  // weighted_CGPA_max: number | null;
-  weighted_cgpa_avg: number | null;
-  // weighted_CGPA_perc25: number | null;
-  // weighted_CGPA_perc50: number | null;
-  // weighted_CGPA_perc75: number | null;
 
   // academics: Academics[];
 
@@ -260,21 +251,11 @@ interface CGPA {
   perc75?: number | null;
 }
 
-interface WeightedCGPA {
-  min?: number | null;
-  max?: number | null;
-  avg?: number | null;
-  perc25?: number | null;
-  perc50?: number | null;
-  perc75?: number | null;
-}
-
 interface Admissions {
   optional?: boolean | null;
   SAT?: SAT | null;
   ACT?: ACT | null;
   CGPA?: CGPA | null;
-  weighted_CGPA?: WeightedCGPA | null;
 }
 
 export interface UniversityResponse {
