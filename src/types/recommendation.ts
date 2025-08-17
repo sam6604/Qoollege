@@ -126,10 +126,6 @@ export interface UniversityRecommendation {
         perc50: number;
         perc75: number;
       };
-      weighted_CGPA: {
-        min: number;
-        avg: number;
-      };
     };
     website: string;
   };
