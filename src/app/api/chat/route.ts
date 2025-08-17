@@ -240,22 +240,16 @@ export async function POST(request: NextRequest) {
                 recommendations: recData.recommendations
                   .slice(0, 5)
                   .map((r) => ({
-                    id: r.university.unid || (r.university as any).id,
+                    id: r.university.id,
                     name: r.university.name,
-                    location: (r.university as any).location
-                      ? `${(r.university as any).location.city}, ${
-                          (r.university as any).location.state
-                        }`
-                      : "Location not specified",
+                    location: r.extra_data.state
+                      ? `${r.extra_data.name}, ${r.extra_data.state}`
+                      : r.university.state || "Location not specified",
                     classification: r.classification,
                     reasons: r.extra_data.reason,
                     admissionRate: r.university.academics?.admission_rate,
-                    tuition: r.university.academics?.tuition?.in_state,
-                    programs: (r.university as any).programs
-                      ? (r.university as any).programs
-                          .slice(0, 3)
-                          .map((p: any) => p.title)
-                      : [],
+                    tuition: r.university.academics?.cost_per_credit?.in_state,
+                    programs: r.extra_data.suggest?.slice(0, 3) || [],
                     matchScore: r.user_score,
                     website: r.university.website,
                   })),
@@ -364,7 +358,7 @@ export async function POST(request: NextRequest) {
 
             // Return structured data for UI components
             const universityData = {
-              id: (uniDetail as any).unid || (uniDetail as any).id,
+              id: uniDetail.id,
               name: uniDetail.name,
               location: `${uniDetail.location?.city || "N/A"}, ${
                 uniDetail.location?.state || "N/A"

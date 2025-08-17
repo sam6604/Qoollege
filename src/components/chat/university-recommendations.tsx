@@ -21,7 +21,7 @@ interface UniversityRecommendation {
   classification: string;
   reasons: string[];
   admissionRate?: number;
-  tuition?: number;
+  tuition?: number; // Cost per credit hour
   programs?: string[];
   matchScore?: number;
 }
@@ -155,7 +155,7 @@ export default function UniversityRecommendations({
                   <div className="flex items-center gap-2">
                     <DollarSign className="w-4 h-4 text-muted-foreground" />
                     <span className="text-muted-foreground">
-                      <span className="font-medium">Tuition:</span>{" "}
+                      <span className="font-medium">Cost/Credit:</span>{" "}
                       {formatTuition(university.tuition)}
                     </span>
                   </div>
@@ -165,7 +165,7 @@ export default function UniversityRecommendations({
               {university.programs && university.programs.length > 0 && (
                 <div className="mb-2">
                   <p className="text-xs font-medium text-foreground mb-1">
-                    Popular Programs:
+                    Suggested Areas:
                   </p>
                   <div className="flex flex-wrap gap-1">
                     {university.programs.slice(0, 2).map((program, idx) => (
