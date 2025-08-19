@@ -109,6 +109,11 @@ const getSavingsAmount = (grade: string): number => {
   return originalPrice - bundlePrice;
 };
 
+// Helper function to calculate monthly payment with financing
+const getMonthlyPayment = (totalPrice: number, months: number = 36): number => {
+  return Math.round((totalPrice / months) * 100) / 100;
+};
+
 export function UpgradePopup({
   isOpen,
   onClose,
@@ -362,7 +367,8 @@ export function UpgradePopup({
   };
 
   const handleClose = () => {
-    if (lockState.isLocked) return;
+    // Prevent closing during processing or success states
+    if (paymentStatus === "processing" || paymentStatus === "success") return;
     setCurrentView("pricing");
     setPaymentStatus("idle");
     setPaymentError(null);
@@ -401,9 +407,11 @@ export function UpgradePopup({
   };
 
   const handleBackTopricing = () => {
-    if (lockState.isLocked) return; // Prevent navigating back when locked
+    // Allow going back even when locked (during payment)
     setCurrentView("pricing");
     setClientSecret(null);
+    setPaymentStatus("idle");
+    setPaymentError(null);
   };
 
   const renderPricingView = () => (
@@ -495,7 +503,7 @@ export function UpgradePopup({
                 </div>
               )}
               <div className="flex items-center justify-between">
-                <div>
+                <div className="flex-1">
                   <h3 className="font-semibold text-foreground">
                     Grade {selectedGrade} Bundle
                     {selectedGrade === "12" ? " - Final Year Package" : ""}
@@ -510,14 +518,31 @@ export function UpgradePopup({
                   )}
                 </div>
                 <div className="text-right">
-                  {getBundleDiscount(selectedGrade) > 0 && (
-                    <p className="text-sm text-muted-foreground line-through">
-                      ${getOriginalPrice(selectedGrade)}
+                  {/* Primary Price */}
+                  <div className="mb-1">
+                    {getBundleDiscount(selectedGrade) > 0 && (
+                      <p className="text-xs text-muted-foreground line-through">
+                        ${getOriginalPrice(selectedGrade)}
+                      </p>
+                    )}
+                    <p className="text-xl font-bold text-foreground">
+                      ${getBundlePrice(selectedGrade)}
                     </p>
-                  )}
-                  <p className="text-2xl font-bold text-foreground">
-                    ${getBundlePrice(selectedGrade)}
-                  </p>
+                    <p className="text-xs text-muted-foreground -mt-0.5">
+                      one-time payment
+                    </p>
+                  </div>
+
+                  {/* Financing Option */}
+                  <div className="pt-1 border-t border-border/30">
+                    <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground mb-0.5">
+                      <span>or</span>
+                      <span className="text-primary/80">as low as</span>
+                      <span className="font-bold text-primary">
+                        ${getMonthlyPayment(getBundlePrice(selectedGrade))}/mo*
+                      </span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </motion.div>
@@ -535,7 +560,7 @@ export function UpgradePopup({
                 onClick={() => setPaymentOption("subscription")}
               >
                 <div className="flex items-center justify-between">
-                  <div>
+                  <div className="flex-1">
                     <h3 className="font-semibold text-foreground">
                       Single Grade Subscription
                     </h3>
@@ -544,15 +569,63 @@ export function UpgradePopup({
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-bold text-foreground">
-                      ${PLANS.YEARLY.price}
-                    </p>
-                    <p className="text-sm text-muted-foreground">per year</p>
+                    {/* Primary Price */}
+                    <div className="mb-1">
+                      <p className="text-xl font-bold text-foreground">
+                        ${PLANS.YEARLY.price}
+                      </p>
+                      <p className="text-xs text-muted-foreground -mt-0.5">
+                        per year
+                      </p>
+                    </div>
+
+                    {/* Financing Option */}
+                    <div className="pt-1 border-t border-border/30">
+                      <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground mb-0.5">
+                        <span>or</span>
+                        <span className="text-primary/80">as low as</span>
+                        <span className="font-bold text-primary">
+                          ${getMonthlyPayment(PLANS.YEARLY.price)}/mo*
+                        </span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </motion.div>
             )}
           </div>
+
+          {/* Financing Options */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-4 border border-blue-200/50 dark:border-blue-800/30"
+          >
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                Flexible Payment Options
+              </span>
+            </div>
+            <p className="text-center text-sm text-blue-700 dark:text-blue-300 mb-2">
+              As low as{" "}
+              <span className="font-semibold">
+                $
+                {getMonthlyPayment(
+                  paymentOption === "bundle"
+                    ? getBundlePrice(selectedGrade)
+                    : PLANS.YEARLY.price
+                )}
+                /month
+              </span>{" "}
+              for 36 months with{" "}
+              <span className="font-semibold">Affirm & Klarna</span>
+            </p>
+            <p className="text-center text-xs text-blue-600/70 dark:text-blue-400/70">
+              *Subject to credit approval
+            </p>
+          </motion.div>
 
           {/* Features */}
           <div className="bg-accent rounded-lg p-4">
@@ -601,7 +674,7 @@ export function UpgradePopup({
                 onClick={handleClose}
                 variant="outline"
                 className="px-6"
-                disabled={isProcessing || lockState.isLocked}
+                disabled={isProcessing || paymentStatus === "processing"}
               >
                 Maybe Later
               </Button>
@@ -662,11 +735,11 @@ export function UpgradePopup({
           variant="outline"
           size="sm"
           className="p-2"
-          disabled={lockState.isLocked}
+          disabled={paymentStatus === "processing"}
         >
           <ArrowLeft className="h-4 w-4" />
         </Button>
-        <div>
+        <div className="flex-1">
           <h3 className="font-semibold text-foreground">
             Complete Your Payment
           </h3>
@@ -677,6 +750,20 @@ export function UpgradePopup({
               ? getBundlePrice(selectedGrade)
               : PLANS.YEARLY.price}
           </p>
+        </div>
+
+        {/* Financing Badge */}
+        <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded-full border border-blue-200/50 dark:border-blue-800/30">
+          <CreditCard className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+          <span className="text-xs font-medium text-blue-700 dark:text-blue-300">
+            $
+            {getMonthlyPayment(
+              paymentOption === "bundle"
+                ? getBundlePrice(selectedGrade)
+                : PLANS.YEARLY.price
+            )}
+            /mo
+          </span>
         </div>
       </div>
 
@@ -954,6 +1041,32 @@ export function UpgradePopup({
         </Alert>
       )}
 
+      {/* Financing Info Banner */}
+      {paymentStatus === "idle" && clientSecret && (
+        <div className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-3 border border-blue-200/50 dark:border-blue-800/30">
+          <div className="flex items-center justify-center gap-2 text-sm">
+            <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <span className="text-blue-800 dark:text-blue-200">
+              <span className="font-semibold">Pay in installments</span> with
+              Affirm & Klarna
+            </span>
+            <span className="text-blue-600 dark:text-blue-400">•</span>
+            <span className="text-blue-700 dark:text-blue-300">
+              As low as{" "}
+              <span className="font-semibold">
+                $
+                {getMonthlyPayment(
+                  paymentOption === "bundle"
+                    ? getBundlePrice(selectedGrade)
+                    : PLANS.YEARLY.price
+                )}
+                /month
+              </span>
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Stripe Checkout */}
       {paymentStatus === "idle" && (
         <div className="min-h-[360px] sm:h-[420px] overflow-y-auto">
@@ -974,17 +1087,31 @@ export function UpgradePopup({
     <Dialog
       open={dialogOpen}
       onOpenChange={(open) => {
-        // Ignore attempts to close when locked
-        if (!open && lockState.isLocked) return;
+        // Ignore attempts to close during processing or success states
+        if (
+          !open &&
+          (paymentStatus === "processing" || paymentStatus === "success")
+        )
+          return;
         if (!open) handleClose();
         else setDialogOpen(true);
       }}
     >
       <DialogContent
-        className={`sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate ${lockState.isLocked ? "[&_[data-radix-dialog-close]]:hidden" : ""}`}
-        // Prevent outside click / esc key when locked
-        onInteractOutside={(e) => lockState.isLocked && e.preventDefault()}
-        onEscapeKeyDown={(e) => lockState.isLocked && e.preventDefault()}
+        className={`sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate ${
+          currentView === "payment" && paymentStatus === "idle" && clientSecret
+            ? "[&_[data-radix-dialog-close]]:hidden"
+            : ""
+        }`}
+        // Prevent outside click / esc key when locked during processing or success
+        onInteractOutside={(e) =>
+          (paymentStatus === "processing" || paymentStatus === "success") &&
+          e.preventDefault()
+        }
+        onEscapeKeyDown={(e) =>
+          (paymentStatus === "processing" || paymentStatus === "success") &&
+          e.preventDefault()
+        }
       >
         <DialogTitle className="sr-only">
           {currentView === "pricing"
