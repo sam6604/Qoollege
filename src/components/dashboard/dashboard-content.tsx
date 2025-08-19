@@ -1,5 +1,12 @@
 "use client";
 
+// Dashboard Content Component
+// Handles different recommendation states including:
+// - "none" status with requires_user_action=false: Shows processing/loading state
+// - "none" status with requires_user_action=true: Shows preferences setup
+// - "ERROR_RECOMMENDATION_ENGINE": Shows system error with team notification
+// - Other error states: Shows specific error handling with appropriate actions
+
 import { useState, Suspense, useEffect } from "react";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -426,13 +433,20 @@ export function DashboardContent() {
       !!session?.backendToken &&
       session?.user?.isActive &&
       (recommendationsData?.status === "PROCESSING" ||
-        recommendationsData?.status === "COMPLETED"),
+        recommendationsData?.status === "COMPLETED" ||
+        ((recommendationsData?.status === "none" ||
+          recommendationsData?.status === "NONE") &&
+          recommendationsData?.metadata?.requires_user_action === false)),
     refetchInterval:
       recommendationsData?.status === "PROCESSING"
         ? 8000
         : recommendationsData?.status === "COMPLETED"
           ? 15000
-          : undefined, // Poll every 8s for processing, 15s for completed
+          : (recommendationsData?.status === "none" ||
+                recommendationsData?.status === "NONE") &&
+              recommendationsData?.metadata?.requires_user_action === false
+            ? 5000
+            : undefined, // Poll every 8s for processing, 15s for completed, 5s for none status waiting for generation
     refetchOnWindowFocus: false,
     refetchOnMount: "always",
     retry: (failureCount, error) => {
@@ -593,68 +607,104 @@ export function DashboardContent() {
       {/* Handle "none" status */}
       {(status === "none" || status === "NONE") && (
         <>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
-          >
-            <div className="text-center mb-6">
-              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                <GraduationCap className="h-8 w-8 text-blue-600" />
+          {/* Check if user action is required or if we're processing */}
+          {metadata?.requires_user_action === false ? (
+            // Show processing state when recommendations are being generated
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
+            >
+              <div className="text-center mb-6">
+                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Clock className="h-8 w-8 text-blue-600 animate-pulse" />
+                </div>
+                <h2 className="text-xl font-bold text-gray-900 mb-2">
+                  {status_details?.title || "Generating Your Recommendations"}
+                </h2>
+                <p className="text-gray-600 text-base leading-relaxed max-w-2xl mx-auto">
+                  {status_details?.message ||
+                    "We're analyzing your profile and preferences to find the perfect college matches for you. This usually takes just a few moments."}
+                </p>
               </div>
-              <h2 className="text-xl font-bold text-gray-900 mb-2">
-                {status_details?.title ||
-                  "Let's Get Started on Your College Journey!"}
-              </h2>
-              <p className="text-gray-600 text-base leading-relaxed max-w-2xl mx-auto">
-                {status_details?.message ||
-                  "We're excited to help you find your perfect college match! To provide you with personalized recommendations tailored to your goals, we need to learn a bit about your preferences."}
-              </p>
-            </div>
 
-            <div className="grid md:grid-cols-3 gap-4 mb-6">
-              <div className="bg-white/70 rounded-lg p-4 text-center">
-                <div className="text-2xl mb-2">🎯</div>
-                <h3 className="font-semibold text-sm mb-1">
-                  Academic Interests
-                </h3>
-                <p className="text-xs text-gray-600">
-                  Tell us about your preferred majors and fields of study
+              <div className="bg-white/60 rounded-md p-4 border border-blue-200">
+                <div className="flex items-center gap-3">
+                  <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+                  <p className="text-sm text-blue-700">
+                    <strong>Processing your data:</strong> Academic preferences,
+                    GPA requirements, location preferences, and campus culture
+                    to match you with ideal colleges.
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          ) : (
+            // Show preferences setup when user action is required
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
+            >
+              <div className="text-center mb-6">
+                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <GraduationCap className="h-8 w-8 text-blue-600" />
+                </div>
+                <h2 className="text-xl font-bold text-gray-900 mb-2">
+                  {status_details?.title ||
+                    "Let's Get Started on Your College Journey!"}
+                </h2>
+                <p className="text-gray-600 text-base leading-relaxed max-w-2xl mx-auto">
+                  {status_details?.message ||
+                    "We're excited to help you find your perfect college match! To provide you with personalized recommendations tailored to your goals, we need to learn a bit about your preferences."}
                 </p>
               </div>
-              <div className="bg-white/70 rounded-lg p-4 text-center">
-                <div className="text-2xl mb-2">📍</div>
-                <h3 className="font-semibold text-sm mb-1">
-                  Location & Campus
-                </h3>
-                <p className="text-xs text-gray-600">
-                  Choose your ideal location and campus environment
-                </p>
-              </div>
-              <div className="bg-white/70 rounded-lg p-4 text-center">
-                <div className="text-2xl mb-2">💰</div>
-                <h3 className="font-semibold text-sm mb-1">
-                  Budget & Financial Aid
-                </h3>
-                <p className="text-xs text-gray-600">
-                  Set your financial preferences and aid requirements
-                </p>
-              </div>
-            </div>
 
-            <div className="text-center">
-              <Button asChild size="lg" className="px-8 py-3">
-                <Link href="/preferences">
-                  <GraduationCap className="mr-2 h-5 w-5" />
-                  Set Up My Preferences
-                </Link>
-              </Button>
-              <p className="text-xs text-gray-500 mt-3">
-                Takes just 3-5 minutes • Get instant recommendations
-              </p>
-            </div>
-          </motion.div>
+              <div className="grid md:grid-cols-3 gap-4 mb-6">
+                <div className="bg-white/70 rounded-lg p-4 text-center">
+                  <div className="text-2xl mb-2">🎯</div>
+                  <h3 className="font-semibold text-sm mb-1">
+                    Academic Interests
+                  </h3>
+                  <p className="text-xs text-gray-600">
+                    Tell us about your preferred majors and fields of study
+                  </p>
+                </div>
+                <div className="bg-white/70 rounded-lg p-4 text-center">
+                  <div className="text-2xl mb-2">📍</div>
+                  <h3 className="font-semibold text-sm mb-1">
+                    Location & Campus
+                  </h3>
+                  <p className="text-xs text-gray-600">
+                    Choose your ideal location and campus environment
+                  </p>
+                </div>
+                <div className="bg-white/70 rounded-lg p-4 text-center">
+                  <div className="text-2xl mb-2">💰</div>
+                  <h3 className="font-semibold text-sm mb-1">
+                    Budget & Financial Aid
+                  </h3>
+                  <p className="text-xs text-gray-600">
+                    Set your financial preferences and aid requirements
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-center">
+                <Button asChild size="lg" className="px-8 py-3">
+                  <Link href="/preferences">
+                    <GraduationCap className="mr-2 h-5 w-5" />
+                    {status_details?.action || "Set Up My Preferences"}
+                  </Link>
+                </Button>
+                <p className="text-xs text-gray-500 mt-3">
+                  Takes just 3-5 minutes • Get instant recommendations
+                </p>
+              </div>
+            </motion.div>
+          )}
         </>
       )}
 
@@ -760,6 +810,61 @@ export function DashboardContent() {
               </div>
             )}
 
+            {/* System/Recommendation Engine Error */}
+            {status === "ERROR_RECOMMENDATION_ENGINE" && (
+              <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl border border-amber-200 p-6">
+                <div className="flex items-start gap-4">
+                  <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center shrink-0">
+                    <AlertCircle className="h-6 w-6 text-amber-600" />
+                  </div>
+                  <div className="flex-1">
+                    <h3 className="text-lg font-bold text-amber-900 mb-2">
+                      {status_details?.title || "System Error"}
+                    </h3>
+                    <p className="text-amber-800 mb-4 leading-relaxed">
+                      {status_details?.message ||
+                        "An unexpected error occurred while generating recommendations. Our team has been notified and is working to resolve this quickly."}
+                    </p>
+
+                    <div className="bg-white/60 rounded-lg p-4 mb-4">
+                      <h4 className="font-semibold text-sm text-amber-900 mb-2">
+                        🔔 What's happening:
+                      </h4>
+                      <ul className="text-sm text-amber-800 space-y-1">
+                        <li>
+                          • Our technical team has been automatically notified
+                        </li>
+                        <li>
+                          • We're working to resolve this issue as quickly as
+                          possible
+                        </li>
+                        <li>• Your preferences and data are safe and secure</li>
+                        <li>• You can try again in a few minutes</li>
+                      </ul>
+                    </div>
+
+                    <div className="flex flex-wrap gap-3">
+                      <Button onClick={() => refetch()} variant="default">
+                        <RefreshCw className="w-4 h-4 mr-2" />
+                        Try Again
+                      </Button>
+                      {metadata?.requires_user_action && (
+                        <Button asChild>
+                          <Link href="/preferences">
+                            <CheckCircle className="mr-2 h-4 w-4" />
+                            {status_details?.action || "Review Preferences"}
+                          </Link>
+                        </Button>
+                      )}
+                      <Button variant="outline" asChild>
+                        <Link href="/help">Contact Support</Link>
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Other Error States */}
             {status &&
               ![
@@ -768,6 +873,7 @@ export function DashboardContent() {
                 "CGPA_NOT_FOUND",
                 "ERROR_MAJOR_NOT_FOUND",
                 "MAJOR_NOT_FOUND",
+                "ERROR_RECOMMENDATION_ENGINE",
               ].includes(status) && (
                 <div className="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6">
                   <div className="flex items-start gap-4">
