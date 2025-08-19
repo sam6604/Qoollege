@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pencil, Plus, Trash2 } from "lucide-react"
+import { Pencil, Plus, Trash2, Search } from "lucide-react"
 import type { University, Program, UniversityFieldSource } from "@/types/admin-universtiy"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
@@ -145,8 +145,15 @@ export default function ProgramsTab({
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isFormDirty, setIsFormDirty] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
 
   const boundGetSources = (field: string) => getSources(field, universitySourceData)
+
+  // Filter programs based on search query
+  const filteredPrograms = localPrograms.filter(program =>
+    program.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    LEVEL_DESIGNATION_MAPPING[program.level as keyof typeof LEVEL_DESIGNATION_MAPPING]?.toLowerCase().includes(searchQuery.toLowerCase())
+  )
 
   // Sync local university with parent university when it changes
   useEffect(() => {
@@ -464,15 +471,21 @@ export default function ProgramsTab({
         <div className="flex w-full gap-5">
           {/* Left side – List of Programs */}
           <div className="w-[30%] space-y-4">
-            <div className="flex w-full justify-between">
-              <h3 className="text-center text-md font-semibold">Programs</h3>
-              <Button size="icon" className="h-6 w-6" onClick={handleShowAddForm}>
-                <Plus className="h-3 w-3" />
-              </Button>
+            <div className="space-y-3">
+              {/* Search Input */}
+              <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                <Input
+                  placeholder="Search programs..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-7 h-8 text-xs"
+                />
+              </div>
             </div>
-            <ScrollArea className="h-96 w-full mt-2 rounded-md border pb-4">
+            <ScrollArea className="h-80 w-full mt-2 rounded-md border pb-4">
               <div className="flex flex-col gap-2 p-2">
-                {localPrograms
+                {filteredPrograms
                   .sort((a, b) => a.title.localeCompare(b.title))
                   .map((program, index) => (
                     <div
@@ -528,8 +541,25 @@ export default function ProgramsTab({
                     No programs added yet. Click the + button to add one.
                   </div>
                 )}
+                {localPrograms.length > 0 && filteredPrograms.length === 0 && (
+                  <div className="py-4 text-center text-sm text-muted-foreground">
+                    No programs match your search.
+                  </div>
+                )}
               </div>
             </ScrollArea>
+            
+            {/* Add Program Button - Moved to bottom */}
+            <div className="flex justify-center">
+              <Button 
+                onClick={handleShowAddForm}
+                className="w-full h-8 text-xs"
+                variant="outline"
+              >
+                <Plus className="h-3 w-3 mr-1" />
+                Add New Program
+              </Button>
+            </div>
           </div>
 
           {/* Right side – Add/Edit Form */}

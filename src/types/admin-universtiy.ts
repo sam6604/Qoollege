@@ -61,7 +61,6 @@ export interface Athletic {
 export interface Extracurricular {
   id: string;
   title: string;
-  type: string;
 }
 
 export interface University {

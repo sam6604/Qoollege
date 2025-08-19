@@ -32,8 +32,6 @@ import { useDebounce } from "@/hooks/use-debounce"
 import RecommendedCollegesTab from "./tabs/recommended-colleges-tab"
 import OllieTab from "./tabs/ollie-tab"
 import EssayGenieTab from "./tabs/essay-genie-tab"
-import SATCoach from "@/app/(dashboard)/sat-coach/page"
-import SATCoachTab from "./tabs/sat-coach-tab"
 import DetailsTab from "./tabs/details-tab"
 
 
@@ -160,9 +158,6 @@ export default function UsersDashboard() {
                                     <TabsTrigger value="ollie" className="text-xs w-full md:text-md">
                                         Ollie
                                     </TabsTrigger>
-                                    <TabsTrigger value="sat-coach" className="text-xs w-full md:text-md">
-                                        SAT Coach
-                                    </TabsTrigger>
                                     <TabsTrigger value="essay-genie" className="text-xs w-full md:text-md">
                                         Essay Genie
                                     </TabsTrigger>
@@ -182,9 +177,6 @@ export default function UsersDashboard() {
                                 {selectedUser && <OllieTab userDetails={selectedUser} />}
                             </TabsContent>
 
-                            <TabsContent value="sat-coach" className="mt-0">
-                                {selectedUser && <SATCoachTab userDetails={selectedUser} />}
-                            </TabsContent>
 
                             <TabsContent value="essay-genie" className="mt-0">
                                 {selectedUser && <EssayGenieTab userDetails={selectedUser} />}

@@ -682,7 +682,7 @@ export default function University() {
       cell: ({ row }) => (
         <div
           className="font-medium cursor-pointer truncate max-w-[200px]"
-          onClick={() => handleEdit(row.original.id)}
+          onClick={() => window.open(`/admin/universities/${row.original.id}`, '_blank')}
         >
           {row.original.name}
         </div>

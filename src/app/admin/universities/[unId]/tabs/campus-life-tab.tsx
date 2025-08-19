@@ -13,7 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Search } from "lucide-react";
 import type {
   University,
   Athletic,
@@ -66,7 +66,6 @@ const getEmptyAthletic = (): Partial<Athletic> => ({
 
 const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
   title: "",
-  type: "",
 });
 
 // Group athletics by gender, excluding non-meaningful values
@@ -145,6 +144,20 @@ export default function CampusLifeTab({
   const [isSaving, setIsSaving] = useState(false);
   const [deleteType, setDeleteType] = useState<"athletic" | "extracurricular">(
     "athletic"
+  );
+  const [athleticsSearchQuery, setAthleticsSearchQuery] = useState("");
+  const [extracurricularsSearchQuery, setExtracurricularsSearchQuery] = useState("");
+
+  // Filter athletics based on search query
+  const filteredAthletics = localAthletics.filter(athletic =>
+    athletic.title.toLowerCase().includes(athleticsSearchQuery.toLowerCase()) ||
+    athletic.gender?.toLowerCase().includes(athleticsSearchQuery.toLowerCase()) ||
+    athletic.division?.toLowerCase().includes(athleticsSearchQuery.toLowerCase())
+  );
+
+  // Filter extracurriculars based on search query
+  const filteredExtracurriculars = localExtracurriculars.filter(extracurricular =>
+    extracurricular.title.toLowerCase().includes(extracurricularsSearchQuery.toLowerCase())
   );
 
   // Sync local state with university when it changes
@@ -233,7 +246,6 @@ export default function CampusLifeTab({
   const loadCurricularForEdit = (curricular: Extracurricular) => {
     setNewExtracurricular({
       title: curricular.title || "",
-      type: curricular.type || "",
     });
     setEditingExtracurricularId(curricular.id);
     setShowAddForm(true);
@@ -404,7 +416,7 @@ export default function CampusLifeTab({
 
   // Add or update an extracurricular activity
   const addOrUpdateExtracurricular = async () => {
-    if (!newExtracurricular.title || !newExtracurricular.type) return;
+    if (!newExtracurricular.title) return;
 
     setIsSaving(true);
 
@@ -418,7 +430,6 @@ export default function CampusLifeTab({
             ? {
               ...extracurricular,
               title: newExtracurricular.title || "",
-              type: newExtracurricular.type || "",
             }
             : extracurricular
         );
@@ -428,7 +439,6 @@ export default function CampusLifeTab({
         const extracurricularToAdd: Extracurricular = {
           id: newId.toString(),
           title: newExtracurricular.title || "",
-          type: newExtracurricular.type || "",
         };
         updatedExtracurriculars = [
           ...localExtracurriculars,
@@ -534,23 +544,23 @@ export default function CampusLifeTab({
           <TabsContent value="athletics" className="space-y-4 pt-4">
             <div className="flex w-full gap-5">
               <div className="w-[30%] space-y-4">
-                <div className="flex w-full justify-between">
-                  <h3 className="text-center text-md font-semibold">
-                    Athletics
-                  </h3>
-                  <Button
-                    size="icon"
-                    className="h-6 w-6"
-                    onClick={handleShowAddSport}
-                  >
-                    <Plus className="h-3 w-3" />
-                  </Button>
+                <div className="space-y-3">                  
+                  {/* Search Input */}
+                  <div className="relative">
+                    <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                    <Input
+                      placeholder="Search athletics..."
+                      value={athleticsSearchQuery}
+                      onChange={(e) => setAthleticsSearchQuery(e.target.value)}
+                      className="pl-7 h-8 text-xs"
+                    />
+                  </div>
                 </div>
-                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
+                <ScrollArea className="h-80 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 px-2">
                     {(() => {
                       const { groups, ungrouped } = groupAthletics(
-                        localAthletics.sort((a, b) => a.title.localeCompare(b.title)),
+                        filteredAthletics.sort((a, b) => a.title.localeCompare(b.title)),
                       )
                       const hasGroups = Object.keys(groups).length > 0
                       const hasUngrouped = ungrouped.length > 0
@@ -690,11 +700,28 @@ export default function CampusLifeTab({
                               No athletic programs added yet. Click the + button to add one.
                             </div>
                           )}
+                          {localAthletics.length > 0 && filteredAthletics.length === 0 && (
+                            <div className="py-4 text-center text-sm text-muted-foreground">
+                              No athletics match your search.
+                            </div>
+                          )}
                         </>
                       )
                     })()}
                   </div>
                 </ScrollArea>
+                
+                {/* Add Athletic Button - Moved to bottom */}
+                <div className="flex justify-center">
+                  <Button 
+                    onClick={handleShowAddSport}
+                    className="w-full h-8 text-xs"
+                    variant="outline"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add Athletic Program
+                  </Button>
+                </div>
               </div>
 
               {showAddForm && (
@@ -838,21 +865,22 @@ export default function CampusLifeTab({
           <TabsContent value="extracurriculars" className="space-y-4 pt-4">
             <div className="flex w-full gap-5">
               <div className="w-[30%] space-y-4">
-                <div className="flex w-full justify-between">
-                  <h3 className="text-center text-md font-semibold">
-                    Extracurriculars
-                  </h3>
-                  <Button
-                    size="icon"
-                    className="h-6 w-6"
-                    onClick={handleShowAddExtraCurricular}
-                  >
-                    <Plus className="h-3 w-3" />
-                  </Button>
+                <div className="space-y-3">
+                  
+                  {/* Search Input */}
+                  <div className="relative">
+                    <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
+                    <Input
+                      placeholder="Search extracurriculars..."
+                      value={extracurricularsSearchQuery}
+                      onChange={(e) => setExtracurricularsSearchQuery(e.target.value)}
+                      className="pl-7 h-8 text-xs"
+                    />
+                  </div>
                 </div>
-                <ScrollArea className="h-96 mt-2 w-full rounded-md border pb-4">
+                <ScrollArea className="h-80 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 p-2">
-                    {localExtracurriculars.sort((a, b) => a.title.localeCompare(b.title)).map(
+                    {filteredExtracurriculars.sort((a, b) => a.title.localeCompare(b.title)).map(
                       (curricular: Extracurricular) => (
                         <div
                           key={curricular.id}
@@ -920,78 +948,52 @@ export default function CampusLifeTab({
                         button to add one.
                       </div>
                     )}
+                    {localExtracurriculars.length > 0 && filteredExtracurriculars.length === 0 && (
+                      <div className="py-4 text-center text-sm text-muted-foreground">
+                        No extracurriculars match your search.
+                      </div>
+                    )}
                   </div>
                 </ScrollArea>
+                
+                {/* Add Extracurricular Button - Moved to bottom */}
+                <div className="flex justify-center">
+                  <Button 
+                    onClick={handleShowAddExtraCurricular}
+                    className="w-full h-8 text-xs"
+                    variant="outline"
+                  >
+                    <Plus className="h-3 w-3 mr-1" />
+                    Add Extracurricular
+                  </Button>
+                </div>
               </div>
 
               {showAddForm && (
-                <Card className="w-[70%]">
+                <Card className="flex-1">
                   <CardContent className="pt-4">
                     <div className="space-y-4">
                       <h3 className="text-md font-medium">
                         {editingExtracurricularId !== null
-                          ? "Edit Extracurricular"
-                          : "Add Extracurricular"}
+                          ? "Edit Extracurricular Activity"
+                          : "Add Extracurricular Activity"}
                       </h3>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <InputGroup
-                            label="Activity Title"
-                            id="extracurricular-title"
-                            value={newExtracurricular.title || ""}
-                            onChange={(v) =>
-                              handleExtracurricularInputChange("title", v)
-                            }
-                          />
-                          {editingExtracurricularId !== null && (
-                            <div className="flex justify-end">
-                              <SourcesPopover field="Extra-Curricular Title" sources={boundGetSources(`extracurriculars.${editingExtracurricularId}.title`)} />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="grid gap-2">
-                          <Label
-                            className="text-xs"
-                            htmlFor="extracurricular-type"
-                          >
-                            Activity Type
-                          </Label>
-                          <Select
-                            value={newExtracurricular.type || ""}
-                            onValueChange={(value) =>
-                              handleExtracurricularInputChange("type", value)
-                            }
-                          >
-                            <SelectTrigger
-                              className="text-xs h-8"
-                              id="extracurricular-type"
-                            >
-                              <SelectValue placeholder="Select activity type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="Club">Club</SelectItem>
-                              <SelectItem value="Organization">
-                                Organization
-                              </SelectItem>
-                              <SelectItem value="Greek">Greek Life</SelectItem>
-                              <SelectItem value="Arts">
-                                Arts & Culture
-                              </SelectItem>
-                              <SelectItem value="Service">
-                                Community Service
-                              </SelectItem>
-                              <SelectItem value="Academic">Academic</SelectItem>
-                              <SelectItem value="Other">Other</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          {editingExtracurricularId !== null && (
-                            <div className="flex justify-end">
-                              <SourcesPopover field="Extra-Curricular Activity" sources={boundGetSources(`extracurriculars.${editingExtracurricularId}.type`)} />
-                            </div>
-                          )}
-                        </div>
+                      <div className="w-full">
+                        <InputGroup
+                          label="Activity Name"
+                          id="extracurricular-title"
+                          placeholder="e.g., Chess Club, Drama Society, Debate Team"
+                          value={newExtracurricular.title || ""}
+                          onChange={(v) =>
+                            handleExtracurricularInputChange("title", v)
+                          }
+                        />
+                        {editingExtracurricularId !== null && (
+                          <div className="flex justify-end mt-2">
+                            <SourcesPopover field="Extra-Curricular Activity" sources={boundGetSources(`extracurriculars.${editingExtracurricularId}.title`)} />
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex justify-end space-x-2 pt-2">
@@ -1008,15 +1010,14 @@ export default function CampusLifeTab({
                           onClick={addOrUpdateExtracurricular}
                           disabled={
                             isSaving ||
-                            !newExtracurricular.title ||
-                            !newExtracurricular.type
+                            !newExtracurricular.title
                           }
                         >
                           {isSaving
                             ? "Saving..."
                             : editingExtracurricularId !== null
-                              ? "Update Extracurricular"
-                              : "Add Extracurricular"}
+                              ? "Update"
+                              : "Add Activity"}
                         </Button>
                       </div>
                     </div>
@@ -1077,12 +1078,14 @@ function InputGroup({
   value,
   onChange,
   type = "text",
+  placeholder,
 }: {
   label: string;
   id: string;
   value: string | number | null | undefined;
   onChange: (val: string) => void;
   type?: string;
+  placeholder?: string;
 }) {
   return (
     <div className="grid gap-2">
@@ -1095,7 +1098,7 @@ function InputGroup({
         type={type}
         value={value?.toString() || ""}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={`Enter ${label.toLowerCase()}`}
+        placeholder={placeholder || `Enter ${label.toLowerCase()}`}
       />
     </div>
   );
