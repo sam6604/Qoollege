@@ -3,15 +3,14 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { QuestionResponse } from "@/types/sat-analytics"
-import { Calculator, Clock, Tag, BookOpen, CheckCircle, GraduationCap, Signal, Folder, CheckSquare, NotepadText, Brain, FileDigit, FileType2 } from "lucide-react"
+import { Calculator, BookOpen, CheckCircle, Signal, Folder, CheckSquare, NotepadText, FileDigit, FileType2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
-import { useState } from "react"
-import toast from "react-hot-toast"
 import { useSession } from "next-auth/react"
 import { LaTeXRenderer } from "@/components/latex-renderer"
+import { useQuestionDelete } from "@/hooks/use-question-delete"
+import { DeleteQuestionDialog } from "./delete-question-dialog"
 
 interface ParagraphMCQComponentProps {
     question: QuestionResponse
@@ -20,37 +19,7 @@ interface ParagraphMCQComponentProps {
 export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) {
     const { content } = question
     const router = useRouter()
-    const session = useSession()
-    const [isDialogOpen, setIsDialogOpen] = useState(false)
-    const [loading, setLoading] = useState(false)
-
-    const handleDeleteQuestion = async () => {
-        if (!session.data?.backendToken) return
-        setLoading(true)
-
-        try {
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions/${question.id}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${session.data.backendToken}`,
-                    },
-                }
-            )
-
-            if (!response.ok) throw new Error("Failed to delete question")
-
-            router.push('/admin/analytics-dashboard')
-            toast.success("Question deleted successfully")
-        } catch (error) {
-            console.error("Error deleting question:", error)
-            toast.error("Failed to delete question")
-        } finally {
-            setLoading(false)
-            setIsDialogOpen(false)
-        }
-    }
+    const { isDialogOpen, setIsDialogOpen, loading, handleDeleteQuestion } = useQuestionDelete(question.id)
 
     const getSubjectIcon = (subject: string) => {
         return subject.toLowerCase() === "math" ? Calculator : BookOpen
@@ -119,12 +88,12 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                             </Badge>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Button
+                        <Button
                                 variant="destructive"
                                 disabled={loading}
                                 onClick={() => setIsDialogOpen(true)}
                             >
-                                {loading ? "Deleting..." : "Delete"}
+                                Delete
                             </Button>
                         </div>
                     </div>
@@ -239,26 +208,12 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                 </CardContent>
             </Card>
 
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogTitle>Confirm Deletion</DialogTitle>
-                    <DialogDescription>
-                        Are you sure you want to delete this question? This cannot be undone.
-                    </DialogDescription>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            disabled={loading}
-                            onClick={handleDeleteQuestion}
-                        >
-                            Confirm
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <DeleteQuestionDialog
+                open={isDialogOpen}
+                onOpenChange={setIsDialogOpen}
+                loading={loading}
+                onConfirm={handleDeleteQuestion}
+            />
         </>
     )
 }

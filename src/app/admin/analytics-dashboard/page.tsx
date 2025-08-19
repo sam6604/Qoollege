@@ -1,6 +1,6 @@
 import { QuestionData, SATAnalyticsFilters } from "@/types/sat-analytics";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -32,7 +32,7 @@ async function getQuestions(
         const response = await fetch(
             apiUrl,
             {
-                // cache: "no-store",
+                cache: "no-store",
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json"
@@ -48,8 +48,6 @@ async function getQuestions(
         }
 
         const data: QuestionData = await response.json()
-
-        // console.log(data, "Fetched questions data");
 
         return { data, error: null }
 
@@ -116,8 +114,6 @@ export default async function SATAnalyticsPage({
 
 
     const { data: satAnalyticsData, error } = await getQuestions(filterParams, session.backendToken);
-
-    // console.log(satAnalyticsData)
 
     if (!satAnalyticsData) {
         return (
