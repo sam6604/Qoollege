@@ -3,10 +3,15 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { QuestionResponse } from "@/types/sat-analytics"
-import { Calculator, Clock, Tag, BookOpen, CheckCircle, GraduationCap, Signal, Folder, CheckSquare, NotepadText, Brain } from "lucide-react"
+import { Calculator, Clock, Tag, BookOpen, CheckCircle, GraduationCap, Signal, Folder, CheckSquare, NotepadText, Brain, FileDigit, FileType2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useRouter } from "next/navigation"
 import { ArrowLeft } from "lucide-react"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
+import { useState } from "react"
+import toast from "react-hot-toast"
+import { useSession } from "next-auth/react"
+import { LaTeXRenderer } from "@/components/latex-renderer"
 
 interface ParagraphMCQComponentProps {
     question: QuestionResponse
@@ -15,6 +20,37 @@ interface ParagraphMCQComponentProps {
 export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) {
     const { content } = question
     const router = useRouter()
+    const session = useSession()
+    const [isDialogOpen, setIsDialogOpen] = useState(false)
+    const [loading, setLoading] = useState(false)
+
+    const handleDeleteQuestion = async () => {
+        if (!session.data?.backendToken) return
+        setLoading(true)
+
+        try {
+            const response = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions/${question.id}`,
+                {
+                    method: "DELETE",
+                    headers: {
+                        Authorization: `Bearer ${session.data.backendToken}`,
+                    },
+                }
+            )
+
+            if (!response.ok) throw new Error("Failed to delete question")
+
+            router.push('/admin/analytics-dashboard')
+            toast.success("Question deleted successfully")
+        } catch (error) {
+            console.error("Error deleting question:", error)
+            toast.error("Failed to delete question")
+        } finally {
+            setLoading(false)
+            setIsDialogOpen(false)
+        }
+    }
 
     const getSubjectIcon = (subject: string) => {
         return subject.toLowerCase() === "math" ? Calculator : BookOpen
@@ -74,11 +110,22 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                                 <CheckSquare className="h-3 w-3" />
                                 Status: {question.status}
                             </Badge>
+                            <Badge
+                                variant={question.needs_cal === false ? "default" : "secondary"}
+                                className="flex items-center gap-1"
+                            >
+                                <Calculator className="h-3 w-3" />
+                                Needs cal: {question.needs_cal ? "Yes" : "No"}
+                            </Badge>
                         </div>
                         <div className="flex items-center gap-2">
-                            {question.needs_cal && <Calculator className="h-4 w-4 text-muted-foreground" />}
-                            <BookOpen className="h-4 w-4 text-muted-foreground" />
-                            <Clock className="h-4 w-4 text-muted-foreground" />
+                            <Button
+                                variant="destructive"
+                                disabled={loading}
+                                onClick={() => setIsDialogOpen(true)}
+                            >
+                                {loading ? "Deleting..." : "Delete"}
+                            </Button>
                         </div>
                     </div>
                 </CardHeader>
@@ -111,7 +158,7 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
 
                     {/* Question Section */}
                     <div>
-                        <CardTitle className="text-lg font-medium leading-relaxed mb-4">{content.question_text}</CardTitle>
+                        <CardTitle className="text-lg font-medium leading-relaxed mb-4"><LaTeXRenderer content={content.question_text} /></CardTitle>
 
                         <div className="space-y-3">
                             {content.options.map((option, index) => {
@@ -125,7 +172,7 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                                     >
                                         <div className="flex items-center gap-3">
                                             <span className="font-medium">{String.fromCharCode(65 + index)}.</span>
-                                            <span className="flex-1">{option}</span>
+                                            <span className="flex-1"><LaTeXRenderer content={option} /></span>
                                             {isCorrect && <CheckCircle className="h-5 w-5 text-green-600" />}
                                         </div>
                                     </div>
@@ -138,13 +185,13 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                     <div className="mt-6 space-y-3">
                         <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
                             <h4 className="font-medium text-green-800 mb-2">Explanation:</h4>
-                            <p className="text-green-700">{content.explanation}</p>
+                            <LaTeXRenderer content={content.explanation} className="text-green-700" />
                         </div>
 
                         {content.hint && (
                             <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
                                 <h4 className="font-medium text-blue-800 mb-2">Hint:</h4>
-                                <p className="text-blue-700">{content.hint}</p>
+                                <LaTeXRenderer content={content.hint} className="text-blue-700" />
                             </div>
                         )}
 
@@ -157,52 +204,61 @@ export function ParagraphMCQComponent({ question }: ParagraphMCQComponentProps) 
                             </div>
                         )}
 
-                        {
-                            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                                {
-                                    question.tags.topics.length > 0 && (
-                                        <>
-                                            <h4 className="font-medium text-yellow-800 mb-2">Tags:</h4>
-                                            <div className="flex flex-wrap gap-1">
-                                                {question.tags.topics.map((topic, index) => (
-                                                    <Badge
-                                                        key={index}
-                                                        variant="outline"
-                                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
-                                                    >
-                                                        <Tag className="h-3 w-3" />
-                                                        {topic}
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                        </>
-                                    )
+                        {question.tags && (
+                            <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg space-y-2">
+                                {/* Page Number */}
+                                <div className="flex items-center gap-2">
+                                    <span className="font-medium text-yellow-800">Page Number:</span>
+                                    <Badge
+                                        variant="outline"
+                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
+                                    >
+                                        <FileDigit className="h-3 w-3" />
+                                        {question.tags.page_number !== null ? question.tags.page_number : "N/A"}
+                                    </Badge>
+                                </div>
 
-                                }
-                                {
-                                    question.tags.skills.length > 0 && (
-                                        <>
-                                            <h4 className="font-medium text-yellow-800 mb-2 mt-5">Skills:</h4>
-                                            <div className="flex flex-wrap gap-1">
-                                                {question.tags.skills.map((skill, index) => (
-                                                    <Badge
-                                                        key={index}
-                                                        variant="outline"
-                                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
-                                                    >
-                                                        <Brain className="h-3 w-3" />
-                                                        {skill}
-                                                    </Badge>
-                                                ))}
-                                            </div>
-                                        </>
-                                    )
-                                }
+                                {/* Source PDF */}
+                                <div className="flex items-center gap-2">
+                                    <span className="font-medium text-yellow-800">Source PDF:</span>
+                                    <Badge
+                                        variant="outline"
+                                        className="text-sm flex items-center gap-2 text-yellow-800 border-yellow-800"
+                                    >
+                                        <FileType2 className="h-3 w-3" />
+                                        {question.tags.source_pdf !== null ? (
+                                            <LaTeXRenderer content={question.tags.source_pdf} />
+                                        ) : (
+                                            "N/A"
+                                        )}
+                                    </Badge>
+                                </div>
                             </div>
-                        }
+                        )}
                     </div>
                 </CardContent>
             </Card>
+
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <DialogContent>
+                    <DialogTitle>Confirm Deletion</DialogTitle>
+                    <DialogDescription>
+                        Are you sure you want to delete this question? This cannot be undone.
+                    </DialogDescription>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            variant="destructive"
+                            disabled={loading}
+                            onClick={handleDeleteQuestion}
+                        >
+                            Confirm
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </>
     )
 }

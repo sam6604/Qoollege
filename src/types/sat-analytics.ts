@@ -29,8 +29,9 @@ interface QuestionContent {
 }
 
 interface QuestionTags {
-    topics: string[];
-    skills: string[];
+    page_number: number | null; // integer, optional
+    source_pdf: string | null; // string, optional
+    pdf_hash: string | null; // string, optional
 }
 
 export interface SATAnalyticsFilters {
