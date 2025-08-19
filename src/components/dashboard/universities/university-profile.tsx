@@ -725,13 +725,11 @@ export default function UniversityProfile({
                   </div>
                 )}
 
-                {!satScores &&
-                  !actScores &&
-                  !cgpaScores && (
-                    <p className="text-muted-foreground">
-                      No test score information available
-                    </p>
-                  )}
+                {!satScores && !actScores && !cgpaScores && (
+                  <p className="text-muted-foreground">
+                    No test score information available
+                  </p>
+                )}
               </TabsContent>
 
               <TabsContent value="deadlines" className="space-y-4">
@@ -1125,7 +1123,7 @@ export default function UniversityProfile({
                     <div key={index} className="border rounded-lg p-3">
                       <h3 className="font-medium">{activity.title}</h3>
                       <p className="text-sm text-muted-foreground">
-                        {activity.type}
+                        {activity.type ?? "N/A"}
                       </p>
                     </div>
                   ))}

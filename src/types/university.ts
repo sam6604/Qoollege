@@ -132,6 +132,7 @@ export interface University {
   }>;
   extracurriculars: Array<{
     title: string;
+    type: string;
   }>;
 }
 
