@@ -398,6 +398,7 @@ export default function DetailsTab({
                 </Label>
                 <CreatableSelect
                   id="university_group"
+                  instanceId="university_group"
                   isClearable
                   isDisabled={isCreatingGroup}  // Control this flag to disable while creating a new group
                   placeholder={

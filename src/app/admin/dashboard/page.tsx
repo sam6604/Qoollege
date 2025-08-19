@@ -5,21 +5,10 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { fetchWithAuth } from "@/lib/api"
-import { User } from "@/types/user"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import DashboardSkeleton from "@/components/admin/dashboard/dashboard-skeleton"
 import toast from "react-hot-toast"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { DailyAverages, DailyRunRate, PublishRate, StateMetrics, SummaryType, UserAssignment } from "@/types/admin-dashboard"
-import { Calendar } from "@/components/ui/calendar"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { format } from "date-fns"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
-import { CalendarIcon } from "lucide-react"
-import { Badge } from "@/components/ui/badge"
-import { useQuery } from "@tanstack/react-query"
-import { tryCatch } from "@/lib/try-catch"
 
 export default function DashboardPage() {
     const [loading, setLoading] = useState(true)
@@ -43,58 +32,9 @@ export default function DashboardPage() {
     })
     const [userAssignment, setUserAssignment] = useState<UserAssignment[]>([])
     const [assignmentHeatMap, setAssignmentHeatMap] = useState([])
-    const [users, setUsers] = useState<User[]>([])
 
-    const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-    const [validatorRunRateData, setValidatorRunRateData] = useState<Record<string, any[]>>({});
 
-    const [open, setOpen] = useState(false);
 
-    const today = new Date()
-    const [date, setDate] = useState<Date | undefined>(today)
-
-    const { data: SATLeaderBoard, isLoading: isSATLeaderBoardLoading } = useQuery({
-        queryKey: ['SATLeaderboard', date],
-        queryFn: async () => {
-            const { data: response, error } = await tryCatch(
-                fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/leaderboard?date=${date ? format(date, "yyyy-MM-dd") : ""}`,
-                    { method: 'GET' }
-                )
-            )
-
-            if (error) {
-                throw new Error(error.message || 'Failed to fetch SAT Leaderboard');
-            }
-
-            const { data: parsed, error: jsonError } = await tryCatch(response.json());
-
-            if (jsonError) {
-                throw new Error(jsonError.message || 'Failed to parse SAT Leaderboard response');
-            }
-
-            if (!response.ok) {
-                const errorMessage = parsed?.detail || `HTTP error! status: ${response.status}`;
-                throw new Error(errorMessage);
-            }
-
-            return parsed;
-        }
-    })
-
-    const CustomTooltip = ({ active, payload }: any) => {
-        if (active && payload && payload.length) {
-            const { name, score, rank } = payload[0].payload;
-            return (
-                <div className="bg-white p-3 border rounded-md shadow-md">
-                    <p className="font-medium">{`${name}`}</p>
-                    <p className="text-sm text-gray-600">{`Score: ${score}`}</p>
-                    <p className="text-sm text-gray-600">{`Rank: #${rank}`}</p>
-                </div>
-            )
-        }
-        return null
-    }
 
     const formatHeatmapData = (rawData: any) => {
         return rawData.map((entry: any) => {
@@ -111,46 +51,8 @@ export default function DashboardPage() {
             );
     };
 
-    const formatValidatorDailyRunRate = (rawData: any[]) => {
-        return rawData
-            .map((entry: any) => {
-                // Map each daily count to a date + published object
-                const dailyData = entry.daily.map((count: number, index: number) => ({
-                    date: new Date(Date.now() - (14 - index) * 86400000).toISOString(),
-                    published: count,
-                }));
-
-                return {
-                    validator: entry.validator,
-                    data: dailyData,
-                };
-            })
-            .filter(Boolean); // remove nulls
-    };
 
     useEffect(() => {
-        async function getUsers() {
-            try {
-                const response = await fetchWithAuth(
-                    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STAFF&skip=0&limit=100`,
-                    {
-                        method: "GET",
-                    },
-                )
-
-                if (!response.ok) {
-                    const errorData = await response.text()
-                    console.error("Error loading users:", errorData)
-                    throw new Error("Failed to fetch users")
-                }
-
-                const result = await response.json()
-                setUsers(result.data)
-            } catch (error) {
-                toast.error(error || "Something went wrong")
-                console.error("getUsers Error", error)
-            }
-        }
 
         async function getSummary() {
             try {
@@ -324,7 +226,6 @@ export default function DashboardPage() {
             }
         }
 
-        getUsers()
         getSummary();
         getUserAssignmentTable()
         getAssignmentHeatMap()
@@ -334,47 +235,7 @@ export default function DashboardPage() {
         getPublishRate()
     }, [])
 
-    const getValidatorDailyPublishRate = useCallback(async (userId: string) => {
-        try {
-            setLoading(true)
-            const response = await fetchWithAuth(
-                `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/dashboard/validator-daily-publish-rate?user_id=${userId}`,
-                { method: "GET" }
-            );
 
-            if (!response.ok) {
-                const errorData = await response.text();
-                console.error("Error loading validator daily publish rate:", errorData);
-                throw new Error("Failed to load validator daily publish rate");
-            }
-
-            const result = await response.json();
-            const transformed = formatValidatorDailyRunRate(result);
-
-            const dataMap: Record<string, any[]> = {};
-            transformed.forEach((item: any) => {
-                dataMap[item.validator] = item.data;
-            });
-
-            setValidatorRunRateData((prev: any) => ({
-                ...prev,
-                [userId]: dataMap,
-            }));
-        } catch (error) {
-            console.error("getValidatorDailyPublishRate error:", error);
-            toast.error(error || "Something went wrong");
-        } finally {
-            setLoading(false)
-        }
-    }, [])
-
-    useEffect(() => {
-        if (users.length > 0 && !selectedUserId) {
-            const firstUserId = users[0].id as string;
-            setSelectedUserId(firstUserId);
-            getValidatorDailyPublishRate(firstUserId); // trigger fetch too
-        }
-    }, [users, selectedUserId, getValidatorDailyPublishRate]);
 
     if (loading) {
         return <DashboardSkeleton />
@@ -599,18 +460,44 @@ export default function DashboardPage() {
                             <CardDescription>Total scraped vs. published by state</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <div className="h-[300px]">
-                                <ResponsiveContainer width="100%" height="100%">
-                                    <BarChart data={stateMetrics} margin={{ top: 20, right: 30, left: 20, bottom: 5 }}>
-                                        <CartesianGrid strokeDasharray="3 3" />
-                                        <XAxis dataKey="state" />
-                                        <YAxis />
-                                        <Tooltip />
-                                        <Bar dataKey="total_scraped" fill="#8884d8" name="Total Scraped" />
-                                        <Bar dataKey="published" fill="#82ca9d" name="Published" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
+                            {stateMetrics.length === 0 ? (
+                                <div className="text-center text-muted-foreground">No data available</div>
+                            ) : (
+                                <>
+                                    <Table>
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead className="w-[100px]">State</TableHead>
+                                                <TableHead className="text-right">Total Scraped</TableHead>
+                                                <TableHead className="text-right">Published</TableHead>
+                                                <TableHead className="text-right">Publish Rate</TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                    </Table>
+                                    <ScrollArea className="h-[250px]">
+                                        <Table>
+                                            <TableBody>
+                                                {stateMetrics
+                                                    .sort((a, b) => b.total_scraped - a.total_scraped)
+                                                    .map((item, index) => {
+                                                        const publishRate = item.total_scraped > 0 
+                                                            ? ((item.published / item.total_scraped) * 100).toFixed(1)
+                                                            : "0.0";
+                                                        
+                                                        return (
+                                                            <TableRow key={`${item.state}-${index}`}>
+                                                                <TableCell className="font-medium w-[100px]">{item.state}</TableCell>
+                                                                <TableCell className="text-right">{item.total_scraped.toLocaleString()}</TableCell>
+                                                                <TableCell className="text-right">{item.published.toLocaleString()}</TableCell>
+                                                                <TableCell className="text-right">{publishRate}%</TableCell>
+                                                            </TableRow>
+                                                        );
+                                                    })}
+                                            </TableBody>
+                                        </Table>
+                                    </ScrollArea>
+                                </>
+                            )}
                         </CardContent>
                     </Card>
                     <Card className="col-span-1">
@@ -645,133 +532,6 @@ export default function DashboardPage() {
                     </Card>
                 </div>
 
-                {/* 4. Daily Run-Rate */}
-                <div className="grid gap-4 md:grid-cols-2">
-                    <Card className="col-span-1">
-                        <CardHeader>
-                            <CardTitle>Validator Daily Publish Rate</CardTitle>
-                            <CardDescription>Individual validator performance over time</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Select
-                                value={selectedUserId ?? ''}
-                                onValueChange={(userId) => {
-                                    setSelectedUserId(userId)
-                                    getValidatorDailyPublishRate(userId)
-                                }}>
-                                <SelectTrigger className="w-full mb-4">
-                                    <SelectValue placeholder="Select staff member" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <ScrollArea className="h-48">
-                                        {users
-                                            .map((user: any) =>
-                                                <SelectItem key={user.id} value={user.id}>
-                                                    {user.first_name || "Unnamed"}
-                                                </SelectItem>
-                                            )}
-                                    </ScrollArea>
-                                </SelectContent>
-                            </Select>
-
-                            {selectedUserId && validatorRunRateData[selectedUserId] && (
-                                Object.entries(validatorRunRateData[selectedUserId]).map(([validatorName, chartData]) => (
-                                    <div key={validatorName} className="h-[250px] mb-6">
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <LineChart data={chartData}>
-                                                <CartesianGrid strokeDasharray="3 3" />
-                                                <XAxis
-                                                    dataKey="date"
-                                                    tickFormatter={(value) =>
-                                                        new Date(value).toLocaleDateString("en-US", {
-                                                            month: "short",
-                                                            day: "numeric",
-                                                        })
-                                                    }
-                                                    angle={-45}
-                                                    textAnchor="end"
-                                                    height={60}
-                                                    tick={{ fontSize: 12 }}
-                                                />
-                                                <YAxis />
-                                                <Tooltip
-                                                    labelFormatter={(value) =>
-                                                        new Date(value).toLocaleDateString("en-US", {
-                                                            year: "numeric",
-                                                            month: "long",
-                                                            day: "numeric",
-                                                        })
-                                                    }
-                                                />
-                                                <Line
-                                                    type="monotone"
-                                                    dataKey="published"
-                                                    stroke="#82ca9d"
-                                                    name="Published"
-                                                />
-                                            </LineChart>
-                                        </ResponsiveContainer>
-                                    </div>
-                                ))
-                            )}
-                        </CardContent>
-                    </Card>
-                    <Card className="col-span-1">
-                        <CardHeader>
-                            <CardTitle>SAT Leaderboard</CardTitle>
-                            <CardDescription>Top SAT Coach scores by date</CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Popover open={open} onOpenChange={setOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant="outline"
-                                        className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground")}
-                                    >
-                                        <CalendarIcon className="mr-2 h-4 w-4" />
-                                        {date ? format(date, "PPP") : <span>Pick a date</span>}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                    <Calendar mode="single" selected={date} onSelect={(selectedDate) => {
-                                        setDate(selectedDate);
-                                        setOpen(false);
-                                    }} initialFocus />
-                                </PopoverContent>
-                            </Popover>
-                            {SATLeaderBoard && SATLeaderBoard.length > 0 ? (
-                                <div className="h-[500px] w-full">
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={SATLeaderBoard.map((item: any, index: number) => ({
-                                            ...item,
-                                            name: item.user_name,         // required for <XAxis>
-                                            rank: index + 1,              // add rank if you want to show it
-                                        }))} margin={{ top: 20, right: 30, left: 20, bottom: 60 }}>
-                                            <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                                            <XAxis dataKey="name" angle={-45} textAnchor="end" height={60} tick={{ fontSize: 12 }} />
-                                            <YAxis
-                                                domain={[0, 'auto']}
-                                                label={{
-                                                    value: "SAT Score",
-                                                    angle: -90,
-                                                    position: "insideLeft",
-                                                    style: { textAnchor: "middle" },
-                                                }}
-                                            />
-                                            <Tooltip content={<CustomTooltip />} />
-                                            <Legend />
-                                            <Bar dataKey="score" name="SAT Score" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={30} />
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
-                            ) : (
-                                <div className="flex justify-center items-center h-[500px]">
-                                    <p className="text-gray-500">No leaderboard data available for the selected date.</p>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
             </div>
         </div>
     )

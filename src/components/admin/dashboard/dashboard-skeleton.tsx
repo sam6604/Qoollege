@@ -1,9 +1,7 @@
 "use client"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function DashboardSkeleton() {
@@ -122,8 +120,8 @@ export default function DashboardSkeleton() {
                     <Skeleton className="h-4 w-20" />
                     <div className="flex-1 space-y-1">
                       <div className="flex gap-1 h-8">
-                        <Skeleton className={`h-8 w-${Math.floor(Math.random() * 40) + 20}%`} />
-                        <Skeleton className={`h-8 w-${Math.floor(Math.random() * 20) + 10}%`} />
+                        <Skeleton className={`h-8 w-${[30, 45, 35, 50, 25][i]}%`} />
+                        <Skeleton className={`h-8 w-${[15, 20, 12, 18, 16][i]}%`} />
                       </div>
                     </div>
                   </div>
@@ -145,8 +143,43 @@ export default function DashboardSkeleton() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-[300px] flex items-center justify-center">
-                <Skeleton className="h-[250px] w-[90%] rounded-md" />
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>
+                        <Skeleton className="h-4 w-12" />
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <Skeleton className="h-4 w-20 ml-auto" />
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <Skeleton className="h-4 w-16 ml-auto" />
+                      </TableHead>
+                      <TableHead className="text-right">
+                        <Skeleton className="h-4 w-20 ml-auto" />
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {Array.from({ length: 8 }).map((_, i) => (
+                      <TableRow key={`state-row-${i}`}>
+                        <TableCell>
+                          <Skeleton className="h-4 w-8" />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Skeleton className="h-4 w-16 ml-auto" />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Skeleton className="h-4 w-12 ml-auto" />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Skeleton className="h-4 w-12 ml-auto" />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               </div>
             </CardContent>
           </Card>
@@ -167,53 +200,6 @@ export default function DashboardSkeleton() {
           </Card>
         </div>
 
-        {/* 4. Daily Run-Rate */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <Card className="col-span-1">
-            <CardHeader>
-              <CardTitle>
-                <Skeleton className="h-5 w-48" />
-              </CardTitle>
-              <CardDescription>
-                <Skeleton className="h-4 w-72" />
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px] flex items-center justify-center">
-                <Skeleton className="h-[250px] w-[90%] rounded-md" />
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="col-span-1">
-            <CardHeader>
-              <CardTitle>
-                <Skeleton className="h-5 w-44" />
-              </CardTitle>
-              <CardDescription>
-                <Skeleton className="h-4 w-60" />
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Tabs defaultValue="tab1">
-                <ScrollArea className="w-full whitespace-nowrap">
-                  <TabsList className="mb-4 flex w-max">
-                    {Array.from({ length: 5 }).map((_, i) => (
-                      <TabsTrigger key={`tab-${i}`} value={`tab${i + 1}`}>
-                        <Skeleton className="h-4 w-16" />
-                      </TabsTrigger>
-                    ))}
-                  </TabsList>
-                  <ScrollBar orientation="horizontal" />
-                </ScrollArea>
-                <TabsContent value="tab1">
-                  <div className="h-[250px] flex items-center justify-center">
-                    <Skeleton className="h-[220px] w-[90%] rounded-md" />
-                  </div>
-                </TabsContent>
-              </Tabs>
-            </CardContent>
-          </Card>
-        </div>
       </div>
     </div>
   )
