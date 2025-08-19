@@ -6,7 +6,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Pencil, Plus, Trash2, Search } from "lucide-react"
+import { Pencil, Plus, Trash2, Search, Check, AlertCircle } from "lucide-react"
 import type { University, Program, UniversityFieldSource } from "@/types/admin-universtiy"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
@@ -148,6 +148,30 @@ export default function ProgramsTab({
   const [searchQuery, setSearchQuery] = useState("")
 
   const boundGetSources = (field: string) => getSources(field, universitySourceData)
+
+  // Check if a program has all required fields
+  const isProgramComplete = (program: Program): boolean => {
+    return !!(
+      program.title && 
+      program.title.trim() !== "" &&
+      program.credits !== null && 
+      program.credits !== undefined &&
+      program.level !== null && 
+      program.level !== undefined &&
+      program.cip_code !== null && 
+      program.cip_code !== undefined
+    )
+  }
+
+  // Get missing fields for incomplete programs
+  const getMissingFields = (program: Program): string[] => {
+    const missing: string[] = []
+    if (!program.title || program.title.trim() === "") missing.push("Title")
+    if (program.credits === null || program.credits === undefined) missing.push("Credits")
+    if (program.level === null || program.level === undefined) missing.push("Level")
+    if (program.cip_code === null || program.cip_code === undefined) missing.push("CIP Code")
+    return missing
+  }
 
   // Filter programs based on search query
   const filteredPrograms = localPrograms.filter(program =>
@@ -483,7 +507,7 @@ export default function ProgramsTab({
                 />
               </div>
             </div>
-            <ScrollArea className="h-80 w-full mt-2 rounded-md border pb-4">
+            <ScrollArea className="h-96 w-full mt-2 rounded-md border pb-4">
               <div className="flex flex-col gap-2 p-2">
                 {filteredPrograms
                   .sort((a, b) => a.title.localeCompare(b.title))
@@ -494,12 +518,53 @@ export default function ProgramsTab({
                     >
                       <Tooltip delayDuration={300}>
                         <TooltipTrigger asChild>
-                          <Button variant="ghost" className="flex-1 w-14 text-xs justify-start truncate">
-                            <span className="truncate w-full text-left">{program.title}</span>
+                          <Button 
+                            variant="ghost" 
+                            className="flex-1 w-14 text-xs justify-start truncate hover:bg-muted/50 cursor-pointer transition-colors"
+                            onClick={() => loadProgramForEdit(program)}
+                          >
+                            <div className="flex flex-col items-start gap-0.5 w-full">
+                              <div className="flex items-center gap-1 w-full">
+                                {isProgramComplete(program) ? (
+                                  <Check className="h-3 w-3 text-green-600 shrink-0" />
+                                ) : (
+                                  <AlertCircle className="h-3 w-3 text-amber-500 shrink-0" />
+                                )}
+                                <span className="truncate text-left font-medium">{program.title}</span>
+                              </div>
+                              <div className="flex items-center gap-2 text-muted-foreground">
+                                <span className="text-[10px]">
+                                  {LEVEL_DESIGNATION_MAPPING[program.level as keyof typeof LEVEL_DESIGNATION_MAPPING] || "Unknown Level"}
+                                </span>
+                                {program.credits && (
+                                  <>
+                                    <span className="text-[10px]">•</span>
+                                    <span className="text-[10px]">{program.credits} credits</span>
+                                  </>
+                                )}
+                                {program.duration && (
+                                  <>
+                                    <span className="text-[10px]">•</span>
+                                    <span className="text-[10px]">{program.duration}</span>
+                                  </>
+                                )}
+                              </div>
+                            </div>
                           </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                          <p className="text-xs">{program.title}</p>
+                          <div className="text-xs">
+                            {isProgramComplete(program) ? (
+                              <p>✓ Complete - {program.title}</p>
+                            ) : (
+                              <div>
+                                <p className="font-medium">{program.title}</p>
+                                <p className="text-amber-600 mt-1">
+                                  Missing: {getMissingFields(program).join(", ")}
+                                </p>
+                              </div>
+                            )}
+                          </div>
                         </TooltipContent>
                       </Tooltip>
                       <div className="flex gap-1">
@@ -508,10 +573,10 @@ export default function ProgramsTab({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-6 w-6 shrink-0"
+                              className="h-7 w-7 shrink-0 hover:bg-blue-100 hover:text-blue-600 transition-colors"
                               onClick={() => loadProgramForEdit(program)}
                             >
-                              <Pencil className="h-3 w-3" />
+                              <Pencil className="h-3.5 w-3.5" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
@@ -523,10 +588,10 @@ export default function ProgramsTab({
                             <Button
                               variant="ghost"
                               size="icon"
-                              className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                              className="h-7 w-7 shrink-0 text-destructive hover:bg-red-100 hover:text-red-600 transition-colors"
                               onClick={() => handleDeleteProgram(program)}
                             >
-                              <Trash2 className="h-3 w-3" />
+                              <Trash2 className="h-3.5 w-3.5" />
                             </Button>
                           </TooltipTrigger>
                           <TooltipContent>
@@ -537,8 +602,14 @@ export default function ProgramsTab({
                     </div>
                   ))}
                 {localPrograms.length === 0 && (
-                  <div className="py-4 text-center text-sm text-muted-foreground">
-                    No programs added yet. Click the + button to add one.
+                  <div className="py-8 text-center">
+                    <div className="mb-2">
+                      <Plus className="h-8 w-8 text-muted-foreground mx-auto mb-2 opacity-50" />
+                    </div>
+                    <p className="text-sm font-medium text-muted-foreground mb-1">No programs yet</p>
+                    <p className="text-xs text-muted-foreground/70">
+                      Start by adding your first academic program
+                    </p>
                   </div>
                 )}
                 {localPrograms.length > 0 && filteredPrograms.length === 0 && (
@@ -728,10 +799,6 @@ export default function ProgramsTab({
                     disabled={
                       isSaving ||
                       !newProgram.title ||
-                      newProgram.credits === null || newProgram.credits === undefined ||
-                      !newProgram.duration ||
-                      !newProgram.level ||
-                      // newProgram.cip_code === null || newProgram.cip_code === undefined || // Optional
                       !isFormDirty
                     }
                   >
@@ -783,26 +850,35 @@ function InputGroup({
   value,
   onChange,
   type = "text",
+  required = false,
 }: {
   label: string
   id: string
   value: string | number | null | undefined
   onChange: (val: string) => void
   type?: string
+  required?: boolean
 }) {
+  const isEmpty = !value || value.toString().trim() === ""
+  const hasError = required && isEmpty
+  
   return (
     <div className="grid gap-2">
       <Label className="text-xs" htmlFor={id}>
         {label}
+        {required && <span className="text-red-500 ml-1">*</span>}
       </Label>
       <Input
         id={id}
-        className="text-xs h-8"
+        className={`text-xs h-8 ${hasError ? 'border-red-300 focus-visible:ring-red-500' : ''}`}
         type={type}
         value={value?.toString() || ""}
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Enter ${label.toLowerCase()}`}
       />
+      {hasError && (
+        <p className="text-xs text-red-500 mt-1">This field is required</p>
+      )}
     </div>
   )
 }
