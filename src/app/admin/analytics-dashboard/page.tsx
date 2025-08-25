@@ -1,6 +1,6 @@
 import { QuestionData, SATAnalyticsFilters } from "@/types/sat-analytics";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, Loader, RefreshCw } from "lucide-react";
+import { AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { auth } from "@/auth";
@@ -13,11 +13,11 @@ function buildApiUrl(params: SATAnalyticsFilters): string {
 
     const searchParams = new URLSearchParams();
 
-      Object.entries(params).forEach(([key, value]) => {
-          if ( value !== undefined && value !== null && value !== "") {
-              searchParams.append(key, value.toString());
-          }
-      });
+    Object.entries(params).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+            searchParams.append(key, value.toString());
+        }
+    });
 
 
     return `${baseUrl}?${searchParams.toString()}`;
@@ -30,8 +30,8 @@ async function getQuestions(
     try {
         const apiUrl = buildApiUrl(params)
         const response = await fetch(
-            apiUrl, 
-            { 
+            apiUrl,
+            {
                 cache: "no-store",
                 headers: {
                     Authorization: `Bearer ${token}`,
@@ -59,8 +59,6 @@ async function getQuestions(
         }
     }
 }
-
-
 
 function ErrorMessage({ message }: { message: string }) {
     return (
@@ -114,6 +112,7 @@ export default async function SATAnalyticsPage({
         needs_cal,
     };
 
+
     const { data: satAnalyticsData, error } = await getQuestions(filterParams, session.backendToken);
 
     if (!satAnalyticsData) {
@@ -129,7 +128,7 @@ export default async function SATAnalyticsPage({
             <Suspense
                 fallback={
                     <div className="flex justify-center items-center min-h-[400px]">
-                        <Loader />
+                        <Loader2 className="h-6 w-6 text-primary animate-spin" />
                     </div>
                 }
             >

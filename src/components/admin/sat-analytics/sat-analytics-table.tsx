@@ -23,8 +23,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useSession } from "next-auth/react";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
 import { useDebounce } from "@/hooks/use-debounce";
+import { LaTeXRenderer } from "@/components/latex-renderer";
 interface SATAnalyticsTableProps {
     questionsData: QuestionItem[];
     currentFilters: SATAnalyticsFilters;
@@ -58,19 +58,7 @@ export default function SATAnalyticsTable({
         currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
     )
     const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "")
-
-    const [isDialogOpen, setIsDialogOpen] = useState(false);
-    const [questionToDelete, setQuestionToDelete] = useState<{ id: string; text: string } | null>(null);
-
     const debouncedSearchQuery = useDebounce(questionSearch, 500);
-
-    const handleConfirmDelete = async () => {
-        if (questionToDelete) {
-            await handleDeleteQuestion(questionToDelete.id);
-            setQuestionToDelete(null);
-            setIsDialogOpen(false);
-        }
-    };
 
     const filterOptions = {
         test_type: [
@@ -125,7 +113,6 @@ export default function SATAnalyticsTable({
                 searchParams.append(key, value.toString());
             }
         });
-
 
         // Navigate to the same page with updated query parameters
         router.push(`${pathname}?${searchParams.toString()}`);
@@ -297,34 +284,6 @@ export default function SATAnalyticsTable({
         )
     }
 
-    const handleDeleteQuestion = async (questionId: string) => {
-        if (!questionId || !session.data?.backendToken) {
-            return;
-        }
-
-        try {
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions/${questionId}`,
-                {
-                    method: "DELETE",
-                    headers: {
-                        Authorization: `Bearer ${session.data.backendToken}`,
-                    },
-                }
-            )
-
-            if (!response.ok) {
-                throw new Error("Failed to delete question")
-            }
-
-            const data = await response.json()
-            toast.success("Question deleted successfully")
-            router.refresh()
-
-        } catch (error) {
-            console.error("Error deleting question:", error)
-        }
-    }
-
     const handleViewQuestion = useCallback((questionId: string) => {
         router.push(`/admin/analytics-dashboard/${questionId}`)
     }, [router])
@@ -341,7 +300,7 @@ export default function SATAnalyticsTable({
             search: debouncedSearchQuery === "" ? undefined : debouncedSearchQuery,
           };
           navigateWithFilters(newFilters);
-    }, [debouncedSearchQuery, currentFilters, navigateWithFilters]);
+    }, [debouncedSearchQuery, navigateWithFilters]);
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [
@@ -350,7 +309,7 @@ export default function SATAnalyticsTable({
                 header: "Question Text",
                 cell: ({ getValue, row }) => (
                     <div className="max-w-md" onClick={() => handleViewQuestion(row.original.id)}>
-                        <p className="text-sm font-medium line-clamp-2 cursor-pointer">{getValue()}</p>
+                        <LaTeXRenderer content={getValue()} className="text-sm font-medium line-clamp-2 cursor-pointer" />
                     </div>
                 ),
             }),
@@ -409,23 +368,6 @@ export default function SATAnalyticsTable({
                     <Badge variant={getValue() ? "default" : "outline"} className="text-xs">
                         {getValue() ? "True" : "False"}
                     </Badge>
-                ),
-            }),
-            columnHelper.display({
-                id: "delete",
-                header: "Delete",
-                cell: ({ row }) => (
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="h-8 w-8 p-0 text-red-500 hover:text-red-700 hover:bg-red-50"
-                        onClick={() => {
-                            setQuestionToDelete({ id: row.original.id, text: row.original.content.question_text });
-                            setIsDialogOpen(true);
-                        }}
-                    >
-                        <Trash2 className="h-4 w-4" />
-                    </Button>
                 ),
             }),
         ],
@@ -577,30 +519,7 @@ export default function SATAnalyticsTable({
                     </CardContent>
                 </Card>
             </div>
-            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-                <DialogContent>
-                    <DialogTitle>Confirm Deletion</DialogTitle>
-                    <DialogDescription>
-                        Are you sure you want to delete the following question?
-                    </DialogDescription>
-
-                    <p className="p-3 bg-muted rounded-md text-sm line-clamp-3">
-                        {questionToDelete?.text}
-                    </p>
-
-                    <DialogDescription>
-                        This action cannot be undone.
-                    </DialogDescription>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
-                            Cancel
-                        </Button>
-                        <Button variant="default" onClick={handleConfirmDelete}>
-                            Confirm
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            
         </div>
 
     )
