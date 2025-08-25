@@ -49,39 +49,44 @@ export default function RecommendedCollegesTab({ userDetails }: { userDetails: U
     }
 
     return (
-        <div className="space-y-6">
+        <Card className="h-full border shadow-sm">
             {recommendationData && recommendationData.recommendations.length > 0 ? (
-                <Card className="h-full border shadow-md m-4">
-                    <ScrollArea className="h-[540px]" type="always">
-                        {chunkArray(recommendationData.recommendations, 6).map((group, groupIndex) => (
-                            <div key={groupIndex} className="space-y-2">
-                                <h4 className="text-sm font-semibold text-gray-700 mb-3 m-4">
+                <ScrollArea className="h-full" type="always">
+                    <div className="p-2">
+                        {chunkArray(recommendationData.recommendations, 8).map((group, groupIndex) => (
+                            <div key={groupIndex} className="mb-3">
+                                <h4 className="text-xs font-semibold text-gray-600 mb-2 px-1">
                                     Group {groupIndex + 1} ({group.length} colleges)
                                 </h4>
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-3 m-4">
+                                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
                                     {group.map((item: any, index: any) => (
-                                        <Card key={index} className="border-l-4 border-l-blue-500 hover:shadow-md transition-shadow">
-                                            <CardContent className="p-4">
-                                                <div className="flex items-center gap-2">
-                                                    <School className="h-4 w-4 text-blue-600 shrink-0" />
-                                                    <h5 className="text-sm font-semibold text-gray-900 leading-tight">
+                                        <div key={index} className="border border-gray-200 rounded p-2 hover:bg-gray-50 transition-colors">
+                                            <div className="flex items-start gap-1.5">
+                                                <School className="h-3 w-3 text-blue-600 shrink-0 mt-0.5" />
+                                                <div className="min-w-0 flex-1">
+                                                    <h5 className="text-xs font-medium text-gray-900 truncate" title={item.university.name}>
                                                         {item.university.name}
                                                     </h5>
+                                                    <p className="text-xs text-gray-500">
+                                                        {item.classification} • {Math.round(item.user_score)}%
+                                                    </p>
                                                 </div>
-                                            </CardContent>
-                                        </Card>
+                                            </div>
+                                        </div>
                                     ))}
                                 </div>
                             </div>
                         ))}
-                    </ScrollArea>
-                </Card>
+                    </div>
+                </ScrollArea>
             ) : (
-                <div className="text-center p-8 bg-gray-50 shadow-md rounded-lg">
-                    <School className="h-12 w-12 text-primary mx-auto mb-4" />
-                    <p className="text-gray-600 mb-2">No Recommendation Colleges data available</p>
+                <div className="h-full flex items-center justify-center">
+                    <div className="text-center">
+                        <School className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                        <p className="text-sm text-gray-600">No recommendations available</p>
+                    </div>
                 </div>
             )}
-        </div>
+        </Card>
     )
 }

@@ -12,4 +12,8 @@ export interface User {
   gender?: "male" | "female" | "other"; // Assuming a fixed set of gender values
   state?: string; // If "state" has predefined values, consider using an enum
   current_grade?: number | null;
+  submitted_at?: string; // Account submission timestamp
+  recommendations_count?: number;
+  ollie_conversations_count?: number;
+  essay_submissions_count?: number;
 }

@@ -1,4 +1,4 @@
-import { Lock, List, LayoutDashboard, Building2, UserPlus, User, ChartBar, FileQuestion, ClipboardList, Tags } from "lucide-react";
+import { Lock, List, LayoutDashboard, Building2, UserPlus, User, ChartBar, FileQuestion, ClipboardList, Tags, Sparkles } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 // Main navigation items
@@ -17,6 +17,11 @@ export const adminNavigationItems: NavItem[] = [
     title: "Users Dashboard",
     href: "/admin/user-dashboard",
     icon: User,
+  },
+  {
+    title: "All Recommendations",
+    href: "/admin/recommendations",
+    icon: Sparkles,
   },
   {
     title: "Access Management",

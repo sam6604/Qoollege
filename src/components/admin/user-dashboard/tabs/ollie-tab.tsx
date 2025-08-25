@@ -39,16 +39,10 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
 
     if (isLoading) {
         return (
-            <div className="text-center p-8 bg-gray-50 shadow-md rounded-lg">
-                <Bot className="h-12 w-12 text-primary mx-auto mb-4" />
-                <div className="flex items-center gap-2 mb-4 justify-center">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                    <p className="text-gray-600">
-                        Ollie service data and interactions for {userDetails.first_name} will be displayed here.
-                    </p>
-                </div>
-                <div className="mt-4 p-4 bg-blue-50 rounded-lg">
-                    <p className="text-sm text-blue-800">No Ollie interaction data available yet.</p>
+            <div className="h-full flex items-center justify-center">
+                <div className="text-center">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto mb-2" />
+                    <p className="text-sm text-gray-600">Loading chat history...</p>
                 </div>
             </div>
         )
@@ -56,27 +50,26 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
 
     if (!OllieChatData || !OllieChatData.data || OllieChatData.data.length === 0) {
         return (
-            <>
-                <div className="text-center p-8 bg-gray-50 shadow-md rounded-lg">
-                    <Bot className="h-12 w-12 text-primary mx-auto mb-4" />
-                    <p className="text-gray-600 mb-2">No Ollie data available</p>
+            <div className="h-full flex items-center justify-center">
+                <div className="text-center">
+                    <Bot className="h-8 w-8 text-gray-400 mx-auto mb-2" />
+                    <p className="text-sm text-gray-600">No chat history available</p>
                 </div>
-            </>
+            </div>
         )
     }
     
     return (
-        <div className="flex-1 min-h-0 mb-4">
-            <Card className="h-full border shadow-md">
-                <ScrollArea className="h-[540px]" type="always">
-                    <div
-                        ref={chatContainerRef}
-                        className="p-4 space-y-4 scroll-smooth"
-                        style={{
-                            scrollbarWidth: "thin",
-                            scrollbarColor: "#cbd5e1 transparent",
-                        }}
-                    >
+        <Card className="h-full border shadow-sm">
+            <ScrollArea className="h-full" type="always">
+                <div
+                    ref={chatContainerRef}
+                    className="p-2 space-y-2 scroll-smooth"
+                    style={{
+                        scrollbarWidth: "thin",
+                        scrollbarColor: "#cbd5e1 transparent",
+                    }}
+                >
                         {messages.map((message: any, index: any) => {
                             // Do not render the last assistant message while it's being generated.
                             // The `TypingIndicator` will be displayed below instead.
@@ -91,43 +84,43 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
                             return (
                                 <div
                                     key={message.id || `msg-${index}`}
-                                    className={`flex items-start gap-3 ${message.sender === "user" ? "flex-row-reverse" : ""}`}
+                                    className={`flex items-start gap-2 ${message.sender === "user" ? "flex-row-reverse" : ""}`}
                                 >
                                     <div
-                                        className={`shrink-0 w-10 h-10 rounded-full shadow-md ${message.sender === "user"
+                                        className={`shrink-0 w-7 h-7 rounded-full ${message.sender === "user"
                                             ? "bg-gray-100 flex items-center justify-center"
                                             : "overflow-hidden"
                                             }`}
                                     >
                                         {message.sender === "user" ? (
-                                            <UserIcon className="w-4 h-4 text-gray-600" />
+                                            <UserIcon className="w-3 h-3 text-gray-600" />
                                         ) : (
                                             <Image
                                                 src="/Ollie-logo1.png"
                                                 alt="Ollie"
-                                                width={48}
-                                                height={48}
+                                                width={28}
+                                                height={28}
                                                 className="w-full h-full object-cover"
                                             />
                                         )}
                                     </div>
 
                                     <div
-                                        className={`group max-w-[85%] md:max-w-[70%] ${message.sender === "user" ? "text-right" : ""}`}
+                                        className={`group max-w-[85%] md:max-w-[75%] ${message.sender === "user" ? "text-right" : ""}`}
                                     >
                                         <div
-                                            className={`rounded-2xl px-4 py-3 ${message.sender === "user"
-                                                ? "bg-blue-600 text-white rounded-br-sm"
-                                                : "bg-gray-50 text-gray-900 rounded-bl-sm border border-gray-200"
+                                            className={`rounded-lg px-3 py-2 ${message.sender === "user"
+                                                ? "bg-blue-600 text-white"
+                                                : "bg-gray-50 text-gray-900 border border-gray-200"
                                                 }`}
                                         >
-                                            <div className="text-sm leading-relaxed">
+                                            <div className="text-xs leading-relaxed">
                                                 <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
                                             </div>
                                         </div>
 
                                         <div
-                                            className={`text-xs text-gray-400 mt-1 px-1 ${message.sender === "user" ? "text-right" : "text-left"}`}
+                                            className={`text-xs text-gray-400 mt-0.5 px-1 ${message.sender === "user" ? "text-right" : "text-left"}`}
                                         >
                                             {message.created_at
                                                 ? format(new Date(message.created_at), "HH:mm")
@@ -142,9 +135,8 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
                         {/* {isToolCalling && <UniversityCardSkeleton count={1} />} */}
                         {/* Invisible element to anchor automatic scrolling */}
                         {/* <div ref={messagesEndRef} /> */}
-                    </div>
-                </ScrollArea>
-            </Card>
-        </div>
+                </div>
+            </ScrollArea>
+        </Card>
     );
 }
