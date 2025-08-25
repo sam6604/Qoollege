@@ -114,6 +114,12 @@ const getMonthlyPayment = (totalPrice: number, months: number = 36): number => {
   return Math.round((totalPrice / months) * 100) / 100;
 };
 
+// New monthly pricing constants
+const MONTHLY_PRICES = {
+  BUNDLE: 67,
+  SUBSCRIPTION: 83,
+} as const;
+
 export function UpgradePopup({
   isOpen,
   onClose,
@@ -483,65 +489,75 @@ export function UpgradePopup({
           )}
 
           {/* Pricing Options */}
-          <div className="grid gap-4">
+          <div className="grid gap-3">
             {/* Bundle Option */}
             <motion.div
-              whileHover={{ y: -2, scale: 1.01 }}
-              transition={{ type: "spring", stiffness: 200, damping: 20 }}
-              className={`relative p-4 rounded-lg border-2 cursor-pointer transition-all ${
+              whileHover={{ y: -1, scale: 1.005 }}
+              transition={{ type: "spring", stiffness: 300, damping: 25 }}
+              className={`relative p-3 rounded-xl border-2 cursor-pointer transition-all ${
                 paymentOption === "bundle"
-                  ? "border-primary bg-primary/10"
-                  : "border-border hover:border-accent"
+                  ? "border-primary bg-primary/5 shadow-sm"
+                  : "border-border hover:border-primary/30 hover:bg-primary/[0.02]"
               }`}
               onClick={() => setPaymentOption("bundle")}
             >
               {getBundleDiscount(selectedGrade) > 0 && (
-                <div className="absolute -top-3 left-4">
-                  <Badge className="bg-primary text-primary-foreground text-xs px-2 py-1">
+                <div className="absolute -top-2 left-4">
+                  <Badge className="bg-primary text-primary-foreground text-xs px-2 py-0.5 font-medium">
                     {getBundleDiscount(selectedGrade)}% OFF
                   </Badge>
                 </div>
               )}
+
               <div className="flex items-center justify-between">
                 <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">
+                  <h3 className="font-semibold text-foreground text-sm mb-0.5">
                     Grade {selectedGrade} Bundle
-                    {selectedGrade === "12" ? " - Final Year Package" : ""}
+                    {selectedGrade === "12" ? " - Final Year" : ""}
                   </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Valid until graduation • One-time payment
+                  <p className="text-xs text-muted-foreground">
+                    Valid until graduation
                   </p>
-                  {getBundleDiscount(selectedGrade) > 0 && (
-                    <p className="text-xs text-[hsl(var(--success))] mt-1">
-                      Save ${getSavingsAmount(selectedGrade)}!
-                    </p>
-                  )}
                 </div>
-                <div className="text-right">
-                  {/* Primary Price */}
-                  <div className="mb-1">
-                    {getBundleDiscount(selectedGrade) > 0 && (
-                      <p className="text-xs text-muted-foreground line-through">
-                        ${getOriginalPrice(selectedGrade)}
-                      </p>
-                    )}
-                    <p className="text-xl font-bold text-foreground">
-                      ${getBundlePrice(selectedGrade)}
-                    </p>
-                    <p className="text-xs text-muted-foreground -mt-0.5">
-                      one-time payment
-                    </p>
-                  </div>
 
-                  {/* Financing Option */}
-                  <div className="pt-1 border-t border-border/30">
-                    <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground mb-0.5">
-                      <span>or</span>
-                      <span className="text-primary/80">as low as</span>
-                      <span className="font-bold text-primary">
-                        ${getMonthlyPayment(getBundlePrice(selectedGrade))}/mo*
+                <div className="text-right">
+                  {/* Highlighted Monthly Price */}
+                  <div className="mb-1">
+                    <div className="text-2xl font-bold text-primary flex items-baseline justify-end gap-1">
+                      <span className="text-lg">$</span>
+                      <span>{MONTHLY_PRICES.BUNDLE}</span>
+                      <span className="text-sm font-medium text-muted-foreground">
+                        /mo
                       </span>
                     </div>
+                  </div>
+
+                  {/* One-time Payment Info */}
+                  <div className="text-xs text-muted-foreground mb-1.5">
+                    {getBundleDiscount(selectedGrade) > 0 && (
+                      <>
+                        <span className="line-through text-muted-foreground/70">
+                          Original price: ${getOriginalPrice(selectedGrade)}
+                        </span>
+                        <br />
+                      </>
+                    )}
+                    billed one-time at ${getBundlePrice(selectedGrade)}
+                    {getBundleDiscount(selectedGrade) > 0 && (
+                      <span className="text-[hsl(var(--success))] font-medium ml-1">
+                        (Save ${getSavingsAmount(selectedGrade)}!)
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Flexible Payment Info */}
+                  <div className="text-xs text-muted-foreground">
+                    flexible payments as low as{" "}
+                    <span className="font-medium text-primary/80">
+                      ${getMonthlyPayment(getBundlePrice(selectedGrade))}/mo
+                    </span>
+                    <br />
+                    for upto 36 months with Affirm & Klarna*
                   </div>
                 </div>
               </div>
@@ -550,44 +566,50 @@ export function UpgradePopup({
             {/* Subscription Option (only for grades 9-11) */}
             {selectedGrade !== "12" && (
               <motion.div
-                whileHover={{ y: -2, scale: 1.01 }}
-                transition={{ type: "spring", stiffness: 200, damping: 20 }}
-                className={`p-4 rounded-lg border-2 cursor-pointer transition-all ${
+                whileHover={{ y: -1, scale: 1.005 }}
+                transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                className={`p-3 rounded-xl border-2 cursor-pointer transition-all ${
                   paymentOption === "subscription"
-                    ? "border-primary bg-primary/10"
-                    : "border-border hover:border-accent"
+                    ? "border-primary bg-primary/5 shadow-sm"
+                    : "border-border hover:border-primary/30 hover:bg-primary/[0.02]"
                 }`}
                 onClick={() => setPaymentOption("subscription")}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
-                    <h3 className="font-semibold text-foreground">
+                    <h3 className="font-semibold text-foreground text-sm mb-0.5">
                       Single Grade Subscription
                     </h3>
-                    <p className="text-sm text-muted-foreground">
-                      Current grade only • Auto-renews yearly
+                    <p className="text-xs text-muted-foreground">
+                      Current grade only • Auto-renews
                     </p>
                   </div>
-                  <div className="text-right">
-                    {/* Primary Price */}
-                    <div className="mb-1">
-                      <p className="text-xl font-bold text-foreground">
-                        ${PLANS.YEARLY.price}
-                      </p>
-                      <p className="text-xs text-muted-foreground -mt-0.5">
-                        per year
-                      </p>
-                    </div>
 
-                    {/* Financing Option */}
-                    <div className="pt-1 border-t border-border/30">
-                      <div className="flex items-center justify-end gap-1 text-xs text-muted-foreground mb-0.5">
-                        <span>or</span>
-                        <span className="text-primary/80">as low as</span>
-                        <span className="font-bold text-primary">
-                          ${getMonthlyPayment(PLANS.YEARLY.price)}/mo*
+                  <div className="text-right">
+                    {/* Highlighted Monthly Price */}
+                    <div className="mb-1">
+                      <div className="text-2xl font-bold text-primary flex items-baseline justify-end gap-1">
+                        <span className="text-lg">$</span>
+                        <span>{MONTHLY_PRICES.SUBSCRIPTION}</span>
+                        <span className="text-sm font-medium text-muted-foreground">
+                          /mo
                         </span>
                       </div>
+                    </div>
+
+                    {/* One-time Payment Info */}
+                    <div className="text-xs text-muted-foreground mb-1.5">
+                      billed annually at ${PLANS.YEARLY.price}
+                    </div>
+
+                    {/* Flexible Payment Info */}
+                    <div className="text-xs text-muted-foreground">
+                      flexible payments as low as{" "}
+                      <span className="font-medium text-primary/80">
+                        ${getMonthlyPayment(PLANS.YEARLY.price)}/mo
+                      </span>
+                      <br />
+                      for upto 36 months with Affirm & Klarna*
                     </div>
                   </div>
                 </div>
@@ -595,37 +617,12 @@ export function UpgradePopup({
             )}
           </div>
 
-          {/* Financing Options */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-4 border border-blue-200/50 dark:border-blue-800/30"
-          >
-            <div className="flex items-center justify-center gap-2 mb-2">
-              <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-              <span className="text-sm font-medium text-blue-800 dark:text-blue-200">
-                Flexible Payment Options
-              </span>
-            </div>
-            <p className="text-center text-sm text-blue-700 dark:text-blue-300 mb-2">
-              As low as{" "}
-              <span className="font-semibold">
-                $
-                {getMonthlyPayment(
-                  paymentOption === "bundle"
-                    ? getBundlePrice(selectedGrade)
-                    : PLANS.YEARLY.price
-                )}
-                /month
-              </span>{" "}
-              for 36 months with{" "}
-              <span className="font-semibold">Affirm & Klarna</span>
+          {/* Subject to Approval Notice */}
+          <div className="text-right">
+            <p className="text-xs text-muted-foreground/70">
+              *Subject to approval
             </p>
-            <p className="text-center text-xs text-blue-600/70 dark:text-blue-400/70">
-              *Subject to credit approval
-            </p>
-          </motion.div>
+          </div>
 
           {/* Features */}
           <div className="bg-accent rounded-lg p-4">
@@ -667,7 +664,7 @@ export function UpgradePopup({
                     Processing...
                   </div>
                 ) : (
-                  `Get ${paymentOption === "bundle" ? "Bundle" : "Subscription"}`
+                  `Start at $${paymentOption === "bundle" ? MONTHLY_PRICES.BUNDLE : MONTHLY_PRICES.SUBSCRIPTION}/mo`
                 )}
               </Button>
               <Button
@@ -747,8 +744,9 @@ export function UpgradePopup({
             Grade {selectedGrade}{" "}
             {paymentOption === "bundle" ? "Bundle" : "Subscription"} - $
             {paymentOption === "bundle"
-              ? getBundlePrice(selectedGrade)
-              : PLANS.YEARLY.price}
+              ? MONTHLY_PRICES.BUNDLE
+              : MONTHLY_PRICES.SUBSCRIPTION}
+            /mo
           </p>
         </div>
 
@@ -756,7 +754,7 @@ export function UpgradePopup({
         <div className="flex items-center gap-1 bg-blue-50 dark:bg-blue-950/30 px-2 py-1 rounded-full border border-blue-200/50 dark:border-blue-800/30">
           <CreditCard className="h-3 w-3 text-blue-600 dark:text-blue-400" />
           <span className="text-xs font-medium text-blue-700 dark:text-blue-300">
-            $
+            as low as $
             {getMonthlyPayment(
               paymentOption === "bundle"
                 ? getBundlePrice(selectedGrade)
@@ -1043,16 +1041,11 @@ export function UpgradePopup({
 
       {/* Financing Info Banner */}
       {paymentStatus === "idle" && clientSecret && (
-        <div className="mb-4 bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-950/20 dark:to-purple-950/20 rounded-lg p-3 border border-blue-200/50 dark:border-blue-800/30">
+        <div className="mb-4 bg-gradient-to-r from-blue-50/50 to-purple-50/50 dark:from-blue-950/10 dark:to-purple-950/10 rounded-lg p-3 border border-blue-200/30 dark:border-blue-800/20">
           <div className="flex items-center justify-center gap-2 text-sm">
             <CreditCard className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             <span className="text-blue-800 dark:text-blue-200">
-              <span className="font-semibold">Pay in installments</span> with
-              Affirm & Klarna
-            </span>
-            <span className="text-blue-600 dark:text-blue-400">•</span>
-            <span className="text-blue-700 dark:text-blue-300">
-              As low as{" "}
+              <span className="font-medium">Pay as low as</span>{" "}
               <span className="font-semibold">
                 $
                 {getMonthlyPayment(
@@ -1060,8 +1053,9 @@ export function UpgradePopup({
                     ? getBundlePrice(selectedGrade)
                     : PLANS.YEARLY.price
                 )}
-                /month
-              </span>
+                /mo
+              </span>{" "}
+              for upto 36 months with Affirm & Klarna*
             </span>
           </div>
         </div>
