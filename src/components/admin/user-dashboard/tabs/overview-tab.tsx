@@ -58,6 +58,40 @@ interface AllRecommendationsResponse {
     recommendations: RecommendationEntry[];
 }
 
+interface HighSchool {
+    id: string;
+    name: string;
+    city?: string;
+    state?: string;
+}
+
+interface EducationData {
+    id: string;
+    graduation_year?: number;
+    cgpa?: number;
+    sat?: number;
+    act?: number;
+    currently_studying: boolean;
+    highschool?: HighSchool;
+    owner_id: string;
+}
+
+interface EducationsResponse {
+    data: EducationData[];
+    count: number;
+}
+
+interface UserPreferences {
+    majors?: string[];
+    preferred_states?: string[];
+    campus_size?: string;
+    campus_setting?: string;
+    school_type?: string;
+    athletics?: string[];
+    extracurriculars?: string[];
+    max_tuition?: number;
+}
+
 export default function OverviewTab({ userDetails, onUserDeleted }: { userDetails: User, onUserDeleted?: () => void }) {
     const [copiedEmail, setCopiedEmail] = useState(false);
     const [copiedId, setCopiedId] = useState(false);
@@ -78,6 +112,128 @@ export default function OverviewTab({ userDetails, onUserDeleted }: { userDetail
             const result = await response.json();
             return result;
         },
+    });
+
+    // Fetch education data
+    const { data: educationData, isLoading: isLoadingEducation } = useQuery<EducationsResponse>({
+        queryKey: ["educationData", userDetails.id],
+        queryFn: async () => {
+            const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/admin/user/${userDetails.id}`);
+            
+            if (!response.ok) {
+                // Return empty data if not found rather than throwing
+                if (response.status === 404) {
+                    return { data: [], count: 0 };
+                }
+                throw new Error("Education data fetch failed");
+            }
+
+            const result = await response.json();
+            return result;
+        },
+        enabled: !!userDetails.id,
+    });
+
+    // Fetch preferences data  
+    const { data: preferencesData, isLoading: isLoadingPreferences, error: preferencesError } = useQuery<UserPreferences>({
+        queryKey: ["preferencesData", userDetails.id],
+        queryFn: async () => {
+            const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/admin/preferences/${userDetails.id}`);
+            
+            if (!response.ok) {
+                // Return empty preferences if not found
+                if (response.status === 404) {
+                    console.log("No preferences found for user");
+                    return {};
+                }
+                console.error("Preferences fetch failed with status:", response.status);
+                throw new Error("Preferences data fetch failed");
+            }
+
+            const result = await response.json();
+            console.log("Fetched preferences raw:", result);
+            console.log("Preferences type:", typeof result);
+            console.log("Preferences keys:", Object.keys(result));
+            
+            // Helper function to normalize field names
+            const normalizePreferences = (data: any): UserPreferences => {
+                const normalized: UserPreferences = {};
+                
+                // Handle various possible field name formats
+                if (data.majors || data.major || data.preferred_majors) {
+                    normalized.majors = data.majors || data.major || data.preferred_majors;
+                    if (!Array.isArray(normalized.majors)) {
+                        normalized.majors = [normalized.majors];
+                    }
+                }
+                
+                if (data.preferred_states || data.preferredStates || data.states) {
+                    normalized.preferred_states = data.preferred_states || data.preferredStates || data.states;
+                    if (!Array.isArray(normalized.preferred_states)) {
+                        normalized.preferred_states = [normalized.preferred_states];
+                    }
+                }
+                
+                if (data.campus_size || data.campusSize) {
+                    normalized.campus_size = data.campus_size || data.campusSize;
+                }
+                
+                if (data.campus_setting || data.campusSetting) {
+                    normalized.campus_setting = data.campus_setting || data.campusSetting;
+                }
+                
+                if (data.school_type || data.schoolType) {
+                    normalized.school_type = data.school_type || data.schoolType;
+                }
+                
+                if (data.athletics || data.athletic_interests) {
+                    normalized.athletics = data.athletics || data.athletic_interests;
+                    if (!Array.isArray(normalized.athletics)) {
+                        normalized.athletics = [normalized.athletics];
+                    }
+                }
+                
+                if (data.extracurriculars || data.extracurricular_interests) {
+                    normalized.extracurriculars = data.extracurriculars || data.extracurricular_interests;
+                    if (!Array.isArray(normalized.extracurriculars)) {
+                        normalized.extracurriculars = [normalized.extracurriculars];
+                    }
+                }
+                
+                if (data.max_tuition || data.maxTuition) {
+                    normalized.max_tuition = data.max_tuition || data.maxTuition;
+                }
+                
+                // Also preserve any other fields that might exist
+                Object.keys(data).forEach(key => {
+                    if (!(key in normalized)) {
+                        (normalized as any)[key] = data[key];
+                    }
+                });
+                
+                return normalized;
+            };
+            
+            // Check if the result has a nested structure
+            if (result.raw_preference) {
+                console.log("Found raw_preference, parsing it");
+                try {
+                    const parsed = typeof result.raw_preference === 'string' 
+                        ? JSON.parse(result.raw_preference) 
+                        : result.raw_preference;
+                    console.log("Parsed preferences:", parsed);
+                    return normalizePreferences(parsed);
+                } catch (e) {
+                    console.error("Failed to parse raw_preference:", e);
+                    return {};
+                }
+            }
+            
+            const normalized = normalizePreferences(result);
+            console.log("Normalized preferences:", normalized);
+            return normalized;
+        },
+        enabled: !!userDetails.id,
     });
 
     // Handle refresh
@@ -308,6 +464,7 @@ export default function OverviewTab({ userDetails, onUserDeleted }: { userDetail
         }
     };
 
+
     // Check if current user is superuser
     const isSuperuser = session?.user?.roles?.includes("SUPERUSER");
 
@@ -325,195 +482,287 @@ export default function OverviewTab({ userDetails, onUserDeleted }: { userDetail
     return (
         <div className="h-full overflow-hidden">
             <ScrollArea className="h-full">
-                <div className="p-2 space-y-3">
-                    {/* User Details Section */}
-                    <Card className="shadow-sm border">
-                        <CardHeader className="py-2">
-                            <CardTitle className="text-sm flex items-center gap-2">
-                                <Users className="h-4 w-4 text-blue-600" />
-                                User Details
-                            </CardTitle>
-                        </CardHeader>
-                        <CardContent className="pt-0 pb-3">
-                            {/* User Profile Section */}
-                            <div className="flex items-start space-x-3">
-                                <Avatar className="h-10 w-10">
-                                    <AvatarImage
-                                        src={`/placeholder.svg?height=64&width=64`}
-                                        alt={`${userDetails.first_name} ${userDetails.last_name}`}
-                                    />
-                                    <AvatarFallback className="text-sm">
-                                        {(userDetails?.first_name?.[0] || "") + (userDetails?.last_name?.[0] || "")}
-                                    </AvatarFallback>
-                                </Avatar>
-                                <div className="flex-1">
-                                    <h2 className="text-base font-bold text-gray-900">
-                                        {userDetails?.first_name} {userDetails?.last_name}
-                                    </h2>
-                                    <div className="mt-1 grid grid-cols-1 md:grid-cols-3 gap-2">
-                                        <div className="flex items-center text-gray-600 group">
-                                            <Mail className="h-3.5 w-3.5 mr-2 shrink-0" />
-                                            <div className="min-w-0 flex-1">
-                                                <span className="text-xs text-gray-500">Email</span>
-                                                <div className="flex items-center gap-1">
-                                                    <p className="text-xs font-medium truncate">{userDetails?.email || "N/A"}</p>
-                                                    {userDetails?.email && (
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                            onClick={() => handleCopy(userDetails.email!, 'email')}
-                                                        >
-                                                            {copiedEmail ? (
-                                                                <Check className="h-3 w-3 text-green-500" />
-                                                            ) : (
-                                                                <Copy className="h-3 w-3" />
-                                                            )}
-                                                        </Button>
-                                                    )}
+                <div className="p-2 space-y-4">
+                    {/* Delete Button - Only visible to superusers */}
+                    {isSuperuser && (
+                        <div className="flex justify-end">
+                            <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                    <Button
+                                        variant="destructive"
+                                        size="sm"
+                                        disabled={Boolean(isDeleting)}
+                                        className="bg-red-500 hover:bg-red-600"
+                                    >
+                                        <Trash2 className="h-4 w-4 mr-2" />
+                                        {isDeleting ? 'Deleting...' : 'Delete User'}
+                                    </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent className="max-w-2xl">
+                                    <AlertDialogHeader>
+                                        <AlertDialogTitle className="text-red-600">Delete User</AlertDialogTitle>
+                                        <div className="space-y-3 text-sm text-muted-foreground">
+                                            <div>
+                                                Are you sure you want to delete user <strong>{userDetails?.first_name} {userDetails?.last_name}</strong> ({userDetails?.email})?
+                                            </div>
+                                            
+                                            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                                                <h4 className="font-semibold text-yellow-800 mb-2">⚠️ What will happen:</h4>
+                                                
+                                                <div className="space-y-2 text-sm">
+                                                    <div>
+                                                        <strong className="text-blue-700">📚 Universities (Transferred to you):</strong>
+                                                        <ul className="ml-4 mt-1 text-gray-600">
+                                                            <li>• Universities assigned/approved by this user</li>
+                                                            <li>• Universities created/updated by this user</li>
+                                                        </ul>
+                                                    </div>
+                                                    
+                                                    <div>
+                                                        <strong className="text-red-700">🗑️ Data to be Deleted:</strong>
+                                                        <ul className="ml-4 mt-1 text-gray-600">
+                                                            <li>• All tasks assigned to or created by this user</li>
+                                                            <li>• All tests created by this user</li>
+                                                            <li>• All comments authored by this user</li>
+                                                            <li>• User's works, interests, education records</li>
+                                                            <li>• Chat messages, recommendations, roles</li>
+                                                            <li>• PIQ submissions, test responses</li>
+                                                            <li>• Parent-student relationships</li>
+                                                        </ul>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-
-                                        <div className="flex items-center text-gray-600">
-                                            <Users className="h-3.5 w-3.5 mr-2 shrink-0" />
-                                            <div className="min-w-0">
-                                                <span className="text-xs text-gray-500">Gender</span>
-                                                <p className="text-xs font-medium capitalize">{userDetails?.gender || "N/A"}</p>
+                                            
+                                            <div className="text-red-600 font-medium">
+                                                This action cannot be undone!
                                             </div>
                                         </div>
+                                    </AlertDialogHeader>
+                                    <AlertDialogFooter>
+                                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                        <AlertDialogAction
+                                            onClick={handleDeleteUser}
+                                            className="bg-red-500 hover:bg-red-600"
+                                            disabled={Boolean(isDeleting)}
+                                        >
+                                            {isDeleting ? 'Deleting...' : 'Delete User'}
+                                        </AlertDialogAction>
+                                    </AlertDialogFooter>
+                                </AlertDialogContent>
+                            </AlertDialog>
+                        </div>
+                    )}
 
-                                        <div className="flex items-center text-gray-600">
-                                            <Calendar className="h-3.5 w-3.5 mr-2 shrink-0" />
-                                            <div className="min-w-0">
-                                                <span className="text-xs text-gray-500">DOB</span>
-                                                <p className="text-xs font-medium">
-                                                    {userDetails?.date_of_birth
-                                                        ? new Date(userDetails.date_of_birth).toLocaleDateString()
-                                                        : "N/A"}
-                                                </p>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center text-gray-600 group">
-                                            <Hash className="h-3.5 w-3.5 mr-2 shrink-0" />
-                                            <div className="min-w-0 flex-1">
-                                                <span className="text-xs text-gray-500">User ID</span>
-                                                <div className="flex items-center gap-1">
-                                                    <p className="text-xs font-mono truncate">{userDetails?.id || "N/A"}</p>
-                                                    {userDetails?.id && (
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
-                                                            onClick={() => handleCopy(userDetails.id!, 'id')}
-                                                        >
-                                                            {copiedId ? (
-                                                                <Check className="h-3 w-3 text-green-500" />
-                                                            ) : (
-                                                                <Copy className="h-3 w-3" />
-                                                            )}
-                                                        </Button>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center text-gray-600">
-                                            <Phone className="h-3.5 w-3.5 mr-2 shrink-0" />
-                                            <div className="min-w-0">
-                                                <span className="text-xs text-gray-500">Phone</span>
-                                                <p className="text-xs font-medium">{userDetails?.phone_number || "N/A"}</p>
-                                            </div>
-                                        </div>
-
-                                        <div className="flex items-center text-gray-600">
-                                            <Mail className="h-3.5 w-3.5 mr-2 shrink-0" />
-                                            <div className="min-w-0">
-                                                <span className="text-xs text-gray-500">Parent Email</span>
-                                                <p className="text-xs font-medium truncate">{userDetails?.parent_email || "N/A"}</p>
-                                            </div>
-                                        </div>
+                    {/* First Row: 3 Columns Layout */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {/* User Details Section */}
+                        <Card className="shadow-sm border h-fit">
+                        <CardContent className="p-4">
+                            <div className="space-y-2">
+                                {/* User ID first */}
+                                <div className="flex items-start justify-between group border-b pb-2 mb-3">
+                                    <span className="text-xs font-medium text-gray-600">User ID:</span>
+                                    <div className="flex items-center gap-1">
+                                        <span className="text-xs text-gray-900 font-mono break-all">{userDetails?.id || "N/A"}</span>
+                                        {userDetails?.id && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                onClick={() => handleCopy(userDetails.id!, 'id')}
+                                            >
+                                                {copiedId ? (
+                                                    <Check className="h-3 w-3 text-green-500" />
+                                                ) : (
+                                                    <Copy className="h-3 w-3" />
+                                                )}
+                                            </Button>
+                                        )}
                                     </div>
                                 </div>
-                            </div>
 
-                            {/* Delete Button - Only visible to superusers */}
-                            {isSuperuser && (
-                                <div className="mt-3 pt-2 border-t border-gray-200">
-                                    <div className="flex justify-end">
-                                        <AlertDialog>
-                                            <AlertDialogTrigger asChild>
-                                                <Button
-                                                    variant="destructive"
-                                                    size="sm"
-                                                    disabled={isDeleting}
-                                                    className="bg-red-500 hover:bg-red-600"
-                                                >
-                                                    <Trash2 className="h-4 w-4 mr-2" />
-                                                    {isDeleting ? 'Deleting...' : 'Delete User'}
-                                                </Button>
-                                            </AlertDialogTrigger>
-                                            <AlertDialogContent className="max-w-2xl">
-                                                <AlertDialogHeader>
-                                                    <AlertDialogTitle className="text-red-600">Delete User</AlertDialogTitle>
-                                                    <div className="space-y-3 text-sm text-muted-foreground">
-                                                        <div>
-                                                            Are you sure you want to delete user <strong>{userDetails?.first_name} {userDetails?.last_name}</strong> ({userDetails?.email})?
-                                                        </div>
-                                                        
-                                                        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
-                                                            <h4 className="font-semibold text-yellow-800 mb-2">⚠️ What will happen:</h4>
-                                                            
-                                                            <div className="space-y-2 text-sm">
-                                                                <div>
-                                                                    <strong className="text-blue-700">📚 Universities (Transferred to you):</strong>
-                                                                    <ul className="ml-4 mt-1 text-gray-600">
-                                                                        <li>• Universities assigned/approved by this user</li>
-                                                                        <li>• Universities created/updated by this user</li>
-                                                                    </ul>
-                                                                </div>
-                                                                
-                                                                <div>
-                                                                    <strong className="text-red-700">🗑️ Data to be Deleted:</strong>
-                                                                    <ul className="ml-4 mt-1 text-gray-600">
-                                                                        <li>• All tasks assigned to or created by this user</li>
-                                                                        <li>• All tests created by this user</li>
-                                                                        <li>• All comments authored by this user</li>
-                                                                        <li>• User's works, interests, education records</li>
-                                                                        <li>• Chat messages, recommendations, roles</li>
-                                                                        <li>• PIQ submissions, test responses</li>
-                                                                        <li>• Parent-student relationships</li>
-                                                                    </ul>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        
-                                                        <div className="text-red-600 font-medium">
-                                                            This action cannot be undone!
-                                                        </div>
-                                                    </div>
-                                                </AlertDialogHeader>
-                                                <AlertDialogFooter>
-                                                    <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                                    <AlertDialogAction
-                                                        onClick={handleDeleteUser}
-                                                        className="bg-red-500 hover:bg-red-600"
-                                                        disabled={isDeleting}
-                                                    >
-                                                        {isDeleting ? 'Deleting...' : 'Delete User'}
-                                                    </AlertDialogAction>
-                                                </AlertDialogFooter>
-                                            </AlertDialogContent>
-                                        </AlertDialog>
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Name:</span>
+                                    <span className="text-xs text-gray-900 text-left">
+                                        {userDetails?.first_name} {userDetails?.last_name}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-start justify-between group">
+                                    <span className="text-xs font-medium text-gray-600">Email:</span>
+                                    <div className="flex items-center gap-1 text-left">
+                                        <span className="text-xs text-gray-900 break-all">{userDetails?.email || "N/A"}</span>
+                                        {userDetails?.email && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-4 w-4 p-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                                                onClick={() => handleCopy(userDetails.email!, 'email')}
+                                            >
+                                                {copiedEmail ? (
+                                                    <Check className="h-3 w-3 text-green-500" />
+                                                ) : (
+                                                    <Copy className="h-3 w-3" />
+                                                )}
+                                            </Button>
+                                        )}
                                     </div>
+                                </div>
+
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Gender:</span>
+                                    <span className="text-xs text-gray-900 text-left capitalize">{userDetails?.gender || "N/A"}</span>
+                                </div>
+
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Date of Birth:</span>
+                                    <span className="text-xs text-gray-900 text-left">
+                                        {userDetails?.date_of_birth
+                                            ? new Date(userDetails.date_of_birth).toLocaleDateString()
+                                            : "N/A"}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Phone:</span>
+                                    <span className="text-xs text-gray-900 text-left">{userDetails?.phone_number || "N/A"}</span>
+                                </div>
+
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Parent Email:</span>
+                                    <span className="text-xs text-gray-900 text-left break-all">{userDetails?.parent_email || "N/A"}</span>
+                                </div>
+
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Current Grade:</span>
+                                    <span className="text-xs text-gray-900 text-left">{userDetails?.current_grade ? `Grade ${userDetails.current_grade}` : "N/A"}</span>
+                                </div>
+
+                                {userDetails?.stripe_subscription_status && (
+                                    <div className="flex items-start justify-between">
+                                        <span className="text-xs font-medium text-gray-600">Subscription:</span>
+                                        <span className={`text-xs px-2 py-1 rounded-full ${
+                                            userDetails.stripe_subscription_status === 'active' 
+                                                ? 'bg-green-100 text-green-700' 
+                                                : 'bg-gray-100 text-gray-700'
+                                        }`}>
+                                            {userDetails.stripe_subscription_status}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <div className="flex items-start justify-between">
+                                    <span className="text-xs font-medium text-gray-600">Account Status:</span>
+                                    <span className={`text-xs px-2 py-1 rounded-full ${
+                                        userDetails?.is_active 
+                                            ? 'bg-green-100 text-green-700' 
+                                            : 'bg-red-100 text-red-700'
+                                    }`}>
+                                        {userDetails?.is_active ? 'Active' : 'Inactive'}
+                                    </span>
+                                </div>
+                            </div>
+                        </CardContent>
+                    </Card>
+
+                        {/* Education Section */}
+                        <Card className="shadow-sm border h-fit">
+                        <CardContent className="p-4">
+                            {isLoadingEducation ? (
+                                <div className="flex items-center justify-center py-8">
+                                    <Loader2 className="h-4 w-4 animate-spin text-gray-600 mr-2" />
+                                    <span className="text-xs text-gray-600">Loading...</span>
+                                </div>
+                            ) : educationData && educationData.data.length > 0 ? (
+                                <div className="space-y-4">
+                                    {educationData.data.map((education) => (
+                                        <div key={education.id} className="space-y-2 border-b border-gray-100 pb-3 last:border-b-0 last:pb-0">
+                                            {education.highschool && (
+                                                <div className="flex items-start justify-between">
+                                                    <span className="text-xs font-medium text-gray-600">High School:</span>
+                                                    <span className="text-xs text-gray-900 text-left">
+                                                        {education.highschool.name}
+                                                        {education.highschool.city && education.highschool.state && (
+                                                            <span className="block text-gray-500">
+                                                                {education.highschool.city}, {education.highschool.state}
+                                                            </span>
+                                                        )}
+                                                    </span>
+                                                </div>
+                                            )}
+                                            
+                                            {education.graduation_year && (
+                                                <div className="flex items-start justify-between">
+                                                    <span className="text-xs font-medium text-gray-600">Graduation Year:</span>
+                                                    <span className="text-xs text-gray-900 text-left">{education.graduation_year}</span>
+                                                </div>
+                                            )}
+
+                                            {education.cgpa && (
+                                                <div className="flex items-start justify-between">
+                                                    <span className="text-xs font-medium text-gray-600">GPA:</span>
+                                                    <span className="text-xs text-gray-900 text-left">{education.cgpa.toFixed(2)}</span>
+                                                </div>
+                                            )}
+
+                                            {education.sat && (
+                                                <div className="flex items-start justify-between">
+                                                    <span className="text-xs font-medium text-gray-600">SAT Score:</span>
+                                                    <span className="text-xs text-gray-900 text-left">{education.sat}</span>
+                                                </div>
+                                            )}
+
+                                            {education.act && (
+                                                <div className="flex items-start justify-between">
+                                                    <span className="text-xs font-medium text-gray-600">ACT Score:</span>
+                                                    <span className="text-xs text-gray-900 text-left">{education.act}</span>
+                                                </div>
+                                            )}
+
+                                            <div className="flex items-start justify-between">
+                                                <span className="text-xs font-medium text-gray-600">Status:</span>
+                                                <span className="text-xs text-gray-900 text-left">
+                                                    {education.currently_studying ? 'Currently Studying' : 'Completed'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="text-center py-8">
+                                    <p className="text-xs text-gray-500">No education data</p>
                                 </div>
                             )}
                         </CardContent>
                     </Card>
 
-                    {/* Recommendations Section */}
-                    <Card className="shadow-sm border">
+                        {/* Preferences Section */}
+                        <Card className="shadow-sm border h-fit">
+                        <CardContent className="p-4">
+                            {isLoadingPreferences ? (
+                                <div className="flex items-center justify-center py-8">
+                                    <Loader2 className="h-4 w-4 animate-spin text-gray-600 mr-2" />
+                                    <span className="text-xs text-gray-600">Loading...</span>
+                                </div>
+                            ) : preferencesError ? (
+                                <div className="text-center py-8">
+                                    <p className="text-xs text-red-500">Error loading preferences</p>
+                                </div>
+                            ) : preferencesData && Object.keys(preferencesData).length > 0 ? (
+                                <div className="h-64 overflow-y-auto">
+                                    <pre className="text-xs text-gray-900 whitespace-pre-wrap break-words">
+                                        {JSON.stringify(preferencesData, null, 2)}
+                                    </pre>
+                                </div>
+                            ) : (
+                                <div className="text-center py-8">
+                                    <p className="text-xs text-gray-500">No preferences data</p>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                    </div>
+<Card className="shadow-sm border">
                         <CardHeader className="py-2">
                             <div className="flex items-center justify-between">
                                 <CardTitle className="text-sm flex items-center gap-2">
@@ -642,52 +891,105 @@ export default function OverviewTab({ userDetails, onUserDeleted }: { userDetail
                                                             <div className="p-2">
                                                                 <Table>
                                                                     <TableHeader>
-                                                                        <TableRow className="bg-white">
-                                                                            <TableHead className="font-semibold text-gray-900 text-xs py-2">University</TableHead>
-                                                                            <TableHead className="font-semibold text-gray-900 text-xs py-2">State</TableHead>
-                                                                            <TableHead className="font-semibold text-gray-900 text-xs py-2">Type</TableHead>
-                                                                            <TableHead className="font-semibold text-gray-900 text-xs py-2">Match</TableHead>
+                                                                        <TableRow>
+                                                                            <TableHead className="text-xs font-medium text-gray-700 py-2">University</TableHead>
+                                                                            <TableHead className="text-xs font-medium text-gray-700 py-2">Academics</TableHead>
+                                                                            <TableHead className="text-xs font-medium text-gray-700 py-2">Geography</TableHead>
+                                                                            <TableHead className="text-xs font-medium text-gray-700 py-2">Non-academic</TableHead>
+                                                                            <TableHead className="text-xs font-medium text-gray-700 py-2">Category</TableHead>
                                                                         </TableRow>
                                                                     </TableHeader>
                                                                     <TableBody>
                                                                         {recommendation.universities.map((uni, uniIndex) => (
                                                                             <TableRow key={uniIndex} className="bg-white hover:bg-gray-50">
                                                                                 <TableCell className="py-2">
-                                                                                    <div className="flex items-center gap-2">
-                                                                                        <School className="h-3 w-3 text-blue-600 flex-shrink-0" />
-                                                                                        <span className="text-xs text-gray-900" title={uni.university.name}>
-                                                                                            {uni.university.name}
-                                                                                        </span>
-                                                                                    </div>
-                                                                                </TableCell>
-                                                                                <TableCell className="text-xs text-gray-600 py-2">
-                                                                                    {uni.university.state || 'N/A'}
+                                                                                            <div className="text-xs text-gray-900" title={uni.university.name}>
+                                                                                                
+                                                                                                {uni.university.name} ({uni.university.state || 'N/A'}) 
+                                                                                         
+                                                                                            </div>
                                                                                 </TableCell>
                                                                                 <TableCell className="py-2">
-                                                                                    <Badge 
-                                                                                        variant="outline" 
-                                                                                        className={`text-xs font-medium ${
-                                                                                            uni.classification === 'Safety' ? 'bg-green-50 text-green-700 border-green-200' :
-                                                                                            uni.classification === 'Target' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
-                                                                                            uni.classification === 'Reach' ? 'bg-red-50 text-red-700 border-red-200' :
-                                                                                            'bg-gray-50 text-gray-700 border-gray-200'
-                                                                                        }`}
-                                                                                    >
-                                                                                        {uni.classification}
-                                                                                    </Badge>
+                                                                                    {(uni as any).extra_data ? (
+                                                                                        <span className="text-xs">
+                                                                                            <span className={`${(uni as any).extra_data.major_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.major_match ? '✓' : '✗'} Major
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.gpa_requirement_met ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.gpa_requirement_met ? '✓' : '✗'} GPA
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.sat_requirement_met ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.sat_requirement_met ? '✓' : '✗'} SAT
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.act_requirement_met ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.act_requirement_met ? '✓' : '✗'} ACT
+                                                                                            </span>
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span className="text-xs text-gray-400">-</span>
+                                                                                    )}
                                                                                 </TableCell>
                                                                                 <TableCell className="py-2">
-                                                                                    <div className="flex items-center gap-2">
-                                                                                        <div className="w-8 bg-gray-200 rounded-full h-1">
-                                                                                            <div 
-                                                                                                className="bg-blue-600 h-1 rounded-full" 
-                                                                                                style={{ width: `${Math.min(uni.user_score, 100)}%` }}
-                                                                                            ></div>
-                                                                                        </div>
-                                                                                        <span className="text-xs font-medium text-gray-900">
-                                                                                            {Math.round(uni.user_score)}%
+                                                                                    {(uni as any).extra_data ? (
+                                                                                        <span className="text-xs">
+                                                                                            <span className={`${(uni as any).extra_data.location_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.location_match ? '✓' : '✗'} Location
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.campus_size_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.campus_size_match ? '✓' : '✗'} Size
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.school_type_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.school_type_match ? '✓' : '✗'} Type
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.campus_setting_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.campus_setting_match ? '✓' : '✗'} Setting
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.course_rigor_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.course_rigor_match ? '✓' : '✗'} Rigor
+                                                                                            </span>
                                                                                         </span>
-                                                                                    </div>
+                                                                                    ) : (
+                                                                                        <span className="text-xs text-gray-400">-</span>
+                                                                                    )}
+                                                                                </TableCell>
+                                                                                <TableCell className="py-2">
+                                                                                    {(uni as any).extra_data ? (
+                                                                                        <span className="text-xs">
+                                                                                            <span className={`${(uni as any).extra_data.athletics_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.athletics_match ? '✓' : '✗'} Athletics
+                                                                                            </span>
+                                                                                            {' '}
+                                                                                            <span className={`${(uni as any).extra_data.extracurricular_match ? 'text-green-600' : 'text-red-600'}`}>
+                                                                                                {(uni as any).extra_data.extracurricular_match ? '✓' : '✗'} Extracurricular
+                                                                                            </span>
+                                                                                        </span>
+                                                                                    ) : (
+                                                                                        <span className="text-xs text-gray-400">-</span>
+                                                                                    )}
+                                                                                </TableCell>
+
+                                                                                <TableCell className="py-2">
+                                                                                            <div className="text-xs text-gray-900" title={uni.university.name}>
+                                                                                            
+                                                                                         <Badge 
+                                                                                                    variant="outline" 
+                                                                                                    className={`text-xs font-medium ml-2 ${
+                                                                                                        uni.classification === 'Safety' ? 'bg-green-50 text-green-700 border-green-200' :
+                                                                                                        uni.classification === 'Target' ? 'bg-yellow-50 text-yellow-700 border-yellow-200' :
+                                                                                                        uni.classification === 'Reach' ? 'bg-red-50 text-red-700 border-red-200' :
+                                                                                                        'bg-gray-50 text-gray-700 border-gray-200'
+                                                                                                    }`}
+                                                                                                >
+                                                                                                    {uni.classification}
+                                                                                                </Badge>
+                                                                                            </div>
                                                                                 </TableCell>
                                                                             </TableRow>
                                                                         ))}
