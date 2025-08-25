@@ -87,7 +87,8 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
                 adminNavigationItems.map((item) => {
                   if (
                     (item.href === "/admin/access-management" ||
-                     item.href === "/admin/interests") &&
+                     item.href === "/admin/interests" ||
+                     item.href === "/admin/recommendations") &&
                     !session?.user?.roles?.includes("SUPERUSER")
                   ) {
                     return null;
