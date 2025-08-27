@@ -14,12 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-      id-token: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
           token: ${{ secrets.PAT_TOKEN }}
 
       - name: Configure Git
@@ -34,35 +33,80 @@ jobs:
           echo "short_sha=$(git rev-parse --short ${{ github.sha }})" >> $GITHUB_OUTPUT
           echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
           echo "timestamp=$(date +'%Y%m%d_%H%M%S')" >> $GITHUB_OUTPUT
+          
+          # Get commit message
+          echo "message<<EOF" >> $GITHUB_OUTPUT
+          git log -1 --pretty=%B >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+          
+          # Get diff
+          echo "diff<<EOF" >> $GITHUB_OUTPUT
+          git diff HEAD^ HEAD >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+          
+          # Get changed files
+          echo "files<<EOF" >> $GITHUB_OUTPUT
+          git diff --name-status HEAD^ HEAD >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
 
-      - name: Generate Commit Report with Claude
-        uses: anthropics/claude-code-action@beta
-        with:
-          github_token: ${{ secrets.PAT_TOKEN }}
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          timeout_minutes: "10"
-          direct_prompt: |
-            Analyze the latest commit and generate a detailed commit report.
+      - name: Generate commit report with Claude API
+        id: claude-analysis
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          # Create the report directory
+          mkdir -p "commit-reports/${{ steps.commit-info.outputs.date }}"
+          
+          # Prepare the prompt
+          cat > prompt.txt << 'PROMPT_EOF'
+          Analyze this commit and generate a detailed commit report in Markdown format.
 
-            Commit SHA: ${{ steps.commit-info.outputs.sha }}
-            
-            Please create a comprehensive report that includes:
-            1. **Summary**: A brief overview of what changed
-            2. **Files Modified**: List of files changed with brief descriptions
-            3. **Code Analysis**:
-               - Key changes and their purpose
-               - Potential impacts on the system
-               - Code quality observations
-            4. **Risk Assessment**: Any potential issues or areas of concern
-            5. **Testing Recommendations**: Suggestions for testing these changes
-            6. **Documentation Notes**: Any documentation that might need updating
+          Commit SHA: ${{ steps.commit-info.outputs.sha }}
+          Commit Message: 
+          ${{ steps.commit-info.outputs.message }}
 
-            Format the report in clean Markdown suitable for documentation.
-            
-            Save the report to: commit-reports/${{ steps.commit-info.outputs.date }}/commit_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md
-            
-            Important: Create the directory if it doesn't exist and write the report file.
-          allowed_tools: "bash,write,read,grep,glob"
+          Files Changed:
+          ${{ steps.commit-info.outputs.files }}
+
+          Diff:
+          ${{ steps.commit-info.outputs.diff }}
+
+          Please create a comprehensive report that includes:
+          1. **Summary**: A brief overview of what changed
+          2. **Files Modified**: List of files changed with brief descriptions
+          3. **Code Analysis**:
+             - Key changes and their purpose
+             - Potential impacts on the system
+             - Code quality observations
+          4. **Risk Assessment**: Any potential issues or areas of concern
+          5. **Testing Recommendations**: Suggestions for testing these changes
+          6. **Documentation Notes**: Any documentation that might need updating
+
+          Format the report in clean Markdown suitable for documentation.
+          PROMPT_EOF
+          
+          # Call Claude API
+          REPORT=$(curl -s https://api.anthropic.com/v1/messages \
+            -H "Content-Type: application/json" \
+            -H "x-api-key: $ANTHROPIC_API_KEY" \
+            -H "anthropic-version: 2023-06-01" \
+            -d @- <<EOF | jq -r '.content[0].text'
+          {
+            "model": "claude-3-sonnet-20240229",
+            "max_tokens": 4000,
+            "messages": [{
+              "role": "user",
+              "content": "$(cat prompt.txt | jq -Rs .)"
+            }]
+          }
+          EOF
+          )
+          
+          # Write the report
+          REPORT_FILE="commit-reports/${{ steps.commit-info.outputs.date }}/commit_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md"
+          echo "$REPORT" > "$REPORT_FILE"
+          
+          echo "Report generated at: $REPORT_FILE"
 
       - name: Commit and push report
         run: |
