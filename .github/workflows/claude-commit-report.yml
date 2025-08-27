@@ -1,0 +1,75 @@
+name: Claude Commit Report
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+    paths-ignore:
+      - 'commit-reports/**'
+      - '.github/workflows/claude-commit-report.yml'
+
+jobs:
+  generate-commit-report:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.PAT_TOKEN }}
+
+      - name: Configure Git
+        run: |
+          git config --global user.name "${{ secrets.GIT_USER_NAME }}"
+          git config --global user.email "${{ secrets.GIT_USER_EMAIL }}"
+
+      - name: Get commit details
+        id: commit-info
+        run: |
+          echo "sha=${{ github.sha }}" >> $GITHUB_OUTPUT
+          echo "short_sha=$(git rev-parse --short ${{ github.sha }})" >> $GITHUB_OUTPUT
+          echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
+          echo "timestamp=$(date +'%Y%m%d_%H%M%S')" >> $GITHUB_OUTPUT
+
+      - name: Generate Commit Report with Claude
+        uses: anthropics/claude-code-action@beta
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          timeout_minutes: "10"
+          direct_prompt: |
+            Analyze the latest commit and generate a detailed commit report.
+
+            Commit SHA: ${{ steps.commit-info.outputs.sha }}
+            
+            Please create a comprehensive report that includes:
+            1. **Summary**: A brief overview of what changed
+            2. **Files Modified**: List of files changed with brief descriptions
+            3. **Code Analysis**:
+               - Key changes and their purpose
+               - Potential impacts on the system
+               - Code quality observations
+            4. **Risk Assessment**: Any potential issues or areas of concern
+            5. **Testing Recommendations**: Suggestions for testing these changes
+            6. **Documentation Notes**: Any documentation that might need updating
+
+            Format the report in clean Markdown suitable for documentation.
+            
+            Save the report to: commit-reports/${{ steps.commit-info.outputs.date }}/commit_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md
+            
+            Important: Create the directory if it doesn't exist and write the report file.
+          allowed_tools: "bash,write,read,grep,glob"
+
+      - name: Commit and push report
+        run: |
+          # Check if there are changes to commit
+          if [ -n "$(git status --porcelain)" ]; then
+            git add commit-reports/
+            git commit -m "📝 Auto-generated commit report for ${{ steps.commit-info.outputs.short_sha }} [skip ci]"
+            git push
+          else
+            echo "No report files to commit"
+          fi
