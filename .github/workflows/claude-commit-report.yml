@@ -38,6 +38,7 @@ jobs:
       - name: Generate Commit Report with Claude
         uses: anthropics/claude-code-action@beta
         with:
+          github_token: ${{ secrets.PAT_TOKEN }}
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           timeout_minutes: "10"
           direct_prompt: |
