@@ -4,30 +4,18 @@ import { useState, useEffect } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import {
     Search,
-    Mail,
     GraduationCap,
     Bot,
     PenTool,
-    Target,
-    Clock,
-    TrendingUp,
-    Calendar,
-    FileText,
-    School,
-    BookOpen,
     Loader2,
-    Users,
-    Phone,
-    Hash,
 } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { tryCatch } from "@/lib/try-catch"
 import { fetchWithAuth } from "@/lib/api"
 import { User } from "@/types/user"
 import { useDebounce } from "@/hooks/use-debounce"
@@ -42,9 +30,12 @@ export default function UsersDashboard() {
     
     // Initialize state from URL parameters
     const [selectedUser, setSelectedUser] = useState<User | undefined>(undefined)
-    const [searchTerm, setSearchTerm] = useState(searchParams.get('search') || "")
+    const [searchInput, setSearchInput] = useState(searchParams.get('search') || "")
     const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get('page') || '1'))
     const [pageSize, setPageSize] = useState(parseInt(searchParams.get('pageSize') || '50'))
+    
+    // Debounce search input with 500ms delay
+    const debouncedSearchTerm = useDebounce(searchInput, 500)
 
     // Function to update URL parameters
     const updateUrlParams = (params: { search?: string; page?: number; pageSize?: number }) => {
@@ -78,18 +69,21 @@ export default function UsersDashboard() {
         router.replace(newUrl, { scroll: false })
     }
 
+    // Only include search term in query if it's at least 2 characters
+    const effectiveSearchTerm = debouncedSearchTerm.trim().length >= 2 ? debouncedSearchTerm : ""
+    
     const {
         data: usersResponse,
         isLoading,
         error,
     } = useQuery({
-        queryKey: ["users", searchTerm, currentPage, pageSize],
+        queryKey: ["users", effectiveSearchTerm, currentPage, pageSize],
         queryFn: async () => {
             const skip = (currentPage - 1) * pageSize
             let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?limit=${pageSize}&skip=${skip}`
 
-            if (searchTerm && searchTerm.trim()) {
-                url += `&name=${encodeURIComponent(searchTerm.trim())}`
+            if (effectiveSearchTerm) {
+                url += `&name=${encodeURIComponent(effectiveSearchTerm.trim())}`
             }
 
             const response = await fetchWithAuth(url)
@@ -111,15 +105,35 @@ export default function UsersDashboard() {
         }
     }, [usersData, selectedUser])
 
-    // Sync state with URL parameters when URL changes
+    // Update URL when debounced search term changes
+    useEffect(() => {
+        const currentUrlSearch = searchParams.get('search') || ''
+        if (debouncedSearchTerm !== currentUrlSearch) {
+            const newSearchParams = new URLSearchParams(searchParams.toString())
+            
+            if (debouncedSearchTerm.trim()) {
+                newSearchParams.set('search', debouncedSearchTerm)
+            } else {
+                newSearchParams.delete('search')
+            }
+            newSearchParams.set('page', '1')
+            
+            const newUrl = `${window.location.pathname}?${newSearchParams.toString()}`
+            router.replace(newUrl, { scroll: false })
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [debouncedSearchTerm])
+    
+    // Sync state with URL parameters when URL changes (except for search which is handled above)
     useEffect(() => {
         const urlSearch = searchParams.get('search') || ""
         const urlPage = parseInt(searchParams.get('page') || '1')
         const urlPageSize = parseInt(searchParams.get('pageSize') || '50')
         
-        if (urlSearch !== searchTerm) setSearchTerm(urlSearch)
+        if (urlSearch !== searchInput) setSearchInput(urlSearch)
         if (urlPage !== currentPage) setCurrentPage(urlPage)
         if (urlPageSize !== pageSize) setPageSize(urlPageSize)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [searchParams])
 
     const handleUserDeleted = () => {
@@ -143,18 +157,34 @@ export default function UsersDashboard() {
                                     {usersResponse?.total_count || 0} total
                                 </span>
                             </div>
-                            <div className="relative">
-                                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                                <Input
-                                    placeholder="Search name or email..."
-                                    value={searchTerm}
-                                    onChange={(e) => {
-                                        const newSearchTerm = e.target.value.toLowerCase()
-                                        setSearchTerm(newSearchTerm)
-                                        updateUrlParams({ search: newSearchTerm, page: 1 })
-                                    }}
-                                    className="pl-10 h-8 text-xs"
-                                />
+                            <div className="space-y-1">
+                                <div className="relative">
+                                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                                    <Input
+                                        placeholder="Search name or email (min 2 chars)..."
+                                        value={searchInput}
+                                        onChange={(e) => {
+                                            const newSearchInput = e.target.value.toLowerCase()
+                                            setSearchInput(newSearchInput)
+                                            // Only update page to 1 when user starts typing
+                                            if (newSearchInput.length > 0 && searchInput.length === 0) {
+                                                setCurrentPage(1)
+                                            }
+                                        }}
+                                        className="pl-10 h-8 text-xs"
+                                    />
+                                </div>
+                                {searchInput.length > 0 && searchInput.length < 2 && (
+                                    <p className="text-xs text-amber-600 px-1">
+                                        Enter at least 2 characters to search
+                                    </p>
+                                )}
+                                {searchInput !== debouncedSearchTerm && searchInput.length >= 2 && (
+                                    <p className="text-xs text-gray-500 px-1 flex items-center gap-1">
+                                        <Loader2 className="h-3 w-3 animate-spin" />
+                                        Searching...
+                                    </p>
+                                )}
                             </div>
                             <div className="space-y-2">
                                 <div className="text-xs text-gray-500 px-1">
