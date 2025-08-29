@@ -11,6 +11,7 @@ import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import { auth } from "@/auth";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
+import CardIdDisplay from "@/components/admin/universities/card-id-display";
 import toast from "react-hot-toast";
 import { Suspense } from "react";
 
@@ -205,7 +206,9 @@ export default async function University({
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
 
-        <div> Editing {university.name}</div>
+        <div className="flex items-center gap-2">
+          Editing <CardIdDisplay sCardId={university.s_card_id} name={university.name || ""} />
+        </div>
         {/* Request for Approval Button */}
         {(university.status?.toLowerCase() === "draft" ||
           university.status?.toLowerCase() === "ready" ||
