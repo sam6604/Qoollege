@@ -31,7 +31,7 @@ export default function CardIdDisplay({ sCardId, name }: CardIdDisplayProps) {
         className="inline-flex items-center gap-1 px-2 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-md transition-colors"
         title="Click to copy S-Card ID"
       >
-        <span className="font-mono text-xs">({sCardId})</span>
+        <span className="font-mono text-xs">{sCardId}</span>
         {copied ? (
           <Check className="size-3 text-green-600" />
         ) : (
