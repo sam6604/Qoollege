@@ -5,70 +5,176 @@ import remarkGfm from "remark-gfm";
 
 const NonMemoizedMarkdown = ({ children }: { children: string }) => {
   const components = {
+    // Headings with proper hierarchy and spacing
+    h1: ({ node, children, ...props }: any) => (
+      <h1 className="text-2xl font-bold mt-6 mb-4 first:mt-0" {...props}>
+        {children}
+      </h1>
+    ),
+    h2: ({ node, children, ...props }: any) => (
+      <h2 className="text-xl font-semibold mt-5 mb-3 first:mt-0" {...props}>
+        {children}
+      </h2>
+    ),
+    h3: ({ node, children, ...props }: any) => (
+      <h3 className="text-lg font-semibold mt-4 mb-2 first:mt-0" {...props}>
+        {children}
+      </h3>
+    ),
+    h4: ({ node, children, ...props }: any) => (
+      <h4 className="text-base font-semibold mt-3 mb-2 first:mt-0" {...props}>
+        {children}
+      </h4>
+    ),
+    h5: ({ node, children, ...props }: any) => (
+      <h5 className="text-sm font-semibold mt-3 mb-2 first:mt-0" {...props}>
+        {children}
+      </h5>
+    ),
+    h6: ({ node, children, ...props }: any) => (
+      <h6 className="text-sm font-medium mt-3 mb-2 first:mt-0" {...props}>
+        {children}
+      </h6>
+    ),
+
+    // Paragraphs with proper spacing
+    p: ({ node, children, ...props }: any) => (
+      <p
+        className="mb-4 last:mb-0 leading-relaxed break-words max-w-full"
+        {...props}
+      >
+        {children}
+      </p>
+    ),
+
+    // Code blocks and inline code
     code: ({ node, inline, className, children, ...props }: any) => {
       const match = /language-(\w+)/.exec(className || "");
       return !inline && match ? (
         <pre
           {...props}
-          className={`${className} text-sm w-[80dvw] md:max-w-[500px] overflow-x-scroll bg-zinc-100 p-3 rounded-lg mt-2 dark:bg-zinc-800`}
+          className={`${className} text-sm w-full max-w-full overflow-x-auto bg-muted border rounded-lg p-4 my-4 whitespace-pre-wrap break-words`}
         >
           <code className={match[1]}>{children}</code>
         </pre>
       ) : (
         <code
-          className={`${className} text-sm bg-zinc-100 dark:bg-zinc-800 py-0.5 px-1 rounded-md`}
+          className={`${className} text-sm bg-muted px-1.5 py-0.5 rounded font-mono break-words`}
           {...props}
         >
           {children}
         </code>
       );
     },
-    ol: ({ node, children, ...props }: any) => {
-      return (
-        <ol className="list-decimal list-outside ml-4" {...props}>
-          {children}
-        </ol>
-      );
-    },
-    li: ({ node, children, ...props }: any) => {
-      return (
-        <li className="py-1" {...props}>
-          {children}
-        </li>
-      );
-    },
-    ul: ({ node, children, ...props }: any) => {
-      return (
-        <ul className="list-decimal list-outside ml-4" {...props}>
-          {children}
-        </ul>
-      );
-    },
-    strong: ({ node, children, ...props }: any) => {
-      return (
-        <span className="font-semibold" {...props}>
-          {children}
-        </span>
-      );
-    },
-    a: ({ node, children, ...props }: any) => {
-      return (
-        <Link
-          className="text-blue-500 hover:underline"
-          target="_blank"
-          rel="noreferrer"
+
+    // Lists with proper styling and spacing
+    ol: ({ node, children, ...props }: any) => (
+      <ol className="list-decimal list-outside ml-6 mb-4 space-y-1" {...props}>
+        {children}
+      </ol>
+    ),
+    ul: ({ node, children, ...props }: any) => (
+      <ul className="list-disc list-outside ml-6 mb-4 space-y-1" {...props}>
+        {children}
+      </ul>
+    ),
+    li: ({ node, children, ...props }: any) => (
+      <li className="leading-relaxed break-words max-w-full" {...props}>
+        {children}
+      </li>
+    ),
+
+    // Text emphasis
+    strong: ({ node, children, ...props }: any) => (
+      <strong className="font-semibold" {...props}>
+        {children}
+      </strong>
+    ),
+    em: ({ node, children, ...props }: any) => (
+      <em className="italic" {...props}>
+        {children}
+      </em>
+    ),
+
+    // Links
+    a: ({ node, children, ...props }: any) => (
+      <Link
+        className="text-primary hover:text-primary/80 underline underline-offset-2 hover:underline-offset-1 transition-all"
+        target="_blank"
+        rel="noreferrer"
+        {...props}
+      >
+        {children}
+      </Link>
+    ),
+
+    // Blockquotes
+    blockquote: ({ node, children, ...props }: any) => (
+      <blockquote
+        className="border-l-4 border-muted-foreground/30 pl-4 my-4 italic text-muted-foreground"
+        {...props}
+      >
+        {children}
+      </blockquote>
+    ),
+
+    // Horizontal rule
+    hr: ({ node, ...props }: any) => (
+      <hr className="my-6 border-border" {...props} />
+    ),
+
+    // Tables
+    table: ({ node, children, ...props }: any) => (
+      <div className="overflow-x-auto my-4">
+        <table
+          className="min-w-full border-collapse border border-border"
           {...props}
         >
           {children}
-        </Link>
-      );
-    },
+        </table>
+      </div>
+    ),
+    thead: ({ node, children, ...props }: any) => (
+      <thead className="bg-muted" {...props}>
+        {children}
+      </thead>
+    ),
+    tbody: ({ node, children, ...props }: any) => (
+      <tbody {...props}>{children}</tbody>
+    ),
+    tr: ({ node, children, ...props }: any) => (
+      <tr className="border-b border-border" {...props}>
+        {children}
+      </tr>
+    ),
+    th: ({ node, children, ...props }: any) => (
+      <th
+        className="border border-border px-3 py-2 text-left font-semibold"
+        {...props}
+      >
+        {children}
+      </th>
+    ),
+    td: ({ node, children, ...props }: any) => (
+      <td className="border border-border px-3 py-2" {...props}>
+        {children}
+      </td>
+    ),
+
+    // Strikethrough (from remarkGfm)
+    del: ({ node, children, ...props }: any) => (
+      <del className="line-through text-muted-foreground" {...props}>
+        {children}
+      </del>
+    ),
   };
 
   return (
-    <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-      {children}
-    </ReactMarkdown>
+    <div className="prose prose-sm max-w-none min-w-0 break-words [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 [&_*]:max-w-full [&_*]:overflow-wrap-anywhere">
+      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+        {children}
+      </ReactMarkdown>
+    </div>
   );
 };
 

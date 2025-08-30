@@ -21,8 +21,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Progress } from "@/components/ui/progress";
 import type { InitialChatMessage } from "./page";
 import Image from "next/image";
-import EnhancedMarkdown from "@/components/chat/enhanced-markdown";
-import UniversityCardSkeleton from "@/components/chat/university-card-skeleton";
+import { Markdown } from "@/components/chat/markdown";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
 
 interface ChatUiProps {
@@ -250,16 +249,13 @@ export default function ChatUi({
         return fetch(input, { ...init, headers });
       },
       onFinish: () => {
-        // Clear tool-calling state when assistant finishes
-        setIsToolCalling(false);
+        // No special handling needed for plain text responses
       },
       onError: (err) => {
         console.error("Chat API error:", err);
-        setIsToolCalling(false);
       },
     });
 
-  const [isToolCalling, setIsToolCalling] = useState(false);
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
 
   // Compute usage directly from messages for free users (no reset period)
@@ -315,19 +311,6 @@ export default function ChatUi({
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || isLoading) return;
-
-    // Check if the user is asking for recommendations or university info
-    const lowerInput = input.toLowerCase();
-    if (
-      lowerInput.includes("recommend") ||
-      lowerInput.includes("suggest") ||
-      lowerInput.includes("what universities") ||
-      lowerInput.includes("which schools") ||
-      lowerInput.includes("tell me about") ||
-      lowerInput.includes("information about")
-    ) {
-      setIsToolCalling(true);
-    }
 
     // Immediately scroll to bottom when sending a message
     setTimeout(() => scrollToBottom(true), 0);
@@ -416,19 +399,19 @@ export default function ChatUi({
                     </div>
 
                     <div
-                      className={`group max-w-[85%] md:max-w-[70%] overflow-hidden ${
+                      className={`group max-w-[85%] md:max-w-[70%] min-w-0 ${
                         message.role === "user" ? "text-right" : ""
                       }`}
                     >
                       <div
-                        className={`rounded-2xl px-4 py-3 overflow-hidden ${
+                        className={`rounded-2xl px-4 py-3 break-words overflow-wrap-anywhere ${
                           message.role === "user"
                             ? "bg-primary text-primary-foreground rounded-br-sm"
                             : "bg-muted text-foreground rounded-bl-sm border border-border"
                         }`}
                       >
-                        <div className="text-sm leading-relaxed overflow-hidden">
-                          <EnhancedMarkdown>{message.content}</EnhancedMarkdown>
+                        <div className="text-sm leading-relaxed min-w-0 max-w-full overflow-hidden">
+                          <Markdown>{message.content}</Markdown>
                         </div>
                       </div>
 
@@ -449,8 +432,7 @@ export default function ChatUi({
                 );
               })}
 
-              {(isLoading || isToolCalling) && <TypingIndicator />}
-              {/* {isToolCalling && <UniversityCardSkeleton count={1} />} */}
+              {isLoading && <TypingIndicator />}
               {/* Invisible element to anchor automatic scrolling */}
               <div ref={messagesEndRef} />
             </div>
