@@ -57,6 +57,91 @@ const formatPercentage = (value: number | undefined | null) => {
   }).format(clampedValue);
 };
 
+const formatSchoolSize = (size: number | undefined | null) => {
+  if (size === undefined || size === null) return "N/A";
+  
+  if (size >= 1000) {
+    return new Intl.NumberFormat("en-US", {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(size);
+  }
+  
+  return new Intl.NumberFormat("en-US").format(size);
+};
+
+const formatScoreRange = (
+  min: number | null, 
+  avg: number | null, 
+  perc50: number | null, 
+  perc75: number | null
+) => {
+  // If no minimum score, show N/A
+  if (!min || min < 1) {
+    return "N/A";
+  }
+  
+  // Handle obviously invalid placeholder data
+  if (min === 400) {
+    return "N/A";
+  }
+  
+  // Determine the best "max" value to use for range
+  let maxValue = null;
+  
+  // Prefer 75th percentile, then 50th percentile, then average
+  if (perc75 && perc75 > min && perc75 !== 400) {
+    maxValue = perc75;
+  } else if (perc50 && perc50 > min && perc50 !== 400) {
+    maxValue = perc50;
+  } else if (avg && avg > min && avg !== 400) {
+    maxValue = avg;
+  }
+  
+  // If we have a valid range, show it
+  if (maxValue && maxValue !== min) {
+    return `${min}-${maxValue}`;
+  }
+  
+  // Otherwise, just show minimum with "+" indicator
+  return `${min}+`;
+};
+
+const formatCGPARange = (
+  min: number | null, 
+  avg: number | null, 
+  perc50: number | null, 
+  perc75: number | null
+) => {
+  // If no minimum CGPA, show N/A
+  if (min === null || min === undefined || min < 0.1) {
+    return "N/A";
+  }
+  
+  // Format CGPA to 1 decimal place
+  const formatGPA = (value: number) => value.toFixed(1);
+  
+  // Determine the best "max" value to use for range
+  let maxValue = null;
+  
+  // Prefer 75th percentile, then 50th percentile, then average
+  if (perc75 !== null && perc75 > min && perc75 <= 4.0) {
+    maxValue = perc75;
+  } else if (perc50 !== null && perc50 > min && perc50 <= 4.0) {
+    maxValue = perc50;
+  } else if (avg !== null && avg > min && avg <= 4.0) {
+    maxValue = avg;
+  }
+  
+  // If we have a valid range, show it
+  if (maxValue !== null && Math.abs(maxValue - min) > 0.01) {
+    return `${formatGPA(min)}-${formatGPA(maxValue)}`;
+  }
+  
+  // Otherwise, just show minimum with "+" indicator
+  return `${formatGPA(min)}+`;
+};
+
 export function UniversityCard({
   university,
   onToggleCompare,
@@ -105,13 +190,13 @@ export function UniversityCard({
 
   return (
     <div
-      className="rounded-lg border bg-card p-6 hover:bg-main/5 duration-200 cursor-pointer relative flex flex-col h-[320px]"
+      className="group rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 hover:bg-card hover:border-border hover:shadow-lg transition-all duration-300 cursor-pointer relative flex flex-col"
       onClick={handleCardClick}
     >
-      {/* Card content */}
-      <div className="mb-4 flex items-start justify-between">
-        <div className="flex items-center gap-3 max-w-76">
-          <div className="h-10 w-10 rounded-lg shrink-0 relative overflow-hidden bg-muted/30">
+      {/* Enhanced Header */}
+      <div className="mb-5 flex items-start justify-between">
+        <div className="flex items-center gap-4 max-w-76">
+          <div className="h-12 w-12 rounded-xl shrink-0 relative overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20">
             {!logoError &&
             university.logo_url &&
             logoUrl &&
@@ -120,67 +205,92 @@ export function UniversityCard({
               src={logoUrl}
               alt={university.name}
               fill
-              className="object-contain"
+              className="object-contain p-1"
               onError={() => setLogoError(true)}
             />
             
             ) : (
               <div className="w-full h-full flex items-center justify-center">
-                <GraduationCap className="h-5 w-5 text-muted-foreground" />
+                <GraduationCap className="h-6 w-6 text-primary/70" />
               </div>
             )}
           </div>
-          <div>
-            <h3 className="font-medium line-clamp-1">{university.name}</h3>
-            <p className="text-sm text-muted-foreground line-clamp-1">
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold text-foreground line-clamp-2 leading-tight mb-1">
+              {university.name}
+            </h3>
+            <p className="text-sm text-muted-foreground flex items-center gap-1">
+              <span className="inline-block w-1 h-1 rounded-full bg-muted-foreground/60"></span>
               {university.location.city}, {university.location.state}
             </p>
           </div>
         </div>
         <div className="shrink-0">
-          <Badge variant="outline" className="text-xs">
+          <Badge 
+            variant="secondary" 
+            className="text-xs font-medium px-3 py-1 bg-primary/10 text-primary border-0"
+          >
             {university.type}
           </Badge>
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-4 text-sm">
-        <div>
-          <p className="text-muted-foreground">Acceptance Rate</p>
-          <p className="font-medium">
+      {/* Enhanced Metrics Grid */}
+      <div className="mb-4 grid grid-cols-3 gap-4">
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            Acceptance Rate
+          </p>
+          <p className="text-sm font-semibold text-foreground">
             {formatPercentage(university.admission_rate)}
           </p>
         </div>
-        <div>
-          <p className="text-muted-foreground">Graduation Rate</p>
-          <p className="font-medium">
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            Graduation Rate
+          </p>
+          <p className="text-sm font-semibold text-foreground">
             {formatPercentage(university.graduation_rate)}
           </p>
         </div>
-        <div>
-          <p className="text-muted-foreground">SAT Range</p>
-          <p className="font-medium">
-            {university.sat_scores.min}-{university.sat_scores.max}
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            School Size
+          </p>
+          <p className="text-sm font-semibold text-foreground">
+            {formatSchoolSize(university.school_size)} students
           </p>
         </div>
-        <div>
-          <p className="text-muted-foreground">ACT Range</p>
-          <p className="font-medium">
-            {university.act_scores.min}-{university.act_scores.max}
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            SAT Range
+          </p>
+          <p className="text-sm font-semibold text-primary">
+            {formatScoreRange(university.sat_min, university.sat_avg, university.sat_perc50, university.sat_perc75)}
           </p>
         </div>
-        <div>
-          <p className="text-muted-foreground">Location</p>
-          <p className="font-medium">
-            {university.location.city}, {university.location.state}
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            ACT Range
+          </p>
+          <p className="text-sm font-semibold text-primary">
+            {formatScoreRange(university.act_min, university.act_avg, university.act_perc50, university.act_perc75)}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+            GPA Range
+          </p>
+          <p className="text-sm font-semibold text-primary">
+            {formatCGPARange(university.cgpa_min, university.cgpa_avg, university.cgpa_perc50, university.cgpa_perc75)}
           </p>
         </div>
       </div>
 
-      {/* Compare checkbox - Only show if comparison mode is active or this university is already compared */}
+      {/* Enhanced Compare Section */}
       {onToggleCompare && (
         <div
-          className="flex items-center gap-2 mt-auto"
+          className="flex items-center gap-3 mt-auto pt-4 border-t border-border/30"
           onClick={(e) => {
             e.stopPropagation(); // Prevent card click
           }}
@@ -190,18 +300,19 @@ export function UniversityCard({
             checked={university.isCompared}
             disabled={!university.isCompared && compareCount >= 3}
             onCheckedChange={() => handleCompareToggle()}
+            className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
           />
 
           <label
             htmlFor={`compare-${university.id}`}
-            className={`text-sm font-medium leading-none ${
+            className={`text-sm font-medium leading-none transition-colors ${
               !university.isCompared && compareCount >= 3
-                ? "cursor-not-allowed opacity-70"
-                : "cursor-pointer"
+                ? "cursor-not-allowed text-muted-foreground/50"
+                : "cursor-pointer text-muted-foreground hover:text-foreground"
             }`}
             onClick={(e) => e.stopPropagation()}
           >
-            Add to Compare
+            {university.isCompared ? "Added to Compare" : "Add to Compare"}
           </label>
         </div>
       )}

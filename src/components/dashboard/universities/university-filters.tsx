@@ -121,13 +121,19 @@ export function UniversityFilters({
   };
 
   return (
-    <div className="p-6">
+    <div className="p-4 bg-card/30 backdrop-blur-sm border-l border-border/50">
       <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-medium">Filters</h3>
+        <div className="flex items-center gap-2">
+          <div className="h-2 w-2 rounded-full bg-primary"></div>
+          <h3 className="text-lg font-semibold text-foreground">Filters</h3>
+        </div>
 
-        {/* Apply and Reset Filters buttons at the top */}
+        {/* Enhanced Apply and Reset Filters buttons */}
         <div className="flex gap-2">
-          <Button className="flex-1 rounded-full" onClick={applyFilters}>
+          <Button 
+            className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200" 
+            onClick={applyFilters}
+          >
             Apply Filters
           </Button>
 
@@ -136,7 +142,7 @@ export function UniversityFilters({
               variant="outline"
               size="default"
               onClick={resetFilters}
-              className="flex-1 rounded-full"
+              className="flex-1 rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
             >
               Reset
             </Button>
@@ -144,14 +150,14 @@ export function UniversityFilters({
         </div>
       </div>
 
-      <Separator className="my-4" />
+      <Separator className="my-4 bg-border/30" />
 
-      <ScrollArea className="h-[75vh] md:h-[60vh]">
+      <div className="space-y-3">
         <div className="relative pb-4">
-          <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground/70" />
           <Input
             placeholder="Search colleges..."
-            className="pl-8"
+            className="pl-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
             value={filters.name_search || ""}
             onChange={handleSearchChange}
           />
@@ -161,24 +167,24 @@ export function UniversityFilters({
           defaultValue={["act", "sat", "admission"]}
           className="space-y-3"
         >
-          <AccordionItem value="act" className="border rounded-md px-3 py-1">
-            <AccordionTrigger className="py-2 hover:no-underline">
-              ACT Score Range
+          <AccordionItem value="act" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              🎯 ACT Score Range
             </AccordionTrigger>
-            <AccordionContent className="pt-3 pb-2 px-1">
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">
+            <AccordionContent className="pt-4 pb-3 px-2">
+              <div className="space-y-5">
+                <div className="flex justify-between items-center px-2 py-2 bg-muted/30 rounded-lg">
+                  <span className="text-sm font-semibold text-primary">
                     Min: {filters.min_act_score}
                   </span>
-                  <span className="text-sm font-medium">
+                  <span className="text-sm font-semibold text-primary">
                     Max: {filters.max_act_score}
                   </span>
                 </div>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Minimum ACT
+                <div className="space-y-5">
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Minimum ACT Score
                     </Label>
                     <Slider
                       min={0}
@@ -188,12 +194,12 @@ export function UniversityFilters({
                       onValueChange={(value) =>
                         handleRangeChange("min_act_score", value[0])
                       }
-                      className="py-1"
+                      className="py-2"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Maximum ACT
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Maximum ACT Score
                     </Label>
                     <Slider
                       min={0}
@@ -203,7 +209,7 @@ export function UniversityFilters({
                       onValueChange={(value) =>
                         handleRangeChange("max_act_score", value[0])
                       }
-                      className="py-1"
+                      className="py-2"
                     />
                   </div>
                 </div>
@@ -211,24 +217,24 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="sat" className="border rounded-md px-3 py-1">
-            <AccordionTrigger className="py-2 hover:no-underline">
-              SAT Score Range
+          <AccordionItem value="sat" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              📚 SAT Score Range
             </AccordionTrigger>
-            <AccordionContent className="pt-3 pb-2 px-1">
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">
+            <AccordionContent className="pt-4 pb-3 px-2">
+              <div className="space-y-5">
+                <div className="flex justify-between items-center px-2 py-2 bg-muted/30 rounded-lg">
+                  <span className="text-sm font-semibold text-primary">
                     Min: {filters.min_sat_score}
                   </span>
-                  <span className="text-sm font-medium">
+                  <span className="text-sm font-semibold text-primary">
                     Max: {filters.max_sat_score}
                   </span>
                 </div>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Minimum SAT
+                <div className="space-y-5">
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Minimum SAT Score
                     </Label>
                     <Slider
                       min={400}
@@ -238,12 +244,12 @@ export function UniversityFilters({
                       onValueChange={(value) =>
                         handleRangeChange("min_sat_score", value[0])
                       }
-                      className="py-1"
+                      className="py-2"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Maximum SAT
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Maximum SAT Score
                     </Label>
                     <Slider
                       min={400}
@@ -253,7 +259,7 @@ export function UniversityFilters({
                       onValueChange={(value) =>
                         handleRangeChange("max_sat_score", value[0])
                       }
-                      className="py-1"
+                      className="py-2"
                     />
                   </div>
                 </div>
@@ -263,25 +269,25 @@ export function UniversityFilters({
 
           <AccordionItem
             value="admission"
-            className="border rounded-md px-3 py-1"
+            className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
           >
-            <AccordionTrigger className="py-2 hover:no-underline">
-              Admission Rate
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              🎓 Admission Rate
             </AccordionTrigger>
-            <AccordionContent className="pt-3 pb-2 px-1">
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">
+            <AccordionContent className="pt-4 pb-3 px-2">
+              <div className="space-y-5">
+                <div className="flex justify-between items-center px-2 py-2 bg-muted/30 rounded-lg">
+                  <span className="text-sm font-semibold text-primary">
                     Min: {((filters.min_admission_rate || 0) * 100).toFixed(0)}%
                   </span>
-                  <span className="text-sm font-medium">
+                  <span className="text-sm font-semibold text-primary">
                     Max: {((filters.max_admission_rate || 1) * 100).toFixed(0)}%
                   </span>
                 </div>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Minimum Rate
+                <div className="space-y-5">
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Minimum Admission Rate
                     </Label>
                     <Slider
                       min={0}
@@ -291,12 +297,12 @@ export function UniversityFilters({
                       onValueChange={(value) =>
                         handleRangeChange("min_admission_rate", value[0])
                       }
-                      className="py-1"
+                      className="py-2"
                     />
                   </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Maximum Rate
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Maximum Admission Rate
                     </Label>
                     <Slider
                       min={0}
@@ -306,7 +312,7 @@ export function UniversityFilters({
                       onValueChange={(value) =>
                         handleRangeChange("max_admission_rate", value[0])
                       }
-                      className="py-1"
+                      className="py-2"
                     />
                   </div>
                 </div>
@@ -371,10 +377,10 @@ export function UniversityFilters({
 
           <AccordionItem
             value="graduation"
-            className="border rounded-md px-3 py-1"
+            className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
           >
-            <AccordionTrigger className="py-2 hover:no-underline">
-              Graduation Rate
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              🎓 Graduation Rate
             </AccordionTrigger>
             <AccordionContent className="pt-3 pb-2 px-1">
               <div className="space-y-4">
@@ -424,9 +430,9 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="cost" className="border rounded-md px-3 py-1">
-            <AccordionTrigger className="py-2 hover:no-underline">
-              Annual Cost
+          <AccordionItem value="cost" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              💰 Annual Cost
             </AccordionTrigger>
             <AccordionContent className="pt-3 pb-2 px-1">
               <div className="space-y-4">
@@ -474,22 +480,23 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="type" className="border rounded-md px-3 py-1">
-            <AccordionTrigger className="py-2 hover:no-underline">
-              Type of School
+          <AccordionItem value="type" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              🏛️ Type of School
             </AccordionTrigger>
-            <AccordionContent className="pt-3 pb-2 px-1">
-              <div className="space-y-2">
+            <AccordionContent className="pt-4 pb-3 px-2">
+              <div className="space-y-3">
                 {["Public", "Private"].map((type) => (
-                  <div key={type} className="flex items-center space-x-2 py-1">
+                  <div key={type} className="flex items-center space-x-3 py-2 px-3 rounded-lg bg-muted/20 hover:bg-muted/40 transition-all duration-200">
                     <Checkbox
                       id={`type-${type}`}
                       checked={filters.type_of_school === type}
                       onCheckedChange={(checked) =>
                         handleSchoolTypeChange(type, checked as boolean)
                       }
+                      className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
-                    <Label htmlFor={`type-${type}`} className="text-sm">
+                    <Label htmlFor={`type-${type}`} className="text-sm font-medium cursor-pointer">
                       {type}
                     </Label>
                   </div>
@@ -498,7 +505,7 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-      </ScrollArea>
+      </div>
     </div>
   );
 }

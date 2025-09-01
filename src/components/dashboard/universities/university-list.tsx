@@ -251,10 +251,10 @@ export default function UniversityListWithComparison({
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-8">
-      <div className="flex-1">
+    <div className="flex flex-col md:flex-row gap-8 max-h-[calc(100vh-6rem)] overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-0">
         {/* Sticky header section */}
-        <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
+        <div className="flex-shrink-0 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
             <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
               <span className="whitespace-nowrap">College List</span>
@@ -279,40 +279,42 @@ export default function UniversityListWithComparison({
           </div>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          {universitiesWithCompareState.map((university) => (
-            <UniversityCard
-              key={university.id}
-              university={university}
-              onToggleCompare={handleToggleCompare}
-              compareCount={comparedUniversities.length}
-              showCompare={true}
-            />
-          ))}
+        <ScrollArea className="flex-1 pr-4">
+          <div className="grid gap-4 xl:grid-cols-2">
+            {universitiesWithCompareState.map((university) => (
+              <UniversityCard
+                key={university.id}
+                university={university}
+                onToggleCompare={handleToggleCompare}
+                compareCount={comparedUniversities.length}
+                showCompare={true}
+              />
+            ))}
 
-          {universities.length === 0 && (
-            <div className="rounded-lg border bg-card p-6 text-center">
-              <p className="text-muted-foreground">
-                No colleges match your filters.
-              </p>
-              <Button
-                variant="link"
-                onClick={() =>
-                  handleFilterChange({
-                    limit: pagination.limit,
-                  })
-                }
-              >
-                Reset filters
-              </Button>
-            </div>
-          )}
-        </div>
+            {universities.length === 0 && (
+              <div className="rounded-lg border bg-card p-6 text-center">
+                <p className="text-muted-foreground">
+                  No colleges match your filters.
+                </p>
+                <Button
+                  variant="link"
+                  onClick={() =>
+                    handleFilterChange({
+                      limit: pagination.limit,
+                    })
+                  }
+                >
+                  Reset filters
+                </Button>
+              </div>
+            )}
+          </div>
+        </ScrollArea>
       </div>
 
-      {/* Desktop Filters - Now with ScrollArea */}
+      {/* Desktop Filters - Independent Scroll */}
       <div className="hidden md:block">
-        <div className="sticky top-20 w-80 shrink-0 space-y-5 border-l pl-6 h-[calc(100vh-5rem)]">
+        <div className="w-80 shrink-0 h-full">
           <ScrollArea className="h-full pr-4">
             <UniversityFilters
               currentFilters={currentFilters}
