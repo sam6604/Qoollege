@@ -172,22 +172,6 @@ export function UniversityCard({
 
   const logoUrl = sanitizeUrl(university.logo_url);
 
-  // Helper function to validate URLs
-  const isValidUrl = (urlString: string) => {
-    if (!urlString) return false;
-
-    try {
-      // Handle relative URLs that start with /
-      if (urlString.startsWith("/")) return true;
-
-      // For absolute URLs, check if they're valid
-      new URL(urlString);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  };
-
   return (
     <div
       className="group rounded-xl border border-border/50 bg-card/50 backdrop-blur-sm p-6 hover:bg-card hover:border-border hover:shadow-lg transition-all duration-300 cursor-pointer relative flex flex-col"

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
@@ -12,7 +11,6 @@ import type {
   UniversityFilterResult,
   UniversityFilterParams,
 } from "@/types/university";
-import { useUniversityComparison } from "@/hooks/use-university-comparison";
 import {
   Pagination,
   PaginationContent,
@@ -46,16 +44,12 @@ export default function UniversityListWithComparison({
 }: UniversityListWithComparisonProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isComparisonOpen, openComparison, closeComparison } =
-    useUniversityComparison();
 
   // Track compared universities
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
 
-  // Track if comparison mode is active
-  const isComparisonActive = comparedUniversities.length > 0;
 
   // Track sheet open state for mobile filters
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -331,7 +325,7 @@ export default function UniversityListWithComparison({
             <Button
               variant="outline"
               size="icon"
-              className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-50"
+              className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-[60]"
               onClick={() => setIsFilterSheetOpen(true)}
             >
               <SlidersHorizontal className="h-5 w-5" />
