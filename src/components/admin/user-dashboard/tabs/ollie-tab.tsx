@@ -1,12 +1,15 @@
-import { Bot, Loader2, User as UserIcon } from "lucide-react";
+import { Bot, Loader2, User as UserIcon, Trash2, AlertTriangle } from "lucide-react";
 import { User } from "@/types/user";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { fetchWithAuth } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import toast from "react-hot-toast";
 import Image from "next/image";
 import { Card } from "@/components/ui/card";
 import { format } from "date-fns";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Markdown } from "@/components/chat/markdown";
 
 interface ChatMessageData {
@@ -19,6 +22,8 @@ interface ChatMessageData {
 
 export default function OllieTab({ userDetails }: { userDetails: User }) {
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const [isClearing, setIsClearing] = useState(false);
+  const queryClient = useQueryClient();
 
   const { data: OllieChatData, isLoading } = useQuery({
     queryKey: ["ollieChatData", userDetails.id],
@@ -28,13 +33,47 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
       );
 
       if (!response.ok) {
-        throw new Error("Essay Genie data fetch failed");
+        throw new Error("Chat data fetch failed");
       }
 
       const result = await response.json();
       return result;
     },
   });
+
+  const clearChatMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/chat-messages/?user_id=${userDetails.id}`,
+        {
+          method: 'DELETE',
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to clear chat messages");
+      }
+
+      return response.json();
+    },
+    onSuccess: (data) => {
+      // Invalidate and refetch the chat data
+      queryClient.invalidateQueries({ queryKey: ["ollieChatData", userDetails.id] });
+      toast.success(`Successfully cleared ${data.deleted_count} chat messages`);
+    },
+    onError: (error) => {
+      toast.error("Failed to clear chat messages: " + error.message);
+    },
+  });
+
+  const handleClearChat = async () => {
+    setIsClearing(true);
+    try {
+      await clearChatMutation.mutateAsync();
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   const messages: ChatMessageData[] = OllieChatData?.data
     ? [...OllieChatData.data].reverse()
@@ -67,16 +106,81 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
   }
 
   return (
-    <Card className="h-full border shadow-sm">
-      <ScrollArea className="h-full" type="always">
-        <div
-          ref={chatContainerRef}
-          className="p-2 space-y-2 scroll-smooth"
-          style={{
-            scrollbarWidth: "thin",
-            scrollbarColor: "#cbd5e1 transparent",
-          }}
-        >
+    <Card className="h-full border shadow-sm flex flex-col">
+      {/* Header with Clear Chat button */}
+      <div className="flex items-center justify-between p-3 border-b bg-gray-50 rounded-t-lg">
+        <div className="flex items-center gap-2">
+          <Bot className="h-4 w-4 text-gray-600" />
+          <h3 className="text-sm font-medium text-gray-700">Ollie Chat History</h3>
+          {messages.length > 0 && (
+            <span className="text-xs text-gray-500 bg-gray-200 px-2 py-0.5 rounded-full">
+              {messages.length} messages
+            </span>
+          )}
+        </div>
+        
+        {messages.length > 0 && (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 px-2 text-xs text-red-600 border-red-200 hover:bg-red-50"
+                disabled={isClearing}
+              >
+                {isClearing ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Trash2 className="h-3 w-3" />
+                )}
+                <span className="ml-1">Clear Chat</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-orange-500" />
+                  Clear Chat History
+                </AlertDialogTitle>
+                <AlertDialogDescription>
+                  Are you sure you want to clear all chat messages for{" "}
+                  <strong>{userDetails.first_name} {userDetails.last_name}</strong>?{" "}
+                  This action cannot be undone and will permanently delete all {messages.length} messages.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleClearChat}
+                  className="bg-red-600 hover:bg-red-700"
+                  disabled={isClearing}
+                >
+                  {isClearing ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      Clearing...
+                    </>
+                  ) : (
+                    "Clear Chat"
+                  )}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
+      </div>
+
+      {/* Chat content */}
+      <div className="flex-1 overflow-hidden">
+        <ScrollArea className="h-full" type="always">
+          <div
+            ref={chatContainerRef}
+            className="p-3 space-y-2 scroll-smooth"
+            style={{
+              scrollbarWidth: "thin",
+              scrollbarColor: "#cbd5e1 transparent",
+            }}
+          >
           {messages.map((message: any, index: any) => {
             // Do not render the last assistant message while it's being generated.
             // The `TypingIndicator` will be displayed below instead.
@@ -144,8 +248,9 @@ export default function OllieTab({ userDetails }: { userDetails: User }) {
           {/* {isToolCalling && <UniversityCardSkeleton count={1} />} */}
           {/* Invisible element to anchor automatic scrolling */}
           {/* <div ref={messagesEndRef} /> */}
-        </div>
-      </ScrollArea>
+          </div>
+        </ScrollArea>
+      </div>
     </Card>
   );
 }
