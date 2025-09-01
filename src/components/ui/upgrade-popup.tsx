@@ -5,12 +5,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Check,
   AlertCircle,
-  CheckCircle2,
   Shield,
   CreditCard,
   Zap,
   Star,
-  X,
   ArrowLeft,
   Crown,
   Target,
@@ -23,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {

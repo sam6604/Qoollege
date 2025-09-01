@@ -402,7 +402,6 @@ function RecommendationComparisonCard({
 
           <div className="space-y-3">
             <SectionHeader
-              icon={<GraduationCap className="h-4 w-4" />}
               title="Key Statistics"
             />
 

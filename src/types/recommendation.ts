@@ -56,6 +56,7 @@ export interface UniversityRecommendation {
   user_score: number;
   classification: string | null;
   extra_data: {
+    programs: any[];
     name: string;
     state: string;
     reason: string[];
@@ -87,6 +88,7 @@ export interface UniversityRecommendation {
     name: string;
     state: string;
     academics: {
+      school_size: any;
       ownership: string;
       application_methods: {
         common_app_url: string;

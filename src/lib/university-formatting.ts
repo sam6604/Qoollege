@@ -33,7 +33,7 @@ export const formatPercentage = (value: number | undefined | null): string => {
 /**
  * Format school size with compact notation for large numbers
  */
-export const formatSchoolSize = (size: number | undefined | null): string => {
+export const formatSchoolSize = (size: any | undefined | null): string => {
   if (size === undefined || size === null) return "N/A";
   
   if (size >= 1000) {
@@ -50,10 +50,10 @@ export const formatSchoolSize = (size: number | undefined | null): string => {
  * Format SAT/ACT score ranges intelligently
  */
 export const formatScoreRange = (
-  min: number | null, 
-  avg: number | null, 
-  perc50: number | null, 
-  perc75: number | null
+  min: any | null, 
+  avg: any | null, 
+  perc50: any | null, 
+  perc75: any | null
 ): string => {
   // If no minimum score, show N/A
   if (!min || min < 1) {
@@ -90,10 +90,10 @@ export const formatScoreRange = (
  * Format CGPA/GPA ranges with decimal precision
  */
 export const formatCGPARange = (
-  min: number | null, 
-  avg: number | null, 
-  perc50: number | null, 
-  perc75: number | null
+  min: any | null, 
+  avg: any | null, 
+  perc50: any | null, 
+  perc75: any | null
 ): string => {
   // If no minimum CGPA, show N/A
   if (min === null || min === undefined || min < 0.1) {
