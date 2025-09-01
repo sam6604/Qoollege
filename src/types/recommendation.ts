@@ -82,6 +82,7 @@ export interface UniversityRecommendation {
     extracurricular_match: boolean;
   };
   university: {
+    logo_url: string;
     id: string;
     name: string;
     state: string;
