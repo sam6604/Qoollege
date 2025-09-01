@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Loader2 } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import type {
   UniversityFilterResult,
@@ -44,6 +44,7 @@ export default function UniversityListWithComparison({
 }: UniversityListWithComparisonProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const [isPending, startTransition] = useTransition();
 
   // Track compared universities
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
@@ -77,18 +78,20 @@ export default function UniversityListWithComparison({
 
   // Function to navigate with updated filters
   const navigateWithFilters = (newFilters: UniversityFilterParams) => {
-    // Create a new URLSearchParams object
-    const searchParams = new URLSearchParams();
+    startTransition(() => {
+      // Create a new URLSearchParams object
+      const searchParams = new URLSearchParams();
 
-    // Add each filter parameter if it has a value
-    Object.entries(newFilters).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== "") {
-        searchParams.append(key, value.toString());
-      }
+      // Add each filter parameter if it has a value
+      Object.entries(newFilters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          searchParams.append(key, value.toString());
+        }
+      });
+
+      // Navigate to the same page with updated query parameters
+      router.push(`${pathname}?${searchParams.toString()}`);
     });
-
-    // Navigate to the same page with updated query parameters
-    router.push(`${pathname}?${searchParams.toString()}`);
   };
 
   // Handle pagination
@@ -274,34 +277,46 @@ export default function UniversityListWithComparison({
         </div>
 
         <ScrollArea className="flex-1 pr-4">
-          <div className="grid gap-4 xl:grid-cols-2">
-            {universitiesWithCompareState.map((university) => (
-              <UniversityCard
-                key={university.id}
-                university={university}
-                onToggleCompare={handleToggleCompare}
-                compareCount={comparedUniversities.length}
-                showCompare={true}
-              />
-            ))}
-
-            {universities.length === 0 && (
-              <div className="rounded-lg border bg-card p-6 text-center">
-                <p className="text-muted-foreground">
-                  No colleges match your filters.
-                </p>
-                <Button
-                  variant="link"
-                  onClick={() =>
-                    handleFilterChange({
-                      limit: pagination.limit,
-                    })
-                  }
-                >
-                  Reset filters
-                </Button>
+          <div className="relative">
+            {/* Loading overlay for the list */}
+            {isPending && (
+              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-40 flex items-center justify-center min-h-[400px] rounded-lg">
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  <p className="text-sm text-muted-foreground font-medium">Loading universities...</p>
+                </div>
               </div>
             )}
+            
+            <div className="grid gap-4 xl:grid-cols-2">
+              {universitiesWithCompareState.map((university) => (
+                <UniversityCard
+                  key={university.id}
+                  university={university}
+                  onToggleCompare={handleToggleCompare}
+                  compareCount={comparedUniversities.length}
+                  showCompare={true}
+                />
+              ))}
+
+              {universities.length === 0 && (
+                <div className="rounded-lg border bg-card p-6 text-center">
+                  <p className="text-muted-foreground">
+                    No colleges match your filters.
+                  </p>
+                  <Button
+                    variant="link"
+                    onClick={() =>
+                      handleFilterChange({
+                        limit: pagination.limit,
+                      })
+                    }
+                  >
+                    Reset filters
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         </ScrollArea>
       </div>

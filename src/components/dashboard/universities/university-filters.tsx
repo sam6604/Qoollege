@@ -3,7 +3,7 @@
 import type React from "react";
 
 import { useState, useEffect } from "react";
-import { Search } from "lucide-react";
+import { Search, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
@@ -16,8 +16,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { useTransition } from "react";
 
 interface UniversityFiltersProps {
   currentFilters: UniversityFilterParams;
@@ -54,9 +54,14 @@ export function UniversityFilters({
     ...currentFilters,
   });
 
+  // Loading state for filter application
+  const [isApplying, setIsApplying] = useState(false);
+  const [isPending, startTransition] = useTransition();
+
   // Update local filters when currentFilters change
   useEffect(() => {
     setFilters({ ...defaultFilters, ...currentFilters });
+    setIsApplying(false);
   }, [currentFilters]);
 
   // Check if filters have been modified from default
@@ -103,25 +108,41 @@ export function UniversityFilters({
   };
 
   const resetFilters = () => {
-    // Keep the pagination limit but reset all other filters
-    const resetFilters = {
-      ...defaultFilters,
-      limit: filters.limit,
-    };
-    setFilters(resetFilters);
-    onApplyFilters(resetFilters);
+    setIsApplying(true);
+    startTransition(() => {
+      // Keep the pagination limit but reset all other filters
+      const resetFilters = {
+        ...defaultFilters,
+        limit: filters.limit,
+      };
+      setFilters(resetFilters);
+      onApplyFilters(resetFilters);
+    });
   };
 
   const applyFilters = () => {
-    // Preserve the limit from current filters
-    onApplyFilters({
-      ...filters,
-      skip: 0, // Reset to first page when applying new filters
+    setIsApplying(true);
+    startTransition(() => {
+      // Preserve the limit from current filters
+      onApplyFilters({
+        ...filters,
+        skip: 0, // Reset to first page when applying new filters
+      });
     });
   };
 
   return (
-    <div className="p-4 bg-card/30 backdrop-blur-sm border-l border-border/50">
+    <div className="p-4 bg-card/30 backdrop-blur-sm border-l border-border/50 relative">
+      {/* Loading overlay */}
+      {(isApplying || isPending) && (
+        <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-50 flex items-center justify-center rounded-lg">
+          <div className="flex flex-col items-center gap-2">
+            <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            <p className="text-sm text-muted-foreground">Applying filters...</p>
+          </div>
+        </div>
+      )}
+      
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <div className="h-2 w-2 rounded-full bg-primary"></div>
@@ -133,8 +154,16 @@ export function UniversityFilters({
           <Button 
             className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200" 
             onClick={applyFilters}
+            disabled={isApplying || isPending}
           >
-            Apply Filters
+            {(isApplying || isPending) ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Applying...
+              </>
+            ) : (
+              "Apply Filters"
+            )}
           </Button>
 
           {isFiltersModified() && (
@@ -143,8 +172,16 @@ export function UniversityFilters({
               size="default"
               onClick={resetFilters}
               className="flex-1 rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
+              disabled={isApplying || isPending}
             >
-              Reset
+              {(isApplying || isPending) ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Resetting...
+                </>
+              ) : (
+                "Reset"
+              )}
             </Button>
           )}
         </div>
@@ -160,6 +197,7 @@ export function UniversityFilters({
             className="pl-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
             value={filters.name_search || ""}
             onChange={handleSearchChange}
+            disabled={isApplying || isPending}
           />
         </div>
         <Accordion
