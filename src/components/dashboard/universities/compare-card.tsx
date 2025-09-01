@@ -5,6 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
 import Image from "next/image";
+import { formatPercentage, formatScoreRange, formatCGPARange } from "@/lib/university-formatting";
 
 interface UniversityCardProps {
   university: UniversityFilterResult;
@@ -21,20 +22,6 @@ export function UniversityCard({
 }: UniversityCardProps) {
   const router = useRouter();
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  const formatPercentage = (value: number) => {
-    return new Intl.NumberFormat("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    }).format(value);
-  };
 
   const handleCardClick = () => {
     router.push(`/universities/${university.id}`);
@@ -100,13 +87,13 @@ export function UniversityCard({
         <div>
           <p className="text-muted-foreground">SAT Range</p>
           <p className="font-medium">
-            {university.sat_scores.min}-{university.sat_scores.max}
+            {formatScoreRange(university.sat_min, university.sat_avg, university.sat_perc50, university.sat_perc75)}
           </p>
         </div>
         <div>
           <p className="text-muted-foreground">ACT Range</p>
           <p className="font-medium">
-            {university.act_scores.min}-{university.act_scores.max}
+            {formatScoreRange(university.act_min, university.act_avg, university.act_perc50, university.act_perc75)}
           </p>
         </div>
         <div>

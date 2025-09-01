@@ -29,6 +29,17 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
+import {
+  formatCurrency,
+  formatPercentage,
+  formatSchoolSize,
+  formatScoreRange,
+  formatCGPARange,
+  formatScore,
+  formatGPAScore,
+  hasValidScoreData,
+  safeGet
+} from "@/lib/university-formatting";
 
 interface UniversityComparisonModalProps {
   universityIds: string[];
@@ -45,6 +56,7 @@ export function UniversityComparisonModal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [activeTab, setActiveTab] = useState("overview");
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Fetch university data
@@ -149,6 +161,8 @@ export function UniversityComparisonModal({
                         key={`desktop-${index}`}
                         university={university}
                         isMobile={false}
+                        activeTab={activeTab}
+                        onTabChange={setActiveTab}
                       />
                     ))}
                   </div>
@@ -198,6 +212,8 @@ export function UniversityComparisonModal({
                           isMobile={true}
                           index={index}
                           total={universities.length}
+                          activeTab={activeTab}
+                          onTabChange={setActiveTab}
                         />
                       ))}
                     </div>
@@ -217,6 +233,8 @@ interface UniversityComparisonCardProps {
   isMobile: boolean;
   index?: number;
   total?: number;
+  activeTab: string;
+  onTabChange: (value: string) => void;
 }
 
 function UniversityComparisonCard({
@@ -224,41 +242,16 @@ function UniversityComparisonCard({
   isMobile,
   index,
   total,
+  activeTab,
+  onTabChange,
 }: UniversityComparisonCardProps) {
-  // Helper function to format currency
-  const formatCurrency = (amount: number | undefined | null) => {
-    if (amount === undefined || amount === null) return "Not available";
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  // Helper function to format percentage
-  const formatPercentage = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return "Not available";
-    return new Intl.NumberFormat("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    }).format(value);
-  };
-
-  // Safe access helper function with improved error handling
-  const safeGet = <T,>(accessor: () => T, fallback: T): T => {
-    try {
-      const value = accessor();
-      return value !== undefined && value !== null ? value : fallback;
-    } catch (e) {
-      return fallback;
-    }
-  };
 
   // Get university name
   const universityName = university.name || "College";
 
-  // Get logo URL
+  // Get logo URL with state for error handling
   const logoUrl = safeGet(() => university.media?.logo_url, "");
+  const [logoError, setLogoError] = useState(false);
 
   // Get contact information
   const contactPhone = safeGet(() => university.contact?.phone, "");
@@ -295,27 +288,9 @@ function UniversityComparisonCard({
   // Get website URL
   const websiteUrl = ensureUrlProtocol(university.website);
 
-  const hasValidSAT = (() => {
-    if (!satScores) return false;
-
-    return (
-      (satScores.perc25 !== null && satScores.perc25 !== 0) ||
-      (satScores.perc50 !== null && satScores.perc50 !== 0) ||
-      (satScores.perc75 !== null && satScores.perc75 !== 0)
-    );
-  })();
-
-  const hasValidACT =
-    actScores &&
-    ((actScores.perc25 !== null && actScores.perc25 !== 0) ||
-      (actScores.perc50 !== null && actScores.perc50 !== 0) ||
-      (actScores.perc75 !== null && actScores.perc75 !== 0));
-
-  const hasValidCGPA =
-    cgpaScores &&
-    ((cgpaScores.perc25 !== null && cgpaScores.perc25 !== 0) ||
-      (cgpaScores.perc50 !== null && cgpaScores.perc50 !== 0) ||
-      (cgpaScores.perc75 !== null && cgpaScores.perc75 !== 0));
+  const hasValidSAT = satScores && hasValidScoreData(satScores.perc25, satScores.perc50, satScores.perc75);
+  const hasValidACT = actScores && hasValidScoreData(actScores.perc25, actScores.perc50, actScores.perc75);
+  const hasValidCGPA = cgpaScores && hasValidScoreData(cgpaScores.perc25, cgpaScores.perc50, cgpaScores.perc75);
 
   const hasValidDeadline = (() => {
     const deadline = safeGet(() => university.academics?.deadline, null);
@@ -351,17 +326,18 @@ function UniversityComparisonCard({
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted shrink-0">
-          {logoUrl && logoUrl.trim() !== "" ? (
+        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
+          {!logoError && logoUrl && logoUrl.trim() !== "" ? (
             <Image
-              src={logoUrl || "/placeholder.svg"}
+              src={logoUrl}
               alt={`${universityName} logo`}
               fill
-              className="object-contain"
+              className="object-contain p-1"
+              onError={() => setLogoError(true)}
             />
           ) : (
             <div className="flex items-center justify-center h-full w-full">
-              <School className="h-6 w-6 text-muted-foreground" />
+              <GraduationCap className="h-6 w-6 text-primary/70" />
             </div>
           )}
         </div>
@@ -380,12 +356,11 @@ function UniversityComparisonCard({
         </div>
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-4">
+      <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
+        <TabsList className="grid w-full grid-cols-3 mb-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="academics">Academics</TabsTrigger>
           <TabsTrigger value="admissions">Admissions</TabsTrigger>
-          <TabsTrigger value="costs">Costs</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -430,9 +405,8 @@ function UniversityComparisonCard({
                 </div>
                 {admissionRate !== null && (
                   <Progress
-                    indicatorClassName="bg-primary"
+                    indicatorClassName="bg-blue-500"
                     value={admissionRate * 100}
-                    max={100}
                     className="h-2"
                   />
                 )}
@@ -449,12 +423,22 @@ function UniversityComparisonCard({
                 </div>
                 {graduationRate !== null && (
                   <Progress
-                    indicatorClassName="bg-[hsl(var(--success))]"
+                    indicatorClassName="bg-emerald-500"
                     value={graduationRate * 100}
-                    max={100}
                     className="h-2"
                   />
                 )}
+              </div>
+              
+              <div>
+                <div className="flex justify-between mb-1">
+                  <span className="text-sm text-muted-foreground">
+                    School Size
+                  </span>
+                  <span className="text-sm font-medium">
+                    {safeGet(() => university.school_size, null) ? formatSchoolSize(typeof university.school_size === 'string' ? parseInt(university.school_size) || null : university.school_size) + " students" : "N/A"}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -583,139 +567,79 @@ function UniversityComparisonCard({
         </TabsContent>
 
         {/* Admissions Tab */}
-        <TabsContent value="admissions" className="space-y-4">
-          <div className="space-y-3">
-            <SectionHeader
-              icon={<BarChart3 className="h-4 w-4" />}
-              title="Test Scores"
-            />
-
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm font-medium mb-2">SAT Scores</p>
-                {hasValidSAT && (
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-accent/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        25th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {safeGet(() => university.admissions.SAT.perc25, "N/A")}
-                      </p>
-                    </div>
-                    <div className="bg-accent/15 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">
-                        {safeGet(() => university.admissions.SAT.perc50, "N/A")}
-                      </p>
-                    </div>
-                    <div className="bg-accent/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        75th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {safeGet(() => university.admissions.SAT.perc75, "N/A")}
-                      </p>
-                    </div>
+        <TabsContent value="admissions" className="space-y-8">
+          {/* Test Scores Grid */}
+          <div className="grid grid-cols-3 gap-3">
+            {/* SAT Card */}
+            {satScores ? (
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+                <div className="text-center">
+                  <h4 className="font-semibold text-sm text-blue-900 dark:text-blue-100 mb-2">SAT</h4>
+                  <div className="text-xl font-bold text-blue-900 dark:text-blue-100">
+                    {formatScoreRange(satScores.min, satScores.avg, typeof satScores.perc50 === 'string' ? parseFloat(satScores.perc50) || null : satScores.perc50, typeof satScores.perc75 === 'string' ? parseFloat(satScores.perc75) || null : satScores.perc75)}
                   </div>
-                )}
-                <div className="flex justify-between mt-1">
-                  <span className="text-xs text-muted-foreground">
-                    Range: {university?.admissions?.SAT?.min ?? "N/A"}-
-                    {university?.admissions?.SAT?.max ?? "N/A"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Avg: {university?.admissions?.SAT?.avg ?? "N/A"}
-                  </span>
                 </div>
               </div>
-
-              <div>
-                <p className="text-sm font-medium mb-2">ACT Scores</p>
-                {hasValidACT && (
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-primary/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        25th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {safeGet(() => university.admissions.ACT.perc25, "N/A")}
-                      </p>
-                    </div>
-                    <div className="bg-primary/15 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">
-                        {safeGet(() => university.admissions.ACT.perc50, "N/A")}
-                      </p>
-                    </div>
-                    <div className="bg-primary/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        75th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {safeGet(() => university.admissions.ACT.perc75, "N/A")}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <div className="flex justify-between mt-1">
-                  <span className="text-xs text-muted-foreground">
-                    Range:{" "}
-                    {actScores.min != null && actScores.max != null
-                      ? `${actScores.min}-${actScores.max}`
-                      : "Not available"}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Avg:{" "}
-                    {actScores.avg != null ? actScores.avg : "Not available"}
-                  </span>
+            ) : (
+              <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
+                <div className="text-center">
+                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">SAT</h4>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">N/A</div>
                 </div>
               </div>
+            )}
 
-              {hasValidCGPA && (
-                <div>
-                  <p className="text-sm font-medium mb-2">GPA</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-[hsl(var(--success))]/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        25th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {cgpaScores?.perc25 != null &&
-                        typeof cgpaScores.perc25 === "number"
-                          ? cgpaScores.perc25.toFixed(2)
-                          : "Not available"}
-                      </p>
-                    </div>
-                    <div className="bg-[hsl(var(--success))]/15 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">
-                        {cgpaScores?.perc50 != null &&
-                        typeof cgpaScores.perc50 === "number"
-                          ? cgpaScores.perc50.toFixed(2)
-                          : "Not available"}
-                      </p>
-                    </div>
-                    <div className="bg-[hsl(var(--success))]/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        75th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {cgpaScores?.perc75 != null &&
-                        typeof cgpaScores.perc75 === "number"
-                          ? cgpaScores.perc75.toFixed(2)
-                          : "Not available"}
-                      </p>
-                    </div>
+            {/* ACT Card */}
+            {actScores ? (
+              <div className="bg-gradient-to-br from-purple-50 to-violet-100 dark:from-purple-950/50 dark:to-violet-900/50 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+                <div className="text-center">
+                  <h4 className="font-semibold text-sm text-purple-900 dark:text-purple-100 mb-2">ACT</h4>
+                  <div className="text-xl font-bold text-purple-900 dark:text-purple-100">
+                    {formatScoreRange(actScores.min, actScores.avg, typeof actScores.perc50 === 'string' ? parseFloat(actScores.perc50) || null : actScores.perc50, typeof actScores.perc75 === 'string' ? parseFloat(actScores.perc75) || null : actScores.perc75)}
                   </div>
                 </div>
-              )}
+              </div>
+            ) : (
+              <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
+                <div className="text-center">
+                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">ACT</h4>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">N/A</div>
+                </div>
+              </div>
+            )}
 
-              {!satScores && !actScores && !cgpaScores && (
-                <p className="text-sm text-muted-foreground">
-                  No test score information available
-                </p>
-              )}
+            {/* GPA Card */}
+            {cgpaScores ? (
+              <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-lg border border-emerald-200 dark:border-emerald-800">
+                <div className="text-center">
+                  <h4 className="font-semibold text-sm text-emerald-900 dark:text-emerald-100 mb-2">GPA</h4>
+                  <div className="text-xl font-bold text-emerald-900 dark:text-emerald-100">
+                    {formatCGPARange(cgpaScores.min, cgpaScores.avg, typeof cgpaScores.perc50 === 'string' ? parseFloat(cgpaScores.perc50) || null : cgpaScores.perc50, typeof cgpaScores.perc75 === 'string' ? parseFloat(cgpaScores.perc75) || null : cgpaScores.perc75)}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
+                <div className="text-center">
+                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">GPA</h4>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">N/A</div>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Additional Info */}
+          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+            <div className="text-center">
+              <h4 className="font-medium mb-2">About Test Scores</h4>
+              <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                {testOptional === true 
+                  ? "This university is test-optional. You may choose whether to submit test scores as part of your application."
+                  : testOptional === false
+                  ? "Test scores are required for admission to this university."
+                  : "Test score requirement information is not available."
+                }
+              </p>
             </div>
           </div>
 
@@ -726,19 +650,6 @@ function UniversityComparisonCard({
             />
 
             <div className="space-y-2">
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Test Optional
-                </span>
-                <span className="text-sm font-medium">
-                  {testOptional !== null
-                    ? testOptional
-                      ? "Yes"
-                      : "No"
-                    : "Not available"}
-                </span>
-              </div>
-
               {hasValidDeadline && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
@@ -825,56 +736,6 @@ function UniversityComparisonCard({
           </div>
         </TabsContent>
 
-        {/* Costs Tab */}
-        <TabsContent value="costs" className="space-y-4">
-          <div className="space-y-3">
-            <SectionHeader
-              icon={<School className="h-4 w-4" />}
-              title="Program Costs"
-            />
-
-            {university.programs && university.programs.length > 0 ? (
-              <div className="space-y-2">
-                {university.programs.slice(0, 3).map((program, index) => (
-                  <div key={index} className="border rounded-lg p-2">
-                    <p className="font-medium text-sm">{program.title}</p>
-                    {program.cost_per_credit && (
-                      <div className="grid grid-cols-2 gap-2 mt-1">
-                        <div>
-                          <p className="text-xs text-muted-foreground">
-                            In-State (per credit)
-                          </p>
-                          <p className="text-xs font-medium">
-                            {formatCurrency(program.cost_per_credit.in_state)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs text-muted-foreground">
-                            Out-of-State (per credit)
-                          </p>
-                          <p className="text-xs font-medium">
-                            {formatCurrency(
-                              program.cost_per_credit.out_of_state
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
-                {university.programs.length > 3 && (
-                  <p className="text-xs text-muted-foreground text-center">
-                    +{university.programs.length - 3} more programs
-                  </p>
-                )}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No program cost information available
-              </p>
-            )}
-          </div>
-        </TabsContent>
       </Tabs>
 
       <div className="mt-auto pt-4">
