@@ -21,13 +21,11 @@ export const formatCurrency = (amount: number | undefined | null): string => {
 export const formatPercentage = (value: number | undefined | null): string => {
   if (value === undefined || value === null) return "0%";
 
-  // Clamp value to a maximum of 1
-  const clampedValue = Math.min(Math.max(value, 0), 1);
+  // Value is now already a percentage (0-100), not decimal (0-1)
+  // Clamp value between 0 and 100
+  const clampedValue = Math.min(Math.max(value, 0), 100);
 
-  return new Intl.NumberFormat("en-US", {
-    style: "percent",
-    maximumFractionDigits: 1,
-  }).format(clampedValue);
+  return `${clampedValue.toFixed(1)}%`;
 };
 
 /**

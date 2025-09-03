@@ -381,7 +381,7 @@ export default function UniversityProfile({
             {admissionRate !== null && (
               <Progress
                 indicatorClassName="bg-emerald-500"
-                value={admissionRate * 100}
+                value={admissionRate}
                 max={100}
                 className="h-2 mt-3 bg-emerald-200 dark:bg-emerald-900"
               />
@@ -398,7 +398,7 @@ export default function UniversityProfile({
             {graduationRate !== null && (
               <Progress
                 indicatorClassName="bg-orange-500"
-                value={graduationRate * 100}
+                value={graduationRate}
                 max={100}
                 className="h-2 mt-3 bg-orange-200 dark:bg-orange-900"
               />

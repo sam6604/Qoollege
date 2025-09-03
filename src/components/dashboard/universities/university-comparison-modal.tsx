@@ -406,7 +406,7 @@ function UniversityComparisonCard({
                 {admissionRate !== null && (
                   <Progress
                     indicatorClassName="bg-blue-500"
-                    value={admissionRate * 100}
+                    value={admissionRate}
                     className="h-2"
                   />
                 )}
@@ -424,7 +424,7 @@ function UniversityComparisonCard({
                 {graduationRate !== null && (
                   <Progress
                     indicatorClassName="bg-emerald-500"
-                    value={graduationRate * 100}
+                    value={graduationRate}
                     className="h-2"
                   />
                 )}

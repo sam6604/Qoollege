@@ -83,12 +83,10 @@ export function RecomUniversityCard({
 
   // Format percentage
   const formatPercentage = (value: number) => {
-    const adjustedValue = value < 1 ? value : value / 100;
-
-    return new Intl.NumberFormat("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    }).format(adjustedValue);
+    // Value is now already a percentage (0-100), not decimal (0-1)
+    const clampedValue = Math.min(Math.max(value, 0), 100);
+    
+    return `${clampedValue.toFixed(1)}%`;
   };
 
   // Get acceptance rate from university data

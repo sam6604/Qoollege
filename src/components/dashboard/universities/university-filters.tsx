@@ -316,10 +316,10 @@ export function UniversityFilters({
               <div className="space-y-5">
                 <div className="flex justify-between items-center px-2 py-2 bg-muted/30 rounded-lg">
                   <span className="text-sm font-semibold text-primary">
-                    Min: {((filters.min_admission_rate || 0) * 100).toFixed(0)}%
+                    Min: {(filters.min_admission_rate || 0).toFixed(0)}%
                   </span>
                   <span className="text-sm font-semibold text-primary">
-                    Max: {((filters.max_admission_rate || 1) * 100).toFixed(0)}%
+                    Max: {(filters.max_admission_rate || 100).toFixed(0)}%
                   </span>
                 </div>
                 <div className="space-y-5">
@@ -424,11 +424,11 @@ export function UniversityFilters({
               <div className="space-y-4">
                 <div className="flex justify-between">
                   <span className="text-sm font-medium">
-                    Min: {((filters.min_graduation_rate || 0) * 100).toFixed(0)}
+                    Min: {(filters.min_graduation_rate || 0).toFixed(0)}
                     %
                   </span>
                   <span className="text-sm font-medium">
-                    Max: {((filters.max_graduation_rate || 1) * 100).toFixed(0)}
+                    Max: {(filters.max_graduation_rate || 100).toFixed(0)}
                     %
                   </span>
                 </div>

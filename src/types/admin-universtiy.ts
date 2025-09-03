@@ -366,14 +366,14 @@ export const CostPerCreditSchema = z.object({
 export const AdmissionAndGraduationRatesSchema = z.object({
   admission_rate: z
     .number()
-    .min(0.01, "Admission rate must be greater than 0%")
-    .max(1, "Admission rate cannot exceed 100%")
+    .min(0, "Admission rate must be at least 0%")
+    .max(100, "Admission rate cannot exceed 100%")
     .nullable(),
 
   graduation_rate: z
     .number()
-    .min(0.01, "Graduation rate must be greater than 0%")
-    .max(1, "Graduation rate cannot exceed 100%")
+    .min(0, "Graduation rate must be at least 0%")
+    .max(100, "Graduation rate cannot exceed 100%")
     .nullable(),
 })
 

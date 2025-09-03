@@ -438,7 +438,7 @@ function RecommendationComparisonCard({
                 </div>
                 {university.academics.graduation_rate && (
                   <Progress
-                    value={university.academics.graduation_rate * 100}
+                    value={university.academics.graduation_rate}
                     max={100}
                     className="h-2 bg-muted [&>div]:bg-green-500"
                   />
