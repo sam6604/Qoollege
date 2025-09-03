@@ -39,6 +39,8 @@ const defaultFilters: UniversityFilterParams = {
   max_graduation_rate: 1,
   min_annual_cost: 0,
   max_annual_cost: 99999,
+  min_cgpa_score: 0,
+  max_cgpa_score: 4.0,
   type_of_school: "",
   limit: 10,
   skip: 0,
@@ -82,6 +84,8 @@ export function UniversityFilters({
       filters.max_graduation_rate !== defaultFilters.max_graduation_rate ||
       filters.min_annual_cost !== defaultFilters.min_annual_cost ||
       filters.max_annual_cost !== defaultFilters.max_annual_cost ||
+      filters.min_cgpa_score !== defaultFilters.min_cgpa_score ||
+      filters.max_cgpa_score !== defaultFilters.max_cgpa_score ||
       filters.type_of_school !== defaultFilters.type_of_school
     );
   };
@@ -132,7 +136,7 @@ export function UniversityFilters({
   };
 
   return (
-    <div className="p-4 bg-card/30 backdrop-blur-sm border-l border-border/50 relative">
+    <div className="flex flex-col h-full bg-card/30 backdrop-blur-sm border-l border-border/50 relative">
       {/* Loading overlay */}
       {(isApplying || isPending) && (
         <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-50 flex items-center justify-center rounded-lg">
@@ -143,53 +147,57 @@ export function UniversityFilters({
         </div>
       )}
       
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <div className="h-2 w-2 rounded-full bg-primary"></div>
-          <h3 className="text-lg font-semibold text-foreground">Filters</h3>
-        </div>
+      {/* Sticky header with buttons at the top */}
+      <div className="sticky top-0 bg-card/95 backdrop-blur-sm border-b border-border/50 p-4 z-10">
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-primary"></div>
+            <h3 className="text-lg font-semibold text-foreground">Filters</h3>
+          </div>
 
-        {/* Enhanced Apply and Reset Filters buttons */}
-        <div className="flex gap-2">
-          <Button 
-            className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200" 
-            onClick={applyFilters}
-            disabled={isApplying || isPending}
-          >
-            {(isApplying || isPending) ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Applying...
-              </>
-            ) : (
-              "Apply Filters"
-            )}
-          </Button>
-
-          {isFiltersModified() && (
-            <Button
-              variant="outline"
-              size="default"
-              onClick={resetFilters}
-              className="flex-1 rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
+          {/* Apply and Reset Filters buttons */}
+          <div className="flex gap-2">
+            <Button 
+              className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200" 
+              onClick={applyFilters}
               disabled={isApplying || isPending}
             >
               {(isApplying || isPending) ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Resetting...
+                  Applying...
                 </>
               ) : (
-                "Reset"
+                "Apply Filters"
               )}
             </Button>
-          )}
+
+            {isFiltersModified() && (
+              <Button
+                variant="outline"
+                size="default"
+                onClick={resetFilters}
+                className="flex-1 rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
+                disabled={isApplying || isPending}
+              >
+                {(isApplying || isPending) ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Resetting...
+                  </>
+                ) : (
+                  "Reset"
+                )}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
+      
+      {/* Scrollable content */}
+      <div className="flex-1 overflow-y-auto p-4">
 
-      <Separator className="my-4 bg-border/30" />
-
-      <div className="space-y-3">
+        <div className="space-y-3">
         <div className="relative pb-4">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground/70" />
           <Input
@@ -202,7 +210,7 @@ export function UniversityFilters({
         </div>
         <Accordion
           type="multiple"
-          defaultValue={["act", "sat", "admission"]}
+          defaultValue={["act", "sat", "cgpa", "admission"]}
           className="space-y-3"
         >
           <AccordionItem value="act" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
@@ -296,6 +304,56 @@ export function UniversityFilters({
                       value={[filters.max_sat_score || 1600]}
                       onValueChange={(value) =>
                         handleRangeChange("max_sat_score", value[0])
+                      }
+                      className="py-2"
+                    />
+                  </div>
+                </div>
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="cgpa" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              🎓 CGPA Range
+            </AccordionTrigger>
+            <AccordionContent className="pt-4 pb-3 px-2">
+              <div className="space-y-5">
+                <div className="flex justify-between items-center px-2 py-2 bg-muted/30 rounded-lg">
+                  <span className="text-sm font-semibold text-primary">
+                    Min: {(filters.min_cgpa_score || 0).toFixed(1)}
+                  </span>
+                  <span className="text-sm font-semibold text-primary">
+                    Max: {(filters.max_cgpa_score || 4.0).toFixed(1)}
+                  </span>
+                </div>
+                <div className="space-y-5">
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Minimum CGPA
+                    </Label>
+                    <Slider
+                      min={0}
+                      max={4.0}
+                      step={0.1}
+                      value={[filters.min_cgpa_score || 0]}
+                      onValueChange={(value) =>
+                        handleRangeChange("min_cgpa_score", value[0])
+                      }
+                      className="py-2"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                      Maximum CGPA
+                    </Label>
+                    <Slider
+                      min={0}
+                      max={4.0}
+                      step={0.1}
+                      value={[filters.max_cgpa_score || 4.0]}
+                      onValueChange={(value) =>
+                        handleRangeChange("max_cgpa_score", value[0])
                       }
                       className="py-2"
                     />
@@ -543,6 +601,7 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+        </div>
       </div>
     </div>
   );

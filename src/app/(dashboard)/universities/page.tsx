@@ -19,21 +19,49 @@ function buildApiUrl(params: UniversityFilterParams): string {
   // Convert params object to URLSearchParams
   const searchParams = new URLSearchParams();
 
+  // Define default values to avoid sending them to the API
+  const defaultValues = {
+    min_act_score: 0,
+    max_act_score: 36,
+    min_admission_rate: 0,
+    max_admission_rate: 1,
+    min_sat_score: 400,
+    max_sat_score: 1600,
+    min_graduation_rate: 0,
+    max_graduation_rate: 1,
+    min_annual_cost: 0,
+    max_annual_cost: 99999,
+    min_cgpa_score: 0,
+    max_cgpa_score: 4.0,
+    type_of_school: "",
+    limit: 10,
+    skip: 0,
+  };
+
   // If name_search exists, only use that parameter and ignore all others
   if (params.name_search && params.name_search.trim() !== "") {
     searchParams.append("name_search", params.name_search);
   } else {
-    // Add each parameter if it exists (excluding name_search since it's empty)
+    // Add each parameter if it exists and is different from default
     Object.entries(params).forEach(([key, value]) => {
       if (
         key !== "name_search" &&
         value !== undefined &&
         value !== null &&
-        value !== ""
+        value !== "" &&
+        value !== (defaultValues as any)[key] // Don't send default values
       ) {
         searchParams.append(key, value.toString());
       }
     });
+    
+    // Always send limit and skip for pagination
+    if (params.limit !== undefined) {
+      searchParams.append("limit", params.limit.toString());
+    }
+    if (params.skip !== undefined) {
+      searchParams.append("skip", params.skip.toString());
+    }
   }
 
   return `${baseUrl}?${searchParams.toString()}`;
@@ -169,6 +197,12 @@ export default async function UniversitiesPage({
   const max_annual_cost = params.max_annual_cost
     ? Number(params.max_annual_cost)
     : undefined;
+  const min_cgpa_score = params.min_cgpa_score
+    ? Number(params.min_cgpa_score)
+    : undefined;
+  const max_cgpa_score = params.max_cgpa_score
+    ? Number(params.max_cgpa_score)
+    : undefined;
   const type_of_school =
     typeof params.type_of_school === "string"
       ? params.type_of_school
@@ -191,6 +225,8 @@ export default async function UniversitiesPage({
     max_graduation_rate,
     min_annual_cost,
     max_annual_cost,
+    min_cgpa_score,
+    max_cgpa_score,
     type_of_school,
     skip,
     limit,
