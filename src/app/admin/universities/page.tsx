@@ -681,8 +681,11 @@ export default function University() {
       header: "College Name",
       cell: ({ row }) => (
         <div
-          className="font-medium cursor-pointer truncate max-w-[200px]"
-          onClick={() => window.open(`/admin/universities/${row.original.id}`, '_blank')}
+          className="font-medium cursor-pointer truncate max-w-[300px]"
+          onClick={() =>
+            window.open(`/admin/universities/${row.original.id}`, "_blank")
+          }
+          title={row.original.name}
         >
           {row.original.name}
         </div>
