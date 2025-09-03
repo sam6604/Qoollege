@@ -29,11 +29,10 @@ function buildApiUrl(params: UniversityFilterParams): string {
     max_sat_score: 1600,
     min_graduation_rate: 0,
     max_graduation_rate: 1,
-    min_annual_cost: 0,
-    max_annual_cost: 99999,
     min_cgpa_score: 0,
     max_cgpa_score: 4.0,
-    type_of_school: "",
+    ownership_type: "",
+    state: "",
     limit: 10,
     skip: 0,
   };
@@ -191,21 +190,19 @@ export default async function UniversitiesPage({
   const max_graduation_rate = params.max_graduation_rate
     ? Number(params.max_graduation_rate)
     : undefined;
-  const min_annual_cost = params.min_annual_cost
-    ? Number(params.min_annual_cost)
-    : undefined;
-  const max_annual_cost = params.max_annual_cost
-    ? Number(params.max_annual_cost)
-    : undefined;
   const min_cgpa_score = params.min_cgpa_score
     ? Number(params.min_cgpa_score)
     : undefined;
   const max_cgpa_score = params.max_cgpa_score
     ? Number(params.max_cgpa_score)
     : undefined;
-  const type_of_school =
-    typeof params.type_of_school === "string"
-      ? params.type_of_school
+  const ownership_type =
+    typeof params.ownership_type === "string"
+      ? params.ownership_type
+      : undefined;
+  const state =
+    typeof params.state === "string"
+      ? params.state
       : undefined;
   const skip = params.skip ? Number(params.skip) : 0;
   const limit = params.limit ? Number(params.limit) : 10;
@@ -223,11 +220,10 @@ export default async function UniversitiesPage({
     max_student_population,
     min_graduation_rate,
     max_graduation_rate,
-    min_annual_cost,
-    max_annual_cost,
     min_cgpa_score,
     max_cgpa_score,
-    type_of_school,
+    ownership_type,
+    state,
     skip,
     limit,
   };

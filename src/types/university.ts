@@ -149,11 +149,10 @@ export interface UniversityFilterParams {
   max_student_population?: number;
   min_graduation_rate?: number;
   max_graduation_rate?: number;
-  min_annual_cost?: number;
-  max_annual_cost?: number;
   min_cgpa_score?: number;
   max_cgpa_score?: number;
-  type_of_school?: string;
+  ownership_type?: string;
+  state?: string;
   skip?: number;
   limit?: number;
 }

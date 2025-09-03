@@ -24,6 +24,61 @@ interface UniversityFiltersProps {
   onApplyFilters: (filters: UniversityFilterParams) => void;
 }
 
+// All US states and territories
+const allStates = [
+  { value: "AL", label: "Alabama" },
+  { value: "AK", label: "Alaska" },
+  { value: "AZ", label: "Arizona" },
+  { value: "AR", label: "Arkansas" },
+  { value: "CA", label: "California" },
+  { value: "CO", label: "Colorado" },
+  { value: "CT", label: "Connecticut" },
+  { value: "DE", label: "Delaware" },
+  { value: "DC", label: "District of Columbia" },
+  { value: "FL", label: "Florida" },
+  { value: "GA", label: "Georgia" },
+  { value: "HI", label: "Hawaii" },
+  { value: "ID", label: "Idaho" },
+  { value: "IL", label: "Illinois" },
+  { value: "IN", label: "Indiana" },
+  { value: "IA", label: "Iowa" },
+  { value: "KS", label: "Kansas" },
+  { value: "KY", label: "Kentucky" },
+  { value: "LA", label: "Louisiana" },
+  { value: "ME", label: "Maine" },
+  { value: "MD", label: "Maryland" },
+  { value: "MA", label: "Massachusetts" },
+  { value: "MI", label: "Michigan" },
+  { value: "MN", label: "Minnesota" },
+  { value: "MS", label: "Mississippi" },
+  { value: "MO", label: "Missouri" },
+  { value: "MT", label: "Montana" },
+  { value: "NE", label: "Nebraska" },
+  { value: "NV", label: "Nevada" },
+  { value: "NH", label: "New Hampshire" },
+  { value: "NJ", label: "New Jersey" },
+  { value: "NM", label: "New Mexico" },
+  { value: "NY", label: "New York" },
+  { value: "NC", label: "North Carolina" },
+  { value: "ND", label: "North Dakota" },
+  { value: "OH", label: "Ohio" },
+  { value: "OK", label: "Oklahoma" },
+  { value: "OR", label: "Oregon" },
+  { value: "PA", label: "Pennsylvania" },
+  { value: "RI", label: "Rhode Island" },
+  { value: "SC", label: "South Carolina" },
+  { value: "SD", label: "South Dakota" },
+  { value: "TN", label: "Tennessee" },
+  { value: "TX", label: "Texas" },
+  { value: "UT", label: "Utah" },
+  { value: "VT", label: "Vermont" },
+  { value: "VA", label: "Virginia" },
+  { value: "WA", label: "Washington" },
+  { value: "WV", label: "West Virginia" },
+  { value: "WI", label: "Wisconsin" },
+  { value: "WY", label: "Wyoming" },
+];
+
 // Default filter values
 const defaultFilters: UniversityFilterParams = {
   name_search: "",
@@ -37,11 +92,10 @@ const defaultFilters: UniversityFilterParams = {
   // max_student_population: 99999,
   min_graduation_rate: 0,
   max_graduation_rate: 1,
-  min_annual_cost: 0,
-  max_annual_cost: 99999,
   min_cgpa_score: 0,
   max_cgpa_score: 4.0,
-  type_of_school: "",
+  ownership_type: "",
+  state: "",
   limit: 10,
   skip: 0,
 };
@@ -59,6 +113,17 @@ export function UniversityFilters({
   // Loading state for filter application
   const [isApplying, setIsApplying] = useState(false);
   const [isPending, startTransition] = useTransition();
+  const [stateSearch, setStateSearch] = useState("");
+  const [showStateDropdown, setShowStateDropdown] = useState(false);
+
+  // Filter states based on search
+  const filteredStates = allStates.filter(state =>
+    state.label.toLowerCase().includes(stateSearch.toLowerCase()) ||
+    state.value.toLowerCase().includes(stateSearch.toLowerCase())
+  );
+
+  // Get selected state for display
+  const selectedState = allStates.find(state => state.value === filters.state);
 
   // Update local filters when currentFilters change
   useEffect(() => {
@@ -82,11 +147,10 @@ export function UniversityFilters({
       //   defaultFilters.max_student_population ||
       filters.min_graduation_rate !== defaultFilters.min_graduation_rate ||
       filters.max_graduation_rate !== defaultFilters.max_graduation_rate ||
-      filters.min_annual_cost !== defaultFilters.min_annual_cost ||
-      filters.max_annual_cost !== defaultFilters.max_annual_cost ||
       filters.min_cgpa_score !== defaultFilters.min_cgpa_score ||
       filters.max_cgpa_score !== defaultFilters.max_cgpa_score ||
-      filters.type_of_school !== defaultFilters.type_of_school
+      filters.ownership_type !== defaultFilters.ownership_type ||
+      filters.state !== defaultFilters.state
     );
   };
 
@@ -107,7 +171,23 @@ export function UniversityFilters({
   const handleSchoolTypeChange = (type: string, checked: boolean) => {
     setFilters({
       ...filters,
-      type_of_school: checked ? type : "",
+      ownership_type: checked ? type : "",
+    });
+  };
+
+  const handleStateChange = (state: string) => {
+    setFilters({
+      ...filters,
+      state: state,
+    });
+    setShowStateDropdown(false);
+    setStateSearch("");
+  };
+
+  const clearStateSelection = () => {
+    setFilters({
+      ...filters,
+      state: "",
     });
   };
 
@@ -210,7 +290,7 @@ export function UniversityFilters({
         </div>
         <Accordion
           type="multiple"
-          defaultValue={["act", "sat", "cgpa", "admission"]}
+          defaultValue={[]}
           className="space-y-3"
         >
           <AccordionItem value="act" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
@@ -526,77 +606,92 @@ export function UniversityFilters({
             </AccordionContent>
           </AccordionItem>
 
-          <AccordionItem value="cost" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
-            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-              💰 Annual Cost
-            </AccordionTrigger>
-            <AccordionContent className="pt-3 pb-2 px-1">
-              <div className="space-y-4">
-                <div className="flex justify-between">
-                  <span className="text-sm font-medium">
-                    Min: ${(filters.min_annual_cost || 0).toLocaleString()}
-                  </span>
-                  <span className="text-sm font-medium">
-                    Max: ${(filters.max_annual_cost || 99999).toLocaleString()}
-                  </span>
-                </div>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Minimum Cost
-                    </Label>
-                    <Slider
-                      min={0}
-                      max={99999}
-                      step={1000}
-                      value={[filters.min_annual_cost || 0]}
-                      onValueChange={(value) =>
-                        handleRangeChange("min_annual_cost", value[0])
-                      }
-                      className="py-1"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label className="text-sm text-muted-foreground">
-                      Maximum Cost
-                    </Label>
-                    <Slider
-                      min={0}
-                      max={99999}
-                      step={1000}
-                      value={[filters.max_annual_cost || 99999]}
-                      onValueChange={(value) =>
-                        handleRangeChange("max_annual_cost", value[0])
-                      }
-                      className="py-1"
-                    />
-                  </div>
-                </div>
-              </div>
-            </AccordionContent>
-          </AccordionItem>
-
           <AccordionItem value="type" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
             <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
               🏛️ Type of School
             </AccordionTrigger>
             <AccordionContent className="pt-4 pb-3 px-2">
               <div className="space-y-3">
-                {["Public", "Private"].map((type) => (
-                  <div key={type} className="flex items-center space-x-3 py-2 px-3 rounded-lg bg-muted/20 hover:bg-muted/40 transition-all duration-200">
+                {[
+                  { value: "public", label: "Public" },
+                  { value: "private", label: "Private" },
+                  { value: "private-non-profit", label: "Private Non-Profit" },
+                  { value: "for-profit", label: "For-Profit" },
+                  { value: "proprietary", label: "Proprietary" },
+                ].map((type) => (
+                  <div key={type.value} className="flex items-center space-x-3 py-2 px-3 rounded-lg bg-muted/20 hover:bg-muted/40 transition-all duration-200">
                     <Checkbox
-                      id={`type-${type}`}
-                      checked={filters.type_of_school === type}
+                      id={`type-${type.value}`}
+                      checked={filters.ownership_type === type.value}
                       onCheckedChange={(checked) =>
-                        handleSchoolTypeChange(type, checked as boolean)
+                        handleSchoolTypeChange(type.value, checked as boolean)
                       }
                       className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                     />
-                    <Label htmlFor={`type-${type}`} className="text-sm font-medium cursor-pointer">
-                      {type}
+                    <Label htmlFor={`type-${type.value}`} className="text-sm font-medium cursor-pointer">
+                      {type.label}
                     </Label>
                   </div>
                 ))}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="state" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
+              📍 State
+            </AccordionTrigger>
+            <AccordionContent className="pt-4 pb-3 px-2">
+              <div className="space-y-3">
+                {/* Selected state display */}
+                {selectedState && (
+                  <div className="flex items-center justify-between p-2 bg-primary/10 rounded-lg border">
+                    <span className="text-sm font-medium">{selectedState.label}</span>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={clearStateSelection}
+                      className="h-6 w-6 p-0 hover:bg-destructive/10"
+                    >
+                      ×
+                    </Button>
+                  </div>
+                )}
+                
+                {/* Search input */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Search states..."
+                    value={stateSearch}
+                    onChange={(e) => setStateSearch(e.target.value)}
+                    onFocus={() => setShowStateDropdown(true)}
+                    className="pl-10 text-sm h-10"
+                  />
+                </div>
+
+                {/* Dropdown results */}
+                {showStateDropdown && stateSearch && (
+                  <div className="max-h-48 overflow-y-auto border rounded-lg bg-card">
+                    {filteredStates.length > 0 ? (
+                      filteredStates.map((state) => (
+                        <div
+                          key={state.value}
+                          onClick={() => handleStateChange(state.value)}
+                          className="px-3 py-2 text-sm hover:bg-muted cursor-pointer border-b last:border-b-0"
+                        >
+                          <span className="font-medium">{state.label}</span>
+                          <span className="text-muted-foreground ml-2">({state.value})</span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="px-3 py-2 text-sm text-muted-foreground">
+                        No states found
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </AccordionContent>
           </AccordionItem>
