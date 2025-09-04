@@ -1,8 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { UniversityLogo } from "@/components/ui/university-logo";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { UniversityBanner } from "@/components/ui/university-banner";
+import { useCallback, useMemo, useState } from "react";
 import {
   Building2,
   MapPin,
@@ -10,7 +10,6 @@ import {
   Phone,
   Mail,
   GraduationCap,
-  DollarSign,
   Users,
   ExternalLink,
   ChevronLeft,
@@ -45,9 +44,6 @@ import {
   formatSchoolSize,
   formatScoreRange,
   formatCGPARange,
-  formatScore,
-  formatGPAScore,
-  hasValidScoreData,
   safeGet as saflyGet
 } from "@/lib/university-formatting";
 import { useQuery } from "@tanstack/react-query";
@@ -60,15 +56,14 @@ export default function UniversityProfile({
 }) {
   const [contactInfoOpen, setContactInfoOpen] = useState(true);
   const [admissionsOpen, setAdmissionsOpen] = useState(true);
-  const [financialOpen, setFinancialOpen] = useState(true);
-  const [academicOpen, setAcademicOpen] = useState(true);
+  // const [financialOpen, setFinancialOpen] = useState(true);
+  // const [academicOpen, setAcademicOpen] = useState(true);
   const [programsOpen, setProgramsOpen] = useState(false);
   const [athleticsOpen, setAthleticsOpen] = useState(false);
   const [programSearch, setProgramSearch] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
   const [sportsSearch, setSportsSearch] = useState("");
 
-  const [bannerPhotoError, setBannerPhotoError] = useState(false);
 
   // Keep local safeGet to avoid conflicts with imported one
   const safeGet = saflyGet;
@@ -121,20 +116,6 @@ export default function UniversityProfile({
   // Get test optional information
   const testOptional = safeGet(() => university.admissions?.optional, null);
 
-  const isValidUrl = (urlString: string) => {
-    if (!urlString) return false;
-
-    try {
-      // Handle relative URLs that start with /
-      if (urlString.startsWith("/")) return true;
-
-      // For absolute URLs, check if they're valid
-      new URL(urlString);
-      return true;
-    } catch (e) {
-      return false;
-    }
-  };
 
   const commonAppUrl = ensureUrlProtocol(
     university.academics?.application_methods?.common_app_url
@@ -246,45 +227,17 @@ export default function UniversityProfile({
 
       {/* Hero Section */}
       <div className="relative rounded-3xl overflow-hidden mb-8 shadow-2xl">
-        {/* Banner Photo with Enhanced Fallback */}
-        {!bannerPhotoError && bannerUrl && isValidUrl(bannerUrl) ? (
-          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
-            <Image
-              src={bannerUrl || "/placeholder.svg"}
-              alt={`${universityName} campus`}
-              fill
-              className="object-cover"
-              onError={() => setBannerPhotoError(true)}
-              priority
-            />
+        <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
+          <UniversityBanner
+            src={bannerUrl}
+            alt={`${universityName} campus`}
+            priority
+            fallbackClassName="h-full"
+          >
             {/* Overlay gradient */}
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-          </div>
-        ) : (
-          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
-            {/* Modern gradient fallback */}
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-90"></div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-white/10"></div>
-            
-            {/* Animated background pattern */}
-            <div className="absolute inset-0">
-              <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-xl animate-pulse"></div>
-              <div className="absolute top-20 right-20 w-24 h-24 bg-white/10 rounded-full blur-lg animate-pulse delay-300"></div>
-              <div className="absolute bottom-20 left-1/3 w-40 h-40 bg-white/10 rounded-full blur-2xl animate-pulse delay-700"></div>
-            </div>
-            
-            {/* Centered university icon and text */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              <div className="text-center">
-                <div className="w-20 h-20 mx-auto mb-4 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
-                  <GraduationCap className="w-10 h-10 text-white" />
-                </div>
-                <h2 className="text-white text-lg font-semibold opacity-90">Campus View</h2>
-                <p className="text-white/70 text-sm">Image not available</p>
-              </div>
-            </div>
-          </div>
-        )}
+          </UniversityBanner>
+        </div>
 
         {/* University Logo with Enhanced Design */}
         <div className="absolute bottom-6 left-6 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl p-4 w-28 h-28 md:w-36 md:h-36 flex items-center justify-center shadow-2xl border border-white/20">
@@ -294,7 +247,8 @@ export default function UniversityProfile({
               alt={`${universityName} logo`}
               fill
               className="p-2"
-              fallbackClassName="w-full h-full rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600"
+              fallbackClassName="w-full h-full rounded-xl"
+              variant="profile"
             />
           </div>
         </div>

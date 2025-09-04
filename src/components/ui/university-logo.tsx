@@ -14,6 +14,7 @@ interface UniversityLogoProps {
   fill?: boolean;
   priority?: boolean;
   unoptimized?: boolean;
+  variant?: 'default' | 'profile' | 'card';
 }
 
 export function UniversityLogo({
@@ -25,29 +26,48 @@ export function UniversityLogo({
   fill = false,
   priority = false,
   unoptimized = true, // Use unoptimized by default for external logos
+  variant = 'default',
 }: UniversityLogoProps) {
   const [hasError, setHasError] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   const handleError = useCallback(() => {
     setHasError(true);
-    setIsLoading(false);
   }, []);
 
   const handleLoad = useCallback(() => {
-    setIsLoading(false);
+    // Image loaded successfully
   }, []);
 
   // Show fallback if no src, has error, or src is invalid
   const shouldShowFallback = !src || hasError || !isValidUrl(src);
 
   if (shouldShowFallback) {
+    const getVariantStyles = () => {
+      switch (variant) {
+        case 'profile':
+          return "flex items-center justify-center bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-90";
+        case 'card':
+          return "flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10";
+        case 'default':
+        default:
+          return "flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10";
+      }
+    };
+
+    const getIconStyles = () => {
+      switch (variant) {
+        case 'profile':
+          return "h-8 w-8 text-white/90";
+        case 'card':
+        case 'default':
+        default:
+          return "h-6 w-6 text-primary/70";
+      }
+    };
+
     return (
-      <div className={cn(
-        "flex items-center justify-center bg-gradient-to-br from-primary/10 to-secondary/10",
-        fallbackClassName
-      )}>
-        <GraduationCap className="h-6 w-6 text-primary/70" />
+      <div className={cn(getVariantStyles(), fallbackClassName)}>
+        <GraduationCap className={getIconStyles()} />
       </div>
     );
   }
