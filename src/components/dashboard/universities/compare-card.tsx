@@ -4,7 +4,7 @@ import type { UniversityFilterResult } from "@/types/university";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
-import Image from "next/image";
+import { UniversityLogo } from "@/components/ui/university-logo";
 import { formatPercentage, formatScoreRange, formatCGPARange } from "@/lib/university-formatting";
 
 interface UniversityCardProps {
@@ -50,11 +50,12 @@ export function UniversityCard({
       {/* Card content */}
       <div className="mb-4 flex items-start justify-between">
         <div className="flex items-center gap-3 max-w-76">
-          <div className="h-10 w-10 rounded-lg shrink-0">
-            <Image
-              src={university.logo_url || "/placeholder.svg"}
+          <div className="h-10 w-10 rounded-lg shrink-0 relative overflow-hidden">
+            <UniversityLogo
+              src={university.logo_url}
               alt={university.name}
-              className="h-full w-full object-contain"
+              fill
+              fallbackClassName="w-full h-full rounded-lg"
             />
           </div>
           <div>

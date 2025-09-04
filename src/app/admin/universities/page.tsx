@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
@@ -170,8 +170,38 @@ export default function University() {
     },
   });
 
+  const countStatuses = useCallback((data: TransformedUniversity[]) => {
+    return data.reduce(
+      (acc, uni) => {
+        acc[uni.status] = (acc[uni.status] || 0) + 1;
+        return acc;
+      },
+      {} as Record<string, number>
+    );
+  }, []);
+
+  const getFilteredStateOptions = useCallback(() => {
+    return stateOptions.filter((option) => option.checked);
+  }, [stateOptions]);
+
+  const getFilteredGroupOptions = useCallback(() => {
+    return groupOptions.filter((option) => option.checked);
+  }, [groupOptions]);
+
+  const getFilteredAssigneeOptions = useCallback(() => {
+    return assigneeOptions.find((option) => option.checked);
+  }, [assigneeOptions]);
+
+  const getFilteredProgramsOptions = useCallback(() => {
+    return programsOptions.filter((option) => option.checked);
+  }, [programsOptions]);
+
+  const getFilteredAthleticsOptions = useCallback(() => {
+    return athleticsOptions.filter((option) => option.checked);
+  }, [athleticsOptions]);
+
   // Function to fetch universities with pagination and search
-  const fetchUniversities = async (
+  const fetchUniversities = useCallback(async (
     pageIndex: number,
     pageSize: number,
     search?: string
@@ -302,7 +332,15 @@ export default function University() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [
+    getFilteredStateOptions,
+    getFilteredGroupOptions,
+    getFilteredAssigneeOptions,
+    getFilteredProgramsOptions,
+    getFilteredAthleticsOptions,
+    statusOptions,
+    countStatuses
+  ]);
 
   useEffect(() => {
     if (statesData?.length === 0) return;
@@ -338,16 +376,6 @@ export default function University() {
       );
     }
   }, [groupsData]);
-
-  const countStatuses = (data: TransformedUniversity[]) => {
-    return data.reduce(
-      (acc, uni) => {
-        acc[uni.status] = (acc[uni.status] || 0) + 1;
-        return acc;
-      },
-      {} as Record<string, number>
-    );
-  };
 
   useEffect(() => {
     const fetchUsers = async () => {
@@ -501,25 +529,6 @@ export default function University() {
     setAthleticsOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
     );
-  };
-
-  const getFilteredStateOptions = () => {
-    return stateOptions.filter((option) => option.checked);
-  };
-
-  const getFilteredGroupOptions = () => {
-    return groupOptions.filter((option) => option.checked);
-  };
-
-  const getFilteredAssigneeOptions = () => {
-    return assigneeOptions.find((option) => option.checked);
-  };
-
-  const getFilteredProgramsOptions = () => {
-    return programsOptions.filter((option) => option.checked);
-  };
-  const getFilteredAthleticsOptions = () => {
-    return athleticsOptions.filter((option) => option.checked);
   };
 
   const handleEdit = (id: string) => {

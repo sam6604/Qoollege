@@ -1,11 +1,10 @@
 "use client";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import { useState } from "react";
 import type { UniversityFilterResult } from "@/types/university";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap } from "lucide-react";
+import { UniversityLogo } from "@/components/ui/university-logo";
 import toast from "react-hot-toast";
 
 interface UniversityCardProps {
@@ -14,22 +13,6 @@ interface UniversityCardProps {
   compareCount?: number;
   showCompare?: boolean;
 }
-
-// Helper function to validate URLs
-const isValidUrl = (urlString: string) => {
-  if (!urlString) return false;
-
-  try {
-    // Handle relative URLs that start with /
-    if (urlString.startsWith("/")) return true;
-
-    // For absolute URLs, check if they're valid
-    new URL(urlString);
-    return true;
-  } catch (e) {
-    return false;
-  }
-};
 
 function sanitizeUrl(url?: string) {
   if (!url) return null;
@@ -147,7 +130,6 @@ export function UniversityCard({
   showCompare = false,
 }: UniversityCardProps) {
   const router = useRouter();
-  const [logoError, setLogoError] = useState(false);
 
   const handleCardClick = () => {
     router.push(`/universities/${university.id}`);
@@ -178,24 +160,14 @@ export function UniversityCard({
       {/* Enhanced Header */}
       <div className="mb-5 flex items-start justify-between">
         <div className="flex items-center gap-4 max-w-76">
-          <div className="h-12 w-12 rounded-xl shrink-0 relative overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20">
-            {!logoError &&
-            university.logo_url &&
-            logoUrl &&
-            isValidUrl(logoUrl || "") ? (
-              <Image
+          <div className="h-12 w-12 rounded-xl shrink-0 relative overflow-hidden ring-1 ring-border/20">
+            <UniversityLogo
               src={logoUrl}
               alt={university.name}
               fill
-              className="object-contain p-1"
-              onError={() => setLogoError(true)}
+              className="p-1"
+              fallbackClassName="w-full h-full rounded-xl"
             />
-            
-            ) : (
-              <div className="w-full h-full flex items-center justify-center">
-                <GraduationCap className="h-6 w-6 text-primary/70" />
-              </div>
-            )}
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-semibold text-foreground line-clamp-2 leading-tight mb-1">

@@ -115,7 +115,7 @@ export default function AdminRecommendationsPage() {
   const [isCleaningUp, setIsCleaningUp] = useState(false);
   const [cleanupProgress, setCleanupProgress] = useState({ current: 0, total: 0 });
 
-  const fetchStatusStats = async () => {
+  const fetchStatusStats = useCallback(async () => {
     try {
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/status-stats?hours=24`,
@@ -132,7 +132,7 @@ export default function AdminRecommendationsPage() {
     } catch (error) {
       console.error("Error fetching status statistics:", error);
     }
-  };
+  }, []);
 
   const canDeleteRecommendation = (recommendation: Recommendation) => {
     const protectedStatuses = ["Recommendations Ready", "Enhanced Recommendations Ready", "Starting Recommendations", "Processing", "Retrying"];
