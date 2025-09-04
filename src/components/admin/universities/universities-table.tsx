@@ -172,9 +172,9 @@ export default function AdminUniversityTable<TData, TValue>({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex space-x-2 w-full">
-          <div className="relative w-96">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap lg:flex-nowrap w-full">
+          <div className="relative w-full sm:w-auto sm:min-w-[200px] lg:w-96">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search colleges..."
@@ -183,8 +183,8 @@ export default function AdminUniversityTable<TData, TValue>({
               className="w-full pl-9 pr-4"
             />
           </div>
-          {/* Status filter popover - moved from page.tsx */}
-          <div className="flex items-center gap-2">
+          {/* Filter buttons container */}
+          <div className="flex flex-wrap gap-2">
             <Popover open={statusFilterOpen} onOpenChange={setStatusFilterOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -238,9 +238,7 @@ export default function AdminUniversityTable<TData, TValue>({
                 )}
               </PopoverContent>
             </Popover>
-          </div>
 
-          <div className="flex items-center gap-2">
             <Popover open={stateFilterOpen} onOpenChange={setStateFilterOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -351,9 +349,7 @@ export default function AdminUniversityTable<TData, TValue>({
                 )}
               </PopoverContent>
             </Popover>
-          </div>
 
-          <div className="flex items-center gap-2">
             <Popover open={programsFilterOpen} onOpenChange={setProgramsFilterOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -396,9 +392,7 @@ export default function AdminUniversityTable<TData, TValue>({
                 )}
               </PopoverContent>
             </Popover>
-          </div>
 
-          <div className="flex items-center gap-2">
             <Popover open={athleticsFilterOpen} onOpenChange={setAthleticsFilterOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -441,9 +435,7 @@ export default function AdminUniversityTable<TData, TValue>({
                 )}
               </PopoverContent>
             </Popover>
-          </div>
 
-          <div className="flex items-center gap-2">
             <Popover open={groupFilterOpen} onOpenChange={setGroupFilterOpen}>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -493,14 +485,14 @@ export default function AdminUniversityTable<TData, TValue>({
           </div>
         </div>
 
-        <div className="text-xs text-muted-foreground w-40">
+        <div className="text-xs text-muted-foreground whitespace-nowrap">
           {totalCount} colleges found
         </div>
       </div>
 
-      <div className="rounded-md border overflow-hidden">
-        <div className="overflow-x-auto">
-          <Table>
+      <div className="rounded-md border">
+        <div className="w-full overflow-x-auto">
+          <Table className="w-full min-w-[640px]">
             <TableHeader className="bg-muted/50">
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className="hover:bg-muted/50">
@@ -508,10 +500,9 @@ export default function AdminUniversityTable<TData, TValue>({
                     return (
                       <TableHead
                         key={header.id}
-                        className="py-3 px-4 text-left font-medium text-muted-foreground"
+                        className={`py-3 px-4 text-left font-medium text-muted-foreground ${getColumnClasses(header.id)}`}
                         style={{
                           width: getColumnWidth(header.id),
-                          maxWidth: getColumnWidth(header.id),
                         }}
                       >
                         {header.isPlaceholder ? null : (
@@ -563,10 +554,9 @@ export default function AdminUniversityTable<TData, TValue>({
                     {row.getVisibleCells().map((cell) => (
                       <TableCell
                         key={cell.id}
-                        className="py-3 px-4"
+                        className={`py-3 px-4 overflow-hidden ${getColumnClasses(cell.column.id)}`}
                         style={{
                           width: getColumnWidth(cell.column.id),
-                          maxWidth: getColumnWidth(cell.column.id),
                         }}
                       >
                         {flexRender(
@@ -596,22 +586,43 @@ export default function AdminUniversityTable<TData, TValue>({
 }
 
 // Helper function to determine column widths
-function getColumnWidth(columnId: string): string {
+function getColumnWidth(columnId: string): string | undefined {
   switch (columnId) {
-    // case "id":
-    //   return "10%";
+    case "select":
+      return "40px";
     case "name":
-    case "Status":
-      return "30%";
-    case "contact.phone":
-    case "Phone No":
-      return "15%";
-    case "contact.email":
-    case "Email":
-      return "15%";
+      return undefined; // Let it take remaining space naturally
+    case "state":
+      return "80px";
+    case "status":
+      return "140px";
+    case "updated_at":
+      return "160px";
+    case "assigned_to":
+      return "140px";
     case "actions":
-      return "10%";
+      return "100px";
     default:
-      return "auto";
+      return undefined;
+  }
+}
+
+// Helper function to determine column visibility classes
+function getColumnClasses(columnId: string): string {
+  switch (columnId) {
+    case "select":
+    case "name":
+    case "status":
+      return ""; // Always visible
+    case "state":
+      return "hidden sm:table-cell";
+    case "updated_at":
+      return "hidden lg:table-cell";
+    case "assigned_to":
+      return "hidden md:table-cell";
+    case "actions":
+      return "hidden xl:table-cell";
+    default:
+      return "";
   }
 }

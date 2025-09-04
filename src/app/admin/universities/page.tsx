@@ -681,7 +681,7 @@ export default function University() {
       header: "College Name",
       cell: ({ row }) => (
         <div
-          className="font-medium cursor-pointer truncate max-w-[300px]"
+          className="font-medium cursor-pointer truncate"
           onClick={() =>
             window.open(`/admin/universities/${row.original.id}`, "_blank")
           }
@@ -692,10 +692,10 @@ export default function University() {
       ),
     },
     {
+      accessorKey: "state",
       header: "State",
-      accessorFn: (row) => row.state,
       cell: ({ row }) => (
-        <div className="text-muted-foreground truncate max-w-[100px]">
+        <div className="text-muted-foreground">
           {row.original.state}
         </div>
       ),
@@ -759,16 +759,14 @@ export default function University() {
       header: "Updated At",
       cell: ({ row }) => (
         <div
-          className="text-muted-foreground truncate max-w-[120px]"
+          className="text-muted-foreground text-xs"
           title={row.original.updated_at || ""}
         >
           {row.original.updated_at
-            ? new Date(row.original.updated_at).toLocaleString("en-GB", {
+            ? new Date(row.original.updated_at).toLocaleDateString("en-GB", {
                 day: "2-digit",
                 month: "2-digit",
-                year: "numeric",
-                hour: "2-digit",
-                minute: "2-digit",
+                year: "2-digit",
               })
             : "N/A"}
         </div>
@@ -779,7 +777,7 @@ export default function University() {
       header: "Assigned To",
       cell: ({ row }) => (
         <div
-          className="text-muted-foreground truncate max-w-[120px]"
+          className="text-muted-foreground truncate"
           title={row.original.assigned_to || ""}
         >
           {row.original.assigned_to || "Unassigned"}
