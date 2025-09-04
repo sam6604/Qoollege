@@ -2,7 +2,7 @@
 
 import type React from "react";
 import { useState } from "react";
-import Image from "next/image";
+import { UniversityLogo } from "@/components/ui/university-logo";
 import { useRouter } from "next/navigation";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
@@ -51,7 +51,6 @@ export function RecomUniversityCard({
 }: RecomUniversityCardProps) {
   const router = useRouter();
 
-  const [logoError, setLogoError] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Safe access helper function with improved error handling
@@ -205,19 +204,13 @@ export function RecomUniversityCard({
           {/* University header */}
           <div className="flex items-start gap-4 mb-5">
             <div className="h-14 w-14 rounded-lg shrink-0 relative overflow-hidden bg-muted/30 border shadow-xs">
-              {!logoError ? (
-                <Image
-                  src={`/api/university-logo/${university.university_id}`}
-                  alt={university.university.name}
-                  fill
-                  className="object-contain p-1"
-                  onError={() => setLogoError(true)}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <GraduationCap className="h-8 w-8 text-muted-foreground" />
-                </div>
-              )}
+              <UniversityLogo
+                src={`/api/university-logo/${university.university_id}`}
+                alt={university.university.name}
+                fill
+                className="p-1"
+                fallbackClassName="w-full h-full rounded-lg"
+              />
             </div>
             <div className="flex-1 pt-1">
               <div className="flex items-center justify-between mb-1">

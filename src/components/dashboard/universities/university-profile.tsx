@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { UniversityLogo } from "@/components/ui/university-logo";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
@@ -68,7 +69,6 @@ export default function UniversityProfile({
   const [sportsSearch, setSportsSearch] = useState("");
 
   const [bannerPhotoError, setBannerPhotoError] = useState(false);
-  const [logoError, setLogoError] = useState(false);
 
   // Keep local safeGet to avoid conflicts with imported one
   const safeGet = saflyGet;
@@ -288,23 +288,15 @@ export default function UniversityProfile({
 
         {/* University Logo with Enhanced Design */}
         <div className="absolute bottom-6 left-6 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl p-4 w-28 h-28 md:w-36 md:h-36 flex items-center justify-center shadow-2xl border border-white/20">
-          {!logoError && logoUrl && isValidUrl(logoUrl) ? (
-            <div className="relative w-full h-full">
-              <Image
-                src={logoUrl || "/placeholder.svg"}
-                alt={`${universityName} logo`}
-                fill
-                className="object-contain p-2"
-                onError={() => setLogoError(true)}
-              />
-            </div>
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
-                <GraduationCap className="w-8 h-8 md:w-10 md:h-10 text-white" />
-              </div>
-            </div>
-          )}
+          <div className="relative w-full h-full">
+            <UniversityLogo
+              src={logoUrl}
+              alt={`${universityName} logo`}
+              fill
+              className="p-2"
+              fallbackClassName="w-full h-full rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600"
+            />
+          </div>
         </div>
 
         {/* Enhanced Status Badges */}
