@@ -79,7 +79,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     } else {
       setOpen(false);
     }
-  }, []); // Only run once on mount
+  }, [isMobile, setOpen, setOpenMobile]); // Include all dependencies
 
   // Get test session
   const { data: session } = useQuery<TestSessionResponse>({
@@ -176,6 +176,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     session?.test_info?.time_remaining_seconds,
     session?.test_info?.started_at,
     session?.test_info?.total_duration,
+    session?.test_info,
   ]);
 
   const timeLeft = useTestTimer(baseRemaining, handleTimerExpire);
@@ -369,7 +370,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentQ, handleSelectOption]);
+  }, [currentQ, handleSelectOption, goNext, goPrev, toggleFlagCurrent]);
 
   // Calculate answered count
   const answeredCount = useMemo(() => {

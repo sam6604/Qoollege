@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -263,7 +263,7 @@ export default function AdminRecommendationsPage() {
     fetchRecommendations(currentPage, searchTerm);
   };
 
-  const fetchRecommendations = async (page = 1, search = "") => {
+  const fetchRecommendations = useCallback(async (page = 1, search = "") => {
     try {
       setIsLoading(true);
       const offset = (page - 1) * limit;
@@ -304,11 +304,11 @@ export default function AdminRecommendationsPage() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [limit, fetchStatusStats]);
 
   useEffect(() => {
     fetchRecommendations(currentPage, searchTerm);
-  }, [currentPage]);
+  }, [currentPage, fetchRecommendations, searchTerm]);
 
   const handleSearch = () => {
     setCurrentPage(1); // Reset to first page when searching

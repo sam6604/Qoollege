@@ -267,7 +267,7 @@ export function UpgradePopup({
         );
       }
     },
-    [update, router]
+    [update]
   );
 
   // Handle return from Stripe checkout – verify payment regardless of the

@@ -35,6 +35,7 @@ export interface UniversityFilterResult {
 // API Response Type for Filtered Universities
 export interface UniversityApiResponse {
   count: number;
+  total_count: number;
   results: UniversityFilterResult[];
   page: number;
   total_pages: number;

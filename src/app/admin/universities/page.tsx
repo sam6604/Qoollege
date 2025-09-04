@@ -413,6 +413,7 @@ export default function University() {
       debouncedSearchQuery
     );
   }, [
+    fetchUniversities,
     pagination.pageIndex,
     pagination.pageSize,
     debouncedSearchQuery,

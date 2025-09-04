@@ -221,7 +221,7 @@ export function UniversityCard({
       <div className="mb-4 grid grid-cols-3 gap-4">
         <div className="space-y-1">
           <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Acceptance Rate
+            Admission Rate
           </p>
           <p className="text-sm font-semibold text-foreground">
             {formatPercentage(university.admission_rate)}
