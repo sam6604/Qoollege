@@ -8,25 +8,25 @@ export interface UniversityFilterResult {
     city: string;
     state: string;
   };
-  admission_rate: number;
-  graduation_rate: number;
-  sat_scores: {
-    min: number;
-    max: number;
-    average: number;
-    "25th": number;
-    "50th": number;
-    "75th": number;
-  };
-  act_scores: {
-    min: number;
-    max: number;
-    average: number;
-    "25th": number;
-    "50th": number;
-    "75th": number;
-  };
+  admission_rate: number | null;
+  graduation_rate: number | null;
+  sat_min: number | null;
+  sat_avg: number | null;
+  sat_perc25: number | null;
+  sat_perc50: number | null;
+  sat_perc75: number | null;
+  act_min: number | null;
+  act_avg: number | null;
+  act_perc25: number | null;
+  act_perc50: number | null;
+  act_perc75: number | null;
+  cgpa_min: number | null;
+  cgpa_avg: number | null;
+  cgpa_perc25: number | null;
+  cgpa_perc50: number | null;
+  cgpa_perc75: number | null;
   in_state_tuition: number;
+  school_size?: number;
   logo_url: string;
   isLiked?: boolean;
   isCompared?: boolean;
@@ -35,6 +35,7 @@ export interface UniversityFilterResult {
 // API Response Type for Filtered Universities
 export interface UniversityApiResponse {
   count: number;
+  total_count: number;
   results: UniversityFilterResult[];
   page: number;
   total_pages: number;
@@ -149,9 +150,10 @@ export interface UniversityFilterParams {
   max_student_population?: number;
   min_graduation_rate?: number;
   max_graduation_rate?: number;
-  min_annual_cost?: number;
-  max_annual_cost?: number;
-  type_of_school?: string;
+  min_cgpa_score?: number;
+  max_cgpa_score?: number;
+  ownership_type?: string;
+  state?: string;
   skip?: number;
   limit?: number;
 }

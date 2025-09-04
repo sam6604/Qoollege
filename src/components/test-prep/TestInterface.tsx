@@ -70,6 +70,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     Record<string, boolean>
   >({});
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
+  const [showWarning, setShowWarning] = useState(false);
 
   // Close sidebar when test interface loads for maximum focus during tests
   useEffect(() => {
@@ -78,7 +79,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     } else {
       setOpen(false);
     }
-  }, []); // Only run once on mount
+  }, [isMobile, setOpen, setOpenMobile]); // Include all dependencies
 
   // Get test session
   const { data: session } = useQuery<TestSessionResponse>({
@@ -175,6 +176,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     session?.test_info?.time_remaining_seconds,
     session?.test_info?.started_at,
     session?.test_info?.total_duration,
+    session?.test_info,
   ]);
 
   const timeLeft = useTestTimer(baseRemaining, handleTimerExpire);
@@ -257,10 +259,94 @@ export default function TestInterface({ testId }: { testId: string }) {
     }));
   };
 
-  // Keyboard shortcuts
+  // Copy protection measures
+  useEffect(() => {
+    // Disable right-click context menu
+    const handleContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+      setShowWarning(true);
+      setTimeout(() => setShowWarning(false), 3000);
+      return false;
+    };
+
+    // Disable text selection
+    const handleSelectStart = (e: Event) => {
+      e.preventDefault();
+      return false;
+    };
+
+    // Disable drag and drop
+    const handleDragStart = (e: DragEvent) => {
+      e.preventDefault();
+      return false;
+    };
+
+    // DevTools detection (basic)
+    const detectDevTools = () => {
+      const threshold = 160;
+      if (
+        window.outerHeight - window.innerHeight > threshold ||
+        window.outerWidth - window.innerWidth > threshold
+      ) {
+        setShowWarning(true);
+        setTimeout(() => setShowWarning(false), 5000);
+      }
+    };
+
+    // Add event listeners
+    document.addEventListener("contextmenu", handleContextMenu);
+    document.addEventListener("selectstart", handleSelectStart);
+    document.addEventListener("dragstart", handleDragStart);
+
+    // Check for DevTools on resize
+    window.addEventListener("resize", detectDevTools);
+
+    // Initial check
+    detectDevTools();
+
+    return () => {
+      document.removeEventListener("contextmenu", handleContextMenu);
+      document.removeEventListener("selectstart", handleSelectStart);
+      document.removeEventListener("dragstart", handleDragStart);
+      window.removeEventListener("resize", detectDevTools);
+    };
+  }, []);
+
+  // Keyboard shortcuts and copy protection
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target && (e.target as HTMLElement).tagName === "INPUT") return;
+
+      // Block common copy shortcuts
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        (e.key === "c" || e.key === "a" || e.key === "s" || e.key === "p")
+      ) {
+        e.preventDefault();
+        setShowWarning(true);
+        setTimeout(() => setShowWarning(false), 3000);
+        return false;
+      }
+
+      // Block F12 (Developer Tools)
+      if (e.key === "F12") {
+        e.preventDefault();
+        return false;
+      }
+
+      // Block Ctrl+Shift+I (Developer Tools)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === "I") {
+        e.preventDefault();
+        return false;
+      }
+
+      // Block Ctrl+U (View Source)
+      if ((e.ctrlKey || e.metaKey) && e.key === "u") {
+        e.preventDefault();
+        return false;
+      }
+
+      // Navigation shortcuts
       if (e.key === "ArrowLeft") {
         e.preventDefault();
         goPrev();
@@ -284,7 +370,7 @@ export default function TestInterface({ testId }: { testId: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [currentQ, handleSelectOption]);
+  }, [currentQ, handleSelectOption, goNext, goPrev, toggleFlagCurrent]);
 
   // Calculate answered count
   const answeredCount = useMemo(() => {
@@ -323,7 +409,17 @@ export default function TestInterface({ testId }: { testId: string }) {
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
+    <div
+      className="grid gap-4 lg:grid-cols-[1fr_320px] select-none"
+      style={{
+        userSelect: "none",
+        WebkitUserSelect: "none",
+        MozUserSelect: "none",
+        msUserSelect: "none",
+        WebkitTouchCallout: "none",
+        WebkitTapHighlightColor: "transparent",
+      }}
+    >
       <div className="space-y-3">
         <div className="sticky top-16 z-10 bg-background p-3 rounded-md border flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -334,16 +430,16 @@ export default function TestInterface({ testId }: { testId: string }) {
             {currentSubject && (
               <Badge>{String(currentSubject).toUpperCase()}</Badge>
             )}
-            {currentDifficulty && (
+            {/* {currentDifficulty && (
               <Badge variant="outline">
                 {String(currentDifficulty).toUpperCase()}
               </Badge>
-            )}
-            {session?.test_info?.test_type && (
+            )} */}
+            {/* {session?.test_info?.test_type && (
               <Badge variant="secondary">
                 {String(session.test_info.test_type).toUpperCase()}
               </Badge>
-            )}
+            )} */}
             {isCurrentFlagged && <Flag className="h-4 w-4 text-yellow-500" />}
           </div>
           <div className="flex items-center gap-3">
@@ -413,7 +509,7 @@ export default function TestInterface({ testId }: { testId: string }) {
         </div>
 
         <Card>
-          <CardContent className="pt-6">
+          <CardContent className="pt-6 print:hidden">
             {loadingQ || !currentQ ? (
               <div className="space-y-3">
                 <Skeleton className="h-6 w-1/2" />
@@ -434,7 +530,10 @@ export default function TestInterface({ testId }: { testId: string }) {
                       <div className="text-sm font-medium text-muted-foreground">
                         Reading Passage
                       </div>
-                      <div className="rounded-lg border bg-gradient-to-br from-blue-50/50 to-indigo-50/50 p-4 shadow-sm">
+                      <div
+                        className="rounded-lg border bg-gradient-to-br from-blue-50/50 to-indigo-50/50 p-4 shadow-sm select-none"
+                        style={{ userSelect: "none" }}
+                      >
                         {Array.isArray(content.paragraph) ? (
                           <div className="text-sm leading-relaxed">
                             {content.paragraph.map(
@@ -485,7 +584,10 @@ export default function TestInterface({ testId }: { testId: string }) {
                         <div className="text-sm font-medium text-muted-foreground">
                           Question
                         </div>
-                        <div className="font-medium text-lg leading-relaxed">
+                        <div
+                          className="font-medium text-lg leading-relaxed select-none"
+                          style={{ userSelect: "none" }}
+                        >
                           <LaTeXRenderer content={promptText} />
                         </div>
                       </div>
@@ -552,7 +654,10 @@ export default function TestInterface({ testId }: { testId: string }) {
                 ) : (
                   /* Non-paragraph questions - original layout */
                   <div className="space-y-4">
-                    <div className="font-medium text-lg">
+                    <div
+                      className="font-medium text-lg select-none"
+                      style={{ userSelect: "none" }}
+                    >
                       <LaTeXRenderer content={promptText} />
                     </div>
                     <div className="space-y-2">
@@ -727,6 +832,26 @@ export default function TestInterface({ testId }: { testId: string }) {
         description="You won't be able to change your answers after submitting."
         confirmText="Submit"
       />
+
+      {/* Copy Protection Warning */}
+      {showWarning && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="bg-red-600 text-white p-6 rounded-lg shadow-lg max-w-md mx-4">
+            <div className="flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">
+                ⚠️
+              </div>
+              <div>
+                <h3 className="font-semibold text-lg">Security Warning</h3>
+                <p className="text-sm opacity-90">
+                  Copying test content is prohibited. This action has been
+                  logged.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -267,7 +267,7 @@ export default function TestListContainer() {
       const interval = setInterval(updateTimeRemaining, 1000);
 
       return () => clearInterval(interval);
-    }, [test.id, test.started_at, refetch]);
+    }, [test.id, test.started_at, test, refetch]);
 
     if (timeRemaining === null || timeRemaining === 0) {
       return null;

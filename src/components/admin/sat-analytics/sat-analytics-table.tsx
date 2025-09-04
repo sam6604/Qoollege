@@ -300,7 +300,7 @@ export default function SATAnalyticsTable({
             search: debouncedSearchQuery === "" ? undefined : debouncedSearchQuery,
           };
           navigateWithFilters(newFilters);
-    }, [debouncedSearchQuery, navigateWithFilters]);
+    }, [currentFilters, debouncedSearchQuery, navigateWithFilters]);
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [

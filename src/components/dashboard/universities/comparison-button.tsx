@@ -30,8 +30,8 @@ export function ComparisonButton({
     useUniversityComparison();
 
   const handleCompare = () => {
-    if (universityIds.length === 1) {
-      console.error("Exactly 2 college IDs are required for comparison");
+    if (universityIds.length < 2 || universityIds.length > 3) {
+      console.error(`Invalid number of colleges for comparison: ${universityIds.length}. Need 2-3 colleges.`);
       return;
     }
 
@@ -46,11 +46,11 @@ export function ComparisonButton({
         className={className}
         onClick={handleCompare}
         disabled={
-          universityIds.length > 3 || universityIds.length === 1 || disabled
+          universityIds.length < 2 || universityIds.length > 3 || disabled
         }
       >
         <BarChart3 className="mr-2 h-4 w-4" />
-        Compare Colleges
+        Compare Colleges ({universityIds.length})
       </Button>
 
       <UniversityComparisonModal

@@ -202,7 +202,7 @@ export async function POST(request: NextRequest) {
             const { data: response, error } = await tryCatch(
               fetchWithAuth(
                 RECOMMENDATIONS_ENDPOINT,
-                { method: "GET", body: JSON.stringify({}) },
+                { method: "GET" },
                 authToken
               )
             );
@@ -233,43 +233,151 @@ export async function POST(request: NextRequest) {
               };
             }
 
-            // Return structured data that can be parsed for UI components
-            const structuredData = {
-              type: "university_recommendations",
-              data: {
-                recommendations: recData.recommendations
-                  .slice(0, 5)
-                  .map((r) => ({
-                    id: r.university.id,
-                    name: r.university.name,
-                    location: r.extra_data.state
-                      ? `${r.extra_data.name}, ${r.extra_data.state}`
-                      : r.university.state || "Location not specified",
-                    classification: r.classification,
-                    reasons: r.extra_data.reason,
-                    admissionRate: r.university.academics?.admission_rate,
-                    tuition: r.university.academics?.cost_per_credit?.in_state,
-                    programs: r.extra_data.suggest?.slice(0, 3) || [],
-                    matchScore: r.user_score,
-                    website: r.university.website,
-                  })),
-                profileSummary: formattedUserData
-                  ? {
-                      name: (formattedUserData as any).basicInfo?.name,
-                      interests: (formattedUserData as any).interests,
-                    }
-                  : null,
-              },
-            };
+            // Handle different recommendation statuses
+            if (recData.status === "none" || recData.status === "NONE") {
+              if (recData.metadata?.requires_user_action === false) {
+                return {
+                  status: "processing",
+                  message:
+                    "Your recommendations are currently being generated. This usually takes just a few moments.",
+                  statusDetails: recData.status_details,
+                };
+              } else {
+                return {
+                  status: "setup_required",
+                  message:
+                    "To get personalized recommendations, you'll need to complete your preferences setup first.",
+                  statusDetails: recData.status_details,
+                  actionRequired: true,
+                };
+              }
+            }
 
+            if (recData.status?.startsWith("ERROR_") || recData.is_error) {
+              return {
+                status: "error",
+                message:
+                  recData.status_details?.message ||
+                  "There was an issue generating your recommendations. Please check your profile completeness.",
+                statusDetails: recData.status_details,
+                errorType: recData.status,
+              };
+            }
+
+            if (recData.status === "PROCESSING") {
+              return {
+                status: "processing",
+                message:
+                  "Your recommendations are currently being updated with the latest data.",
+                statusDetails: recData.status_details,
+                existingCount: recData.recommendations?.length || 0,
+              };
+            }
+
+            // Handle successful recommendations
+            if (
+              !recData.recommendations ||
+              recData.recommendations.length === 0
+            ) {
+              return {
+                status: "no_matches",
+                message:
+                  "No colleges were found matching your current criteria. Consider expanding your preferences for more options.",
+                statusDetails: recData.status_details,
+              };
+            }
+
+            // Return comprehensive data for the AI to use in its response
             return {
               status: recData.status,
               count: recData.recommendations.length,
-              structuredData:
-                "```recommendations\n" +
-                JSON.stringify(structuredData, null, 2) +
-                "\n```",
-              ...structuredData.data, // Also return the raw data for AI processing
+              statusDetails: recData.status_details,
+              isEnrichmentPending: recData.status === "COMPLETED",
+              recommendations: recData.recommendations
+                .slice(0, 6) // Show up to 6 recommendations
+                .map((r) => ({
+                  id: r.university.id,
+                  recommendation_id: r.recommendation_id,
+                  name: r.university.name,
+                  location: `${r.university.state || "N/A"}`,
+                  classification: r.classification,
+                  reasons: r.extra_data.reason || [],
+                  suggestions: r.extra_data.suggest || [],
+
+                  // Academic Information
+                  admissionRate: r.university.academics?.admission_rate,
+                  graduationRate: r.university.academics?.graduation_rate,
+                  tuitionInState:
+                    r.university.academics?.cost_per_credit?.in_state,
+                  tuitionOutState:
+                    r.university.academics?.cost_per_credit?.out_of_state,
+
+                  // Requirements and Matches
+                  gpaMin: r.university.admissions?.CGPA?.min,
+                  gpaAvg: r.university.admissions?.CGPA?.avg,
+                  satMin: r.university.admissions?.SAT?.min,
+                  satAvg: r.university.admissions?.SAT?.avg,
+                  actMin: r.university.admissions?.ACT?.min,
+                  actAvg: r.university.admissions?.ACT?.avg,
+
+                  // Match Indicators
+                  matchData: {
+                    majorMatch: r.extra_data.major_match,
+                    locationMatch: r.extra_data.location_match,
+                    athleticsMatch: r.extra_data.athletics_match,
+                    campusSettingMatch: r.extra_data.campus_setting_match,
+                    extracurricularMatch: r.extra_data.extracurricular_match,
+                    campusSizeMatch: r.extra_data.campus_size_match,
+                    schoolTypeMatch: r.extra_data.school_type_match,
+
+                    // Requirements Met
+                    gpaRequirementMet: r.extra_data.gpa_requirement_met,
+                    satRequirementMet: r.extra_data.sat_requirement_met,
+                    actRequirementMet: r.extra_data.act_requirement_met,
+                    courseRigorMatch: r.extra_data.course_rigor_match,
+                  },
+
+                  // Additional Details
+                  schoolSize: r.extra_data.school_size,
+                  campusSetting: r.extra_data.campus_setting,
+                  academicScore: r.extra_data.academic_score,
+                  universityScore: r.extra_data.university_score,
+                  preferencesScore: r.extra_data.preferences_score,
+                  activitiesScore: r.extra_data.activities_score,
+
+                  // Programs and Activities
+                  athletics: r.extra_data.athletics || [],
+                  extracurriculars: r.extra_data.extracurriculars || [],
+
+                  userScore: r.user_score,
+                  website: r.university.website,
+
+                  // Application Information
+                  applicationMethods:
+                    r.university.academics?.application_methods,
+                  deadlines: r.university.academics?.deadline,
+                  ownership: r.university.academics?.ownership,
+                })),
+              summary: {
+                totalCount: recData.recommendations.length,
+                safeCount: recData.recommendations.filter(
+                  (r) => r.classification?.toLowerCase() === "safe"
+                ).length,
+                targetCount: recData.recommendations.filter(
+                  (r) => r.classification?.toLowerCase() === "target"
+                ).length,
+                reachCount: recData.recommendations.filter(
+                  (r) => r.classification?.toLowerCase() === "reach"
+                ).length,
+                isEnrichmentPending: recData.status === "COMPLETED",
+                isFullyComplete: recData.status === "COMPLETED_WITH_ENRICHMENT",
+              },
+              profileSummary: formattedUserData
+                ? {
+                    name: (formattedUserData as any).basicInfo?.name,
+                    interests: (formattedUserData as any).interests,
+                  }
+                : null,
             };
           },
         }),
@@ -356,16 +464,16 @@ export async function POST(request: NextRequest) {
               };
             }
 
-            // Return structured data for UI components
-            const universityData = {
+            // Return comprehensive university data for the AI to use in its response
+            return {
               id: uniDetail.id,
               name: uniDetail.name,
               location: `${uniDetail.location?.city || "N/A"}, ${
                 uniDetail.location?.state || "N/A"
               }`,
               description:
-                uniDetail.description?.substring(0, 300) +
-                  (uniDetail.description && uniDetail.description.length > 300
+                uniDetail.description?.substring(0, 500) +
+                  (uniDetail.description && uniDetail.description.length > 500
                     ? "..."
                     : "") || "No detailed description available.",
               admissionRate: uniDetail.academics?.admission_rate,
@@ -374,24 +482,12 @@ export async function POST(request: NextRequest) {
                   ? uniDetail.website
                   : undefined,
               keyPrograms:
-                uniDetail.programs
-                  ?.slice(0, 5)
-                  .map((p) => p.title)
-                  .join(", ") || "Not specified",
-              studentBody: (uniDetail.academics as any)?.student_body_size,
-            };
-
-            const structuredData = {
-              type: "university_info",
-              data: { university: universityData },
-            };
-
-            return {
-              structuredData:
-                "```university\n" +
-                JSON.stringify(structuredData, null, 2) +
-                "\n```",
-              ...universityData, // Also return the raw data for AI processing
+                uniDetail.programs?.slice(0, 8).map((p) => p.title) || [],
+              studentBodySize: (uniDetail.academics as any)?.student_body_size,
+              tuition: (uniDetail.academics as any)?.tuition,
+              graduationRate: (uniDetail.academics as any)?.graduation_rate,
+              founded: (uniDetail.academics as any)?.founded,
+              type: (uniDetail.academics as any)?.type,
             };
           },
         }),

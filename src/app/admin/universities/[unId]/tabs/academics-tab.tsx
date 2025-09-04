@@ -360,13 +360,39 @@ export default function AcademicsTab({
                   </div>
                 </div>
 
+                {/* Data Validation Note - Visible until end of September 2025 */}
+                {new Date() < new Date('2025-10-01') && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
+                    <div className="flex items-start gap-2">
+                      <div className="flex-shrink-0 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center mt-0.5">
+                        <span className="text-white text-xs font-bold">!</span>
+                      </div>
+                      <div className="flex-1">
+                        <h4 className="text-sm font-semibold text-blue-800 mb-1">
+                          Important: Rate Format Change
+                        </h4>
+                        <p className="text-xs text-blue-700 mb-2">
+                          <strong>Admission Rate</strong> and <strong>Graduation Rate</strong> fields now accept percentage values (0-100) instead of decimals (0-1).
+                        </p>
+                        <ul className="text-xs text-blue-600 space-y-1">
+                          <li>• Enter <strong>85</strong> for 85% (not 0.85)</li>
+                          <li>• Enter <strong>72.5</strong> for 72.5% (not 0.725)</li>
+                          <li>• Database migration has converted existing decimal values</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="admission-rate">
-                    Admission Rate (%)
+                    <span className={new Date() < new Date('2025-10-01') ? "bg-yellow-100 px-2 py-1 rounded" : ""}>
+                      Admission Rate (%)
+                    </span>
                   </Label>
                   <Input
                     id="admission-rate"
-                    className="text-xs h-8"
+                    className={`text-xs h-8 ${new Date() < new Date('2025-10-01') ? 'ring-2 ring-yellow-300 ring-opacity-50' : ''}`}
                     type="number"
                     min="0"
                     max="100"
@@ -392,11 +418,13 @@ export default function AcademicsTab({
 
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="graduation-rate">
-                    Graduation Rate (%)
+                    <span className={new Date() < new Date('2025-10-01') ? "bg-yellow-100 px-2 py-1 rounded" : ""}>
+                      Graduation Rate (%)
+                    </span>
                   </Label>
                   <Input
                     id="graduation-rate"
-                    className="text-xs h-8"
+                    className={`text-xs h-8 ${new Date() < new Date('2025-10-01') ? 'ring-2 ring-yellow-300 ring-opacity-50' : ''}`}
                     type="number"
                     min="0"
                     max="100"

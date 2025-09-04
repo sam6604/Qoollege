@@ -19,21 +19,48 @@ function buildApiUrl(params: UniversityFilterParams): string {
   // Convert params object to URLSearchParams
   const searchParams = new URLSearchParams();
 
+  // Define default values to avoid sending them to the API
+  const defaultValues = {
+    min_act_score: 0,
+    max_act_score: 36,
+    min_admission_rate: 0,
+    max_admission_rate: 1,
+    min_sat_score: 400,
+    max_sat_score: 1600,
+    min_graduation_rate: 0,
+    max_graduation_rate: 1,
+    min_cgpa_score: 0,
+    max_cgpa_score: 4.0,
+    ownership_type: "",
+    state: "",
+    limit: 10,
+    skip: 0,
+  };
+
   // If name_search exists, only use that parameter and ignore all others
   if (params.name_search && params.name_search.trim() !== "") {
     searchParams.append("name_search", params.name_search);
   } else {
-    // Add each parameter if it exists (excluding name_search since it's empty)
+    // Add each parameter if it exists and is different from default
     Object.entries(params).forEach(([key, value]) => {
       if (
         key !== "name_search" &&
         value !== undefined &&
         value !== null &&
-        value !== ""
+        value !== "" &&
+        value !== (defaultValues as any)[key] // Don't send default values
       ) {
         searchParams.append(key, value.toString());
       }
     });
+    
+    // Always send limit and skip for pagination
+    if (params.limit !== undefined && params.limit > 0) {
+      searchParams.append("limit", Math.min(params.limit, 100).toString()); // Cap at 100
+    }
+    if (params.skip !== undefined && params.skip >= 0) {
+      searchParams.append("skip", params.skip.toString());
+    }
   }
 
   return `${baseUrl}?${searchParams.toString()}`;
@@ -44,7 +71,6 @@ async function getUniversities(
 ): Promise<{ data: UniversityApiResponse | null; error: string | null }> {
   try {
     const apiUrl = buildApiUrl(params);
-    console.log(apiUrl, "apiUrl");
     const response = await fetch(apiUrl, { cache: "no-store" });
 
     if (!response.ok) {
@@ -130,51 +156,57 @@ export default async function UniversitiesPage({
   // Await the searchParams promise
   const params = await searchParams;
 
-  // Safely extract search params
+  // Safely extract and validate search params
   const name_search =
-    typeof params.name_search === "string" ? params.name_search : undefined;
+    typeof params.name_search === "string" && params.name_search.trim() 
+      ? params.name_search.trim() 
+      : undefined;
   const min_act_score = params.min_act_score
-    ? Number(params.min_act_score)
+    ? Math.max(0, Math.min(36, Number(params.min_act_score) || 0))
     : undefined;
   const max_act_score = params.max_act_score
-    ? Number(params.max_act_score)
+    ? Math.max(0, Math.min(36, Number(params.max_act_score) || 36))
     : undefined;
   const min_admission_rate = params.min_admission_rate
-    ? Number(params.min_admission_rate)
+    ? Math.max(0, Math.min(1, Number(params.min_admission_rate) || 0))
     : undefined;
   const max_admission_rate = params.max_admission_rate
-    ? Number(params.max_admission_rate)
+    ? Math.max(0, Math.min(1, Number(params.max_admission_rate) || 1))
     : undefined;
   const min_sat_score = params.min_sat_score
-    ? Number(params.min_sat_score)
+    ? Math.max(400, Math.min(1600, Number(params.min_sat_score) || 400))
     : undefined;
   const max_sat_score = params.max_sat_score
-    ? Number(params.max_sat_score)
+    ? Math.max(400, Math.min(1600, Number(params.max_sat_score) || 1600))
     : undefined;
   const min_student_population = params.min_student_population
-    ? Number(params.min_student_population)
+    ? Math.max(0, Number(params.min_student_population) || 0)
     : undefined;
   const max_student_population = params.max_student_population
-    ? Number(params.max_student_population)
+    ? Math.max(0, Number(params.max_student_population) || 0)
     : undefined;
   const min_graduation_rate = params.min_graduation_rate
-    ? Number(params.min_graduation_rate)
+    ? Math.max(0, Math.min(1, Number(params.min_graduation_rate) || 0))
     : undefined;
   const max_graduation_rate = params.max_graduation_rate
-    ? Number(params.max_graduation_rate)
+    ? Math.max(0, Math.min(1, Number(params.max_graduation_rate) || 1))
     : undefined;
-  const min_annual_cost = params.min_annual_cost
-    ? Number(params.min_annual_cost)
+  const min_cgpa_score = params.min_cgpa_score
+    ? Math.max(0, Math.min(4, Number(params.min_cgpa_score) || 0))
     : undefined;
-  const max_annual_cost = params.max_annual_cost
-    ? Number(params.max_annual_cost)
+  const max_cgpa_score = params.max_cgpa_score
+    ? Math.max(0, Math.min(4, Number(params.max_cgpa_score) || 4))
     : undefined;
-  const type_of_school =
-    typeof params.type_of_school === "string"
-      ? params.type_of_school
+  const ownership_type =
+    typeof params.ownership_type === "string"
+      ? params.ownership_type
       : undefined;
-  const skip = params.skip ? Number(params.skip) : 0;
-  const limit = params.limit ? Number(params.limit) : 10;
+  const state =
+    typeof params.state === "string"
+      ? params.state
+      : undefined;
+  const skip = params.skip ? Math.max(0, Number(params.skip) || 0) : 0;
+  const limit = params.limit ? Math.max(1, Math.min(100, Number(params.limit) || 10)) : 10;
 
   // Create filter params object
   const filterParams: UniversityFilterParams = {
@@ -189,9 +221,10 @@ export default async function UniversitiesPage({
     max_student_population,
     min_graduation_rate,
     max_graduation_rate,
-    min_annual_cost,
-    max_annual_cost,
-    type_of_school,
+    min_cgpa_score,
+    max_cgpa_score,
+    ownership_type,
+    state,
     skip,
     limit,
   };
@@ -199,11 +232,11 @@ export default async function UniversitiesPage({
   // Get universities with error handling
   const { data: universitiesData, error } = await getUniversities(filterParams);
 
-  // If no data (shouldn't happen with our error handling, but just in case)
-  if (!universitiesData) {
+  // Handle error state
+  if (error || !universitiesData) {
     return (
       <div className="mt-4">
-        <ErrorMessage message="Unable to load universities. Please try again." />
+        <ErrorMessage message={error || "Unable to load universities. Please try again."} />
       </div>
     );
   }
@@ -223,7 +256,7 @@ export default async function UniversitiesPage({
           pagination={{
             currentPage: universitiesData.page,
             totalPages: universitiesData.total_pages,
-            totalCount: universitiesData.count,
+            totalCount: universitiesData.total_count,
             skip,
             limit,
           }}

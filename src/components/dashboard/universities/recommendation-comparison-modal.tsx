@@ -29,6 +29,7 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
+import { formatPercentage, formatCurrency, formatScoreRange, formatCGPARange } from "@/lib/university-formatting";
 
 interface RecommendationComparisonModalProps {
   recommendations: UniversityRecommendation[];
@@ -42,6 +43,7 @@ export function RecommendationComparisonModal({
   onClose,
 }: RecommendationComparisonModalProps) {
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [activeTab, setActiveTab] = useState("overview");
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Handle horizontal scrolling on mobile
@@ -103,6 +105,8 @@ export function RecommendationComparisonModal({
                     key={recommendation.university_id}
                     recommendation={recommendation}
                     isMobile={false}
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
                   />
                 ))}
               </div>
@@ -150,6 +154,8 @@ export function RecommendationComparisonModal({
                       isMobile={true}
                       index={index}
                       total={recommendations.length}
+                      activeTab={activeTab}
+                      onTabChange={setActiveTab}
                     />
                   ))}
                 </div>
@@ -167,6 +173,8 @@ interface RecommendationComparisonCardProps {
   isMobile: boolean;
   index?: number;
   total?: number;
+  activeTab?: string;
+  onTabChange?: (tab: string) => void;
 }
 
 function RecommendationComparisonCard({
@@ -174,6 +182,8 @@ function RecommendationComparisonCard({
   isMobile,
   index,
   total,
+  activeTab = "overview",
+  onTabChange,
 }: RecommendationComparisonCardProps) {
   const [logoError, setLogoError] = useState(false);
 
@@ -187,25 +197,6 @@ function RecommendationComparisonCard({
     }
   };
 
-  // Helper function to format currency
-  const formatCurrency = (amount: number | undefined | null) => {
-    if (amount === undefined || amount === null) return "Not available";
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  // Helper function to format percentage
-  const formatPercentage = (value: number) => {
-    const adjustedValue = value < 1 ? value : value / 100;
-
-    return new Intl.NumberFormat("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    }).format(adjustedValue);
-  };
 
   // Calculate match percentage based on university score (to match the progress bar value)
   const matchPercentage = Math.min(
@@ -232,9 +223,11 @@ function RecommendationComparisonCard({
     if (!SAT) return false;
 
     return (
-      (SAT.perc25 !== null && SAT.perc25 !== 0) ||
-      (SAT.perc50 !== null && SAT.perc50 !== 0) ||
-      (SAT.perc75 !== null && SAT.perc75 !== 0)
+      (SAT.perc25 !== null && SAT.perc25 !== 0 && SAT.perc25 !== undefined) ||
+      (SAT.perc50 !== null && SAT.perc50 !== 0 && SAT.perc50 !== undefined) ||
+      (SAT.perc75 !== null && SAT.perc75 !== 0 && SAT.perc75 !== undefined) ||
+      (SAT.min !== null && SAT.min !== 0 && SAT.min !== undefined) ||
+      (SAT.avg !== null && SAT.avg !== 0 && SAT.avg !== undefined)
     );
   })();
 
@@ -243,11 +236,55 @@ function RecommendationComparisonCard({
     if (!ACT) return false;
 
     return (
-      (ACT.perc25 !== null && ACT.perc25 !== 0) ||
-      (ACT.perc50 !== null && ACT.perc50 !== 0) ||
-      (ACT.perc75 !== null && ACT.perc75 !== 0)
+      (ACT.perc25 !== null && ACT.perc25 !== 0 && ACT.perc25 !== undefined) ||
+      (ACT.perc50 !== null && ACT.perc50 !== 0 && ACT.perc50 !== undefined) ||
+      (ACT.perc75 !== null && ACT.perc75 !== 0 && ACT.perc75 !== undefined) ||
+      (ACT.min !== null && ACT.min !== 0 && ACT.min !== undefined) ||
+      (ACT.avg !== null && ACT.avg !== 0 && ACT.avg !== undefined)
     );
   })();
+
+  const hasValidCGPA = (() => {
+    const CGPA = safeGet(() => university.admissions.CGPA, null);
+    if (!CGPA) return false;
+
+    return (
+      (CGPA.perc25 !== null && CGPA.perc25 !== 0 && CGPA.perc25 !== undefined) ||
+      (CGPA.perc50 !== null && CGPA.perc50 !== 0 && CGPA.perc50 !== undefined) ||
+      (CGPA.perc75 !== null && CGPA.perc75 !== 0 && CGPA.perc75 !== undefined) ||
+      (CGPA.min !== null && CGPA.min !== 0 && CGPA.min !== undefined) ||
+      (CGPA.avg !== null && CGPA.avg !== 0 && CGPA.avg !== undefined)
+    );
+  })();
+
+  // Special CGPA formatting for recommendations data (handles scaled values)
+  const formatRecommendationCGPA = (
+    min: number | null, 
+    avg: number | null, 
+    perc50: number | null, 
+    perc75: number | null
+  ): string => {
+    // Check if values are scaled (> 10 suggests scaled values)
+    const isScaled = (val: number | null) => val !== null && val > 10;
+    
+    // Convert scaled values to 4.0 scale if needed
+    const convertValue = (val: number | null) => {
+      if (val === null || val === undefined) return null;
+      if (val === 0) return null;
+      if (isScaled(val)) {
+        // Convert from scaled value (assuming 800 scale max) to 4.0 scale
+        return Math.min(val / 200, 4.0);
+      }
+      return val;
+    };
+
+    const convertedMin = convertValue(min);
+    const convertedAvg = convertValue(avg);
+    const convertedPerc50 = convertValue(perc50);
+    const convertedPerc75 = convertValue(perc75);
+
+    return formatCGPARange(convertedMin, convertedAvg, convertedPerc50, convertedPerc75);
+  };
 
   const hasValidDeadline = (() => {
     const deadline = safeGet(() => university.academics.deadline, null);
@@ -277,10 +314,10 @@ function RecommendationComparisonCard({
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-muted shrink-0 border shadow-xs">
-          {!logoError ? (
+        <div className="h-12 w-12 relative rounded-xl overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
+          {!logoError && university.logo_url ? (
             <Image
-              src={`/api/university-logo/${university.id}`}
+              src={university.logo_url}
               alt={`${university.name} logo`}
               fill
               className="object-contain p-1"
@@ -288,7 +325,7 @@ function RecommendationComparisonCard({
             />
           ) : (
             <div className="flex items-center justify-center h-full w-full">
-              <School className="h-6 w-6 text-muted-foreground" />
+              <GraduationCap className="h-6 w-6 text-primary/70" />
             </div>
           )}
         </div>
@@ -335,11 +372,11 @@ function RecommendationComparisonCard({
         />
       </div>
 
-      <Tabs defaultValue="overview" className="w-full">
+      <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
         <TabsList className="grid w-full grid-cols-4 mb-4">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="academics">Academics</TabsTrigger>
-          <TabsTrigger value="admissions">Admissions</TabsTrigger>
+          <TabsTrigger value="programs">Programs</TabsTrigger>
           <TabsTrigger value="match">Match</TabsTrigger>
         </TabsList>
 
@@ -351,27 +388,20 @@ function RecommendationComparisonCard({
               <p className="font-medium">{university.academics.ownership}</p>
             </div>
             <div className="bg-muted/30 p-3 rounded-lg">
-              <p className="text-xs text-muted-foreground">Website</p>
-              {university.website ? (
-                <a
-                  href={
-                    ensureUrlProtocol(university.website ?? undefined) || "#"
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline flex items-center gap-1 font-medium text-sm"
-                >
-                  Visit <ExternalLink className="h-3 w-3" />
-                </a>
-              ) : (
-                <p className="font-medium">Not available</p>
-              )}
+              <p className="text-xs text-muted-foreground">School Size</p>
+              <p className="font-medium">
+                {recommendation.extra_data.school_size ? 
+                  `${recommendation.extra_data.school_size.toLocaleString()} students` : 
+                  university.academics.school_size ? 
+                    `${university.academics.school_size.toLocaleString()} students` : 
+                    "N/A"
+                }
+              </p>
             </div>
           </div>
 
           <div className="space-y-3">
             <SectionHeader
-              icon={<GraduationCap className="h-4 w-4" />}
               title="Key Statistics"
             />
 
@@ -408,35 +438,13 @@ function RecommendationComparisonCard({
                 </div>
                 {university.academics.graduation_rate && (
                   <Progress
-                    indicatorClassName="bg-[hsl(var(--success))]"
-                    value={university.academics.graduation_rate * 100}
+                    value={university.academics.graduation_rate}
                     max={100}
-                    className="h-2"
+                    className="h-2 bg-muted [&>div]:bg-green-500"
                   />
                 )}
               </div>
 
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  In-State Cost
-                </span>
-                <span className="text-sm font-medium">
-                  {formatCurrency(
-                    university.academics.cost_per_credit.in_state
-                  )}
-                </span>
-              </div>
-
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Out-of-State Cost
-                </span>
-                <span className="text-sm font-medium">
-                  {formatCurrency(
-                    university.academics.cost_per_credit.out_of_state
-                  )}
-                </span>
-              </div>
             </div>
           </div>
         </TabsContent>
@@ -445,81 +453,64 @@ function RecommendationComparisonCard({
         <TabsContent value="academics" className="space-y-4">
           <div className="space-y-3">
             <SectionHeader
-              icon={<BookOpen className="h-4 w-4" />}
               title="Test Scores"
             />
 
-            <div className="space-y-4">
-              <div>
-                <p className="text-sm font-medium mb-2">SAT Scores</p>
-                {hasValidSAT ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-accent/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        25th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {university?.admissions?.SAT?.perc25 ?? "N/A"}
-                      </p>
-                    </div>
-                    <div className="bg-accent/15 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">
-                        {university?.admissions?.SAT?.perc50 ?? "N/A"}
-                      </p>
-                    </div>
-                    <div className="bg-accent/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        75th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {university?.admissions?.SAT?.perc75 ?? "N/A"}
-                      </p>
-                    </div>
-                  </div>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    No SAT data available
+            <div className="grid grid-cols-3 gap-2">
+              {hasValidSAT ? (
+                <div className="bg-muted/30 p-2 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">SAT Range</p>
+                  <p className="text-sm font-semibold text-primary">
+                    {formatScoreRange(
+                      safeGet(() => university.admissions.SAT.min, null),
+                      safeGet(() => university.admissions.SAT.avg, null),
+                      safeGet(() => university.admissions.SAT.perc50, null),
+                      safeGet(() => university.admissions.SAT.perc75, null)
+                    )}
                   </p>
-                )}
-                <div className="flex justify-between mt-1">
-                  <span className="text-xs text-muted-foreground">
-                    Range: {safeGet(() => university.admissions.SAT.min, 0)}-
-                    {safeGet(() => university.admissions.SAT.perc75, 0)}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Avg: {safeGet(() => university.admissions.SAT.avg, 0)}
-                  </span>
                 </div>
-              </div>
-
-              {hasValidACT && (
-                <div>
-                  <p className="text-sm font-medium mb-2">ACT Scores</p>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="bg-primary/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        25th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {university?.admissions?.ACT?.perc25 ?? "N/A"}
-                      </p>
-                    </div>
-                    <div className="bg-primary/15 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">Median</p>
-                      <p className="text-sm font-medium">
-                        {university?.admissions?.ACT?.perc50 ?? "N/A"}
-                      </p>
-                    </div>
-                    <div className="bg-primary/10 p-2 rounded-lg">
-                      <p className="text-xs text-muted-foreground">
-                        75th Percentile
-                      </p>
-                      <p className="text-sm font-medium">
-                        {university?.admissions?.ACT?.perc75 ?? "N/A"}
-                      </p>
-                    </div>
-                  </div>
+              ) : (
+                <div className="bg-muted/30 p-2 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">SAT Range</p>
+                  <p className="text-sm font-medium text-muted-foreground">N/A</p>
+                </div>
+              )}
+              
+              {hasValidACT ? (
+                <div className="bg-muted/30 p-2 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">ACT Range</p>
+                  <p className="text-sm font-semibold text-primary">
+                    {formatScoreRange(
+                      safeGet(() => university.admissions.ACT.min, null),
+                      safeGet(() => university.admissions.ACT.avg, null),
+                      safeGet(() => university.admissions.ACT.perc50, null),
+                      safeGet(() => university.admissions.ACT.perc75, null)
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-muted/30 p-2 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">ACT Range</p>
+                  <p className="text-sm font-medium text-muted-foreground">N/A</p>
+                </div>
+              )}
+              
+              {hasValidCGPA ? (
+                <div className="bg-muted/30 p-2 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">GPA Range</p>
+                  <p className="text-sm font-semibold text-primary">
+                    {formatRecommendationCGPA(
+                      safeGet(() => university.admissions.CGPA.min, null),
+                      safeGet(() => university.admissions.CGPA.avg, null),
+                      safeGet(() => university.admissions.CGPA.perc50, null),
+                      safeGet(() => university.admissions.CGPA.perc75, null)
+                    )}
+                  </p>
+                </div>
+              ) : (
+                <div className="bg-muted/30 p-2 rounded-lg">
+                  <p className="text-xs text-muted-foreground mb-1">GPA Range</p>
+                  <p className="text-sm font-medium text-muted-foreground">N/A</p>
                 </div>
               )}
             </div>
@@ -527,7 +518,6 @@ function RecommendationComparisonCard({
 
           <div className="space-y-3">
             <SectionHeader
-              icon={<Trophy className="h-4 w-4" />}
               title="Application"
             />
 
@@ -545,121 +535,91 @@ function RecommendationComparisonCard({
                 </span>
               </div>
 
-              {hasValidDeadline && (
-                <div className="space-y-2 mt-3">
-                  <p className="text-sm font-medium">Deadlines</p>
+              <div className="space-y-2 mt-3">
+                <p className="text-sm font-medium">Deadlines</p>
 
-                  {safeGet(
-                    () => university.academics.deadline.early_action,
-                    null
-                  ) && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Early Action
-                      </span>
-                      <span className="text-sm font-medium">
-                        {university.academics.deadline.early_action}
-                      </span>
-                    </div>
-                  )}
+                {safeGet(() => university.academics.deadline.early_action, null) ? (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Early Action
+                    </span>
+                    <span className="text-sm font-medium">
+                      {university.academics.deadline.early_action}
+                    </span>
+                  </div>
+                ) : null}
 
-                  {safeGet(
-                    () => university.academics.deadline.regular,
-                    null
-                  ) && (
-                    <div className="flex justify-between">
-                      <span className="text-sm text-muted-foreground">
-                        Regular Decision
-                      </span>
-                      <span className="text-sm font-medium">
-                        {university.academics.deadline.regular}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              )}
+                {safeGet(() => university.academics.deadline.regular, null) ? (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Regular Decision
+                    </span>
+                    <span className="text-sm font-medium">
+                      {university.academics.deadline.regular}
+                    </span>
+                  </div>
+                ) : null}
+
+                {safeGet(() => university.academics.deadline.transfer, null) ? (
+                  <div className="flex justify-between">
+                    <span className="text-sm text-muted-foreground">
+                      Transfer
+                    </span>
+                    <span className="text-sm font-medium">
+                      {university.academics.deadline.transfer}
+                    </span>
+                  </div>
+                ) : null}
+
+                {!hasValidDeadline && (
+                  <p className="text-sm text-muted-foreground">
+                    No specific deadlines - Rolling admissions or open enrollment
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </TabsContent>
 
-        {/* Admissions Tab */}
-        <TabsContent value="admissions" className="space-y-4">
+        {/* Programs Tab */}
+        <TabsContent value="programs" className="space-y-4">
           <div className="space-y-3">
             <SectionHeader
-              icon={<BarChart3 className="h-4 w-4" />}
-              title="Admission Details"
+              title="Academic Programs"
             />
 
-            <div className="space-y-4">
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Admission Rate
-                </span>
-                <span className="text-sm font-medium">
-                  {university.academics.admission_rate != null
-                    ? formatPercentage(university.academics.admission_rate)
-                    : "Not available"}
-                </span>
+            {recommendation.extra_data.programs && recommendation.extra_data.programs.length > 0 ? (
+              <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto">
+                {recommendation.extra_data.programs.map((program, index) => (
+                  <div key={index} className="bg-muted/30 p-3 rounded-lg border-l-2 border-primary/30">
+                    <h4 className="font-medium text-sm mb-1">{program.name || program.title || program}</h4>
+                    {program.description && (
+                      <p className="text-xs text-muted-foreground line-clamp-2">
+                        {program.description}
+                      </p>
+                    )}
+                    {program.department && (
+                      <p className="text-xs text-primary mt-1">
+                        Department: {program.department}
+                      </p>
+                    )}
+                    {program.degree_type && (
+                      <p className="text-xs text-muted-foreground">
+                        {program.degree_type}
+                      </p>
+                    )}
+                  </div>
+                ))}
               </div>
-
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Your User Score
-                </span>
-                <span className="text-sm font-medium">
-                  {recommendation.user_score}
-                </span>
-              </div>
-
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  University Score
-                </span>
-                <span className="text-sm font-medium">
-                  {recommendation.extra_data.university_score}
-                </span>
-              </div>
-
-              <div className="flex justify-between">
-                <span className="text-sm text-muted-foreground">
-                  Academic Score
-                </span>
-                <span className="text-sm font-medium">
-                  {recommendation.extra_data.academic_score}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <SectionHeader
-              icon={<DollarSign className="h-4 w-4" />}
-              title="Cost Information"
-            />
-
-            <div className="space-y-4">
-              <div className="bg-linear-to-r from-green-50 to-green-100 dark:from-green-950 dark:to-green-900 p-3 rounded-lg">
-                <p className="text-xs text-muted-foreground">
-                  In-State Cost per Credit
-                </p>
-                <p className="text-base font-medium">
-                  {formatCurrency(
-                    university.academics.cost_per_credit.in_state
-                  )}
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                <p className="text-sm font-medium mb-1">No Program Information</p>
+                <p className="text-xs">
+                  Program details are not available for this university in our recommendations.
                 </p>
               </div>
-
-              <div className="bg-linear-to-r from-blue-50 to-blue-100 dark:from-blue-950 dark:to-blue-900 p-3 rounded-lg">
-                <p className="text-xs text-muted-foreground">
-                  Out-of-State Cost per Credit
-                </p>
-                <p className="text-base font-medium">
-                  {formatCurrency(
-                    university.academics.cost_per_credit.out_of_state
-                  )}
-                </p>
-              </div>
-            </div>
+            )}
           </div>
         </TabsContent>
 
@@ -667,7 +627,6 @@ function RecommendationComparisonCard({
         <TabsContent value="match" className="space-y-4">
           <div className="space-y-3">
             <SectionHeader
-              icon={<Award className="h-4 w-4" />}
               title="Why This College Matches Your Profile"
             />
 
@@ -695,7 +654,6 @@ function RecommendationComparisonCard({
 
           <div className="space-y-3">
             <SectionHeader
-              icon={<Lightbulb className="h-4 w-4" />}
               title="Recommendations for You"
             />
 
@@ -723,7 +681,6 @@ function RecommendationComparisonCard({
 
           <div className="space-y-3">
             <SectionHeader
-              icon={<CheckCircle className="h-4 w-4" />}
               title="Match Indicators"
             />
 
@@ -799,17 +756,8 @@ function RecommendationComparisonCard({
 }
 
 // Helper component for section headers
-function SectionHeader({
-  icon,
-  title,
-}: {
-  icon: React.ReactNode;
-  title: string;
-}) {
+function SectionHeader({ title }: { title: string }) {
   return (
-    <div className="flex items-center gap-2 font-medium mb-2">
-      {icon}
-      <h4 className="text-sm">{title}</h4>
-    </div>
+    <h4 className="text-sm font-medium mb-2">{title}</h4>
   );
 }

@@ -20,8 +20,12 @@ import {
   School,
   Globe,
   UniversityIcon,
+  Search,
+  Filter,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Collapsible,
   CollapsibleContent,
@@ -34,6 +38,17 @@ import type { University } from "@/types/university";
 import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
 import { CPCPricingRules, PricingOverride } from "@/types/admin-universtiy";
+import {
+  formatCurrency,
+  formatPercentage,
+  formatSchoolSize,
+  formatScoreRange,
+  formatCGPARange,
+  formatScore,
+  formatGPAScore,
+  hasValidScoreData,
+  safeGet as saflyGet
+} from "@/lib/university-formatting";
 import { useQuery } from "@tanstack/react-query";
 import { fetchWithAuth } from "@/lib/api";
 
@@ -48,42 +63,15 @@ export default function UniversityProfile({
   const [academicOpen, setAcademicOpen] = useState(true);
   const [programsOpen, setProgramsOpen] = useState(false);
   const [athleticsOpen, setAthleticsOpen] = useState(false);
+  const [programSearch, setProgramSearch] = useState("");
+  const [selectedLevel, setSelectedLevel] = useState("all");
+  const [sportsSearch, setSportsSearch] = useState("");
 
   const [bannerPhotoError, setBannerPhotoError] = useState(false);
   const [logoError, setLogoError] = useState(false);
 
-  // Helper function to format currency
-  const formatCurrency = (amount: number | undefined | null) => {
-    if (amount === undefined || amount === null) return "Not available";
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    }).format(amount);
-  };
-
-  // Helper function to format percentage
-  const formatPercentage = (value: number | undefined | null) => {
-    if (value === undefined || value === null) return "0%";
-
-    // Clamp value to a maximum of 1
-    const clampedValue = Math.min(Math.max(value, 0), 1);
-
-    return new Intl.NumberFormat("en-US", {
-      style: "percent",
-      maximumFractionDigits: 1,
-    }).format(clampedValue);
-  };
-
-  // Safe access helper function with improved error handling
-  const safeGet = <T,>(accessor: () => T, fallback: T): T => {
-    try {
-      const value = accessor();
-      return value !== undefined && value !== null ? value : fallback;
-    } catch (e) {
-      return fallback;
-    }
-  };
+  // Keep local safeGet to avoid conflicts with imported one
+  const safeGet = saflyGet;
 
   // Get university name
   const universityName = university.name || "University";
@@ -242,21 +230,23 @@ export default function UniversityProfile({
   );
 
   return (
-    <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8">
-      {/* Back Button */}
-      <Button
-        variant="ghost"
-        size="sm"
-        className="mb-4 flex items-center gap-1 hover:bg-muted/50"
-        onClick={() => window.history.back()}
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Back
-      </Button>
+    <div className="max-w-7xl mx-auto p-4 md:p-6 lg:p-8 relative">
+      {/* Sticky Back Button */}
+      <div className="fixed top-24 left-4 z-50 md:absolute md:top-0 md:left-0 md:z-auto">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-10 h-10 p-0 rounded-full shadow-lg bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-all duration-200"
+          onClick={() => window.history.back()}
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span className="sr-only">Back</span>
+        </Button>
+      </div>
 
       {/* Hero Section */}
-      <div className="relative rounded-2xl overflow-hidden mb-8">
-        {/* Banner Photo */}
+      <div className="relative rounded-3xl overflow-hidden mb-8 shadow-2xl">
+        {/* Banner Photo with Enhanced Fallback */}
         {!bannerPhotoError && bannerUrl && isValidUrl(bannerUrl) ? (
           <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
             <Image
@@ -267,48 +257,74 @@ export default function UniversityProfile({
               onError={() => setBannerPhotoError(true)}
               priority
             />
+            {/* Overlay gradient */}
+            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
           </div>
         ) : (
-          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] bg-muted/30 rounded-2xl"></div>
+          <div className="w-full h-[200px] md:h-[300px] lg:h-[400px] relative">
+            {/* Modern gradient fallback */}
+            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 opacity-90"></div>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-white/10"></div>
+            
+            {/* Animated background pattern */}
+            <div className="absolute inset-0">
+              <div className="absolute top-10 left-10 w-32 h-32 bg-white/10 rounded-full blur-xl animate-pulse"></div>
+              <div className="absolute top-20 right-20 w-24 h-24 bg-white/10 rounded-full blur-lg animate-pulse delay-300"></div>
+              <div className="absolute bottom-20 left-1/3 w-40 h-40 bg-white/10 rounded-full blur-2xl animate-pulse delay-700"></div>
+            </div>
+            
+            {/* Centered university icon and text */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="text-center">
+                <div className="w-20 h-20 mx-auto mb-4 bg-white/20 backdrop-blur-sm rounded-2xl flex items-center justify-center">
+                  <GraduationCap className="w-10 h-10 text-white" />
+                </div>
+                <h2 className="text-white text-lg font-semibold opacity-90">Campus View</h2>
+                <p className="text-white/70 text-sm">Image not available</p>
+              </div>
+            </div>
+          </div>
         )}
 
-        {/* University Logo */}
-        <div className="absolute bottom-4 left-4 bg-card rounded-lg p-4 w-24 h-24 md:w-32 md:h-32 opacity-90 flex items-center justify-center shadow-lg">
+        {/* University Logo with Enhanced Design */}
+        <div className="absolute bottom-6 left-6 bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-2xl p-4 w-28 h-28 md:w-36 md:h-36 flex items-center justify-center shadow-2xl border border-white/20">
           {!logoError && logoUrl && isValidUrl(logoUrl) ? (
             <div className="relative w-full h-full">
               <Image
                 src={logoUrl || "/placeholder.svg"}
                 alt={`${universityName} logo`}
                 fill
-                className="object-contain"
+                className="object-contain p-2"
                 onError={() => setLogoError(true)}
               />
             </div>
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-main/10 rounded-lg">
-              <GraduationCap className="w-12 h-12 md:w-16 md:h-16 text-main" />
+            <div className="w-full h-full flex items-center justify-center">
+              <div className="w-16 h-16 md:w-20 md:h-20 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+                <GraduationCap className="w-8 h-8 md:w-10 md:h-10 text-white" />
+              </div>
             </div>
           )}
         </div>
 
-        {/* Status Badges */}
-        <div className="absolute bottom-4 right-4 flex flex-wrap gap-2">
+        {/* Enhanced Status Badges */}
+        <div className="absolute bottom-6 right-6 flex flex-col gap-2 items-end">
           {schoolType && (
-            <div className="bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md border">
-              <Building2 className="w-4 h-4" />
-              {schoolType}
+            <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl px-4 py-2 text-sm flex items-center gap-2 shadow-lg border border-white/20">
+              <Building2 className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <span className="font-medium">{schoolType}</span>
             </div>
           )}
           {universityGroup && (
-            <div className="bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md border">
-              <UniversityIcon className="w-4 h-4" />
-              {universityGroup}
+            <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl px-4 py-2 text-sm flex items-center gap-2 shadow-lg border border-white/20">
+              <UniversityIcon className="w-4 h-4 text-purple-600 dark:text-purple-400" />
+              <span className="font-medium">{universityGroup}</span>
             </div>
           )}
           {region && division && (
-            <div className="bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 text-sm flex items-center gap-2 shadow-md border">
-              <Globe className="w-4 h-4" />
-              {region}, {division}
+            <div className="bg-white/95 dark:bg-gray-900/95 backdrop-blur-sm rounded-xl px-4 py-2 text-sm flex items-center gap-2 shadow-lg border border-white/20">
+              <Globe className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="font-medium">{region}, {division}</span>
             </div>
           )}
         </div>
@@ -316,111 +332,114 @@ export default function UniversityProfile({
 
       {/* University Info */}
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-2">
+        <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+          <div className="flex-1">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 dark:from-white dark:via-gray-100 dark:to-white bg-clip-text text-transparent">
               {universityName}
             </h1>
-            <div className="flex items-center text-muted-foreground">
-              <MapPin className="w-4 h-4 mr-2" />
-              {city && state
-                ? `${city}, ${state}`
-                : address
-                  ? address
-                  : "Location not available"}
+            <div className="flex items-center text-muted-foreground mb-4">
+              <div className="w-5 h-5 bg-red-500 rounded-full mr-3 flex items-center justify-center">
+                <MapPin className="w-3 h-3 text-white" />
+              </div>
+              <span className="text-lg">
+                {city && state
+                  ? `${city}, ${state}`
+                  : address
+                    ? address
+                    : "Location not available"}
+              </span>
             </div>
+            {description && (
+              <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+                <p className="text-muted-foreground leading-relaxed">{description}</p>
+              </div>
+            )}
           </div>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row gap-3">
             {websiteUrl && (
               <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
-                <Button className="flex items-center gap-2">
-                  Visit Website <ExternalLink className="w-4 h-4" />
+                <Button size="lg" className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2">
+                  <Globe className="w-4 h-4" />
+                  Visit Website
+                  <ExternalLink className="w-4 h-4" />
                 </Button>
               </Link>
             )}
           </div>
         </div>
 
-        {/* Description */}
-        {description && <p className="text-muted-foreground">{description}</p>}
-
         {/* Quick Stats */}
-        <div className="grid grid-cols-3 md:grid-cols-3 gap-4 my-6">
-          <div className="bg-linear-to-br from-[hsl(var(--primary)/0.08)] to-[hsl(var(--primary)/0.16)] dark:from-[hsl(var(--primary)/0.2)] dark:to-[hsl(var(--primary)/0.3)] p-4 rounded-lg shadow-xs">
-            <p className="text-sm text-muted-foreground">Acceptance Rate</p>
-            <p className="text-xl font-semibold">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
+          <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
+              <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">Acceptance Rate</p>
+            </div>
+            <p className="text-xl font-bold text-emerald-900 dark:text-emerald-100">
               {formatPercentage(admissionRate)}
             </p>
             {admissionRate !== null && (
               <Progress
-                indicatorClassName="bg-primary"
-                value={admissionRate * 100}
+                indicatorClassName="bg-emerald-500"
+                value={admissionRate}
                 max={100}
-                className="h-1.5 mt-2"
+                className="h-2 mt-3 bg-emerald-200 dark:bg-emerald-900"
               />
             )}
           </div>
-          <div className="bg-linear-to-br from-[hsl(var(--success)/0.08)] to-[hsl(var(--success)/0.16)] dark:from-[hsl(var(--success)/0.2)] dark:to-[hsl(var(--success)/0.3)] p-4 rounded-lg shadow-xs">
-            <p className="text-sm text-muted-foreground">Graduation Rate</p>
-            <p className="text-xl font-semibold">
+          <div className="bg-gradient-to-br from-orange-50 to-amber-100 dark:from-orange-950/50 dark:to-amber-900/50 p-4 rounded-xl border border-orange-200 dark:border-orange-800">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
+              <p className="text-sm font-medium text-orange-700 dark:text-orange-300">Graduation Rate</p>
+            </div>
+            <p className="text-xl font-bold text-orange-900 dark:text-orange-100">
               {formatPercentage(graduationRate)}
             </p>
             {graduationRate !== null && (
               <Progress
-                indicatorClassName="bg-[hsl(var(--success))]"
-                value={graduationRate * 100}
+                indicatorClassName="bg-orange-500"
+                value={graduationRate}
                 max={100}
-                className="h-1.5 mt-2 bg-muted"
+                className="h-2 mt-3 bg-orange-200 dark:bg-orange-900"
               />
             )}
           </div>
-          <div className="bg-linear-to-br from-[hsl(var(--accent)/0.08)] to-[hsl(var(--accent)/0.16)] dark:from-[hsl(var(--accent)/0.2)] dark:to-[hsl(var(--accent)/0.3)] p-4 rounded-lg shadow-xs">
-            <p className="text-sm text-muted-foreground">SAT Range</p>
-            <p className="text-xl font-semibold">
-              {satScores?.min != null ? `${satScores.min}` : "Not available"}-
-              {satScores?.max != null ? `${satScores.max}` : "1600"}
+          <div className="bg-gradient-to-br from-purple-50 to-pink-100 dark:from-purple-950/50 dark:to-pink-900/50 p-4 rounded-xl border border-purple-200 dark:border-purple-800">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
+              <p className="text-sm font-medium text-purple-700 dark:text-purple-300">School Size</p>
+            </div>
+            <p className="text-xl font-bold text-purple-900 dark:text-purple-100">
+              {safeGet(() => university.school_size, null) ? formatSchoolSize(university.school_size) : "N/A"}
             </p>
-            {satScores && (
-              <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
-                <span>Min: {satScores.min}</span>
-                <span>Avg: {satScores.avg}</span>
-                <span>
-                  Max: {satScores?.max != null ? `${satScores.max}` : "1600"}
-                </span>
-              </div>
+            {university.school_size && (
+              <p className="text-xs text-purple-600 dark:text-purple-400 mt-2">students</p>
             )}
           </div>
-          {/* <div className="bg-linear-to-br from-amber-50 to-amber-100 dark:from-amber-950 dark:to-amber-900 p-4 rounded-lg shadow-xs">
-            <p className="text-sm text-muted-foreground">In-State Tuition</p>
-            <p className="text-xl font-semibold">
-              {formatCurrency(university.academics?.tuition?.in_state)}
-            </p>
-            {inStateTuition !== null && outStateTuition !== null && (
-              <p className="text-xs text-muted-foreground mt-2">
-                Out-of-State: {formatCurrency(outStateTuition)}
-              </p>
-            )}
-          </div> */}
         </div>
 
         {/* Contact Info Collapsible */}
         <Collapsible
           open={contactInfoOpen}
           onOpenChange={setContactInfoOpen}
-          className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
+          className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
         >
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-            <div className="flex items-center gap-2">
-              <Phone className="w-5 h-5 text-primary" />
-              <span className="font-medium text-lg">Contact Information</span>
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:from-blue-950 dark:hover:to-indigo-950 rounded-2xl transition-all duration-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
+                <Phone className="w-5 h-5 text-white" />
+              </div>
+              <span className="font-semibold text-xl">Contact Information</span>
             </div>
-            <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                contactInfoOpen ? "transform rotate-180" : ""
-              }`}
-            />
+            <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  contactInfoOpen ? "transform rotate-180" : ""
+                }`}
+              />
+            </div>
           </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-card">
+          <CollapsibleContent className="px-6 pb-6 pt-2 border-t border-gray-100 dark:border-gray-800 bg-gradient-to-b from-gray-50/50 to-white dark:from-gray-800/50 dark:to-gray-900">
             <div className="space-y-4">
               {contactPhone && (
                 <div className="flex items-center space-x-3">
@@ -483,341 +502,290 @@ export default function UniversityProfile({
         <Collapsible
           open={admissionsOpen}
           onOpenChange={setAdmissionsOpen}
-          className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
+          className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
         >
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-            <div className="flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-accent" />
-              <span className="font-medium text-lg">
+          <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-green-50 dark:hover:from-emerald-950 dark:hover:to-green-950 rounded-2xl transition-all duration-200">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center">
+                <GraduationCap className="w-5 h-5 text-white" />
+              </div>
+              <span className="font-semibold text-xl">
                 Admissions Information
               </span>
             </div>
-            <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${
-                admissionsOpen ? "transform rotate-180" : ""
-              }`}
-            />
+            <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  admissionsOpen ? "transform rotate-180" : ""
+                }`}
+              />
+            </div>
           </CollapsibleTrigger>
           <CollapsibleContent className="p-4 border-t bg-card">
-            <Tabs defaultValue="stats" className="w-full">
-              <TabsList className="grid w-full grid-cols-3 mb-4">
-                <TabsTrigger value="stats">Statistics</TabsTrigger>
+            <Tabs defaultValue="scores" className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-4">
                 <TabsTrigger value="scores">Test Scores</TabsTrigger>
                 <TabsTrigger value="deadlines">Deadlines</TabsTrigger>
               </TabsList>
 
-              <TabsContent value="stats" className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
-                    <h3 className="font-medium">Admission Statistics</h3>
-                    <div className="space-y-2">
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Acceptance Rate
-                        </span>
-                        <span className="font-medium">
-                          {formatPercentage(admissionRate)}
-                        </span>
+
+              <TabsContent value="scores" className="space-y-6">
+                <div className="mb-6">
+                  <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
+                    <BarChart3 className="w-6 h-6 text-indigo-600" />
+                    Test Score Ranges
+                  </h3>
+                  <p className="text-muted-foreground">
+                    Score ranges based on admitted student data
+                  </p>
+                </div>
+
+                {/* Score Cards Grid - Side by Side */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {/* SAT Card */}
+                  {satScores ? (
+                    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-6 rounded-2xl border border-blue-200 dark:border-blue-800 shadow-lg">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
+                          <BarChart3 className="h-5 w-5 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-lg text-blue-900 dark:text-blue-100">SAT</h4>
                       </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Graduation Rate
-                        </span>
-                        <span className="font-medium">
-                          {formatPercentage(graduationRate)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-muted-foreground">
-                          Test Optional
-                        </span>
-                        <span className="font-medium">
-                          {testOptional !== null
-                            ? testOptional
-                              ? "Yes"
-                              : "No"
-                            : "Not available"}
-                        </span>
+                      <div className="text-center">
+                        <div className="text-4xl font-bold text-blue-900 dark:text-blue-100 mb-2">
+                          {formatScoreRange(satScores.min ?? null, satScores.avg ?? null, satScores.perc50 ?? null, satScores.perc75 ?? null)}
+                        </div>
+                        <p className="text-blue-600 dark:text-blue-400 font-medium">Score Range</p>
                       </div>
                     </div>
+                  ) : (
+                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-gray-400 rounded-xl flex items-center justify-center">
+                          <BarChart3 className="h-5 w-5 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-lg text-gray-600 dark:text-gray-400">SAT</h4>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-medium text-gray-500 dark:text-gray-400 mb-2">N/A</div>
+                        <p className="text-gray-500 dark:text-gray-500">Not available</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* ACT Card */}
+                  {actScores ? (
+                    <div className="bg-gradient-to-br from-indigo-50 to-purple-100 dark:from-indigo-950/50 dark:to-purple-900/50 p-6 rounded-2xl border border-indigo-200 dark:border-indigo-800 shadow-lg">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center">
+                          <BarChart3 className="h-5 w-5 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-lg text-indigo-900 dark:text-indigo-100">ACT</h4>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-4xl font-bold text-indigo-900 dark:text-indigo-100 mb-2">
+                          {formatScoreRange(actScores.min ?? null, actScores.avg ?? null, actScores.perc50 ?? null, actScores.perc75 ?? null)}
+                        </div>
+                        <p className="text-indigo-600 dark:text-indigo-400 font-medium">Score Range</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-gray-400 rounded-xl flex items-center justify-center">
+                          <BarChart3 className="h-5 w-5 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-lg text-gray-600 dark:text-gray-400">ACT</h4>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-medium text-gray-500 dark:text-gray-400 mb-2">N/A</div>
+                        <p className="text-gray-500 dark:text-gray-500">Not available</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* GPA Card */}
+                  {cgpaScores ? (
+                    <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-lg">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center">
+                          <School className="h-5 w-5 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-lg text-emerald-900 dark:text-emerald-100">GPA</h4>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-4xl font-bold text-emerald-900 dark:text-emerald-100 mb-2">
+                          {formatCGPARange(cgpaScores.min ?? null, cgpaScores.avg ?? null, cgpaScores.perc50 ?? null, cgpaScores.perc75 ?? null)}
+                        </div>
+                        <p className="text-emerald-600 dark:text-emerald-400 font-medium">GPA Range</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-10 h-10 bg-gray-400 rounded-xl flex items-center justify-center">
+                          <School className="h-5 w-5 text-white" />
+                        </div>
+                        <h4 className="font-semibold text-lg text-gray-600 dark:text-gray-400">GPA</h4>
+                      </div>
+                      <div className="text-center">
+                        <div className="text-2xl font-medium text-gray-500 dark:text-gray-400 mb-2">N/A</div>
+                        <p className="text-gray-500 dark:text-gray-500">Not available</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Additional Info */}
+                <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+                  <div className="text-center">
+                    <h4 className="font-medium mb-2">About Test Scores</h4>
+                    <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
+                      {testOptional === true 
+                        ? "This university is test-optional. You may choose whether to submit test scores as part of your application."
+                        : testOptional === false
+                        ? "Test scores are required for admission to this university."
+                        : "Test score requirement information is not available."
+                      }
+                    </p>
                   </div>
                 </div>
               </TabsContent>
 
-              <TabsContent value="scores" className="space-y-6">
-                {satScores && (
-                  <div className="space-y-4">
-                    <h3 className="font-medium flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-accent" />
-                      SAT Score Distribution
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-accent/10 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          25th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {satScores.perc25 != null
-                            ? satScores.perc25
-                            : "Not available"}
-                        </p>
-                      </div>
-                      <div className="bg-accent/15 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          Median (50th)
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {satScores.perc50 != null
-                            ? satScores.perc50
-                            : "Not available"}
-                        </p>
-                      </div>
-                      <div className="bg-accent/10 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          75th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {satScores.perc75 != null
-                            ? satScores.perc75
-                            : "Not available"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center mt-2">
-                      <span className="text-sm text-muted-foreground">
-                        Min:{" "}
-                        {satScores.min != null
-                          ? satScores.min
-                          : "Not available"}
-                      </span>
-                      <span className="text-sm font-medium">
-                        Average:{" "}
-                        {satScores.avg != null
-                          ? satScores.avg
-                          : "Not available"}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        Max:{" "}
-                        {satScores.max != null
-                          ? satScores.max
-                          : "Not available"}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {actScores && (
-                  <div className="space-y-4">
-                    <h3 className="font-medium flex items-center gap-2">
-                      <BarChart3 className="h-4 w-4 text-primary" />
-                      ACT Score Distribution
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-primary/10 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          25th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {actScores.perc25 != null
-                            ? actScores.perc25
-                            : "Not available"}
-                        </p>
-                      </div>
-                      <div className="bg-primary/15 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          Median (50th)
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {actScores.perc50 != null
-                            ? actScores.perc50
-                            : "Not available"}
-                        </p>
-                      </div>
-                      <div className="bg-primary/10 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          75th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {actScores.perc75 != null
-                            ? actScores.perc75
-                            : "Not available"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center mt-2">
-                      <span className="text-sm text-muted-foreground">
-                        Min:{" "}
-                        {actScores.min != null
-                          ? actScores.min
-                          : "Not available"}
-                      </span>
-                      <span className="text-sm font-medium">
-                        Average:{" "}
-                        {actScores.avg != null
-                          ? actScores.avg
-                          : "Not available"}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        Max:{" "}
-                        {actScores.max != null
-                          ? actScores.max
-                          : "Not available"}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {cgpaScores && (
-                  <div className="space-y-4">
-                    <h3 className="font-medium flex items-center gap-2">
-                      <School className="h-4 w-4 text-[hsl(var(--success))]" />
-                      GPA Distribution
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      <div className="bg-[hsl(var(--success))]/10 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          25th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {cgpaScores.perc25 != null &&
-                          typeof cgpaScores.perc25 === "number"
-                            ? cgpaScores.perc25.toFixed(2)
-                            : "Not available"}
-                        </p>
-                      </div>
-                      <div className="bg-[hsl(var(--success))]/15 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          Median (50th)
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {cgpaScores.perc50 != null &&
-                          typeof cgpaScores.perc50 === "number"
-                            ? cgpaScores.perc50.toFixed(2)
-                            : "Not available"}
-                        </p>
-                      </div>
-                      <div className="bg-[hsl(var(--success))]/10 p-4 rounded-lg">
-                        <p className="text-sm text-muted-foreground">
-                          75th Percentile
-                        </p>
-                        <p className="text-xl font-semibold">
-                          {cgpaScores.perc75 != null &&
-                          typeof cgpaScores.perc75 === "number"
-                            ? cgpaScores.perc75.toFixed(2)
-                            : "Not available"}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex justify-between items-center mt-2">
-                      <span className="text-sm text-muted-foreground">
-                        Min:{" "}
-                        {cgpaScores.min != null
-                          ? cgpaScores.min.toFixed(2)
-                          : "Not available"}
-                      </span>
-                      <span className="text-sm font-medium">
-                        Average:{" "}
-                        {cgpaScores.avg != null
-                          ? cgpaScores.avg.toFixed(2)
-                          : "Not available"}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {!satScores && !actScores && !cgpaScores && (
-                  <p className="text-muted-foreground">
-                    No test score information available
-                  </p>
-                )}
-              </TabsContent>
-
-              <TabsContent value="deadlines" className="space-y-4">
-                {safeGet(() => university.academics?.deadline, null) !==
-                null ? (
-                  <div className="space-y-4">
-                    <h3 className="font-medium flex items-center gap-2">
-                      <Calendar className="h-4 w-4 text-destructive" />
-                      Application Deadlines
-                    </h3>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                      {university.academics?.deadline?.early_action && (
-                        <div className="border p-4 rounded-lg">
-                          <p className="text-sm text-muted-foreground">
-                            Early Action
-                          </p>
-                          <p className="text-lg font-semibold">
-                            {university.academics?.deadline?.early_action}
-                          </p>
-                        </div>
-                      )}
-                      {university.academics?.deadline?.regular && (
-                        <div className="border p-4 rounded-lg">
-                          <p className="text-sm text-muted-foreground">
-                            Regular Decision
-                          </p>
-                          <p className="text-lg font-semibold">
-                            {university.academics?.deadline?.regular}
-                          </p>
-                        </div>
-                      )}
-                      {university.academics?.deadline?.transfer && (
-                        <div className="border p-4 rounded-lg">
-                          <p className="text-sm text-muted-foreground">
-                            Transfer
-                          </p>
-                          <p className="text-lg font-semibold">
-                            {university.academics?.deadline?.transfer}
-                          </p>
-                        </div>
-                      )}
+              <TabsContent value="deadlines" className="space-y-8">
+                {safeGet(() => university.academics?.deadline, null) !== null ? (
+                  <div className="space-y-8">
+                    <div className="text-center mb-8">
+                      <h3 className="font-semibold text-xl mb-2 flex items-center justify-center gap-2">
+                        <Calendar className="w-6 h-6 text-red-600" />
+                        Application Timeline
+                      </h3>
+                      <p className="text-muted-foreground">
+                        Important dates for your application journey
+                      </p>
                     </div>
 
-                    <h3 className="font-medium mt-6 flex items-center gap-2">
-                      <ExternalLink className="h-4 w-4 text-primary" />
-                      Application Methods
-                    </h3>
-                    <div className="space-y-2">
-                      {commonAppUrl && (
-                        <div className="flex justify-between items-center border p-3 rounded-lg">
-                          <span className="font-medium">
-                            Common Application
-                          </span>
-                          <Link
-                            href={commonAppUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline flex items-center gap-1"
-                          >
-                            <Button size="sm" variant="outline">
-                              Apply <ExternalLink className="h-3 w-3 ml-1" />
-                            </Button>
-                          </Link>
-                        </div>
-                      )}
-                      {institutionUrl && (
-                        <div className="flex justify-between items-center border p-3 rounded-lg">
-                          <span className="font-medium">
-                            Institutional Application
-                          </span>
-                          <Link
-                            href={institutionUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary hover:underline flex items-center gap-1"
-                          >
-                            <Button size="sm" variant="outline">
-                              Apply <ExternalLink className="h-3 w-3 ml-1" />
-                            </Button>
-                          </Link>
+                    {/* Horizontal Timeline */}
+                    <div className="relative">
+                      {/* Timeline Line */}
+                      <div className="absolute top-1/2 left-0 right-0 h-1 bg-gradient-to-r from-red-200 via-orange-200 to-green-200 dark:from-red-800 dark:via-orange-800 dark:to-green-800 rounded-full transform -translate-y-1/2"></div>
+                      
+                      {/* Timeline Items */}
+                      <div className="relative flex justify-between items-center py-8">
+                        {/* Early Action */}
+                        {university.academics?.deadline?.early_action && (
+                          <div className="flex flex-col items-center group">
+                            <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
+                              <Calendar className="w-8 h-8 text-white" />
+                            </div>
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-red-200 dark:border-red-800 shadow-xl min-w-[160px] text-center">
+                              <h4 className="font-semibold text-red-700 dark:text-red-300 mb-1">Early Action</h4>
+                              <p className="text-lg font-bold text-red-900 dark:text-red-100">{university.academics.deadline.early_action}</p>
+                              <p className="text-xs text-red-600 dark:text-red-400 mt-1">Non-binding</p>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Regular Decision */}
+                        {university.academics?.deadline?.regular && (
+                          <div className="flex flex-col items-center group">
+                            <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
+                              <GraduationCap className="w-8 h-8 text-white" />
+                            </div>
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-orange-200 dark:border-orange-800 shadow-xl min-w-[160px] text-center">
+                              <h4 className="font-semibold text-orange-700 dark:text-orange-300 mb-1">Regular Decision</h4>
+                              <p className="text-lg font-bold text-orange-900 dark:text-orange-100">{university.academics.deadline.regular}</p>
+                              <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">Standard deadline</p>
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Transfer */}
+                        {university.academics?.deadline?.transfer && (
+                          <div className="flex flex-col items-center group">
+                            <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
+                              <Users className="w-8 h-8 text-white" />
+                            </div>
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-green-200 dark:border-green-800 shadow-xl min-w-[160px] text-center">
+                              <h4 className="font-semibold text-green-700 dark:text-green-300 mb-1">Transfer</h4>
+                              <p className="text-lg font-bold text-green-900 dark:text-green-100">{university.academics.deadline.transfer}</p>
+                              <p className="text-xs text-green-600 dark:text-green-400 mt-1">For transfers</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Application Methods */}
+                    <div className="space-y-6">
+                      <div className="text-center">
+                        <h4 className="font-semibold text-lg mb-2 flex items-center justify-center gap-2">
+                          <ExternalLink className="w-5 h-5 text-indigo-600" />
+                          How to Apply
+                        </h4>
+                        <p className="text-muted-foreground text-sm">
+                          Choose your preferred application method
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {commonAppUrl && (
+                          <div className="bg-gradient-to-br from-indigo-50 to-blue-100 dark:from-indigo-950/50 dark:to-blue-900/50 rounded-2xl p-6 border border-indigo-200 dark:border-indigo-800 shadow-lg">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h5 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">Common Application</h5>
+                                <p className="text-sm text-indigo-700 dark:text-indigo-300 mb-4">Apply through the Common App platform</p>
+                                <Link href={commonAppUrl} target="_blank" rel="noopener noreferrer">
+                                  <Button className="bg-indigo-600 hover:bg-indigo-700 text-white">
+                                    <ExternalLink className="w-4 h-4 mr-2" />
+                                    Apply Now
+                                  </Button>
+                                </Link>
+                              </div>
+                              <div className="w-16 h-16 bg-indigo-500 rounded-2xl flex items-center justify-center">
+                                <GraduationCap className="w-8 h-8 text-white" />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {institutionUrl && (
+                          <div className="bg-gradient-to-br from-purple-50 to-pink-100 dark:from-purple-950/50 dark:to-pink-900/50 rounded-2xl p-6 border border-purple-200 dark:border-purple-800 shadow-lg">
+                            <div className="flex items-center justify-between">
+                              <div>
+                                <h5 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">Direct Application</h5>
+                                <p className="text-sm text-purple-700 dark:text-purple-300 mb-4">Apply directly through the university</p>
+                                <Link href={institutionUrl} target="_blank" rel="noopener noreferrer">
+                                  <Button className="bg-purple-600 hover:bg-purple-700 text-white">
+                                    <ExternalLink className="w-4 h-4 mr-2" />
+                                    Apply Now
+                                  </Button>
+                                </Link>
+                              </div>
+                              <div className="w-16 h-16 bg-purple-500 rounded-2xl flex items-center justify-center">
+                                <School className="w-8 h-8 text-white" />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      {!commonAppUrl && !institutionUrl && (
+                        <div className="text-center py-8 bg-gray-50 dark:bg-gray-900 rounded-2xl">
+                          <ExternalLink className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                          <p className="text-muted-foreground">No application methods available</p>
                         </div>
                       )}
                     </div>
                   </div>
                 ) : (
-                  <p className="text-muted-foreground">
-                    No deadline information available
-                  </p>
+                  <div className="text-center py-12">
+                    <Calendar className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                    <h4 className="font-medium mb-2">No Deadline Information</h4>
+                    <p className="text-muted-foreground">
+                      Application deadline information is not available for this university.
+                    </p>
+                  </div>
                 )}
               </TabsContent>
             </Tabs>
@@ -975,88 +943,158 @@ export default function UniversityProfile({
           <Collapsible
             open={programsOpen}
             onOpenChange={setProgramsOpen}
-            className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
+            className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
           >
-            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-indigo-500" />
-                <span className="font-medium text-lg">Academic Programs</span>
+            <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-indigo-50 hover:to-blue-50 dark:hover:from-indigo-950 dark:hover:to-blue-950 rounded-2xl transition-all duration-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <span className="font-semibold text-xl">Academic Programs</span>
+                  <p className="text-sm text-muted-foreground">{university.programs.length} programs available</p>
+                </div>
               </div>
-              <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${
-                  programsOpen ? "transform rotate-180" : ""
-                }`}
-              />
+              <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    programsOpen ? "transform rotate-180" : ""
+                  }`}
+                />
+              </div>
             </CollapsibleTrigger>
-            <CollapsibleContent className="p-4 border-t bg-card">
-              <div className="space-y-4">
-                {university.programs.map((program, index) => (
-                  <div
-                    key={index}
-                    className="border rounded-lg p-4 hover:bg-muted/10 transition-colors"
-                  >
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <h3 className="font-medium">{program.title}</h3>
-                        <p className="text-sm text-muted-foreground">
-                          • {program.duration}
-                        </p>
-                      </div>
-                      {program.credits && program.credits !== null && (
-                        <Badge variant="outline">
-                          {program.credits} Credits
-                        </Badge>
-                      )}
-                    </div>
-                    {program.credits &&
-                      program.credits !== null &&
-                      overrideCPC?.results &&
-                      defaultPricing?.cost_per_credit_in_state !== null &&
-                      defaultPricing?.cost_per_credit_out_of_state !== null && (
-                        <div className="mt-2 pt-2 border-t grid grid-cols-2 gap-2">
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              In-State Tuition
-                            </p>
-                            <p className="font-medium">
-                              {formatCurrency(
-                                calculateTuition(
-                                  program.level,
-                                  program.credits,
-                                  overrideCPC?.results,
-                                  defaultPricing?.cost_per_credit_in_state ??
-                                    null,
-                                  defaultPricing?.cost_per_credit_out_of_state ??
-                                    null,
-                                  "in"
-                                )
-                              )}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-muted-foreground">
-                              Out-of-State Tuition
-                            </p>
-                            <p className="font-medium">
-                              {formatCurrency(
-                                calculateTuition(
-                                  program.level,
-                                  program.credits,
-                                  overrideCPC?.results,
-                                  defaultPricing?.cost_per_credit_in_state ??
-                                    null,
-                                  defaultPricing?.cost_per_credit_out_of_state ??
-                                    null,
-                                  "out"
-                                )
-                              )}
-                            </p>
+            <CollapsibleContent className="px-6 pb-6 pt-2 border-t border-gray-100 dark:border-gray-800 bg-gradient-to-b from-gray-50/50 to-white dark:from-gray-800/50 dark:to-gray-900">
+              {/* Search and Filter */}
+              <div className="mb-6 space-y-4">
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Input
+                      placeholder="Search programs..."
+                      value={programSearch}
+                      onChange={(e) => setProgramSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <Select value={selectedLevel} onValueChange={setSelectedLevel}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                      <Filter className="w-4 h-4 mr-2" />
+                      <SelectValue placeholder="Filter by level" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Levels</SelectItem>
+                      <SelectItem value="3">Bachelor's</SelectItem>
+                      <SelectItem value="5">Master's</SelectItem>
+                      <SelectItem value="6">Doctoral</SelectItem>
+                      <SelectItem value="1">Certificate</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {/* Programs Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {university.programs
+                  .filter(program => {
+                    const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
+                    const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
+                    return matchesSearch && matchesLevel;
+                  })
+                  .slice(0, 12) // Limit to 12 programs for better performance
+                  .map((program, index) => (
+                    <div
+                      key={index}
+                      className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-md transition-all duration-200 hover:border-indigo-300 dark:hover:border-indigo-600"
+                    >
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-sm leading-tight mb-1">{program.title}</h4>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                            <span>• {program.duration}</span>
+                            {program.credits && (
+                              <span>• {program.credits} credits</span>
+                            )}
                           </div>
                         </div>
-                      )}
-                  </div>
-                ))}
+                        <Badge variant="outline" className="ml-2 text-xs">
+                          {program.level === 3 ? "Bachelor's" : 
+                           program.level === 5 ? "Master's" : 
+                           program.level === 6 ? "Doctoral" : 
+                           program.level === 1 ? "Certificate" : "Other"}
+                        </Badge>
+                      </div>
+                      
+                      {/* Pricing if available */}
+                      {program.credits &&
+                        program.credits !== null &&
+                        overrideCPC?.results &&
+                        defaultPricing?.cost_per_credit_in_state !== null &&
+                        defaultPricing?.cost_per_credit_out_of_state !== null && (
+                          <div className="pt-3 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                              <p className="text-muted-foreground mb-1">In-State</p>
+                              <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                {formatCurrency(
+                                  calculateTuition(
+                                    program.level,
+                                    program.credits,
+                                    overrideCPC?.results,
+                                    defaultPricing?.cost_per_credit_in_state ?? null,
+                                    defaultPricing?.cost_per_credit_out_of_state ?? null,
+                                    "in"
+                                  )
+                                )}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground mb-1">Out-of-State</p>
+                              <p className="font-semibold text-orange-600 dark:text-orange-400">
+                                {formatCurrency(
+                                  calculateTuition(
+                                    program.level,
+                                    program.credits,
+                                    overrideCPC?.results,
+                                    defaultPricing?.cost_per_credit_in_state ?? null,
+                                    defaultPricing?.cost_per_credit_out_of_state ?? null,
+                                    "out"
+                                  )
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                    </div>
+                  ))}
               </div>
+
+              {/* Show more indicator */}
+              {university.programs.filter(program => {
+                const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
+                const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
+                return matchesSearch && matchesLevel;
+              }).length > 12 && (
+                <div className="mt-6 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Showing 12 of {university.programs.filter(program => {
+                      const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
+                      const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
+                      return matchesSearch && matchesLevel;
+                    }).length} programs. Use search to find specific programs.
+                  </p>
+                </div>
+              )}
+
+              {/* No results */}
+              {university.programs.filter(program => {
+                const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
+                const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
+                return matchesSearch && matchesLevel;
+              }).length === 0 && (
+                <div className="text-center py-8">
+                  <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">No programs match your search criteria.</p>
+                </div>
+              )}
             </CollapsibleContent>
           </Collapsible>
         )}
@@ -1066,40 +1104,81 @@ export default function UniversityProfile({
           <Collapsible
             open={athleticsOpen}
             onOpenChange={setAthleticsOpen}
-            className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
+            className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
           >
-            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-500" />
-                <span className="font-medium text-lg">Athletics</span>
+            <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-50 dark:hover:from-amber-950 dark:hover:to-orange-950 rounded-2xl transition-all duration-200">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center">
+                  <Trophy className="w-5 h-5 text-white" />
+                </div>
+                <div className="text-left">
+                  <span className="font-semibold text-xl">Athletics</span>
+                  <p className="text-sm text-muted-foreground">{university.athletics.length} sports offered</p>
+                </div>
               </div>
-              <ChevronDown
-                className={`w-5 h-5 transition-transform duration-200 ${
-                  athleticsOpen ? "transform rotate-180" : ""
-                }`}
-              />
+              <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-200 ${
+                    athleticsOpen ? "transform rotate-180" : ""
+                  }`}
+                />
+              </div>
             </CollapsibleTrigger>
-            <CollapsibleContent className="p-4 border-t bg-card">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {university.athletics.map((sport, index) => (
-                  <div
-                    key={index}
-                    className="border rounded-lg p-3 flex justify-between items-center"
-                  >
-                    <div>
-                      <h3 className="font-medium">{sport.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {sport.division}
-                      </p>
-                    </div>
-                    <Badge
-                      variant={sport.div_num === 1 ? "default" : "secondary"}
-                    >
-                      Division {sport.div_num}
-                    </Badge>
-                  </div>
-                ))}
+            <CollapsibleContent className="px-6 pb-6 pt-2 border-t border-gray-100 dark:border-gray-800 bg-gradient-to-b from-gray-50/50 to-white dark:from-gray-800/50 dark:to-gray-900">
+              {/* Search */}
+              <div className="mb-6">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                  <Input
+                    placeholder="Search sports..."
+                    value={sportsSearch}
+                    onChange={(e) => setSportsSearch(e.target.value)}
+                    className="pl-10"
+                  />
+                </div>
               </div>
+
+              {/* Sports Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {university.athletics
+                  .filter(sport => sport.title.toLowerCase().includes(sportsSearch.toLowerCase()))
+                  .slice(0, 12)
+                  .map((sport, index) => (
+                    <div
+                      key={index}
+                      className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-md hover:border-primary/20 transition-all duration-200"
+                    >
+                      <div className="flex items-center justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold text-sm mb-1">{sport.title}</h4>
+                          <p className="text-xs text-muted-foreground">{sport.gender}</p>
+                        </div>
+                        {sport.division && (
+                          <Badge variant="secondary" className="text-xs">
+                            {sport.division}
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              {/* Show more button if there are more than 12 sports */}
+              {university.athletics.filter(sport => sport.title.toLowerCase().includes(sportsSearch.toLowerCase())).length > 12 && (
+                <div className="mt-6 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Showing 12 of {university.athletics.filter(sport => sport.title.toLowerCase().includes(sportsSearch.toLowerCase())).length} sports
+                  </p>
+                </div>
+              )}
+
+              {/* No results */}
+              {university.athletics.filter(sport => sport.title.toLowerCase().includes(sportsSearch.toLowerCase())).length === 0 && (
+                <div className="text-center py-8">
+                  <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-muted-foreground">No sports match your search criteria.</p>
+                </div>
+              )}
             </CollapsibleContent>
           </Collapsible>
         )}

@@ -1,18 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Loader2, Search } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import type {
   UniversityFilterResult,
   UniversityFilterParams,
 } from "@/types/university";
-import { useUniversityComparison } from "@/hooks/use-university-comparison";
 import {
   Pagination,
   PaginationContent,
@@ -46,16 +45,13 @@ export default function UniversityListWithComparison({
 }: UniversityListWithComparisonProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isComparisonOpen, openComparison, closeComparison } =
-    useUniversityComparison();
+  const [isPending, startTransition] = useTransition();
 
   // Track compared universities
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
 
-  // Track if comparison mode is active
-  const isComparisonActive = comparedUniversities.length > 0;
 
   // Track sheet open state for mobile filters
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -65,6 +61,48 @@ export default function UniversityListWithComparison({
     ...university,
     isCompared: comparedUniversities.includes(university.id),
   }));
+
+  // Check if any filters are active (excluding pagination and default values)
+  const hasActiveFilters = () => {
+    const {
+      skip,
+      limit,
+      name_search,
+      min_act_score,
+      max_act_score,
+      min_admission_rate,
+      max_admission_rate,
+      min_sat_score,
+      max_sat_score,
+      min_student_population,
+      max_student_population,
+      min_graduation_rate,
+      max_graduation_rate,
+      min_cgpa_score,
+      max_cgpa_score,
+      ownership_type,
+      state
+    } = currentFilters;
+
+    // Check if any non-default values are set
+    return !!(
+      name_search ||
+      (min_act_score !== undefined && min_act_score !== 0) ||
+      (max_act_score !== undefined && max_act_score !== 36) ||
+      (min_admission_rate !== undefined && min_admission_rate !== 0) ||
+      (max_admission_rate !== undefined && max_admission_rate !== 1) ||
+      (min_sat_score !== undefined && min_sat_score !== 400) ||
+      (max_sat_score !== undefined && max_sat_score !== 1600) ||
+      (min_student_population !== undefined && min_student_population !== 0) ||
+      (max_student_population !== undefined && max_student_population !== 99999) ||
+      (min_graduation_rate !== undefined && min_graduation_rate !== 0) ||
+      (max_graduation_rate !== undefined && max_graduation_rate !== 1) ||
+      (min_cgpa_score !== undefined && min_cgpa_score !== 0) ||
+      (max_cgpa_score !== undefined && max_cgpa_score !== 4) ||
+      ownership_type ||
+      state
+    );
+  };
 
   const handleToggleCompare = (id: string) => {
     setComparedUniversities((prev) => {
@@ -83,18 +121,20 @@ export default function UniversityListWithComparison({
 
   // Function to navigate with updated filters
   const navigateWithFilters = (newFilters: UniversityFilterParams) => {
-    // Create a new URLSearchParams object
-    const searchParams = new URLSearchParams();
+    startTransition(() => {
+      // Create a new URLSearchParams object
+      const searchParams = new URLSearchParams();
 
-    // Add each filter parameter if it has a value
-    Object.entries(newFilters).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== "") {
-        searchParams.append(key, value.toString());
-      }
+      // Add each filter parameter if it has a value
+      Object.entries(newFilters).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== "") {
+          searchParams.append(key, value.toString());
+        }
+      });
+
+      // Navigate to the same page with updated query parameters
+      router.push(`${pathname}?${searchParams.toString()}`);
     });
-
-    // Navigate to the same page with updated query parameters
-    router.push(`${pathname}?${searchParams.toString()}`);
   };
 
   // Handle pagination
@@ -251,17 +291,28 @@ export default function UniversityListWithComparison({
   };
 
   return (
-    <div className="flex flex-col md:flex-row gap-8">
-      <div className="flex-1">
+    <div className="flex flex-col md:flex-row gap-8 max-h-[calc(100vh-6rem)] overflow-hidden">
+      <div className="flex-1 flex flex-col min-h-0">
         {/* Sticky header section */}
-        <div className="sticky top-16 z-10 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
+        <div className="flex-shrink-0 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
-            <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
-              <span className="whitespace-nowrap">College List</span>
-              {/* <Badge variant="secondary" className="ml-2 font-normal">
-                {universities.length} of {pagination.totalCount}
-              </Badge> */}
-            </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
+                <span className="whitespace-nowrap">College List</span>
+                <Badge variant="secondary" className="ml-2 font-normal">
+                  {hasActiveFilters() ? (
+                    <>
+                      {universities.length} of {pagination.totalCount} results
+                    </>
+                  ) : (
+                    <>
+                      {universities.length} of {pagination.totalCount} colleges
+                    </>
+                  )}
+                </Badge>
+              </h2>
+              
+            </div>
 
             <PaginationControls />
 
@@ -271,48 +322,82 @@ export default function UniversityListWithComparison({
                 size="sm"
                 className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
                 disabled={
-                  comparedUniversities.length > 3 ||
-                  comparedUniversities.length === 1
+                  comparedUniversities.length < 2 || comparedUniversities.length > 3
                 }
               />
             )}
           </div>
         </div>
 
-        <div className="grid gap-4 xl:grid-cols-2">
-          {universitiesWithCompareState.map((university) => (
-            <UniversityCard
-              key={university.id}
-              university={university}
-              onToggleCompare={handleToggleCompare}
-              compareCount={comparedUniversities.length}
-              showCompare={true}
-            />
-          ))}
+        <ScrollArea className="flex-1 pr-4">
+          <div className="relative">
+            {/* Loading overlay for the list */}
+            {isPending && (
+              <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-40 flex items-center justify-center min-h-[400px] rounded-lg">
+                <div className="flex flex-col items-center gap-3">
+                  <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                  <p className="text-sm text-muted-foreground font-medium">Loading universities...</p>
+                </div>
+              </div>
+            )}
+            
+            <div className="grid gap-4 xl:grid-cols-2">
+              {universitiesWithCompareState.map((university) => (
+                <UniversityCard
+                  key={university.id}
+                  university={university}
+                  onToggleCompare={handleToggleCompare}
+                  compareCount={comparedUniversities.length}
+                  showCompare={true}
+                />
+              ))}
 
-          {universities.length === 0 && (
-            <div className="rounded-lg border bg-card p-6 text-center">
-              <p className="text-muted-foreground">
-                No colleges match your filters.
-              </p>
-              <Button
-                variant="link"
-                onClick={() =>
-                  handleFilterChange({
-                    limit: pagination.limit,
-                  })
-                }
-              >
-                Reset filters
-              </Button>
+              {universities.length === 0 && (
+                <div className="col-span-full">
+                  <div className="rounded-xl border-2 border-dashed border-border/60 bg-gradient-to-br from-card/50 to-muted/30 backdrop-blur-sm p-12 text-center">
+                    <div className="mx-auto w-16 h-16 rounded-full bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center mb-6">
+                      <Search className="h-7 w-7 text-muted-foreground" />
+                    </div>
+                    <h3 className="text-xl font-semibold text-foreground mb-3">
+                      {hasActiveFilters() ? "No colleges match your filters" : "No colleges found"}
+                    </h3>
+                    <p className="text-muted-foreground mb-6 max-w-md mx-auto leading-relaxed">
+                      {hasActiveFilters() 
+                        ? "We couldn't find any colleges that match your current search criteria. Try adjusting your filters or search terms to see more results."
+                        : "No colleges are currently available. Please try again later or contact support if this issue persists."
+                      }
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                      <Button
+                        variant="outline"
+                        onClick={() =>
+                          handleFilterChange({
+                            limit: pagination.limit,
+                          })
+                        }
+                        className="bg-background/50 hover:bg-background/80"
+                      >
+                        Clear All Filters
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => setIsFilterSheetOpen(true)}
+                        className="sm:hidden bg-background/50 hover:bg-background/80"
+                      >
+                        Adjust Filters
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </div>
+        </ScrollArea>
       </div>
 
-      {/* Desktop Filters - Now with ScrollArea */}
+      {/* Desktop Filters - Independent Scroll */}
       <div className="hidden md:block">
-        <div className="sticky top-20 w-80 shrink-0 space-y-5 border-l pl-6 h-[calc(100vh-5rem)]">
+        <div className="w-80 shrink-0 h-full">
           <ScrollArea className="h-full pr-4">
             <UniversityFilters
               currentFilters={currentFilters}
@@ -326,15 +411,22 @@ export default function UniversityListWithComparison({
       <div className="md:hidden">
         <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
           <SheetTrigger asChild>
-            <Button
-              variant="outline"
-              size="icon"
-              className="fixed bottom-4 right-4 h-12 w-12 rounded-full shadow-lg z-50"
-              onClick={() => setIsFilterSheetOpen(true)}
-            >
-              <SlidersHorizontal className="h-5 w-5" />
-              <span className="sr-only">Filters</span>
-            </Button>
+            <div className="fixed bottom-4 right-4 z-[60]">
+              {hasActiveFilters() && (
+                <Badge variant="outline" className="border-primary/50 text-primary mb-1 block text-xs">
+                  🔍 Active
+                </Badge>
+              )}
+              <Button
+                variant="outline"
+                size="icon"
+                className="h-12 w-12 rounded-full shadow-lg"
+                onClick={() => setIsFilterSheetOpen(true)}
+              >
+                <SlidersHorizontal className="h-5 w-5" />
+                <span className="sr-only">{hasActiveFilters() ? "Active Filters" : "Filters"}</span>
+              </Button>
+            </div>
           </SheetTrigger>
           <SheetContent side="right" className="w-full sm:w-[400px] p-0">
             <ScrollArea className="h-full">
