@@ -172,12 +172,7 @@ export default function TestInterface({ testId }: { testId: string }) {
       return Math.max(0, total - elapsed);
     }
     return total || null;
-  }, [
-    session?.test_info?.time_remaining_seconds,
-    session?.test_info?.started_at,
-    session?.test_info?.total_duration,
-    session?.test_info,
-  ]);
+  }, [session?.test_info]);
 
   const timeLeft = useTestTimer(baseRemaining, handleTimerExpire);
   const lowTime = timeLeft != null && timeLeft <= 5 * 60; // 5 minutes
@@ -234,30 +229,30 @@ export default function TestInterface({ testId }: { testId: string }) {
   );
 
   // Navigation functions
-  const goPrev = () => {
+  const goPrev = useCallback(() => {
     const newIndex = Math.max(0, currentQuestionIndex - 1);
 
     setCurrentQuestionIndex(newIndex);
-  };
+  }, [currentQuestionIndex]);
 
-  const goNext = () => {
+  const goNext = useCallback(() => {
     const newIndex = Math.min(
       allQuestionIds.length - 1,
       currentQuestionIndex + 1
     );
 
     setCurrentQuestionIndex(newIndex);
-  };
+  }, [currentQuestionIndex, allQuestionIds.length]);
 
   // Toggle flag for current question
-  const toggleFlagCurrent = () => {
+  const toggleFlagCurrent = useCallback(() => {
     const qid = currentQ?.question_data?.question_id;
     if (!qid) return;
     setFlaggedQuestions((prev) => ({
       ...prev,
       [qid]: !prev[qid],
     }));
-  };
+  }, [currentQ?.question_data?.question_id]);
 
   // Copy protection measures
   useEffect(() => {
