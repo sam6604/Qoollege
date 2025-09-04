@@ -34,20 +34,26 @@ jobs:
           echo "date=$(date +'%Y-%m-%d')" >> $GITHUB_OUTPUT
           echo "timestamp=$(date +'%Y%m%d_%H%M%S')" >> $GITHUB_OUTPUT
           
-          # Get commit message
-          echo "message<<EOF" >> $GITHUB_OUTPUT
-          git log -1 --pretty=%B >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          # Get commit message (properly escaped)
+          {
+            echo "message<<EOF"
+            git log -1 --pretty=%B
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
           
-          # Get diff
-          echo "diff<<EOF" >> $GITHUB_OUTPUT
-          git diff HEAD^ HEAD >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          # Get diff (properly escaped)
+          {
+            echo "diff<<EOF"
+            git diff HEAD^ HEAD
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
           
-          # Get changed files
-          echo "files<<EOF" >> $GITHUB_OUTPUT
-          git diff --name-status HEAD^ HEAD >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          # Get changed files (properly escaped)
+          {
+            echo "files<<EOF"
+            git diff --name-status HEAD^ HEAD
+            echo "EOF"
+          } >> $GITHUB_OUTPUT
 
       - name: Generate commit report with Claude API
         id: claude-analysis
@@ -59,7 +65,7 @@ jobs:
           
           # Prepare the prompt
           cat > prompt.txt << 'PROMPT_EOF'
-          Analyze this commit and generate a detailed commit report in Markdown format.
+          Generate a QA Update Report for the testing team about changes that have been deployed.
 
           Commit SHA: ${{ steps.commit-info.outputs.sha }}
           Commit Message: 
@@ -71,18 +77,36 @@ jobs:
           Diff:
           ${{ steps.commit-info.outputs.diff }}
 
-          Please create a comprehensive report that includes:
-          1. **Summary**: A brief overview of what changed
-          2. **Files Modified**: List of files changed with brief descriptions
-          3. **Code Analysis**:
-             - Key changes and their purpose
-             - Potential impacts on the system
-             - Code quality observations
-          4. **Risk Assessment**: Any potential issues or areas of concern
-          5. **Testing Recommendations**: Suggestions for testing these changes
-          6. **Documentation Notes**: Any documentation that might need updating
+          Create a QA Update Report with:
 
-          Format the report in clean Markdown suitable for documentation.
+          ## 🚀 Changes Deployed
+          Brief summary of what was changed/added/fixed in this deployment
+
+          ## 🎯 What QA Should Test
+          - Specific features/pages/functionality that were modified
+          - New features that need validation
+          - Bug fixes that need verification
+
+          ## 📋 Test Scenarios
+          - Step-by-step test cases for the changes
+          - Happy path scenarios
+          - Negative test cases
+
+          ## ⚠️ Corner Cases & Edge Cases
+          - Unusual scenarios that might break
+          - Boundary conditions to test
+          - Error handling scenarios
+
+          ## 🔄 Regression Testing Required
+          - Areas that might be impacted by these changes
+          - Related features to double-check
+
+          ## 📱 Testing Notes
+          - Any specific browsers/devices to focus on
+          - Performance considerations
+          - Data setup requirements
+
+          Write this as an update to the QA team explaining what just got deployed and what they need to test. Be specific and actionable.
           PROMPT_EOF
           
           # Call Claude API
@@ -103,7 +127,7 @@ jobs:
           )
           
           # Write the report
-          REPORT_FILE="commit-reports/${{ steps.commit-info.outputs.date }}/commit_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md"
+          REPORT_FILE="commit-reports/${{ steps.commit-info.outputs.date }}/qa-test-report_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md"
           echo "$REPORT" > "$REPORT_FILE"
           
           echo "Report generated at: $REPORT_FILE"
