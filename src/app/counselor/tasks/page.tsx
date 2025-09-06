@@ -70,6 +70,8 @@ async function getAssignedStudents(backendToken: string) {
 
     const data = await response.json();
 
+    console.log(data);
+
     // The API returns an array directly, so we just need to ensure it's an array
     if (Array.isArray(data)) {
       // Add default values for is_active and roles since they're not in the response

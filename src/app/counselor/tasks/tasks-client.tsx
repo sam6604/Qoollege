@@ -127,30 +127,43 @@ export function TasksClient({
 
   return (
     <>
-      {/* Header - Using responsive pattern from TaskTypesClient */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
-        <div>
+      {/* Header - Fixed alignment and spacing */}
+      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-4">
+        <div className="flex-1">
           <h1 className="text-2xl font-bold">Tasks</h1>
-          <p className="text-muted-foreground">Manage and track all assigned tasks</p>
+          <p className="text-muted-foreground mt-1">
+            Manage and track all assigned tasks
+          </p>
         </div>
-        <Button onClick={() => setIsSidebarOpen(true)} className="flex items-center gap-2 w-full sm:w-auto">
-          <Plus className="h-4 w-4" />
-          Create New Task
-        </Button>
+        <div className="flex justify-end">
+          <Button
+            onClick={() => setIsSidebarOpen(true)}
+            className="flex items-center gap-2 w-full sm:w-auto"
+          >
+            <Plus className="h-4 w-4" />
+            Create New Task
+          </Button>
+        </div>
       </div>
 
-      {/* Student Filter - Improved responsive layout */}
+      {/* Student Filter - Improved alignment */}
       <div className="mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <label htmlFor="student-filter" className="text-sm font-medium whitespace-nowrap">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <label
+              htmlFor="student-filter"
+              className="text-sm font-medium text-gray-700"
+            >
               Filter by Student:
             </label>
-            <Select value={selectedStudentId || "all"} onValueChange={handleStudentChange}>
-              <SelectTrigger className="w-full sm:w-[300px]">
+            <Select
+              value={selectedStudentId || "all"}
+              onValueChange={handleStudentChange}
+            >
+              <SelectTrigger className="w-fit">
                 <SelectValue placeholder="Select a student" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="text-left">
                 <SelectItem value="all">All Students</SelectItem>
                 {studentsData.map((student) => (
                   <SelectItem key={student.id} value={student.id}>
@@ -161,9 +174,9 @@ export function TasksClient({
             </Select>
           </div>
           {selectedStudent && (
-            <div className="text-sm text-muted-foreground">
+            <div className="text-sm text-muted-foreground bg-gray-50 px-3 py-2 rounded-md border">
               <span>Showing tasks for: </span>
-              <span className="font-medium">
+              <span className="font-medium text-gray-900">
                 {selectedStudent.first_name} {selectedStudent.last_name}
               </span>
             </div>
@@ -171,45 +184,60 @@ export function TasksClient({
         </div>
       </div>
 
-      {/* Tasks Content - Hybrid responsive layout */}
+      {/* Tasks Content - Improved responsive layout */}
       {tasksData.length === 0 ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center px-4">
-            <h2 className="text-lg sm:text-xl font-semibold mb-2">No tasks found</h2>
-            <p className="text-sm sm:text-base text-muted-foreground mb-4">
+        <div className="flex items-center justify-center min-h-[400px] py-12">
+          <div className="text-center max-w-md mx-auto px-6">
+            <h2 className="text-xl font-semibold mb-3 text-gray-900">
+              No tasks found
+            </h2>
+            <p className="text-base text-muted-foreground mb-6 leading-relaxed">
               {selectedStudent
                 ? `There are no tasks assigned to ${selectedStudent.first_name} ${selectedStudent.last_name} at the moment.`
                 : "There are no tasks assigned at the moment."}
             </p>
-            <Button onClick={() => setIsSidebarOpen(true)} className="flex items-center gap-2 w-full sm:w-auto">
+            <Button
+              onClick={() => setIsSidebarOpen(true)}
+              className="flex items-center gap-2 mx-auto"
+            >
               <Plus className="h-4 w-4" />
               Create First Task
             </Button>
           </div>
         </div>
       ) : (
-        <div className="flex flex-col md:flex-row gap-4 md:gap-6 md:overflow-x-auto md:pb-4 md:-mx-4 md:px-4 lg:mx-0 lg:px-0">
-          {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
-            <div
-              key={categoryName}
-              className={`shrink-0 w-full md:w-80 rounded-lg border-2 ${getCategoryColor(categoryName)}`}
-            >
-              {/* Category Header */}
-              <div className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)}`}>
-                <h3 className="font-semibold text-sm uppercase tracking-wide">{categoryName}</h3>
-                <p className="text-xs opacity-75">
-                  {tasks.length} task{tasks.length !== 1 ? "s" : ""}
-                </p>
-              </div>
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
+            {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
+              <div
+                key={categoryName}
+                className={`flex flex-col rounded-lg border-2 ${getCategoryColor(categoryName)} h-fit`}
+              >
+                {/* Category Header */}
+                <div
+                  className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)}`}
+                >
+                  <h3 className="font-semibold text-sm uppercase tracking-wide">
+                    {categoryName}
+                  </h3>
+                  <p className="text-xs opacity-75 mt-1">
+                    {tasks.length} task{tasks.length !== 1 ? "s" : ""}
+                  </p>
+                </div>
 
-              {/* Tasks List - Using your imported TaskCard component */}
-              <div className="p-4 space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto">
-                {tasks.map((task) => (
-                  <TaskCard key={task.id} task={task} onClick={() => handleTaskClick(task)} />
-                ))}
+                {/* Tasks List */}
+                <div className="flex-1 p-4 space-y-3 max-h-[500px] overflow-y-auto">
+                  {tasks.map((task) => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      onClick={() => handleTaskClick(task)}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )}
 

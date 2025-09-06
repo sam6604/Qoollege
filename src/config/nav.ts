@@ -31,6 +31,11 @@ export const navigationItems: NavItem[] = [
     href: "/chatbot",
     icon: MessageSquare,
   },
+  {
+    title: "Taskboard",
+    href: "/taskboard",
+    icon: Clipboard,
+  },
 
   {
     title: "Essay Genie",
@@ -67,11 +72,6 @@ export const navigationItems: NavItem[] = [
   //   href: "/help",
   //   icon: HelpCircle,
   // },
-  // {
-  //   title: "Taskboard",
-  //   href: "/counsellor-tasks",
-  //   icon: Clipboard,
-  // }
 ];
 
 export const accountItems: NavItem[] = [

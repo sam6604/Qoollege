@@ -50,11 +50,11 @@ export const parentNavigationItems: NavItem[] = [
   //   href: "/help",
   //   icon: HelpCircle,
   // },
-  // {
-  //   title: "Taskboard",
-  //   href: "/counsellor-tasks",
-  //   icon: Clipboard,
-  // }
+  {
+    title: "Taskboard",
+    href: "/tasks",
+    icon: Clipboard,
+  },
 ];
 
 export const parentAccountItems: NavItem[] = [

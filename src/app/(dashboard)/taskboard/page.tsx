@@ -72,6 +72,10 @@ export default async function StudentTasksPage() {
     redirect("/sign-in");
   }
 
+  if (!session.user.isActive) {
+    redirect("/");
+  }
+
   if (!session.user.roles.includes("STUDENT")) {
     redirect("/access-denied");
   }
@@ -82,13 +86,6 @@ export default async function StudentTasksPage() {
 
     return (
       <div className="container mx-auto py-6">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold">My Tasks</h1>
-          <p className="text-muted-foreground mt-2">
-            View and manage your assigned tasks.
-          </p>
-        </div>
-
         <TasksClient
           tasksData={tasks}
           backendToken={session.backendToken}

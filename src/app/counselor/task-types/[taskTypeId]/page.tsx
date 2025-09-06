@@ -44,7 +44,7 @@ async function getTaskCategories(backendToken: string) {
     }
 
     const data = await response.json();
-    return Array.isArray(data) ? data : [];
+    return Array.isArray(data.data) ? data.data : [];
   } catch (error) {
     console.error("Error fetching task categories:", error);
     return [];

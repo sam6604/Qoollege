@@ -58,6 +58,7 @@ const PREMIUM_FEATURES = [
   "/essay-genie",
   "/linked-accounts",
   "/recommendations",
+  "/taskboard",
 ];
 
 function NavItem({

@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+
 export default function CounsellorPage() {
-  return <div>Counsellor Page</div>;
+  redirect("/counselor/tasks");
 }
