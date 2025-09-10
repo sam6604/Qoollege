@@ -85,6 +85,7 @@ export default function University() {
     { value: "has_athletics", label: "Has Athletics", checked: false },
     { value: "has_no_athletics", label: "Has No Athletics", checked: false },
   ]);
+  
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -127,6 +128,7 @@ export default function University() {
     () => athleticsOptions.find((opt) => opt.checked)?.value,
     [athleticsOptions]
   );
+
 
   const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
     queryKey: ["groupsData"],
@@ -501,6 +503,7 @@ export default function University() {
     );
   };
 
+
   const clearStateFilters = () => {
     setStateOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
@@ -531,6 +534,26 @@ export default function University() {
     );
   };
 
+
+  // Calculate active filters count
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (statusOptions.some(opt => opt.checked)) count++;
+    if (stateOptions.some(opt => opt.checked)) count++;
+    if (groupOptions.some(opt => opt.checked)) count++;
+    if (assigneeOptions.some(opt => opt.checked)) count++;
+    if (programsOptions.some(opt => opt.checked)) count++;
+    if (athleticsOptions.some(opt => opt.checked)) count++;
+    return count;
+  }, [statusOptions, stateOptions, groupOptions, assigneeOptions, programsOptions, athleticsOptions]);
+
+  // Function to get filtered status options
+  const getFilteredStatusOptions = useCallback(() => {
+    return statusOptions.filter(option =>
+      option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
+    );
+  }, [statusOptions, statusFilterSearch]);
+
   const handleEdit = (id: string) => {
     router.push(`/admin/universities/${id}`);
   };
@@ -557,15 +580,6 @@ export default function University() {
   const clearStatusFilters = () => {
     setStatusOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
-    );
-  };
-
-  // Get filtered status options based on search
-  const getFilteredStatusOptions = () => {
-    if (!statusFilterSearch) return statusOptions;
-
-    return statusOptions.filter((option) =>
-      option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
     );
   };
 
@@ -877,8 +891,6 @@ export default function University() {
       </div>
     );
   }
-  // Count active filters
-  const activeFiltersCount = statusOptions.filter((opt) => opt.checked).length;
   // Count selected rows
   const selectedCount = Object.keys(rowSelection).length;
 

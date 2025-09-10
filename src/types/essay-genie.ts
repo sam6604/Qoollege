@@ -34,6 +34,10 @@ export interface TransformedUniversity {
     university_group: string | null;
     created_by: string | null;
     assigned_to: string | null;
+    // AI Data Completion fields (stored in extra_data)
+    ai_completion_status?: 'pending' | 'complete';
+    ai_last_processed?: string | null;
+    has_ai_exceptions?: boolean;
 }
 
 export interface TransformedUniversityWithRecommendations {

@@ -281,6 +281,15 @@ export interface UniversityResponse {
   extracurriculars?: Extracurricular[] | null;
 }
 
+export interface UniversityExtraData {
+  id: string;
+  university_id: string;
+  key: string;
+  value: string;
+  created_at: string;
+  updated_at?: string | null;
+}
+
 export interface UniversityFieldSource {
   university_id: string;
   field: string;
