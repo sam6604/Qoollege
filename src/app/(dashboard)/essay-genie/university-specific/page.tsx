@@ -245,14 +245,11 @@ export default function UniversitySpecificPage() {
               <label className="text-sm font-medium">Search for any university:</label>
               <UniversityProgramSelector
                 selectedUniversity={selectedUniversity}
-                selectedProgram={null}
                 onUniversitySelect={(university) => {
                   setSelectedUniversity(university);
                   setSelectedUniversityId(university?.id || null);
                   setSelectedProgram(null);
                 }}
-                onProgramSelect={() => {}}
-                showProgramSelector={false}
               />
             </div>
 

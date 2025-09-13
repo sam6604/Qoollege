@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${(session as any).accessToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
