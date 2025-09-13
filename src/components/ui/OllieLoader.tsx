@@ -8,13 +8,15 @@ interface OllieLoaderProps {
   speed?: number;
   className?: string;
   showBorder?: boolean;
+  variation?: 'default' | 'genie';
 }
 
 export default function OllieLoader({ 
   size = 150, 
   speed = 400,
   className = '',
-  showBorder = true 
+  showBorder = true,
+  variation = 'default'
 }: OllieLoaderProps) {
   const [currentFrame, setCurrentFrame] = useState(1);
   const totalFrames = 9;
@@ -27,10 +29,14 @@ export default function OllieLoader({
     return () => clearInterval(interval);
   }, [speed]);
 
+  const imagePath = variation === 'genie' 
+    ? `/assets/loader-genie/ollie_${currentFrame.toString().padStart(2, '0')}.webp`
+    : `/assets/loader/ollie_${currentFrame.toString().padStart(2, '0')}.webp`;
+
   return (
     <div className={`inline-block ${showBorder ? 'border-2 border-gray-400  p-0' : ''} ${className}`}>
       <Image
-        src={`/assets/loader/ollie_${currentFrame.toString().padStart(2, '0')}.webp`}
+        src={imagePath}
         alt="Loading..."
         width={size}
         height={size}

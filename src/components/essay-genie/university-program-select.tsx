@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { ChevronDown, Loader2 } from "lucide-react";
+import { useState, useEffect, useMemo } from "react";
+import { ChevronDown, Loader2, University } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -23,55 +23,29 @@ import type {
   TransformedUniversityWithRecommendations,
   ApiResponse,
 } from "@/types/essay-genie";
-import toast from "react-hot-toast";
-import { useQueries, useQuery } from "@tanstack/react-query";
-import { RecommendationResponse } from "@/types/recommendation";
+import { useQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 
 interface UniversityProgramSelectorProps {
   selectedUniversity: { id: string; name: string } | null;
-  selectedProgram: { id: string; name: string; designation: string } | null;
   onUniversitySelect: (university: { id: string; name: string }) => void;
-  onProgramSelect: (program: {
-    id: string;
-    name: string;
-    designation: string;
-  }) => void;
 }
 
 export default function UniversityProgramSelector({
   selectedUniversity,
-  selectedProgram,
   onUniversitySelect,
-  onProgramSelect,
 }: UniversityProgramSelectorProps) {
   const [openUniversity, setOpenUniversity] = useState(false);
-  const [openProgram, setOpenProgram] = useState(false);
   const [universities, setUniversities] = useState<
     TransformedUniversityWithRecommendations[]
   >([]);
   const [recommendedUniversities, setRecommendedUniversities] = useState<
     TransformedUniversityWithRecommendations[]
   >([]);
-  const [programs, setPrograms] = useState<any[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoadingUniversities, setIsLoadingUniversities] = useState(false);
-  const [isLoadingPrograms, setIsLoadingPrograms] = useState(false);
   const session = useSession();
 
-  const LEVEL_DESIGNATION_MAPPING = useMemo(
-    () => ({
-      1: "Undergraduate Certificate or Diploma",
-      2: "Associate's Degree",
-      3: "Bachelor's Degree",
-      4: "Post-baccalaureate Certificate",
-      5: "Master's Degree",
-      6: "Doctoral Degree",
-      7: "First Professional Degree",
-      8: "Graduate/Professional Certificate",
-    }),
-    []
-  );
 
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
@@ -121,7 +95,6 @@ export default function UniversityProgramSelector({
 
     if (error) {
       console.error("Failed to fetch colleges:", error);
-      toast.error("Failed to load colleges");
       setIsLoadingUniversities(false);
       return;
     }
@@ -138,66 +111,17 @@ export default function UniversityProgramSelector({
     setUniversities(transformedData);
     setIsLoadingUniversities(false);
   };
-  const fetchPrograms = useCallback(
-    async (universityId: string) => {
-      setPrograms([]);
-      setIsLoadingPrograms(true);
-
-      const { data, error } = await tryCatch(
-        fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`
-        )
-      );
-
-      if (error) {
-        console.error("Failed to fetch programs:", error);
-        toast.error("Failed to load programs");
-        setIsLoadingPrograms(false);
-        return;
-      }
-
-      const result = await data.json();
-
-      const mappedPrograms = (result.programs || []).map((program: any) => ({
-        ...program,
-        designation:
-          program.designation?.trim() ||
-          LEVEL_DESIGNATION_MAPPING[
-            program.level as keyof typeof LEVEL_DESIGNATION_MAPPING
-          ] ||
-          "",
-      }));
-
-      setPrograms(mappedPrograms);
-      setIsLoadingPrograms(false);
-    },
-    [LEVEL_DESIGNATION_MAPPING]
-  );
 
   useEffect(() => {
     fetchUniversities(debouncedSearchQuery);
   }, [debouncedSearchQuery]);
 
-  useEffect(() => {
-    if (selectedUniversity) {
-      fetchPrograms(selectedUniversity.id);
-      onProgramSelect({ id: "", name: "", designation: "" }); // Reset program selection
-    }
-  }, [selectedUniversity, onProgramSelect, fetchPrograms]);
 
   const handleUniversitySelect = (university: { id: string; name: string }) => {
     onUniversitySelect(university);
     setOpenUniversity(false);
   };
 
-  const handleProgramSelect = (program: {
-    id: string;
-    name: string;
-    designation: string;
-  }) => {
-    onProgramSelect(program);
-    setOpenProgram(false);
-  };
 
   const recommendedIds = useMemo(
     () => new Set(recommendedUniversities.map((r) => r.id)),
@@ -205,17 +129,16 @@ export default function UniversityProgramSelector({
   );
 
   return (
-    <div className="grid md:grid-cols-2 gap-4">
+    <div className="grid gap-4 grid-cols-1">
       {/* University Selector */}
       <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground">College</label>
         <Popover open={openUniversity} onOpenChange={setOpenUniversity}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
               role="combobox"
               aria-expanded={openUniversity}
-              className="w-full justify-between h-12 text-left font-normal border hover:border-ring focus:border-ring transition-colors"
+              className="w-full justify-between h-12 text-left font-normal border hover:border-ring focus:border-ring transition-colors rounded-sm"
             >
               <span className="truncate">
                 {selectedUniversity
@@ -297,77 +220,10 @@ export default function UniversityProgramSelector({
             </Command>
           </PopoverContent>
         </Popover>
+        
+       
       </div>
 
-      {/* Program Selector */}
-      <div className="space-y-2">
-        <label className="text-sm font-medium text-foreground">Program</label>
-        <Popover open={openProgram} onOpenChange={setOpenProgram}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              role="combobox"
-              aria-expanded={openProgram}
-              disabled={!selectedUniversity}
-              className="w-full justify-between h-12 text-left font-normal border hover:border-ring focus:border-ring transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <span className="truncate">
-                {selectedProgram && selectedProgram.name
-                  ? selectedProgram.designation
-                    ? `${selectedProgram.name} (${selectedProgram.designation})`
-                    : selectedProgram.name
-                  : "Select program..."}
-              </span>
-              <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-full p-0" align="start">
-            <Command>
-              <CommandInput placeholder="Search programs..." />
-              <CommandList>
-                <CommandEmpty>
-                  {isLoadingPrograms ? (
-                    <div className="flex items-center justify-center gap-2 py-4">
-                      <Loader2 className="h-4 w-4 text-primary animate-spin mr-2" />
-                      <span>Loading programs...</span>
-                    </div>
-                  ) : (
-                    "No programs found."
-                  )}
-                </CommandEmpty>
-                <CommandGroup>
-                  {programs
-                    .filter(
-                      (program) =>
-                        program.id !== undefined && program.id !== null
-                    )
-                    .map((program, idx) => (
-                      <CommandItem
-                        key={`${program.id}-${idx}`}
-                        value={`${program.title} (${program.designation})`}
-                        onSelect={() =>
-                          handleProgramSelect({
-                            id: program.id,
-                            name: program.title,
-                            designation: program.designation,
-                          })
-                        }
-                        className="cursor-pointer"
-                      >
-                        <div>
-                          <div className="font-medium">{program.title}</div>
-                          <div className="text-sm text-muted-foreground">
-                            {program.designation}
-                          </div>
-                        </div>
-                      </CommandItem>
-                    ))}
-                </CommandGroup>
-              </CommandList>
-            </Command>
-          </PopoverContent>
-        </Popover>
-      </div>
     </div>
   );
 }

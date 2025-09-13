@@ -48,11 +48,13 @@ export interface TransformedUniversityWithRecommendations {
 
 export interface essayPiq {
     id: number;
-    universityId: string;
-    programId: string;
+    universityId: string | null;
+    programId: string | null;
     question: string;
     wordLimit: number;
     ucq_generated: boolean;
+    universityName?: string | null;
+    programName?: string | null;
 }
 
 export interface Ucqs {
@@ -69,6 +71,7 @@ export interface PiqDrafts {
 export interface PiqDetails {
     submission_id: string;
     main_piq_question: string;
+    word_limit?: number;
     ucqs: Ucqs[];
     piq_drafts: PiqDrafts[]
 }

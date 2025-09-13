@@ -24,10 +24,10 @@ export default function EssayGenieDashboard({
   const filteredData = data.length
     ? data.filter(
         (item) =>
-          item.university_name
+          (item.university_name || "General PIQs")
             .toLowerCase()
             .includes(filterText.toLowerCase()) ||
-          item.program_name.toLowerCase().includes(filterText.toLowerCase())
+          (item.program_name || "Standalone Questions").toLowerCase().includes(filterText.toLowerCase())
       )
     : [];
 
@@ -42,97 +42,50 @@ export default function EssayGenieDashboard({
     );
   }
 
+  // Simple list view without any headers or extra UI elements
   return (
-    <div className="space-y-4">
-      <div className="mb-4">
-        <Input
-          type="text"
-          placeholder="Filter by college or program..."
-          value={filterText}
-          onChange={(e) => setFilterText(e.target.value)}
-          className="max-w-sm"
-        />
-      </div>
-      {filteredData.length === 0 && data.length > 0 ? (
-        <div className="text-center py-12">
-          <BookOpen className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium mb-2">No matching essays found</h3>
-          <p className="text-muted-foreground">
-            Try adjusting your filter or start a new essay.
-          </p>
+    <div className="space-y-1">
+      {filteredData.map((item, index) => (
+        <div
+          key={`${item.university_id || 'standalone'}-${item.program_id || 'standalone'}`}
+          className="flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors cursor-pointer group"
+          onClick={() => {
+            if (item.university_id && item.program_id) {
+              router.push(`/essay-genie/${item.university_id}/${item.program_id}`);
+            } else {
+              router.push('/essay-genie/standalone');
+            }
+          }}
+        >
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className="flex items-center gap-2 flex-1 min-w-0">
+              <span className="font-medium text-sm truncate group-hover:text-primary transition-colors">
+                {item.university_name || "General"}
+              </span>
+              {item.program_name && item.program_name !== "Standalone Questions" && (
+                <>
+                  <span className="text-muted-foreground">·</span>
+                  <span className="text-xs text-muted-foreground truncate">
+                    {item.program_name}
+                  </span>
+                </>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <div className={`px-2 py-1 rounded-full text-xs ${
+                item.university_id && item.program_id 
+                  ? 'bg-blue-100 text-blue-700' 
+                  : 'bg-green-100 text-green-700'
+              }`}>
+                {item.university_id && item.program_id ? 'Specific' : 'General'}
+              </div>
+              <span className="text-xs text-muted-foreground">
+                {item.total_piq_submissions} PIQ{item.total_piq_submissions !== 1 ? 's' : ''}
+              </span>
+            </div>
+          </div>
         </div>
-      ) : (
-        <>
-          <div className="flex items-center justify-between mb-6">
-            <h3 className="text-lg font-semibold">Your Essay Progress</h3>
-            <Badge variant="secondary" className="flex items-center gap-1">
-              <TrendingUp className="h-3 w-3" />
-              {filteredData.length} Program
-              {filteredData.length !== 1 ? "s" : ""}
-            </Badge>
-          </div>
-
-          <div className="grid gap-4">
-            {filteredData.map((item, index) => (
-              <Card
-                key={`${item.university_id}-${item.program_id}`}
-                className="border hover:border-ring transition-all duration-200 cursor-pointer group hover:shadow-md"
-                onClick={() =>
-                  router.push(
-                    `/essay-genie/${item.university_id}/${item.program_id}`
-                  )
-                }
-              >
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
-                        <div className="p-2 bg-primary/10 rounded-lg group-hover:bg-primary/20 transition-colors">
-                          <BookOpen className="h-4 w-4 text-primary" />
-                        </div>
-                        <div>
-                          <h4 className="font-semibold group-hover:text-primary transition-colors">
-                            {item.university_name}
-                          </h4>
-                          <p className="text-sm text-muted-foreground">
-                            {item.program_name}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-6 mt-4">
-                        <div className="flex items-center gap-2">
-                          <CheckCircle className="h-4 w-4 text-green-500 dark:text-green-400" />
-                          <span className="text-sm text-muted-foreground">
-                            {item.total_piq_submissions} PIQ
-                            {item.total_piq_submissions !== 1 ? "s" : ""}{" "}
-                            Submitted
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right">
-                      <Badge
-                        variant={
-                          item.total_piq_submissions > 0
-                            ? "default"
-                            : "secondary"
-                        }
-                        className="mb-2"
-                      >
-                        {item.total_piq_submissions > 0
-                          ? "In Progress"
-                          : "Not Started"}
-                      </Badge>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
-      )}
+      ))}
     </div>
   );
 }
