@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { Save, Loader2, Check, ChevronsUpDown, Plus } from "lucide-react";
+import { Save, Loader2, Check, ChevronsUpDown, Plus, Sparkles } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -32,6 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
+import OllieLoader from "@/components/ui/OllieLoader";
 import type { Task, tUser } from "@/types/task";
 
 interface TaskType {
@@ -71,6 +72,9 @@ export function TasksClient({
   const [taskTypes, setTaskTypes] = useState<TaskType[]>([]);
   const [isLoadingTaskTypes, setIsLoadingTaskTypes] = useState(false);
   const [openTaskTypeCombobox, setOpenTaskTypeCombobox] = useState(false);
+
+  // Default tasks state
+  const [isCreatingDefaultTasks, setIsCreatingDefaultTasks] = useState(false);
 
   // Group tasks by category
   const groupedTasks = useMemo(() => {
@@ -183,7 +187,7 @@ export function TasksClient({
         title: title.trim(),
         description: description.trim(),
         type_id: taskTypeId,
-        status: "Pending",
+        status: "pending",
         assigned_to: currentUserId, // Student assigns task to themselves
       };
 
@@ -251,6 +255,61 @@ export function TasksClient({
     return colors[Math.abs(hash) % colors.length];
   };
 
+  const handleCreateDefaultTasks = async () => {
+    setIsCreatingDefaultTasks(true);
+    
+    // Track start time for minimum loading duration
+    const startTime = Date.now();
+    const minimumLoadingTime = 5000; // 5 seconds
+
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/populate-default-tasks`,
+        { method: "POST" },
+        backendToken
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.detail || errorData.message || "Failed to create default tasks"
+        );
+      }
+
+      const result = await response.json();
+      
+      // Calculate remaining time to meet minimum loading duration
+      const elapsedTime = Date.now() - startTime;
+      const remainingTime = minimumLoadingTime - elapsedTime;
+      
+      if (remainingTime > 0) {
+        // Wait for the remaining time to complete minimum loading duration
+        await new Promise(resolve => setTimeout(resolve, remainingTime));
+      }
+      
+      toast.success(`Created ${result.created_tasks_count} default tasks successfully!`);
+
+      // Refresh the page to show the new tasks
+      router.refresh();
+    } catch (error) {
+      console.error("Error creating default tasks:", error);
+      
+      // Even on error, ensure minimum loading time
+      const elapsedTime = Date.now() - startTime;
+      const remainingTime = minimumLoadingTime - elapsedTime;
+      
+      if (remainingTime > 0) {
+        await new Promise(resolve => setTimeout(resolve, remainingTime));
+      }
+      
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create default tasks"
+      );
+    } finally {
+      setIsCreatingDefaultTasks(false);
+    }
+  };
+
   const selectedTaskType = Array.isArray(taskTypes)
     ? taskTypes.find((type) => type.id === taskTypeId)
     : null;
@@ -278,34 +337,138 @@ export function TasksClient({
 
       {/* Tasks Content */}
       {tasksData.length === 0 ? (
-        <div className="flex items-center justify-center min-h-[400px] py-12">
-          <div className="text-center max-w-md mx-auto px-6">
-            <h2 className="text-xl font-semibold mb-3 text-gray-900">
-              No tasks assigned
-            </h2>
-            <p className="text-base text-muted-foreground mb-6 leading-relaxed">
-              You currently have no tasks assigned to you. Create your first
-              task to get started!
-            </p>
-            <Button
-              onClick={handleCreateTaskOpen}
-              className="flex items-center gap-2 mx-auto"
-            >
-              <Plus className="h-4 w-4" />
-              Create Your First Task
-            </Button>
+        <div className="min-h-[500px] py-12">
+          <div className="max-w-4xl mx-auto px-6">
+            {isCreatingDefaultTasks ? (
+              <div className="relative flex flex-col items-center justify-center py-20 min-h-[60vh]">
+                {/* Animated background elements */}
+                <div className="absolute inset-0 overflow-hidden pointer-events-none">
+                  <div className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-blue-400/20 to-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
+                  <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-pink-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+                  <div className="absolute top-20 right-20 w-32 h-32 bg-gradient-to-br from-yellow-400/30 to-orange-600/30 rounded-full blur-2xl animate-bounce delay-500"></div>
+                  
+                  {/* Edge fade effects */}
+                  <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white via-white/80 to-transparent"></div>
+                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/80 to-transparent"></div>
+                  <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white via-white/80 to-transparent"></div>
+                  <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white via-white/80 to-transparent"></div>
+                </div>
+                
+                {/* Main content */}
+                <div className="relative z-10 flex flex-col items-center">
+                  {/* Loader with glowing effect */}
+                  <div className="relative">
+                    <div className="absolute inset-0 animate-ping bg-blue-400/30 rounded-full blur-xl scale-150"></div>
+                    <OllieLoader className="relative z-10 drop-shadow-2xl" />
+                  </div>
+                  
+                  {/* Animated text */}
+                  <div className="mt-12 text-center space-y-4">
+                    <h2 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent animate-pulse">
+                      ✨ Creating Magic ✨
+                    </h2>
+                    <p className="text-lg font-semibold text-gray-700 animate-bounce delay-300">
+                      Crafting your personalized college journey...
+                    </p>
+                    <p className="text-sm text-gray-500 animate-pulse delay-700">
+                      🚀 Initializing essential tasks • Building your success roadmap
+                    </p>
+                  </div>
+                  
+                  {/* Progress dots */}
+                  <div className="flex space-x-2 mt-8">
+                    <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
+                    <div className="w-3 h-3 bg-purple-500 rounded-full animate-bounce delay-150"></div>
+                    <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce delay-300"></div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="text-center mb-8">
+                  <h2 className="text-2xl font-bold mb-3 text-gray-900">
+                    Get Started with Your College Journey
+                  </h2>
+                  <p className="text-lg text-muted-foreground leading-relaxed">
+                    Choose how you'd like to begin organizing your college preparation tasks
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {/* Default Tasks Section */}
+                  <div className="bg-gradient-to-br from-blue-50 to-indigo-100 rounded-xl border-2 border-blue-200 p-8 text-center relative overflow-hidden">
+                    <div className="relative z-10">
+                      <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Sparkles className="h-8 w-8 text-white" />
+                      </div>
+                      <h3 className="text-xl font-bold mb-3 text-blue-900">
+                        Start with Default Tasks
+                      </h3>
+                      <p className="text-blue-700 mb-6 leading-relaxed">
+                        Get a comprehensive college prep checklist with 18 pre-built tasks covering academics, testing, applications, and more.
+                      </p>
+                      <Button
+                        onClick={handleCreateDefaultTasks}
+                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                        size="lg"
+                      >
+                        <Sparkles className="h-5 w-5" />
+                        Create Default Tasks
+                      </Button>
+                    </div>
+                    <div className="absolute top-4 right-4 opacity-20">
+                      <div className="text-6xl">🎓</div>
+                    </div>
+                  </div>
+
+                  {/* Custom Tasks Section */}
+                  <div className="bg-gradient-to-br from-gray-50 to-slate-100 rounded-xl border-2 border-gray-200 p-8 text-center relative overflow-hidden">
+                    <div className="relative z-10">
+                      <div className="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Plus className="h-8 w-8 text-white" />
+                      </div>
+                      <h3 className="text-xl font-bold mb-3 text-gray-900">
+                        Create Custom Task
+                      </h3>
+                      <p className="text-gray-700 mb-6 leading-relaxed">
+                        Start from scratch with your own personalized tasks. Perfect for unique goals and specific requirements.
+                      </p>
+                      <Button
+                        onClick={handleCreateTaskOpen}
+                        variant="outline"
+                        className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                        size="lg"
+                      >
+                        <Plus className="h-5 w-5" />
+                        Create Your First Task
+                      </Button>
+                    </div>
+                    <div className="absolute top-4 right-4 opacity-20">
+                      <div className="text-6xl">✏️</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-center mt-8">
+                  <p className="text-sm text-muted-foreground">
+                    Don't worry, you can always create custom tasks later and mix both approaches!
+                  </p>
+                </div>
+              </>
+            )}
           </div>
         </div>
       ) : (
-        <div className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-6">
-            {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
+        <div className="space-y-0 h-[calc(100vh-14.5rem)] overflow-hidden">
+          <div className="overflow-x-auto h-full">
+            <div className="flex gap-6 min-w-max pb-4 h-full" style={{ minWidth: 'fit-content' }}>
+              {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
               <div
                 key={categoryName}
-                className={`flex flex-col rounded-lg border-2 ${getCategoryColor(categoryName)} h-fit`}
+                className={`flex flex-col rounded-lg border-2 ${getCategoryColor(categoryName)} w-80 flex-shrink-0 h-full`}
               >
                 <div
-                  className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)}`}
+                  className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)} flex-shrink-0`}
                 >
                   <h3 className="font-semibold text-sm uppercase tracking-wide">
                     {categoryName}
@@ -314,7 +477,7 @@ export function TasksClient({
                     {tasks.length} task{tasks.length !== 1 ? "s" : ""}
                   </p>
                 </div>
-                <div className="flex-1 p-4 space-y-3 max-h-[500px] overflow-y-auto">
+                <div className="flex-1 p-4 space-y-3 overflow-y-auto min-h-0">
                   {tasks.map((task) => (
                     <TaskCard
                       key={task.id}
@@ -325,6 +488,7 @@ export function TasksClient({
                 </div>
               </div>
             ))}
+            </div>
           </div>
         </div>
       )}
@@ -443,12 +607,12 @@ export function TasksClient({
               <Label htmlFor="status">Status</Label>
               <Input
                 id="status"
-                value="Pending"
+                value="pending"
                 disabled
                 className="bg-muted"
               />
               <p className="text-xs text-muted-foreground">
-                New tasks are automatically set to Pending status
+                New tasks are automatically set to pending status
               </p>
             </div>
 
