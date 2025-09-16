@@ -359,7 +359,7 @@ export function TasksClient({
                   {/* Loader with glowing effect */}
                   <div className="relative">
                     <div className="absolute inset-0 animate-ping bg-blue-400/30 rounded-full blur-xl scale-150"></div>
-                    <OllieLoader className="relative z-10 drop-shadow-2xl" />
+                    <OllieLoader className="relative z-10 drop-shadow-2xl" showBorder={false} />
                   </div>
                   
                   {/* Animated text */}
