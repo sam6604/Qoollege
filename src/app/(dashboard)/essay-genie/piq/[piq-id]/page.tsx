@@ -80,11 +80,8 @@ export default function EssayGeneratorPage() {
     if (!piqDetails?.ucqs) return;
 
     const allQuestionsAnswered = answers.every((a) => a.trim().length >= 250);
-    const hasChanged = answers.some(
-      (a, i) => a.trim() !== (initialAnswers[i]?.trim() || "")
-    );
-    setIsGenerateEnabled(allQuestionsAnswered && hasChanged);
-  }, [answers, piqDetails?.ucqs, initialAnswers]);
+    setIsGenerateEnabled(allQuestionsAnswered);
+  }, [answers, piqDetails?.ucqs]);
 
   const handleAnswerChange = (index: number, value: string) => {
     const newAnswers = [...answers];
@@ -158,7 +155,7 @@ export default function EssayGeneratorPage() {
   }
 
   return (
-    <div className="max-h-[calc(100vh-25rem)] bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 dark:from-gray-950 dark:via-slate-900 dark:to-gray-900">
+    <div className="max-h-[calc(100vh-25rem)]">
       <div className="container mx-auto px-0 py-0">
         {/* Compact Header */}
         <div className="mb-4 p-4 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-lg shadow-lg">
@@ -271,10 +268,7 @@ export default function EssayGeneratorPage() {
                   </Button>
                   {!isGenerateEnabled && !isGenerating && (
                     <p className="text-sm text-muted-foreground">
-                      {answers.every((a) => a.trim().length >= 250) 
-                        ? "Make some changes to regenerate drafts"
-                        : "Complete all questions with at least 250 characters each"
-                      }
+                      Complete all questions with at least 250 characters each
                     </p>
                   )}
                   <p className="text-xs text-muted-foreground">
@@ -296,10 +290,7 @@ export default function EssayGeneratorPage() {
             <CardContent>
               {isGenerating ? (
                 <div className="flex flex-col items-center justify-center max-h-[calc(100vh-25rem)] space-y-6">
-                  <div className="relative">
-                    <div className="absolute -inset-4 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-full animate-pulse blur-lg"></div>
-                    <OllieLoader size={120} speed={300} variation="genie" showBorder={false} />
-                  </div>
+                  
                   <div className="text-center space-y-2">
                     <h3 className="text-xl font-semibold bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 bg-clip-text text-transparent">
                       Crafting Your Essays
@@ -312,13 +303,16 @@ export default function EssayGeneratorPage() {
                       <div className="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full animate-bounce delay-100"></div>
                       <div className="w-2 h-2 bg-gradient-to-r from-pink-500 to-blue-500 rounded-full animate-bounce delay-200"></div>
                     </div>
+                  </div><div className="relative">
+                    <div className="absolute -inset-4 bg-gradient-to-r from-blue-500/20 via-purple-500/20 to-pink-500/20 rounded-full animate-pulse blur-lg"></div>
+                    <OllieLoader size={120} speed={300} variation="genie" showBorder={false} />
                   </div>
                 </div>
               ) : drafts.length > 0 ? (
                 <Tabs
                   value={activeTab}
                   onValueChange={setActiveTab}
-                  className="h-[calc(100vh-25rem)] flex flex-col"
+                  className="h-[calc(100vh-18rem)] flex flex-col"
                 >
                   <TabsList className="grid grid-cols-3 mb-6 bg-gradient-to-r from-blue-100 to-purple-100 dark:from-gray-800 dark:to-gray-700 p-1">
                     {drafts.map((_, index) => (
