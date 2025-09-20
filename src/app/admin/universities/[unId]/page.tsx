@@ -225,7 +225,7 @@ export default async function University({
 
   const universitySourceData = universitySources;
   return (
-    <main className="container mx-auto mt-4">
+    <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
       <UniversityStoreUpdater
         universityId={unId}
@@ -233,11 +233,7 @@ export default async function University({
         universityStatus={university.status || ""}
       />
 
-      {/* <Suspense fallback={<div>Loading...</div>}>
-        <h2>{university.name}</h2>
-      </Suspense> */}
-
-      <h1 className="font-bold text-2xl px-4 flex items-center gap-2 pt-4">
+      <h1 className="font-bold text-2xl px-6 py-4 flex items-center gap-2 border-b bg-white sticky top-0 z-10">
         <Link href={`/admin/universities`}>
           <ChevronLeft className="size-8 stroke-primary" />
         </Link>
@@ -267,7 +263,7 @@ export default async function University({
         )}
       </h1>
 
-      <div className="">
+      <div className="w-full">
         <UniversityFormWrapper
           university={universityData}
           universitySourceData={universitySourceData}

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import type { PricingType } from "@/types/pricing";
+
 export interface AcademicInfo {
   ownership: string;
   tuition: {
@@ -41,8 +43,28 @@ export interface Program {
   duration: string | null;
   credits: number | null;
   cip_code: number | null;
+  pricing_type?: PricingType;
+  flat_fee_in_state?: number | null;
+  flat_fee_out_of_state?: number | null;
   // Make optional since not present in API response but used in UI
   cost_per_credit?: {
+    in_state: number;
+    out_of_state: number;
+  };
+}
+
+// Empty program structure used for form inputs
+export interface EmptyProgram {
+  title: string;
+  level: number;
+  duration: string | null;
+  designation: string; // Added designation field
+  credits: number | null;
+  cip_code: number | null; // Optional field for CIP code
+  pricing_type: PricingType;
+  flat_fee_in_state: number | null;
+  flat_fee_out_of_state: number | null;
+  cost_per_credit: {
     in_state: number;
     out_of_state: number;
   };

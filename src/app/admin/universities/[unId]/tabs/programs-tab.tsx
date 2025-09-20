@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Pencil, Plus, Trash2, Search, Check, AlertCircle } from "lucide-react"
-import type { University, Program, UniversityFieldSource } from "@/types/admin-universtiy"
+import type { University, Program, EmptyProgram } from "@/types/admin-universtiy"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import {
@@ -22,15 +22,17 @@ import {
 } from "@/components/ui/alert-dialog"
 import { toast } from "react-hot-toast"
 import { universityService } from "@/lib/api/university-service"
-import { useQueryClient } from "@tanstack/react-query"
-import SourcesPopover from "@/components/admin/universities/sources-popover"
-import { getSources } from "../university-form"
+import { useQueryClient, useQuery } from "@tanstack/react-query"
 import { useRouter } from "next/navigation"
 import { CurrencyInput } from "@/components/ui/currency-input"
 import { PricingOverride } from "@/types/admin-universtiy"
+import { PricingType } from "@/types/pricing"
+import { DynamicPricingSection } from "@/components/admin/universities/programs/DynamicPricingSection"
+import { ProgramsPricingSummary } from "@/components/admin/universities/programs/ProgramsPricingSummary"
+import { validateProgram, getProgramValidationSummary } from "@/lib/utils/program-validation"
+import { flatFeePricingService } from "@/lib/api/flat-fee-pricing-rules"
 interface ProgramsTabProps {
   university: University
-  universitySourceData: UniversityFieldSource[]
   updateUniversityArrayData: <K extends keyof University>(section: K, value: any) => void
   onSave: () => Promise<void>
   hasChanges: boolean
@@ -38,6 +40,7 @@ interface ProgramsTabProps {
   inStateCostPerCredit: number | null; // New prop
   outOfStateCostPerCredit: number | null; // New prop
   overridePricingData: PricingOverride[] | null; // New prop for override data
+  onHelpClick?: () => void; // New prop for help callback
 }
 
 // Level to designation mapping
@@ -72,19 +75,7 @@ const DESIGNATION_LEVEL_MAPPING = Object.entries(LEVEL_DESIGNATION_MAPPING).redu
   {} as Record<string, number>,
 )
 
-// Define the structure for an empty program
-interface EmptyProgram {
-  title: string
-  level: number
-  duration: string | null
-  designation: string // Added designation field
-  credits: number | null
-  cip_code: number | null // Optional field for CIP code
-  cost_per_credit: {
-    in_state: number;
-    out_of_state: number;
-  };
-}
+// EmptyProgram interface is now imported from types
 
 // Default empty program generator
 const getEmptyProgram = (): EmptyProgram => ({
@@ -94,6 +85,9 @@ const getEmptyProgram = (): EmptyProgram => ({
   duration: null,
   credits: null,
   cip_code: null, // Initialize CIP code as null
+  pricing_type: PricingType.UNKNOWN,
+  flat_fee_in_state: null,
+  flat_fee_out_of_state: null,
   cost_per_credit: {
     in_state: 0,
     out_of_state: 0,
@@ -117,13 +111,13 @@ const convertToUniversityType = (apiResponse: any, fallbackUniversity: Universit
 export default function ProgramsTab({
   university,
   updateUniversityArrayData,
-  universitySourceData,
   onSave,
   hasChanges,
   isSaving: parentIsSaving,
   inStateCostPerCredit,
   outOfStateCostPerCredit,
-  overridePricingData
+  overridePricingData,
+  onHelpClick
 }: ProgramsTabProps) {
   const queryClient = useQueryClient()
   const router = useRouter()
@@ -147,30 +141,42 @@ export default function ProgramsTab({
   const [isFormDirty, setIsFormDirty] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
 
-  const boundGetSources = (field: string) => getSources(field, universitySourceData)
+  // Fetch flat fee rules for validation
+  const { data: defaultFlatFeeRule } = useQuery({
+    queryKey: ["flatFeeDefaultRule", university.id],
+    queryFn: () => flatFeePricingService.getDefaultRule(university.id),
+    enabled: !!university.id,
+  })
 
-  // Check if a program has all required fields
+  const { data: flatFeeOverrides } = useQuery({
+    queryKey: ["flatFeeOverrides", university.id],
+    queryFn: () => flatFeePricingService.getOverrides(university.id),
+    enabled: !!university.id,
+  })
+
+  // Check if a program has all required fields based on its pricing type
   const isProgramComplete = (program: Program): boolean => {
-    return !!(
-      program.title && 
-      program.title.trim() !== "" &&
-      program.credits !== null && 
-      program.credits !== undefined &&
-      program.level !== null && 
-      program.level !== undefined &&
-      program.cip_code !== null && 
-      program.cip_code !== undefined
+    const validation = validateProgram(
+      program,
+      flatFeeOverrides?.results,
+      !!defaultFlatFeeRule
+    )
+    return validation.isValid
+  }
+
+  // Get validation details for a program
+  const getProgramValidation = (program: Program) => {
+    return validateProgram(
+      program,
+      flatFeeOverrides?.results,
+      !!defaultFlatFeeRule
     )
   }
 
-  // Get missing fields for incomplete programs
+  // Get missing fields for incomplete programs (for backward compatibility)
   const getMissingFields = (program: Program): string[] => {
-    const missing: string[] = []
-    if (!program.title || program.title.trim() === "") missing.push("Title")
-    if (program.credits === null || program.credits === undefined) missing.push("Credits")
-    if (program.level === null || program.level === undefined) missing.push("Level")
-    if (program.cip_code === null || program.cip_code === undefined) missing.push("CIP Code")
-    return missing
+    const validation = getProgramValidation(program)
+    return validation.missingFields
   }
 
   // Filter programs based on search query
@@ -278,6 +284,9 @@ export default function ProgramsTab({
       credits: program.credits,
       cip_code: program.cip_code || null, // Ensure cip_code is handled
       designation: LEVEL_DESIGNATION_MAPPING[program.level as keyof typeof LEVEL_DESIGNATION_MAPPING] || "Undergraduate Certificate or Diploma", // Default to first designation
+      pricing_type: program.pricing_type || PricingType.UNKNOWN,
+      flat_fee_in_state: program.flat_fee_in_state || null,
+      flat_fee_out_of_state: program.flat_fee_out_of_state || null,
       cost_per_credit: {
         in_state: program.cost_per_credit?.in_state || 0,
         out_of_state: program.cost_per_credit?.out_of_state || 0,
@@ -384,7 +393,10 @@ export default function ProgramsTab({
               level: newProgram.level,
               duration: newProgram.duration,
               credits: newProgram.credits,
-              cip_code: newProgram.cip_code
+              cip_code: newProgram.cip_code,
+              pricing_type: newProgram.pricing_type,
+              flat_fee_in_state: newProgram.flat_fee_in_state,
+              flat_fee_out_of_state: newProgram.flat_fee_out_of_state,
             }
             : program,
         )
@@ -397,6 +409,9 @@ export default function ProgramsTab({
           duration: newProgram.duration,
           credits: newProgram.credits,
           cip_code: newProgram.cip_code || null, // Ensure cip_code is handled
+          pricing_type: newProgram.pricing_type,
+          flat_fee_in_state: newProgram.flat_fee_in_state,
+          flat_fee_out_of_state: newProgram.flat_fee_out_of_state,
           cost_per_credit: {
             in_state: newProgram.cost_per_credit.in_state,
             out_of_state: newProgram.cost_per_credit.out_of_state,
@@ -492,6 +507,16 @@ export default function ProgramsTab({
   return (
     <TooltipProvider>
       <div className="space-y-4">
+        {/* Pricing Summary */}
+        <ProgramsPricingSummary
+          university={university}
+          programs={localPrograms}
+          inStateCostPerCredit={inStateCostPerCredit}
+          outOfStateCostPerCredit={outOfStateCostPerCredit}
+          overridePricingData={overridePricingData}
+          onHelpClick={onHelpClick}
+        />
+
         <div className="flex w-full gap-5">
           {/* Left side – List of Programs */}
           <div className="w-[30%] space-y-4">
@@ -513,7 +538,7 @@ export default function ProgramsTab({
                   .sort((a, b) => a.title.localeCompare(b.title))
                   .map((program, index) => (
                     <div
-                      key={`${program.id || "new"}-${index}`}
+                      key={`program-${index}-${program.id || 'new'}-${program.title.slice(0, 10)}`}
                       className="flex justify-between items-center gap-2 p-1 rounded"
                     >
                       <Tooltip delayDuration={300}>
@@ -525,27 +550,36 @@ export default function ProgramsTab({
                           >
                             <div className="flex flex-col items-start gap-0.5 w-full">
                               <div className="flex items-center gap-1 w-full">
-                                {isProgramComplete(program) ? (
-                                  <Check className="h-3 w-3 text-green-600 shrink-0" />
-                                ) : (
-                                  <AlertCircle className="h-3 w-3 text-amber-500 shrink-0" />
-                                )}
+                                {(() => {
+                                  const validation = getProgramValidation(program);
+                                  if (validation.isValid) {
+                                    return <Check className="h-3 w-3 text-green-600 shrink-0" />;
+                                  } else if (validation.errors.length > 0) {
+                                    // Red for errors (pricing config issues)
+                                    return <AlertCircle className="h-3 w-3 text-red-500 shrink-0" />;
+                                  } else {
+                                    // Amber for missing fields
+                                    return <AlertCircle className="h-3 w-3 text-amber-500 shrink-0" />;
+                                  }
+                                })()}
                                 <span className="truncate text-left font-medium">{program.title}</span>
                               </div>
                               <div className="flex items-center gap-2 text-muted-foreground">
                                 <span className="text-[10px]">
                                   {LEVEL_DESIGNATION_MAPPING[program.level as keyof typeof LEVEL_DESIGNATION_MAPPING] || "Unknown Level"}
                                 </span>
-                                {program.credits && (
+                                {program.pricing_type && (
                                   <>
                                     <span className="text-[10px]">•</span>
-                                    <span className="text-[10px]">{program.credits} credits</span>
-                                  </>
-                                )}
-                                {program.duration && (
-                                  <>
-                                    <span className="text-[10px]">•</span>
-                                    <span className="text-[10px]">{program.duration}</span>
+                                    <span className={`text-[10px] font-medium ${
+                                      program.pricing_type === PricingType.FLAT_FEE ? 'text-green-600' :
+                                      program.pricing_type === PricingType.CREDIT_BASED ? 'text-blue-600' :
+                                      'text-gray-500'
+                                    }`}>
+                                      {program.pricing_type === PricingType.FLAT_FEE ? 'Flat Fee' :
+                                       program.pricing_type === PricingType.CREDIT_BASED ? 'Credit-Based' :
+                                       'Unknown'}
+                                    </span>
                                   </>
                                 )}
                               </div>
@@ -559,9 +593,25 @@ export default function ProgramsTab({
                             ) : (
                               <div>
                                 <p className="font-medium">{program.title}</p>
-                                <p className="text-amber-600 mt-1">
-                                  Missing: {getMissingFields(program).join(", ")}
-                                </p>
+                                <div className="mt-1 space-y-0.5">
+                                  {(() => {
+                                    const validation = getProgramValidation(program);
+                                    return (
+                                      <>
+                                        {validation.missingFields.length > 0 && (
+                                          <p className="text-amber-600">
+                                            Missing: {validation.missingFields.join(", ")}
+                                          </p>
+                                        )}
+                                        {validation.errors.map((error, idx) => (
+                                          <p key={idx} className="text-red-600">
+                                            {error}
+                                          </p>
+                                        ))}
+                                      </>
+                                    );
+                                  })()}
+                                </div>
                               </div>
                             )}
                           </div>
@@ -648,14 +698,6 @@ export default function ProgramsTab({
                       value={newProgram.title}
                       onChange={(v) => handleInputChange("title", v)}
                     />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover
-                          field="Program Title"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.title`)}
-                        />
-                      </div>
-                    )}
                   </div>
 
                   <div className="grid gap-2">
@@ -674,52 +716,17 @@ export default function ProgramsTab({
                         ))}
                       </SelectContent>
                     </Select>
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover
-                          field="Program Designation"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.designation`)}
-                        />
-                      </div>
-                    )}
                   </div>
 
                   <div className="flex gap-2">
-                    <div className="w-[50%]">
+                    <div className="w-full">
                       <InputGroup
                         label="Duration"
                         id="duration"
                         value={newProgram.duration || ""}
                         onChange={(v) => handleInputChange("duration", v || null)}
                       />
-                      {editingProgramId !== null && (
-                        <div className="flex justify-end">
-                          <SourcesPopover
-                            field="Program Duration"
-                            sources={boundGetSources(`academics.programs.${editingProgramId}.duration`)}
-                          />
-                        </div>
-                      )}
                     </div>
-
-                    <div className="w-[50%]">
-                      <InputGroup
-                        label="Credits"
-                        id="credits"
-                        type="number"
-                        value={newProgram.credits?.toString() || ""}
-                        onChange={(v) => handleInputChange("credits", v ? Number(v) : null)}
-                      />
-                      {editingProgramId !== null && (
-                        <div className="flex justify-end">
-                          <SourcesPopover
-                            field="Program Credits"
-                            sources={boundGetSources(`academics.programs.${editingProgramId}.credits`)}
-                          />
-                        </div>
-                      )}
-                    </div>
-
                   </div>
                   <div>
                     <InputGroup
@@ -727,60 +734,30 @@ export default function ProgramsTab({
                       id="cip_code"
                       type="number"
                       value={newProgram.cip_code}
-                      onChange={(v) => handleInputChange("cip_code", v === "" ? null : Number(v))}
+                      onChange={(v) => {
+                        if (v === "") {
+                          handleInputChange("cip_code", null);
+                        } else {
+                          const num = Number(v);
+                          handleInputChange("cip_code", isNaN(num) ? null : num);
+                        }
+                      }}
                     />
-                    {editingProgramId !== null && (
-                      <div className="flex justify-end">
-                        <SourcesPopover
-                          field="Program CIP Code"
-                          sources={boundGetSources(`academics.programs.${editingProgramId}.cip_code`)}
-                        />
-                      </div>
-                    )}
                   </div>
 
-
-                  <div>
-                    <div className="grid gap-2">
-                      <Label className="text-xs" htmlFor="inStateTuition">
-                        In-State Tuition
-                      </Label>
-                      <CurrencyInput
-                        id="inStateTuition"
-                        value={calculateTuition(
-                          newProgram.level,
-                          newProgram.credits,
-                          overridePricingData,
-                          inStateCostPerCredit,
-                          outOfStateCostPerCredit,
-                          "in"
-                        )}
-                        disabled
-                        placeholder="Missing data"
-                      />
-                    </div>
+                  {/* Dynamic Pricing Section */}
+                  <div className="col-span-2">
+                    <DynamicPricingSection
+                      program={newProgram}
+                      onProgramChange={handleInputChange}
+                      universityId={university.id}
+                      inStateCostPerCredit={inStateCostPerCredit}
+                      outOfStateCostPerCredit={outOfStateCostPerCredit}
+                      overridePricingData={overridePricingData}
+                      designation={newProgram.designation}
+                    />
                   </div>
 
-                  <div>
-                    <div className="grid gap-2">
-                      <Label className="text-xs" htmlFor="outStateTuition">
-                        Out-of-State Tuition
-                      </Label>
-                      <CurrencyInput
-                        id="outStateTuition"
-                        value={calculateTuition(
-                          newProgram.level,
-                          newProgram.credits,
-                          overridePricingData,
-                          inStateCostPerCredit,
-                          outOfStateCostPerCredit,
-                          "out"
-                        )}
-                        disabled
-                        placeholder="Missing data"
-                      />
-                    </div>
-                  </div>
                 </div>
 
                 <div className="flex justify-end space-x-2 pt-5">

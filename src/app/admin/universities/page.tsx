@@ -583,6 +583,28 @@ export default function University() {
     );
   };
 
+  // Clear all filters at once
+  const clearAllFilters = () => {
+    setStatusOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+    setStateOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+    setGroupOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+    setAssigneeOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+    setProgramsOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+    setAthleticsOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
   // Function to handle approving a university
   const handleApprove = async (id: string) => {
     try {
@@ -951,6 +973,7 @@ export default function University() {
             clearStatusFilters={clearStatusFilters}
             clearProgramsFilters={clearProgramsFilters}
             clearAthleticsFilters={clearAthleticsFilters}
+            clearAllFilters={clearAllFilters}
             getFilteredStatusOptions={getFilteredStatusOptions}
             activeFiltersCount={activeFiltersCount}
             // Pass row selection props

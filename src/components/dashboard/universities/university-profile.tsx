@@ -48,6 +48,11 @@ import {
 } from "@/lib/university-formatting";
 import { useQuery } from "@tanstack/react-query";
 import { fetchWithAuth } from "@/lib/api";
+import { getApiValue } from "@/constants/degree-types";
+import { validateProgram } from "@/lib/utils/program-validation";
+import { PricingType } from "@/types/pricing";
+import type { EmptyProgram, Program as AdminProgram } from "@/types/admin-universtiy";
+import { flatFeePricingService } from "@/lib/api/flat-fee-pricing-rules";
 
 export default function UniversityProfile({
   university,
@@ -140,6 +145,9 @@ export default function UniversityProfile({
     []
   );
 
+  // Level to API designation mapping for flat fee pricing (reuse the same mapping)
+  const LEVEL_API_MAPPING = LEVEL_CPC_API_MAPPING;
+
   // Fetch default pricing
   const { data: defaultPricing } = useQuery<CPCPricingRules | null>({
     queryKey: ["defaultPricing", university.id],
@@ -172,6 +180,69 @@ export default function UniversityProfile({
     },
     enabled: !!university.id,
   });
+
+
+  // Fetch flat fee data for validation (same as admin side)
+  const { data: defaultFlatFeeRule } = useQuery({
+    queryKey: ["flatFeeDefaultRule", university.id],
+    queryFn: () => flatFeePricingService.getDefaultRule(university.id),
+    enabled: !!university.id,
+  });
+
+  const { data: flatFeeOverridesData } = useQuery({
+    queryKey: ["flatFeeOverrides", university.id],
+    queryFn: () => flatFeePricingService.getOverrides(university.id),
+    enabled: !!university.id,
+  });
+
+  // Helper function to get flat fee pricing for a program
+  const getFlatFeePricing = useCallback((program: University['programs'][0]) => {
+    if (program.pricing_type !== "FLAT_FEE") return null;
+
+    // Use program-specific flat fee pricing if available
+    if (program.flat_fee_in_state || program.flat_fee_out_of_state) {
+      return {
+        inState: program.flat_fee_in_state,
+        outOfState: program.flat_fee_out_of_state,
+      };
+    }
+
+    // Fallback to default flat fee rule if no program-specific pricing
+    if (defaultFlatFeeRule) {
+      return {
+        inState: defaultFlatFeeRule.flat_fee_in_state,
+        outOfState: defaultFlatFeeRule.flat_fee_out_of_state,
+      };
+    }
+
+    return null;
+  }, [defaultFlatFeeRule]);
+
+  // Now we can use the actual admin validation logic since we have pricing_type!
+  const validPrograms = useMemo(() => {
+    if (!university.programs) return [];
+
+    return university.programs.filter(program => {
+      const adminProgram = {
+        id: program.id,
+        title: program.title,
+        level: program.level,
+        duration: program.duration,
+        credits: program.credits,
+        cip_code: program.cip_code,
+        pricing_type: program.pricing_type as any, // Cast to admin pricing type
+        flat_fee_in_state: program.flat_fee_in_state,
+        flat_fee_out_of_state: program.flat_fee_out_of_state,
+      };
+
+      const validation = validateProgram(
+        adminProgram,
+        flatFeeOverridesData?.results,
+        !!defaultFlatFeeRule
+      );
+      return validation.isValid;
+    });
+  }, [university.programs, flatFeeOverridesData, defaultFlatFeeRule]);
 
   // Function to calculate tuition based on designation
   const calculateTuition = useCallback(
@@ -885,7 +956,7 @@ export default function UniversityProfile({
         </Collapsible> */}
 
         {/* Programs */}
-        {university.programs && university.programs.length > 0 && (
+        {validPrograms && validPrograms.length > 0 && (
           <Collapsible
             open={programsOpen}
             onOpenChange={setProgramsOpen}
@@ -898,7 +969,7 @@ export default function UniversityProfile({
                 </div>
                 <div className="text-left">
                   <span className="font-semibold text-xl">Academic Programs</span>
-                  <p className="text-sm text-muted-foreground">{university.programs.length} programs available</p>
+                  <p className="text-sm text-muted-foreground">{validPrograms.length} programs available</p>
                 </div>
               </div>
               <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
@@ -940,7 +1011,7 @@ export default function UniversityProfile({
 
               {/* Programs Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {university.programs
+                {validPrograms
                   .filter(program => {
                     const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
                     const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
@@ -957,71 +1028,93 @@ export default function UniversityProfile({
                           <h4 className="font-semibold text-sm leading-tight mb-1">{program.title}</h4>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <span>• {program.duration}</span>
-                            {program.credits && (
+                            {program.pricing_type === "FLAT_FEE" ? (
+                              <span className="text-green-700 font-medium">• Flat Fee Program</span>
+                            ) : program.credits ? (
                               <span>• {program.credits} credits</span>
-                            )}
+                            ) : null}
                           </div>
                         </div>
-                        <Badge variant="outline" className="ml-2 text-xs">
-                          {program.level === 3 ? "Bachelor's" : 
-                           program.level === 5 ? "Master's" : 
-                           program.level === 6 ? "Doctoral" : 
-                           program.level === 1 ? "Certificate" : "Other"}
-                        </Badge>
+                        <div className="flex flex-col gap-1 ml-2">
+                          <Badge variant="outline" className="text-xs">
+                            {program.level === 3 ? "Bachelor's" :
+                             program.level === 5 ? "Master's" :
+                             program.level === 6 ? "Doctoral" :
+                             program.level === 1 ? "Certificate" : "Other"}
+                          </Badge>
+                        </div>
                       </div>
                       
                       {/* Pricing if available */}
-                      {program.credits &&
-                        program.credits !== null &&
-                        overrideCPC?.results &&
-                        defaultPricing?.cost_per_credit_in_state !== null &&
-                        defaultPricing?.cost_per_credit_out_of_state !== null && (
+                      {(() => {
+                        const flatFeePricing = getFlatFeePricing(program);
+                        const hasCreditsWithPricing = program.credits && (defaultPricing || overrideCPC);
+
+                        // Show pricing if it's either credit-based with pricing data OR flat fee program
+                        if (!hasCreditsWithPricing && !flatFeePricing) return null;
+
+                        return (
                           <div className="pt-3 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3 text-xs">
                             <div>
-                              <p className="text-muted-foreground mb-1">In-State</p>
+                              <p className="text-muted-foreground mb-1">In-State Total</p>
                               <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                {formatCurrency(
-                                  calculateTuition(
+                                {(() => {
+                                  // Flat fee pricing takes precedence
+                                  if (flatFeePricing) {
+                                    return flatFeePricing.inState ? formatCurrency(flatFeePricing.inState) : "N/A";
+                                  }
+
+                                  // Credit-based pricing
+                                  const inStateCost = calculateTuition(
                                     program.level,
                                     program.credits,
                                     overrideCPC?.results,
                                     defaultPricing?.cost_per_credit_in_state ?? null,
                                     defaultPricing?.cost_per_credit_out_of_state ?? null,
                                     "in"
-                                  )
-                                )}
+                                  );
+                                  return inStateCost ? formatCurrency(inStateCost) : "N/A";
+                                })()}
                               </p>
                             </div>
                             <div>
-                              <p className="text-muted-foreground mb-1">Out-of-State</p>
+                              <p className="text-muted-foreground mb-1">Out-of-State Total</p>
                               <p className="font-semibold text-orange-600 dark:text-orange-400">
-                                {formatCurrency(
-                                  calculateTuition(
+                                {(() => {
+                                  // Flat fee pricing takes precedence
+                                  if (flatFeePricing) {
+                                    return flatFeePricing.outOfState ? formatCurrency(flatFeePricing.outOfState) : "N/A";
+                                  }
+
+                                  // Credit-based pricing
+                                  const outOfStateCost = calculateTuition(
                                     program.level,
                                     program.credits,
                                     overrideCPC?.results,
                                     defaultPricing?.cost_per_credit_in_state ?? null,
                                     defaultPricing?.cost_per_credit_out_of_state ?? null,
                                     "out"
-                                  )
-                                )}
+                                  );
+                                  return outOfStateCost ? formatCurrency(outOfStateCost) : "N/A";
+                                })()}
                               </p>
                             </div>
                           </div>
-                        )}
+                        );
+                      })()}
                     </div>
                   ))}
               </div>
 
               {/* Show more indicator */}
-              {university.programs.filter(program => {
+              {validPrograms.filter(program => {
                 const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
                 const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
                 return matchesSearch && matchesLevel;
               }).length > 12 && (
                 <div className="mt-6 text-center">
                   <p className="text-sm text-muted-foreground">
-                    Showing 12 of {university.programs.filter(program => {
+                    Showing 12 of {validPrograms.filter(program => {
                       const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
                       const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
                       return matchesSearch && matchesLevel;
@@ -1031,7 +1124,7 @@ export default function UniversityProfile({
               )}
 
               {/* No results */}
-              {university.programs.filter(program => {
+              {validPrograms.filter(program => {
                 const matchesSearch = program.title.toLowerCase().includes(programSearch.toLowerCase());
                 const matchesLevel = selectedLevel === "all" || program.level.toString() === selectedLevel;
                 return matchesSearch && matchesLevel;

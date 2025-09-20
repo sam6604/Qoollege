@@ -8,6 +8,7 @@ import type { University } from "@/types/admin-universtiy"
 import { useState, useEffect } from "react"
 import toast from "react-hot-toast"
 import { useQueryClient } from "@tanstack/react-query"
+import { DEGREE_TYPES, getApiValue, getDisplayName } from "@/constants/degree-types"
 
 interface OverrideRow {
   id: number
@@ -32,54 +33,7 @@ export default function DegreeCostOverrideRow({
   selectedDegrees = [],
   university,
 }: DegreeCostOverrideRowProps) {
-  // Degree types with display names and API enum values
-  const degreeTypes = [
-    {
-      display: "Undergraduate Certificate or Diploma",
-      apiValue: "UNDERGRADUATE_CERTIFICATE",
-    },
-    {
-      display: "Associate's Degree",
-      apiValue: "ASSOCIATES",
-    },
-    {
-      display: "Bachelor's Degree",
-      apiValue: "BACHELORS",
-    },
-    {
-      display: "Post-baccalaureate Certificate",
-      apiValue: "POST_BACCALAUREATE_CERTIFICATE",
-    },
-    {
-      display: "Master's Degree",
-      apiValue: "MASTERS",
-    },
-    {
-      display: "Doctoral Degree",
-      apiValue: "DOCTORAL",
-    },
-    {
-      display: "First Professional Degree",
-      apiValue: "FIRST_PROFESSIONAL",
-    },
-    {
-      display: "Graduate/Professional Certificate",
-      apiValue: "GRADUATE_PROFESSIONAL_CERTIFICATE",
-    },
-  ]
-
   const queryClient = useQueryClient()
-
-  // Helper functions to convert between display and API values
-  const getApiValue = (displayName: string) => {
-    const degree = degreeTypes.find((d) => d.display === displayName)
-    return degree?.apiValue || displayName
-  }
-
-  const getDisplayName = (apiValue: string) => {
-    const degree = degreeTypes.find((d) => d.apiValue === apiValue)
-    return degree?.display || apiValue
-  }
 
   // Local state for editing
   const [isEditing, setIsEditing] = useState(!row.degreeType) // Start in edit mode if no degree selected
@@ -237,7 +191,7 @@ export default function DegreeCostOverrideRow({
   }
 
   // Filter out already selected degrees, but allow the current row's degree
-  const availableDegrees = degreeTypes.filter(
+  const availableDegrees = DEGREE_TYPES.filter(
     (degree) => !selectedDegrees.includes(degree.display) || degree.display === row.degreeType,
   )
 

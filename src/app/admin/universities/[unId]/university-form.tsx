@@ -18,8 +18,13 @@ import CampusLifeTab from "./tabs/campus-life-tab";
 import DetailsTab from "./tabs/details-tab";
 import ProgramsTab from "./tabs/programs-tab";
 import CostPerCreditTab from "./tabs/cost-per-credit-tab";
+import FlatFeePricingTabWrapper from "./tabs/flat-fee-pricing-tab";
 import { fetchWithAuth } from "@/lib/api";
 import { PricingOverride } from "@/types/admin-universtiy";
+import { HelpSidebar } from "@/components/admin/universities/help/HelpSidebar";
+import { HelpButton } from "@/components/admin/universities/help/HelpButton";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { HelpTabKey } from "@/lib/help-content";
 
 const isEqual = (obj1: any, obj2: any): boolean => {
   if (obj1 === obj2) return true;
@@ -261,6 +266,7 @@ export default function UniversityForm({
     { value: "programs", title: "Programs" },
     { value: "campus-life", title: "Campus Life" },
     { value: "cost-per-credit", title: "Cost Per Credit" },
+    { value: "flat-fee-pricing", title: "Flat Fee Pricing" },
   ];
 
   // Calculate progress percentage based on current tab
@@ -296,6 +302,29 @@ export default function UniversityForm({
 
   const [overridePricingData, setOverridePricingData] = useState<PricingOverride[] | null>(null); // State to hold override data
 
+  // Help system state
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [helpPanelWidth, setHelpPanelWidth] = useState(0);
+
+  // Map tab names to help content keys
+  const getHelpTabKey = (tabName: string): HelpTabKey => {
+    switch (tabName) {
+      case "programs":
+        return "programs";
+      case "cost-per-credit":
+        return "costPerCredit";
+      case "flat-fee-pricing":
+        return "flatFeePricing";
+      default:
+        return "programs"; // fallback
+    }
+  };
+
+  // Handle help button click - toggle or just ensure it's open
+  const handleHelpClick = () => {
+    setIsHelpOpen(true);
+  };
+
   // Fetch override pricing
   const {
     data: overrideCPC
@@ -322,21 +351,39 @@ export default function UniversityForm({
   // Pass the state and setter functions to CostPerCreditTab
 
   return (
-    <div className="w-full">
-      <Card className="border-0 shadow-xs">
-        <CardContent className="pt-6">
-          {/* Progress Bar */}
-          {/* <ProgressBar percentage={progressPercentage} /> */}
+    <TooltipProvider>
+      <div className="flex w-full">
+        {/* Main Content Area */}
+        <div
+          className="flex-1 transition-all duration-300"
+          style={{
+            marginRight: isHelpOpen ? `${helpPanelWidth}px` : '0px'
+          }}
+        >
+          <Card className="border-0 shadow-none">
+            <CardContent className="p-6">
+            {/* Header with Help Button */}
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex-1">
+                <PreferencesTabs
+                  tabs={tabs}
+                  activeTab={activeTab}
+                  onTabChange={setActiveTab}
+                />
+              </div>
+              {(activeTab === "programs" || activeTab === "cost-per-credit" || activeTab === "flat-fee-pricing") && (
+                <div className="ml-4">
+                  <HelpButton
+                    variant="header"
+                    onClick={handleHelpClick}
+                  />
+                </div>
+              )}
+            </div>
 
-          <PreferencesTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
-
-          <div className="mt-6">
+            <div className="mt-6">
             <Tabs value={activeTab}>
-              <TabsContent value="details" className="space-y-4 pt-2">
+              <TabsContent value="details" className="space-y-6 pt-4">
                 <DetailsTab
                   university={university}
                   updateUniversityData={updateUniversityData}
@@ -357,7 +404,7 @@ export default function UniversityForm({
                 />
               </TabsContent>
 
-              <TabsContent value="academics" className="space-y-4 pt-2">
+              <TabsContent value="academics" className="space-y-6 pt-4">
                 <AcademicsTab
                   university={university}
                   updateUniversityData={updateUniversityData}
@@ -379,7 +426,7 @@ export default function UniversityForm({
                 />
               </TabsContent>
 
-              <TabsContent value="cost-per-credit" className="space-y-4 pt-2">
+              <TabsContent value="cost-per-credit" className="space-y-6 pt-4">
                 <CostPerCreditTab
                   university={university}
                   onSave={saveCurrentTab}
@@ -389,10 +436,20 @@ export default function UniversityForm({
                   setOutStateCostPerCredit={setOutOfStateCostPerCredit}
                   overridePricingData={overridePricingData} // Pass the override data
                   defaultPricing={defaultPricing}
+                  onHelpClick={handleHelpClick}
                 />
               </TabsContent>
 
-              <TabsContent value="admissions" className="space-y-4 pt-2">
+              <TabsContent value="flat-fee-pricing" className="space-y-6 pt-4">
+                <FlatFeePricingTabWrapper
+                  university={university}
+                  onSave={saveCurrentTab}
+                  isSaving={isSaving}
+                  onHelpClick={handleHelpClick}
+                />
+              </TabsContent>
+
+              <TabsContent value="admissions" className="space-y-6 pt-4">
                 <AdmissionsTab
                   university={university}
                   updateUniversityData={updateUniversityData}
@@ -420,10 +477,9 @@ export default function UniversityForm({
                 />
               </TabsContent>
 
-              <TabsContent value="programs" className="space-y-4 pt-2">
+              <TabsContent value="programs" className="space-y-6 pt-4">
                 <ProgramsTab
                   university={university}
-                  universitySourceData={universitySourceData}
                   updateUniversityArrayData={updateUniversityArrayData}
                   onSave={saveCurrentTab}
                   hasChanges={hasChanges("programs")}
@@ -431,10 +487,11 @@ export default function UniversityForm({
                   inStateCostPerCredit={inStateCostPerCredit}
                   outOfStateCostPerCredit={outOfStateCostPerCredit}
                   overridePricingData={overridePricingData}
+                  onHelpClick={handleHelpClick}
                 />
               </TabsContent>
 
-              <TabsContent value="campus-life" className="space-y-4 pt-2">
+              <TabsContent value="campus-life" className="space-y-6 pt-4">
                 <CampusLifeTab
                   university={university}
                   universitySourceData={universitySourceData}
@@ -447,9 +504,19 @@ export default function UniversityForm({
                 />
               </TabsContent>
             </Tabs>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+            </div>
+          </CardContent>
+        </Card>
+        </div>
+
+        {/* Help Sidebar */}
+        <HelpSidebar
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+          currentTab={getHelpTabKey(activeTab)}
+          onWidthChange={setHelpPanelWidth}
+        />
+      </div>
+    </TooltipProvider>
   );
 }
