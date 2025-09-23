@@ -16,10 +16,15 @@ export async function fetchWithAuth(
     if (url.includes('/university/') && options.method === 'PUT') {
       console.log("[DEBUG] fetchWithAuth - PATH: token");
     }
-    const headers = new Headers({
+    // Merge headers properly - let options.headers override defaults
+    const defaultHeaders = {
       "Content-Type": "application/json",
       Accept: "application/json",
       Authorization: `Bearer ${token}`,
+    };
+
+    const headers = new Headers({
+      ...defaultHeaders,
       ...Object.fromEntries(new Headers(options.headers)),
     });
 
@@ -36,11 +41,15 @@ export async function fetchWithAuth(
     console.log("[DEBUG] fetchWithAuth - PATH: session, hasSession:", !!session, "hasToken:", !!backendToken);
   }
 
-  // Merge headers properly
-  const headers = new Headers({
+  // Merge headers properly - let options.headers override defaults
+  const defaultHeaders = {
     "Content-Type": "application/json",
     Accept: "application/json",
     Authorization: `Bearer ${backendToken}`,
+  };
+
+  const headers = new Headers({
+    ...defaultHeaders,
     ...Object.fromEntries(new Headers(options.headers)),
   });
 
