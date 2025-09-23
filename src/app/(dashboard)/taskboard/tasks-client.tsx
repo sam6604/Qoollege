@@ -154,7 +154,7 @@ export function TasksClient({
     }
   }, [backendToken]);
 
-  const checkUserGrade = useCallback(async () => {
+  const checkUserGrade = async () => {
     setIsCheckingGrade(true);
     try {
       const response = await fetchWithAuth(
@@ -176,7 +176,7 @@ export function TasksClient({
     } finally {
       setIsCheckingGrade(false);
     }
-  }, [backendToken]);
+  };
 
   // Fetch task types when create task dialog opens
   useEffect(() => {
@@ -185,10 +185,12 @@ export function TasksClient({
     }
   }, [isCreateTaskOpen, fetchTaskTypes]);
 
-  // Fetch user grade when component loads
+  // Fetch user grade when component loads (only if no tasks)
   useEffect(() => {
-    checkUserGrade();
-  }, [checkUserGrade]);
+    if (tasksData.length === 0) {
+      checkUserGrade();
+    }
+  }, []); // Empty dependency array to run only once on mount
 
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);
@@ -573,7 +575,15 @@ export function TasksClient({
                         )}
                       </p>
                       <Button
-                        onClick={() => handleCreateDefaultTasks()}
+                        onClick={() => {
+                          if (userGrade) {
+                            // If user has grade, directly create tasks
+                            handleCreateDefaultTasksWithGrade(userGrade);
+                          } else {
+                            // If no grade, show grade selection
+                            handleCreateDefaultTasks();
+                          }
+                        }}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                         size="lg"
                         disabled={isCheckingGrade}
