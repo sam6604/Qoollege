@@ -1,0 +1,702 @@
+import { pgTable, foreignKey, varchar, uuid, timestamp, index, uniqueIndex, unique, boolean, integer, json, doublePrecision, check, jsonb, primaryKey, pgEnum } from "drizzle-orm/pg-core"
+import { sql } from "drizzle-orm"
+
+export const difficulty = pgEnum("difficulty", ['EASY', 'MEDIUM', 'HARD'])
+export const invitationstatus = pgEnum("invitationstatus", ['PENDING', 'ACCEPTED', 'EXPIRED', 'REJECTED'])
+export const questionstatus = pgEnum("questionstatus", ['PUBLISHED', 'DRAFT'])
+export const relationshiptype = pgEnum("relationshiptype", ['PARENT', 'GUARDIAN', 'OTHER'])
+export const roletype = pgEnum("roletype", ['PARENT', 'STUDENT'])
+export const subject = pgEnum("subject", ['MATH', 'EBRW'])
+export const testtype = pgEnum("testtype", ['SAT', 'ACT', 'PSAT'])
+export const testvisibility = pgEnum("testvisibility", ['PUBLIC', 'PRIVATE'])
+export const userteststatus = pgEnum("userteststatus", ['NOT_STARTED', 'IN_PROGRESS', 'COMPLETED', 'EXPIRED'])
+
+
+export const chatMessage = pgTable("chat_message", {
+	content: varchar().notNull(),
+	sender: varchar().notNull(),
+	id: uuid().primaryKey().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	userId: uuid("user_id"),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "chat_message_user_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const comments = pgTable("comments", {
+	id: uuid().primaryKey().notNull(),
+	taskId: uuid("task_id").notNull(),
+	authorId: uuid("author_id").notNull(),
+	content: varchar().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	index("ix_comments_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	index("ix_comments_task_id").using("btree", table.taskId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.authorId],
+			foreignColumns: [user.id],
+			name: "comments_author_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.taskId],
+			foreignColumns: [tasks.id],
+			name: "comments_task_id_fkey"
+		}),
+]);
+
+export const counselorStudents = pgTable("counselor_students", {
+	id: uuid().primaryKey().notNull(),
+	counselorId: uuid("counselor_id").notNull(),
+	studentId: uuid("student_id").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	index("ix_counselor_students_counselor_id").using("btree", table.counselorId.asc().nullsLast().op("uuid_ops")),
+	index("ix_counselor_students_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("ix_counselor_students_student_id").using("btree", table.studentId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.counselorId],
+			foreignColumns: [user.id],
+			name: "counselor_students_counselor_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.studentId],
+			foreignColumns: [user.id],
+			name: "counselor_students_student_id_fkey"
+		}),
+]);
+
+export const parentStudentInvitations = pgTable("parent_student_invitations", {
+	id: uuid().primaryKey().notNull(),
+	senderId: uuid("sender_id").notNull(),
+	senderRole: roletype("sender_role").notNull(),
+	recipientEmail: varchar("recipient_email").notNull(),
+	recipientFirstName: varchar("recipient_first_name", { length: 150 }).notNull(),
+	recipientLastName: varchar("recipient_last_name", { length: 150 }).notNull(),
+	invitationCode: varchar("invitation_code").notNull(),
+	recipientRole: roletype("recipient_role").notNull(),
+	status: invitationstatus().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { mode: 'string' }).notNull(),
+	acceptedAt: timestamp("accepted_at", { mode: 'string' }),
+	rejectedAt: timestamp("rejected_at", { mode: 'string' }),
+	recipientId: uuid("recipient_id"),
+}, (table) => [
+	index("ix_parent_student_invitations_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("ix_parent_student_invitations_invitation_code").using("btree", table.invitationCode.asc().nullsLast().op("text_ops")),
+	index("ix_parent_student_invitations_recipient_email").using("btree", table.recipientEmail.asc().nullsLast().op("text_ops")),
+	index("ix_parent_student_invitations_recipient_id").using("btree", table.recipientId.asc().nullsLast().op("uuid_ops")),
+	index("ix_parent_student_invitations_sender_id").using("btree", table.senderId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.recipientId],
+			foreignColumns: [user.id],
+			name: "parent_student_invitations_recipient_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.senderId],
+			foreignColumns: [user.id],
+			name: "parent_student_invitations_sender_id_fkey"
+		}),
+]);
+
+export const extracurriculars = pgTable("extracurriculars", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id").notNull(),
+	title: varchar().notNull(),
+}, (table) => [
+	index("ix_extracurriculars_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "extracurriculars_university_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const parentStudents = pgTable("parent_students", {
+	id: uuid().primaryKey().notNull(),
+	parentId: uuid("parent_id").notNull(),
+	studentId: uuid("student_id").notNull(),
+	relationshipType: relationshiptype("relationship_type").notNull(),
+	isPrimary: boolean("is_primary").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	relationshipInvitationId: uuid("relationship_invitation_id").notNull(),
+}, (table) => [
+	index("ix_parent_students_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	index("ix_parent_students_parent_id").using("btree", table.parentId.asc().nullsLast().op("uuid_ops")),
+	index("ix_parent_students_relationship_invitation_id").using("btree", table.relationshipInvitationId.asc().nullsLast().op("uuid_ops")),
+	index("ix_parent_students_student_id").using("btree", table.studentId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.parentId],
+			foreignColumns: [user.id],
+			name: "parent_students_parent_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.relationshipInvitationId],
+			foreignColumns: [parentStudentInvitations.id],
+			name: "parent_students_relationship_invitation_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.studentId],
+			foreignColumns: [user.id],
+			name: "parent_students_student_id_fkey"
+		}),
+	unique("uq_parent_student").on(table.parentId, table.studentId),
+]);
+
+export const piqs = pgTable("piqs", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id"),
+	programId: uuid("program_id"),
+	question: varchar().notNull(),
+	wordLimit: integer("word_limit"),
+	isActive: boolean("is_active").notNull(),
+	createdBy: uuid("created_by"),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	extraData: json("extra_data"),
+}, (table) => [
+	index("ix_piqs_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [user.id],
+			name: "piqs_created_by_fkey"
+		}),
+	foreignKey({
+			columns: [table.programId],
+			foreignColumns: [programs.id],
+			name: "piqs_program_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "piqs_university_id_fkey"
+		}),
+]);
+
+export const programs = pgTable("programs", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id").notNull(),
+	title: varchar().notNull(),
+	level: integer().notNull(),
+	duration: varchar(),
+	credits: integer(),
+	cipCode: doublePrecision("cip_code"),
+}, (table) => [
+	index("ix_programs_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "programs_university_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const pricingRules = pgTable("pricing_rules", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id").notNull(),
+	designation: varchar({ length: 50 }),
+	costPerCreditInState: doublePrecision("cost_per_credit_in_state").notNull(),
+	costPerCreditOutOfState: doublePrecision("cost_per_credit_out_of_state").notNull(),
+}, (table) => [
+	index("ix_pricing_rules_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "pricing_rules_university_id_fkey"
+		}),
+	unique("uq_university_designation").on(table.universityId, table.designation),
+]);
+
+export const questions = pgTable("questions", {
+	content: json(),
+	testType: testtype("test_type").notNull(),
+	subject: subject().notNull(),
+	category: varchar({ length: 100 }),
+	difficulty: difficulty().notNull(),
+	tags: json(),
+	status: questionstatus().notNull(),
+	needsCal: boolean("needs_cal").notNull(),
+	id: uuid().primaryKey().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+	deletedAt: timestamp("deleted_at", { mode: 'string' }),
+});
+
+export const interest = pgTable("interest", {
+	id: uuid().primaryKey().notNull(),
+	name: varchar(),
+});
+
+export const athletics = pgTable("athletics", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id").notNull(),
+	title: varchar().notNull(),
+	gender: varchar().notNull(),
+	division: varchar().notNull(),
+}, (table) => [
+	index("ix_athletics_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "athletics_university_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const highschool = pgTable("highschool", {
+	name: varchar({ length: 150 }),
+	city: varchar({ length: 150 }),
+	state: varchar({ length: 150 }),
+	type: varchar({ length: 150 }),
+	website: varchar({ length: 150 }),
+	id: uuid().primaryKey().notNull(),
+});
+
+export const piqSubmissions = pgTable("piq_submissions", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	piqId: uuid("piq_id").notNull(),
+	generationStatus: varchar("generation_status"),
+}, (table) => [
+	index("ix_piq_submissions_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.piqId],
+			foreignColumns: [piqs.id],
+			name: "piq_submissions_piq_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "piq_submissions_user_id_fkey"
+		}),
+	check("ck_piq_submission_status", sql`(generation_status)::text = ANY (ARRAY[('processing'::character varying)::text, ('complete'::character varying)::text, ('error'::character varying)::text])`),
+]);
+
+export const piqDrafts = pgTable("piq_drafts", {
+	id: uuid().primaryKey().notNull(),
+	submissionId: uuid("submission_id").notNull(),
+	content: varchar().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.submissionId],
+			foreignColumns: [piqSubmissions.id],
+			name: "piq_drafts_submission_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const recommendeduniversity = pgTable("recommendeduniversity", {
+	id: uuid().primaryKey().notNull(),
+	recommendationId: uuid("recommendation_id").notNull(),
+	universityId: uuid("university_id").notNull(),
+	userScore: doublePrecision("user_score").notNull(),
+	minScore: doublePrecision("min_score"),
+	maxScore: doublePrecision("max_score"),
+	acceptanceRate: doublePrecision("acceptance_rate"),
+	extraData: jsonb("extra_data"),
+	classification: varchar(),
+	zone: varchar(),
+}, (table) => [
+	foreignKey({
+			columns: [table.recommendationId],
+			foreignColumns: [recommendation.id],
+			name: "recommendeduniversity_recommendation_id_fkey"
+		}),
+]);
+
+export const sources = pgTable("sources", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id").notNull(),
+	field: varchar().notNull(),
+	source: json(),
+}, (table) => [
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "sources_university_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const taskCategories = pgTable("task_categories", {
+	id: uuid().primaryKey().notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	description: varchar(),
+	config: jsonb().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	index("ix_task_categories_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	index("ix_task_categories_name").using("btree", table.name.asc().nullsLast().op("text_ops")),
+]);
+
+export const recommendation = pgTable("recommendation", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	status: varchar().notNull(),
+}, (table) => [
+	index("ix_recommendation_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "recommendation_user_id_fkey"
+		}),
+]);
+
+export const tasks = pgTable("tasks", {
+	id: uuid().primaryKey().notNull(),
+	title: varchar({ length: 255 }).notNull(),
+	description: varchar(),
+	typeId: uuid("type_id").notNull(),
+	status: varchar({ length: 50 }).notNull(),
+	assignedBy: uuid("assigned_by").notNull(),
+	assignedTo: uuid("assigned_to"),
+	universityId: uuid("university_id"),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	index("ix_tasks_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	index("ix_tasks_status").using("btree", table.status.asc().nullsLast().op("text_ops")),
+	index("ix_tasks_type_id").using("btree", table.typeId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.assignedBy],
+			foreignColumns: [user.id],
+			name: "tasks_assigned_by_fkey"
+		}),
+	foreignKey({
+			columns: [table.assignedTo],
+			foreignColumns: [user.id],
+			name: "tasks_assigned_to_fkey"
+		}),
+	foreignKey({
+			columns: [table.typeId],
+			foreignColumns: [taskTypes.id],
+			name: "tasks_type_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "tasks_university_id_fkey"
+		}),
+]);
+
+export const user = pgTable("user", {
+	email: varchar({ length: 255 }).notNull(),
+	isActive: boolean("is_active").notNull(),
+	firstName: varchar("first_name", { length: 150 }),
+	lastName: varchar("last_name", { length: 150 }),
+	googleId: varchar("google_id"),
+	id: uuid().primaryKey().notNull(),
+	hashedPassword: varchar("hashed_password"),
+	dateOfBirth: varchar("date_of_birth"),
+	gender: varchar({ length: 100 }),
+	phoneNumber: varchar("phone_number", { length: 100 }),
+	parentEmail: varchar("parent_email", { length: 255 }),
+	about: varchar(),
+	submittedAt: timestamp("submitted_at", { mode: 'string' }),
+	state: varchar().notNull(),
+	preference: varchar(),
+	stripeCustomerId: varchar("stripe_customer_id"),
+	stripeSubscriptionId: varchar("stripe_subscription_id"),
+	stripeSubscriptionStatus: varchar("stripe_subscription_status"),
+	currentPeriodEnd: varchar("current_period_end"),
+	subscriptionType: varchar("subscription_type"),
+	phoneStatus: varchar("phone_status", { length: 50 }),
+	currentGrade: integer("current_grade"),
+	oneTimePurchases: varchar("one_time_purchases"),
+	totalSpent: doublePrecision("total_spent"),
+}, (table) => [
+	uniqueIndex("ix_user_email").using("btree", table.email.asc().nullsLast().op("text_ops")),
+	uniqueIndex("ix_user_google_id").using("btree", table.googleId.asc().nullsLast().op("text_ops")),
+]);
+
+export const userContextQnas = pgTable("user_context_qnas", {
+	id: uuid().primaryKey().notNull(),
+	piqSubmissionId: uuid("piq_submission_id").notNull(),
+	question: varchar().notNull(),
+	answer: varchar(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.piqSubmissionId],
+			foreignColumns: [piqSubmissions.id],
+			name: "user_context_qnas_piq_submission_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const tests = pgTable("tests", {
+	testType: testtype("test_type").notNull(),
+	totalDuration: integer("total_duration"),
+	config: json(),
+	visibility: testvisibility().notNull(),
+	id: uuid().primaryKey().notNull(),
+	createdBy: uuid("created_by").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+	deletedAt: timestamp("deleted_at", { mode: 'string' }),
+}, (table) => [
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [user.id],
+			name: "tests_created_by_fkey"
+		}),
+]);
+
+export const universitiesExtraData = pgTable("universities_extra_data", {
+	id: uuid().primaryKey().notNull(),
+	universityId: uuid("university_id").notNull(),
+	key: varchar().notNull(),
+	value: varchar().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }),
+}, (table) => [
+	index("ix_universities_extra_data_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	index("ix_universities_extra_data_key").using("btree", table.key.asc().nullsLast().op("text_ops")),
+	index("ix_universities_extra_data_university_id").using("btree", table.universityId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "universities_extra_data_university_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const userRoles = pgTable("user_roles", {
+	id: uuid().primaryKey().notNull(),
+	userId: uuid("user_id").notNull(),
+	role: varchar(),
+}, (table) => [
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "user_roles_user_id_fkey"
+		}),
+]);
+
+export const work = pgTable("work", {
+	jobTitle: varchar("job_title", { length: 255 }).notNull(),
+	employer: varchar({ length: 255 }).notNull(),
+	jobDescription: varchar("job_description", { length: 1000 }),
+	currentlyWorking: boolean("currently_working").notNull(),
+	id: uuid().primaryKey().notNull(),
+	ownerId: uuid("owner_id").notNull(),
+	yearsOfExperience: varchar("years_of_experience", { length: 50 }),
+}, (table) => [
+	foreignKey({
+			columns: [table.ownerId],
+			foreignColumns: [user.id],
+			name: "work_owner_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const universities = pgTable("universities", {
+	id: uuid().primaryKey().notNull(),
+	sCardId: integer("s_card_id").notNull(),
+	name: varchar().notNull(),
+	version: varchar(),
+	website: varchar(),
+	contactPhone: varchar("contact_phone"),
+	contactEmail: varchar("contact_email"),
+	logoUrl: varchar("logo_url"),
+	bannerImageUrl: varchar("banner_image_url"),
+	latitude: doublePrecision(),
+	longitude: doublePrecision(),
+	address: varchar(),
+	city: varchar(),
+	state: varchar(),
+	region: varchar(),
+	division: varchar(),
+	ownership: varchar(),
+	commonAppUrl: varchar("common_app_url"),
+	institutionUrl: varchar("institution_url"),
+	admissionRate: doublePrecision("admission_rate"),
+	graduationRate: doublePrecision("graduation_rate"),
+	earlyActionDeadline: varchar("early_action_deadline"),
+	regularDeadline: varchar("regular_deadline"),
+	transferDeadline: varchar("transfer_deadline"),
+	satOptional: boolean("sat_optional").notNull(),
+	satMin: integer("sat_min"),
+	satAvg: integer("sat_avg"),
+	satPerc25: integer("sat_perc25"),
+	satPerc50: integer("sat_perc50"),
+	satPerc75: integer("sat_perc75"),
+	actMin: integer("act_min"),
+	actAvg: integer("act_avg"),
+	actPerc25: integer("act_perc25"),
+	actPerc50: integer("act_perc50"),
+	actPerc75: integer("act_perc75"),
+	cgpaMin: doublePrecision("cgpa_min"),
+	cgpaAvg: doublePrecision("cgpa_avg"),
+	cgpaPerc25: doublePrecision("cgpa_perc25"),
+	cgpaPerc50: doublePrecision("cgpa_perc50"),
+	cgpaPerc75: doublePrecision("cgpa_perc75"),
+	createdBy: uuid("created_by").notNull(),
+	updatedBy: uuid("updated_by"),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }),
+	assignedTo: uuid("assigned_to"),
+	approvedBy: uuid("approved_by"),
+	approvedAt: timestamp("approved_at", { mode: 'string' }),
+	status: varchar().default('DRAFT').notNull(),
+	costPerCreditInState: doublePrecision("cost_per_credit_in_state"),
+	costPerCreditOutOfState: doublePrecision("cost_per_credit_out_of_state"),
+	schoolSize: integer("school_size"),
+	campusSetting: varchar("campus_setting"),
+	isRigor: boolean("is_rigor").default(false).notNull(),
+	universityGroup: varchar("university_group"),
+}, (table) => [
+	index("ix_universities_name").using("btree", table.name.asc().nullsLast().op("text_ops")),
+	index("ix_universities_university_group").using("btree", table.universityGroup.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.approvedBy],
+			foreignColumns: [user.id],
+			name: "universities_approved_by_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.assignedTo],
+			foreignColumns: [user.id],
+			name: "universities_assigned_to_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.createdBy],
+			foreignColumns: [user.id],
+			name: "universities_created_by_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.updatedBy],
+			foreignColumns: [user.id],
+			name: "universities_updated_by_fkey"
+		}).onDelete("cascade"),
+	unique("universities_s_card_id_key").on(table.sCardId),
+]);
+
+export const education = pgTable("education", {
+	graduationYear: integer("graduation_year"),
+	cgpa: doublePrecision(),
+	sat: doublePrecision(),
+	act: doublePrecision(),
+	currentlyStudying: boolean("currently_studying").notNull(),
+	id: uuid().primaryKey().notNull(),
+	ownerId: uuid("owner_id").notNull(),
+	highschoolId: uuid("highschool_id").notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.highschoolId],
+			foreignColumns: [highschool.id],
+			name: "education_highschool_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.ownerId],
+			foreignColumns: [user.id],
+			name: "education_owner_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const taskTypes = pgTable("task_types", {
+	id: uuid().primaryKey().notNull(),
+	categoryId: uuid("category_id").notNull(),
+	name: varchar({ length: 100 }).notNull(),
+	description: varchar(),
+	config: jsonb().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	index("ix_task_types_category_id").using("btree", table.categoryId.asc().nullsLast().op("uuid_ops")),
+	index("ix_task_types_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	index("ix_task_types_name").using("btree", table.name.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.categoryId],
+			foreignColumns: [taskCategories.id],
+			name: "task_types_category_id_fkey"
+		}),
+]);
+
+export const testQuestions = pgTable("test_questions", {
+	testId: uuid("test_id").notNull(),
+	questionId: uuid("question_id").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.questionId],
+			foreignColumns: [questions.id],
+			name: "test_questions_question_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.testId],
+			foreignColumns: [tests.id],
+			name: "test_questions_test_id_fkey"
+		}),
+	primaryKey({ columns: [table.testId, table.questionId], name: "test_questions_pkey"}),
+]);
+
+export const userInterest = pgTable("user_interest", {
+	userId: uuid("user_id").notNull(),
+	interestId: uuid("interest_id").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.interestId],
+			foreignColumns: [interest.id],
+			name: "user_interest_interest_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "user_interest_user_id_fkey"
+		}),
+	primaryKey({ columns: [table.userId, table.interestId], name: "user_interest_pkey"}),
+]);
+
+export const userTests = pgTable("user_tests", {
+	finalScore: integer("final_score"),
+	duration: integer(),
+	status: userteststatus().notNull(),
+	userId: uuid("user_id").notNull(),
+	testId: uuid("test_id").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	startedAt: timestamp("started_at", { mode: 'string' }),
+	finishedAt: timestamp("finished_at", { mode: 'string' }),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.testId],
+			foreignColumns: [tests.id],
+			name: "user_tests_test_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "user_tests_user_id_fkey"
+		}),
+	primaryKey({ columns: [table.userId, table.testId], name: "user_tests_pkey"}),
+]);
+
+export const testResponses = pgTable("test_responses", {
+	response: json(),
+	isCorrect: boolean("is_correct"),
+	evaluationMetadata: json("evaluation_metadata"),
+	evaluatedAt: timestamp("evaluated_at", { mode: 'string' }),
+	timeSpent: integer("time_spent"),
+	userId: uuid("user_id").notNull(),
+	testId: uuid("test_id").notNull(),
+	questionId: uuid("question_id").notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.questionId],
+			foreignColumns: [questions.id],
+			name: "test_responses_question_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.testId],
+			foreignColumns: [tests.id],
+			name: "test_responses_test_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [user.id],
+			name: "test_responses_user_id_fkey"
+		}),
+	primaryKey({ columns: [table.userId, table.testId, table.questionId], name: "test_responses_pkey"}),
+]);
