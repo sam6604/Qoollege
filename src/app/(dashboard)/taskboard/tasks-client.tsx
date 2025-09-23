@@ -15,7 +15,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { Save, Loader2, Check, ChevronsUpDown, Plus, Sparkles } from "lucide-react";
+import { Save, Loader2, Check, ChevronsUpDown, Plus, Sparkles, GraduationCap } from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -29,6 +29,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
@@ -75,6 +89,10 @@ export function TasksClient({
 
   // Default tasks state
   const [isCreatingDefaultTasks, setIsCreatingDefaultTasks] = useState(false);
+  const [showGradeDialog, setShowGradeDialog] = useState(false);
+  const [selectedGrade, setSelectedGrade] = useState<string>("");
+  const [userGrade, setUserGrade] = useState<number | null>(null);
+  const [isCheckingGrade, setIsCheckingGrade] = useState(false);
 
   // Group tasks by category
   const groupedTasks = useMemo(() => {
@@ -136,12 +154,41 @@ export function TasksClient({
     }
   }, [backendToken]);
 
+  const checkUserGrade = useCallback(async () => {
+    setIsCheckingGrade(true);
+    try {
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/user-grade`,
+        { method: "GET" },
+        backendToken
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to fetch user grade");
+      }
+
+      const data = await response.json();
+      setUserGrade(data.grade);
+      return data.has_grade;
+    } catch (error) {
+      console.error("Error checking user grade:", error);
+      return false;
+    } finally {
+      setIsCheckingGrade(false);
+    }
+  }, [backendToken]);
+
   // Fetch task types when create task dialog opens
   useEffect(() => {
     if (isCreateTaskOpen) {
       fetchTaskTypes();
     }
   }, [isCreateTaskOpen, fetchTaskTypes]);
+
+  // Fetch user grade when component loads
+  useEffect(() => {
+    checkUserGrade();
+  }, [checkUserGrade]);
 
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);
@@ -255,17 +302,29 @@ export function TasksClient({
     return colors[Math.abs(hash) % colors.length];
   };
 
-  const handleCreateDefaultTasks = async () => {
+  const handleCreateDefaultTasks = async (grade?: number) => {
+    // Always fetch user's current grade first
+    if (!grade) {
+      await checkUserGrade();
+      setShowGradeDialog(true);
+      return;
+    }
+
     setIsCreatingDefaultTasks(true);
-    
+
     // Track start time for minimum loading duration
     const startTime = Date.now();
     const minimumLoadingTime = 5000; // 5 seconds
 
     try {
+      const requestBody = gradeToUse ? { grade: gradeToUse } : {};
+
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/populate-default-tasks`,
-        { method: "POST" },
+        {
+          method: "POST",
+          body: JSON.stringify(requestBody)
+        },
         backendToken
       );
 
@@ -277,36 +336,133 @@ export function TasksClient({
       }
 
       const result = await response.json();
-      
+
       // Calculate remaining time to meet minimum loading duration
       const elapsedTime = Date.now() - startTime;
       const remainingTime = minimumLoadingTime - elapsedTime;
-      
+
       if (remainingTime > 0) {
         // Wait for the remaining time to complete minimum loading duration
         await new Promise(resolve => setTimeout(resolve, remainingTime));
       }
-      
-      toast.success(`Created ${result.created_tasks_count} default tasks successfully!`);
+
+      toast.success(`Created ${result.created_tasks_count} default tasks for grade ${result.grade} successfully!`);
+
+      // Close grade dialog if open
+      setShowGradeDialog(false);
+      setSelectedGrade("");
 
       // Refresh the page to show the new tasks
       router.refresh();
     } catch (error) {
       console.error("Error creating default tasks:", error);
-      
+
       // Even on error, ensure minimum loading time
       const elapsedTime = Date.now() - startTime;
       const remainingTime = minimumLoadingTime - elapsedTime;
-      
+
       if (remainingTime > 0) {
         await new Promise(resolve => setTimeout(resolve, remainingTime));
       }
-      
+
       toast.error(
         error instanceof Error ? error.message : "Failed to create default tasks"
       );
     } finally {
       setIsCreatingDefaultTasks(false);
+    }
+  };
+
+  const handleGradeSubmit = () => {
+    const grade = userGrade || parseInt(selectedGrade);
+    if (!grade) {
+      toast.error("Please select a grade");
+      return;
+    }
+    handleCreateDefaultTasksWithGrade(grade);
+  };
+
+  const handleCreateDefaultTasksWithGrade = async (grade: number) => {
+    setIsCreatingDefaultTasks(true);
+
+    // Track start time for minimum loading duration
+    const startTime = Date.now();
+    const minimumLoadingTime = 5000; // 5 seconds
+
+    try {
+      const requestBody = { grade };
+
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/populate-default-tasks`,
+        {
+          method: "POST",
+          body: JSON.stringify(requestBody)
+        },
+        backendToken
+      );
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(
+          errorData.detail || errorData.message || "Failed to create default tasks"
+        );
+      }
+
+      const result = await response.json();
+
+      // Calculate remaining time to meet minimum loading duration
+      const elapsedTime = Date.now() - startTime;
+      const remainingTime = minimumLoadingTime - elapsedTime;
+
+      if (remainingTime > 0) {
+        // Wait for the remaining time to complete minimum loading duration
+        await new Promise(resolve => setTimeout(resolve, remainingTime));
+      }
+
+      toast.success(`Created ${result.created_tasks_count} default tasks for ${getGradeName(grade)} successfully!`);
+
+      // Close grade selection if open
+      setShowGradeSelection(false);
+      setSelectedGrade("");
+
+      // Refresh the page to show the new tasks
+      router.refresh();
+    } catch (error) {
+      console.error("Error creating default tasks:", error);
+
+      // Even on error, ensure minimum loading time
+      const elapsedTime = Date.now() - startTime;
+      const remainingTime = minimumLoadingTime - elapsedTime;
+
+      if (remainingTime > 0) {
+        await new Promise(resolve => setTimeout(resolve, remainingTime));
+      }
+
+      toast.error(
+        error instanceof Error ? error.message : "Failed to create default tasks"
+      );
+    } finally {
+      setIsCreatingDefaultTasks(false);
+    }
+  };
+
+  const getGradeName = (grade: number) => {
+    switch (grade) {
+      case 9: return "9th Grade (Freshman)";
+      case 10: return "10th Grade (Sophomore)";
+      case 11: return "11th Grade (Junior)";
+      case 12: return "12th Grade (Senior)";
+      default: return `Grade ${grade}`;
+    }
+  };
+
+  const getTaskDescription = (grade: number) => {
+    switch (grade) {
+      case 9: return "foundational tasks like career exploration, study habits, athletic skill development, and college research.";
+      case 10: return "test preparation, AP/IB course planning, resume building, and athletic recruitment activities.";
+      case 11: return "official SAT/ACT testing, college visits, recommendation letters, and serious athletic recruitment.";
+      case 12: return "college applications, financial aid forms, final decisions, and graduation preparation.";
+      default: return "grade-appropriate college preparation tasks.";
     }
   };
 
@@ -403,17 +559,36 @@ export function TasksClient({
                       </div>
                       <h3 className="text-xl font-bold mb-3 text-blue-900">
                         Start with Default Tasks
+                        {userGrade && (
+                          <span className="block text-sm font-medium text-blue-600 mt-1">
+                            For {getGradeName(userGrade)}
+                          </span>
+                        )}
                       </h3>
                       <p className="text-blue-700 mb-6 leading-relaxed">
-                        Get a comprehensive college prep checklist with 18 pre-built tasks covering academics, testing, applications, and more.
+                        {userGrade ? (
+                          `Get a comprehensive college prep checklist designed for You, covering ${getTaskDescription(userGrade)}`
+                        ) : (
+                          "Get a comprehensive college prep checklist with grade-specific tasks covering academics, testing, applications, athletics, and more."
+                        )}
                       </p>
                       <Button
-                        onClick={handleCreateDefaultTasks}
+                        onClick={() => handleCreateDefaultTasks()}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                         size="lg"
+                        disabled={isCheckingGrade}
                       >
-                        <Sparkles className="h-5 w-5" />
-                        Create Default Tasks
+                        {isCheckingGrade ? (
+                          <>
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                            Loading Grade Info...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-5 w-5" />
+                            Create Default Tasks
+                          </>
+                        )}
                       </Button>
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
@@ -433,15 +608,17 @@ export function TasksClient({
                       <p className="text-gray-700 mb-6 leading-relaxed">
                         Start from scratch with your own personalized tasks. Perfect for unique goals and specific requirements.
                       </p>
-                      <Button
-                        onClick={handleCreateTaskOpen}
-                        variant="outline"
-                        className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                        size="lg"
-                      >
-                        <Plus className="h-5 w-5" />
-                        Create Your First Task
-                      </Button>
+                      <div className="flex items-end h-[52px]">
+                        <Button
+                          onClick={handleCreateTaskOpen}
+                          variant="outline"
+                          className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                          size="lg"
+                        >
+                          <Plus className="h-5 w-5" />
+                          Create Your First Task
+                        </Button>
+                      </div>
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
                       <div className="text-6xl">✏️</div>
@@ -655,6 +832,7 @@ export function TasksClient({
           </div>
         </SheetContent>
       </Sheet>
+
     </>
   );
 }
