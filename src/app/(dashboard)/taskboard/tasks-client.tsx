@@ -317,7 +317,7 @@ export function TasksClient({
     const minimumLoadingTime = 5000; // 5 seconds
 
     try {
-      const requestBody = gradeToUse ? { grade: gradeToUse } : {};
+      const requestBody = grade ? { grade: grade } : {};
 
       const response = await fetchWithAuth(
         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/populate-default-tasks`,
@@ -422,7 +422,7 @@ export function TasksClient({
       toast.success(`Created ${result.created_tasks_count} default tasks for ${getGradeName(grade)} successfully!`);
 
       // Close grade selection if open
-      setShowGradeSelection(false);
+      setShowGradeDialog(false);
       setSelectedGrade("");
 
       // Refresh the page to show the new tasks
