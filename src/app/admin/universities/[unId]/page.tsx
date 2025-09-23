@@ -2,7 +2,6 @@ import type {
   University,
   UniversityData,
   UniversityResponse,
-  UniversityExtraData,
 } from "@/types/admin-universtiy";
 
 import UniversityFormWrapper from "./university-form-wrapper";
@@ -13,7 +12,6 @@ import ApprovalButton from "@/components/admin/universities/approval-button";
 import { auth } from "@/auth";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
-import AIStatusChip from "@/components/admin/universities/ai-status-chip";
 import toast from "react-hot-toast";
 import { Suspense } from "react";
 
@@ -67,57 +65,7 @@ async function getUniversitySources(universityId: string) {
   }
 }
 
-async function getUniversityExtraData(universityId: string): Promise<UniversityExtraData[]> {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/extra-data`,
-      {
-        method: "GET",
-      }
-    );
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("API Error Response:", response.status, errorText);
-      return [];
-    }
-
-    const result = await response.json();
-    return result;
-  } catch (error) {
-    console.error("Error fetching university extra data:", error);
-    return [];
-  }
-}
-
-async function updateUniversites(
-  universityId: string,
-  data: UniversityData
-): Promise<UniversityResponse> {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`,
-      {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      }
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text(); // log the actual response
-      console.error("API Error Response:", response.status, errorText);
-      throw new Error("Failed to update university data");
-    }
-
-    return response.json();
-  } catch (error) {
-    console.error("Error updating university:", error);
-    throw error;
-  }
-}
 
 type PageProps = {
   unId: string;
@@ -142,29 +90,17 @@ export default async function University({
     return numericValue.length === 10
       ? numericValue.replace(
           /(\d{3})(\d{3})(\d{4})/,
-          (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+          (_match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
         )
       : numericValue;
   };
 
   const session = await auth();
-  const token = session?.backendToken;
 
   const university = await getUniversity(unId);
 
   const universitySources = await getUniversitySources(unId);
-  const universityExtraData = await getUniversityExtraData(unId);
   
-  // Process extra data to extract AI completion status and exceptions
-  const extraDataMap = universityExtraData.reduce((acc, item) => {
-    acc[item.key] = item.value;
-    return acc;
-  }, {} as Record<string, string>);
-  
-  const aiCompletionStatus = (extraDataMap['ai_completion_status'] as 'complete' | 'pending') || 'pending';
-  const hasAcademicExceptions = !!(extraDataMap['sat_min_exception'] || extraDataMap['act_min_exception'] || extraDataMap['cgpa_min_exception']);
-  const hasPricingExceptions = !!(extraDataMap['pricing_exception'] || extraDataMap['annual_fee_exception'] || extraDataMap['pricing_system_type']);
-  const hasProgramExceptions = Object.keys(extraDataMap).some(key => key.includes('program_') && key.includes('_credits_exception'));
 
   const universityData = {
     id: university.id,
@@ -242,15 +178,6 @@ export default async function University({
           Editing <CardIdDisplay sCardId={university.s_card_id} name={university.name || ""} />
         </div>
 
-        {/* AI Data Completion Status Chip */}
-        <div className="relative">
-          <AIStatusChip
-            aiStatus={aiCompletionStatus}
-            hasAcademicExceptions={hasAcademicExceptions}
-            hasPricingExceptions={hasPricingExceptions}
-            hasProgramExceptions={hasProgramExceptions}
-          />
-        </div>
 
         {/* Request for Approval Button */}
         {(university.status?.toLowerCase() === "draft" ||

@@ -70,8 +70,8 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
     // Initialize override rows from API data
     useEffect(() => {
         if (overridePricingData) {
-            const apiOverrides: OverrideRow[] = overridePricingData.map((override) => ({
-                id: parseInt(override.id),
+            const apiOverrides: OverrideRow[] = overridePricingData.map((override, index) => ({
+                id: isNaN(parseInt(override.id)) ? Date.now() + index : parseInt(override.id),
                 degreeType: getDisplayName(override.designation),
                 inStateCost: override.cost_per_credit_in_state,
                 outOfStateCost: override.cost_per_credit_out_of_state,

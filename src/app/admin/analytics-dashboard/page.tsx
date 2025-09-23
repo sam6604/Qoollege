@@ -32,7 +32,7 @@ async function getQuestions(
         const response = await fetch(
             apiUrl,
             {
-                cache: "no-store",
+                next: { revalidate: 30 }, // Cache for 30 seconds instead of no-store
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Content-Type": "application/json"
