@@ -154,7 +154,7 @@ export function TasksClient({
     }
   }, [backendToken]);
 
-  const checkUserGrade = async () => {
+  const checkUserGrade = useCallback(async () => {
     setIsCheckingGrade(true);
     try {
       const response = await fetchWithAuth(
@@ -176,7 +176,7 @@ export function TasksClient({
     } finally {
       setIsCheckingGrade(false);
     }
-  };
+  }, [backendToken]);
 
   // Fetch task types when create task dialog opens
   useEffect(() => {
@@ -190,7 +190,7 @@ export function TasksClient({
     if (tasksData.length === 0) {
       checkUserGrade();
     }
-  }, []); // Empty dependency array to run only once on mount
+  }, [tasksData.length, checkUserGrade]); // Include dependencies
 
   const handleTaskClick = (task: Task) => {
     setSelectedTask(task);

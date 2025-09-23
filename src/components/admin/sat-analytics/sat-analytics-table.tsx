@@ -303,7 +303,8 @@ export default function SATAnalyticsTable({
             };
             navigateWithFilters(newFilters);
         }
-    }, [debouncedSearchQuery, navigateWithFilters]); // Removed currentFilters dependency
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [debouncedSearchQuery, navigateWithFilters]); // Intentionally omit currentFilters to prevent infinite re-renders
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [
