@@ -16,6 +16,8 @@ interface UpdateUserData {
   gender?: "male" | "female" | "other";
   about?: string;
   parent_email?: string;
+  current_grade?: number;
+  state?: string;
 }
 
 export async function updateUserInfo(data: UpdateUserData) {
@@ -45,6 +47,9 @@ export async function updateUserInfo(data: UpdateUserData) {
       if (data.about !== undefined) updateData.about = data.about;
       if (data.parent_email !== undefined)
         updateData.parentEmail = data.parent_email;
+      if (data.current_grade !== undefined)
+        updateData.currentGrade = data.current_grade;
+      if (data.state !== undefined) updateData.state = data.state;
 
       // Add updatedAt timestamp
       updateData.updatedAt = new Date().toISOString();

@@ -29,13 +29,13 @@ export async function selectUserRole(role: "STUDENT" | "PARENT") {
       }
 
       // Check if user already has this role
-      const existingRole = await db.query.userRoles.findFirst({
-        where: eq(schema.userRoles.userId, session.user.id),
-      });
+      // const existingRole = await db.query.userRoles.findFirst({
+      //   where: eq(schema.userRoles.userId, session.user.id),
+      // });
 
-      if (existingRole) {
-        throw new Error("User already has a role assigned");
-      }
+      // if (existingRole) {
+      //   throw new Error("User already has a role assigned");
+      // }
 
       // Insert the new role for the user
       await db.insert(schema.userRoles).values({

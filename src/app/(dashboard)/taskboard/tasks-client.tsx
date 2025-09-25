@@ -15,7 +15,14 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { Save, Loader2, Check, ChevronsUpDown, Plus, Sparkles } from "lucide-react";
+import {
+  Save,
+  Loader2,
+  Check,
+  ChevronsUpDown,
+  Plus,
+  Sparkles,
+} from "lucide-react";
 import {
   Command,
   CommandEmpty,
@@ -30,38 +37,25 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
-import type { Task, tUser } from "@/types/task";
-
-interface TaskType {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-  category?: {
-    id: string;
-    name: string;
-    description: string;
-    config: any;
-  };
-}
+import { createTask } from "./actions/create-task";
+import { getTaskTypes } from "./actions/get-task-types";
+import { createDefaultTasks } from "./actions/create-default-tasks";
+import type { SimpleTask } from "./actions/get-tasks";
+import type { TaskTypeWithCategory } from "./actions/get-task-types";
+import type { CreateTaskResult, CreateDefaultTasksResult } from "./types";
 
 interface TasksClientProps {
-  tasksData: Task[];
-  backendToken: string;
+  tasksData: SimpleTask[];
   currentUserId: string;
 }
 
-export function TasksClient({
-  tasksData,
-  backendToken,
-  currentUserId,
-}: TasksClientProps) {
+export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
   const router = useRouter();
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [tasks, setTasks] = useState<SimpleTask[]>(tasksData);
 
   // Task creation state
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
@@ -69,18 +63,23 @@ export function TasksClient({
   const [description, setDescription] = useState("");
   const [taskTypeId, setTaskTypeId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [taskTypes, setTaskTypes] = useState<TaskType[]>([]);
+  const [taskTypes, setTaskTypes] = useState<TaskTypeWithCategory[]>([]);
   const [isLoadingTaskTypes, setIsLoadingTaskTypes] = useState(false);
   const [openTaskTypeCombobox, setOpenTaskTypeCombobox] = useState(false);
 
   // Default tasks state
   const [isCreatingDefaultTasks, setIsCreatingDefaultTasks] = useState(false);
 
+  // Sync tasks with prop changes
+  useEffect(() => {
+    setTasks(tasksData);
+  }, [tasksData]);
+
   // Group tasks by category
   const groupedTasks = useMemo(() => {
-    const groups: Record<string, Task[]> = {};
+    const groups: Record<string, SimpleTask[]> = {};
 
-    tasksData.forEach((task) => {
+    tasks.forEach((task) => {
       const categoryName = task.task_type?.category?.name || "Uncategorized";
       if (!groups[categoryName]) {
         groups[categoryName] = [];
@@ -89,44 +88,14 @@ export function TasksClient({
     });
 
     return groups;
-  }, [tasksData]);
+  }, [tasks]);
 
   const fetchTaskTypes = useCallback(async () => {
     setIsLoadingTaskTypes(true);
 
     try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/?skip=0&limit=100`,
-        { method: "GET" },
-        backendToken
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.detail || errorData.message || "Failed to fetch task types"
-        );
-      }
-
-      const data = await response.json();
-
-      // Check if the response is an array or has a data property
-      let taskTypesArray: TaskType[] = [];
-
-      if (Array.isArray(data)) {
-        taskTypesArray = data;
-      } else if (data && Array.isArray(data.data)) {
-        taskTypesArray = data.data;
-      } else if (data && Array.isArray(data.items)) {
-        taskTypesArray = data.items;
-      } else if (data && Array.isArray(data.results)) {
-        taskTypesArray = data.results;
-      } else {
-        console.error("Unexpected API response structure:", data);
-        throw new Error("Invalid response format from task types API");
-      }
-
-      setTaskTypes(taskTypesArray);
+      const taskTypesData = await getTaskTypes();
+      setTaskTypes(taskTypesData);
     } catch (error) {
       console.error("Error fetching task types:", error);
       toast.error("Failed to load task types");
@@ -134,7 +103,7 @@ export function TasksClient({
     } finally {
       setIsLoadingTaskTypes(false);
     }
-  }, [backendToken]);
+  }, []);
 
   // Fetch task types when create task dialog opens
   useEffect(() => {
@@ -143,7 +112,7 @@ export function TasksClient({
     }
   }, [isCreateTaskOpen, fetchTaskTypes]);
 
-  const handleTaskClick = (task: Task) => {
+  const handleTaskClick = (task: SimpleTask) => {
     setSelectedTask(task);
     setIsDialogOpen(true);
   };
@@ -183,37 +152,24 @@ export function TasksClient({
     setIsLoading(true);
 
     try {
-      const requestData = {
+      const result: CreateTaskResult = await createTask({
         title: title.trim(),
         description: description.trim(),
         type_id: taskTypeId,
         status: "pending",
         assigned_to: currentUserId, // Student assigns task to themselves
-      };
+      });
 
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`,
-        { method: "POST", body: JSON.stringify(requestData) },
-        backendToken
-      );
-
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.detail || errorData.message || "Failed to create task"
-        );
+      if (result.success) {
+        toast.success("Task created successfully");
+        handleCreateTaskClose();
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to create task");
       }
-
-      toast.success("Task created successfully");
-      handleCreateTaskClose();
-
-      // Refresh the page to show the new task
-      router.refresh();
     } catch (error) {
       console.error("Error creating task:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to create task"
-      );
+      toast.error("Failed to create task");
     } finally {
       setIsLoading(false);
     }
@@ -255,56 +211,63 @@ export function TasksClient({
     return colors[Math.abs(hash) % colors.length];
   };
 
+  const handleTaskUpdate = useCallback((taskId: string, newStatus: string) => {
+    setTasks((prevTasks) =>
+      prevTasks.map((task) =>
+        task.id === taskId
+          ? { ...task, status: newStatus, updated_at: new Date().toISOString() }
+          : task
+      )
+    );
+  }, []);
+
   const handleCreateDefaultTasks = async () => {
     setIsCreatingDefaultTasks(true);
-    
+
     // Track start time for minimum loading duration
     const startTime = Date.now();
     const minimumLoadingTime = 5000; // 5 seconds
 
     try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/populate-default-tasks`,
-        { method: "POST" },
-        backendToken
-      );
+      const result: CreateDefaultTasksResult = await createDefaultTasks();
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(
-          errorData.detail || errorData.message || "Failed to create default tasks"
+      if (result.success) {
+        // Calculate remaining time to meet minimum loading duration
+        const elapsedTime = Date.now() - startTime;
+        const remainingTime = minimumLoadingTime - elapsedTime;
+
+        if (remainingTime > 0) {
+          // Wait for the remaining time to complete minimum loading duration
+          await new Promise((resolve) => setTimeout(resolve, remainingTime));
+        }
+
+        toast.success(
+          `Created ${result.created_tasks_count} default tasks successfully!`
         );
-      }
+        router.refresh();
+      } else {
+        // Even on error, ensure minimum loading time
+        const elapsedTime = Date.now() - startTime;
+        const remainingTime = minimumLoadingTime - elapsedTime;
 
-      const result = await response.json();
-      
-      // Calculate remaining time to meet minimum loading duration
-      const elapsedTime = Date.now() - startTime;
-      const remainingTime = minimumLoadingTime - elapsedTime;
-      
-      if (remainingTime > 0) {
-        // Wait for the remaining time to complete minimum loading duration
-        await new Promise(resolve => setTimeout(resolve, remainingTime));
-      }
-      
-      toast.success(`Created ${result.created_tasks_count} default tasks successfully!`);
+        if (remainingTime > 0) {
+          await new Promise((resolve) => setTimeout(resolve, remainingTime));
+        }
 
-      // Refresh the page to show the new tasks
-      router.refresh();
+        toast.error(result.error || "Failed to create default tasks");
+      }
     } catch (error) {
       console.error("Error creating default tasks:", error);
-      
+
       // Even on error, ensure minimum loading time
       const elapsedTime = Date.now() - startTime;
       const remainingTime = minimumLoadingTime - elapsedTime;
-      
+
       if (remainingTime > 0) {
-        await new Promise(resolve => setTimeout(resolve, remainingTime));
+        await new Promise((resolve) => setTimeout(resolve, remainingTime));
       }
-      
-      toast.error(
-        error instanceof Error ? error.message : "Failed to create default tasks"
-      );
+
+      toast.error("Failed to create default tasks");
     } finally {
       setIsCreatingDefaultTasks(false);
     }
@@ -346,22 +309,25 @@ export function TasksClient({
                   <div className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-blue-400/20 to-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
                   <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-pink-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
                   <div className="absolute top-20 right-20 w-32 h-32 bg-gradient-to-br from-yellow-400/30 to-orange-600/30 rounded-full blur-2xl animate-bounce delay-500"></div>
-                  
+
                   {/* Edge fade effects */}
                   <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white via-white/80 to-transparent"></div>
                   <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/80 to-transparent"></div>
                   <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white via-white/80 to-transparent"></div>
                   <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white via-white/80 to-transparent"></div>
                 </div>
-                
+
                 {/* Main content */}
                 <div className="relative z-10 flex flex-col items-center">
                   {/* Loader with glowing effect */}
                   <div className="relative">
                     <div className="absolute inset-0 animate-ping bg-blue-400/30 rounded-full blur-xl scale-150"></div>
-                    <OllieLoader className="relative z-10 drop-shadow-2xl" showBorder={false} />
+                    <OllieLoader
+                      className="relative z-10 drop-shadow-2xl"
+                      showBorder={false}
+                    />
                   </div>
-                  
+
                   {/* Animated text */}
                   <div className="mt-12 text-center space-y-4">
                     <h2 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent animate-pulse">
@@ -371,10 +337,11 @@ export function TasksClient({
                       Crafting your personalized college journey...
                     </p>
                     <p className="text-sm text-gray-500 animate-pulse delay-700">
-                      🚀 Initializing essential tasks • Building your success roadmap
+                      🚀 Initializing essential tasks • Building your success
+                      roadmap
                     </p>
                   </div>
-                  
+
                   {/* Progress dots */}
                   <div className="flex space-x-2 mt-8">
                     <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
@@ -390,7 +357,8 @@ export function TasksClient({
                     Get Started with Your College Journey
                   </h2>
                   <p className="text-lg text-muted-foreground leading-relaxed">
-                    Choose how you'd like to begin organizing your college preparation tasks
+                    Choose how you'd like to begin organizing your college
+                    preparation tasks
                   </p>
                 </div>
 
@@ -405,7 +373,9 @@ export function TasksClient({
                         Start with Default Tasks
                       </h3>
                       <p className="text-blue-700 mb-6 leading-relaxed">
-                        Get a comprehensive college prep checklist with 18 pre-built tasks covering academics, testing, applications, and more.
+                        Get a comprehensive college prep checklist with
+                        essential tasks covering academics, testing,
+                        applications, and more.
                       </p>
                       <Button
                         onClick={handleCreateDefaultTasks}
@@ -431,7 +401,8 @@ export function TasksClient({
                         Create Custom Task
                       </h3>
                       <p className="text-gray-700 mb-6 leading-relaxed">
-                        Start from scratch with your own personalized tasks. Perfect for unique goals and specific requirements.
+                        Start from scratch with your own personalized tasks.
+                        Perfect for unique goals and specific requirements.
                       </p>
                       <Button
                         onClick={handleCreateTaskOpen}
@@ -451,7 +422,8 @@ export function TasksClient({
 
                 <div className="text-center mt-8">
                   <p className="text-sm text-muted-foreground">
-                    Don't worry, you can always create custom tasks later and mix both approaches!
+                    Don't worry, you can always create custom tasks later and
+                    mix both approaches!
                   </p>
                 </div>
               </>
@@ -461,33 +433,36 @@ export function TasksClient({
       ) : (
         <div className="space-y-0 h-[calc(100vh-14.5rem)] overflow-hidden">
           <div className="overflow-x-auto h-full">
-            <div className="flex gap-6 min-w-max pb-4 h-full" style={{ minWidth: 'fit-content' }}>
+            <div
+              className="flex gap-6 min-w-max pb-4 h-full"
+              style={{ minWidth: "fit-content" }}
+            >
               {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
-              <div
-                key={categoryName}
-                className={`flex flex-col rounded-lg border-2 ${getCategoryColor(categoryName)} w-80 flex-shrink-0 h-full`}
-              >
                 <div
-                  className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)} flex-shrink-0`}
+                  key={categoryName}
+                  className={`flex flex-col rounded-lg border-2 ${getCategoryColor(categoryName)} w-80 flex-shrink-0 h-full`}
                 >
-                  <h3 className="font-semibold text-sm uppercase tracking-wide">
-                    {categoryName}
-                  </h3>
-                  <p className="text-xs opacity-75 mt-1">
-                    {tasks.length} task{tasks.length !== 1 ? "s" : ""}
-                  </p>
+                  <div
+                    className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)} flex-shrink-0`}
+                  >
+                    <h3 className="font-semibold text-sm uppercase tracking-wide">
+                      {categoryName}
+                    </h3>
+                    <p className="text-xs opacity-75 mt-1">
+                      {tasks.length} task{tasks.length !== 1 ? "s" : ""}
+                    </p>
+                  </div>
+                  <div className="flex-1 p-4 space-y-3 overflow-y-auto min-h-0">
+                    {tasks.map((task) => (
+                      <TaskCard
+                        key={task.id}
+                        task={task}
+                        onClick={() => handleTaskClick(task)}
+                      />
+                    ))}
+                  </div>
                 </div>
-                <div className="flex-1 p-4 space-y-3 overflow-y-auto min-h-0">
-                  {tasks.map((task) => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      onClick={() => handleTaskClick(task)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
+              ))}
             </div>
           </div>
         </div>
@@ -498,8 +473,8 @@ export function TasksClient({
         task={selectedTask || null}
         isOpen={isDialogOpen}
         onClose={handleCloseDialog}
-        backendToken={backendToken}
         currentUserId={currentUserId}
+        onTaskUpdate={handleTaskUpdate}
       />
 
       {/* Create Task Sidebar */}

@@ -1,96 +1,67 @@
 "use server";
 
-import { auth } from "@/old-next-auth";
+import { auth } from "@/lib/auth";
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { TasksClient } from "./tasks-client";
-import { fetchWithAuth } from "@/lib/api";
 
-interface User {
-  id: string;
-  email: string;
-  full_name: string | null;
-  is_active: boolean;
-}
-
-interface TaskCategory {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-}
-
-interface TaskType {
-  id: string;
-  name: string;
-  description: string;
-  config: any;
-  category: TaskCategory;
-}
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  type_id: string;
-  status: string;
-  assigned_to: string;
-  assigned_by: string;
-  university_id: string | null;
-  created_at: string;
-  updated_at: string;
-  creator: User;
-  assignee: User;
-  task_type: TaskType;
-  university: any;
-}
-
-async function getTasks(backendToken: string, studentId: string) {
-  try {
-    const url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/?assigned_to=${studentId}`;
-    const response = await fetchWithAuth(url, {}, backendToken);
-
-    if (!response.ok) {
-      console.error(
-        `Failed to fetch tasks: ${response.status} ${response.statusText}`
-      );
-      return [];
-    }
-
-    const data = await response.json();
-    return Array.isArray(data) ? data : [];
-  } catch (error) {
-    console.error("Error fetching tasks:", error);
-    return [];
-  }
-}
+import { getTasks } from "./actions/get-tasks";
 
 export default async function StudentTasksPage() {
-  const session = await auth();
+  // Get the current session using Better Auth
+  const headersList = await headers();
+  const session = await auth.api.getSession({
+    headers: headersList,
+  });
 
-  // Check if user is authenticated and has STUDENT role
+  // Check if user is authenticated
   if (!session?.user?.email) {
     redirect("/sign-in");
   }
 
-  if (!session.user.isActive) {
+  // Get user details including roles and subscription status
+  const user = await db.query.user.findFirst({
+    where: eq(schema.user.id, session.user.id),
+    columns: {
+      id: true,
+      email: true,
+      isActive: true,
+      firstName: true,
+      lastName: true,
+    },
+  });
+
+  if (!user) {
+    redirect("/sign-in");
+  }
+
+  // Check if user has active subscription
+  if (!user.isActive) {
     redirect("/");
   }
 
-  if (!session.user.roles.includes("STUDENT")) {
-    redirect("/access-denied");
+  // Get user roles
+  const userRoles = await db.query.userRoles.findMany({
+    where: eq(schema.userRoles.userId, session.user.id),
+  });
+
+  const roles = userRoles.map((role) => role.role);
+  console.log(roles);
+  // Check if user has STUDENT role or is a parent
+  if (!roles.includes("STUDENT")) {
+    redirect("/role-selection");
   }
 
   // Fetch tasks assigned to the student
   try {
-    const tasks = await getTasks(session.backendToken, session.user.sub);
+    const tasks = await getTasks();
 
     return (
       <div className="container mx-auto py-6">
-        <TasksClient
-          tasksData={tasks}
-          backendToken={session.backendToken}
-          currentUserId={session.user.sub}
-        />
+        <TasksClient tasksData={tasks} currentUserId={session.user.id} />
       </div>
     );
   } catch (error) {

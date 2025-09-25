@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useOptimistic,
+  useTransition,
+} from "react";
 import {
   Dialog,
   DialogContent,
@@ -9,70 +15,78 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
+import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Clock,
   User,
   University,
+  Tag,
   MessageSquare,
   Send,
   Loader2,
+  X,
 } from "lucide-react";
-import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
-import type { Task, tUser, Comment } from "@/types/task";
+import { useRouter } from "next/navigation";
+import type { SimpleTask } from "./actions/get-tasks";
+import { getComments, type CommentWithAuthor } from "./actions/get-comments";
+import { createComment } from "./actions/create-comment";
+import { updateTaskStatus } from "./actions/update-task-status";
 
 interface TaskDetailDialogProps {
-  task: Task | null;
+  task: SimpleTask | null;
   isOpen: boolean;
   onClose: () => void;
-  backendToken: string;
   currentUserId: string;
+  onTaskUpdate?: (taskId: string, newStatus: string) => void;
 }
 
 export function TaskDetailDialog({
   task,
   isOpen,
   onClose,
-  backendToken,
   currentUserId,
+  onTaskUpdate,
 }: TaskDetailDialogProps) {
-  const [comments, setComments] = useState<Comment[]>([]);
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [newComment, setNewComment] = useState("");
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isPostingComment, setIsPostingComment] = useState(false);
-  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
+  // Optimistic task state
+  const [optimisticTask, setOptimisticTask] = useOptimistic(
+    task,
+    (currentTask, newStatus: string) => {
+      if (!currentTask) return currentTask;
+      return {
+        ...currentTask,
+        status: newStatus,
+        updated_at: new Date().toISOString(),
+      };
+    }
+  );
 
   const fetchComments = useCallback(async () => {
     if (!task) return;
 
     setIsLoadingComments(true);
     try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/comments/task/${task.id}`,
-        {},
-        backendToken
-      );
-
-      if (response.ok) {
-        const data = await response.json();
-        setComments(Array.isArray(data) ? data : []);
-      } else {
-        console.error("Failed to fetch comments");
-        setComments([]);
-      }
+      const commentsData = await getComments(task.id);
+      setComments(commentsData);
     } catch (error) {
       console.error("Error fetching comments:", error);
+      toast.error("Failed to load comments");
       setComments([]);
     } finally {
       setIsLoadingComments(false);
     }
-  }, [task, backendToken]);
+  }, [task]);
 
   // Fetch comments when task changes
   useEffect(() => {
@@ -81,43 +95,104 @@ export function TaskDetailDialog({
     }
   }, [task, isOpen, fetchComments]);
 
-  const handlePostComment = async () => {
+  const handlePostComment = useCallback(async () => {
     if (!task || !newComment.trim()) return;
 
     setIsPostingComment(true);
     try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/comments/`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            content: newComment.trim(),
-            task_id: task.id,
-            author_id: currentUserId,
-          }),
-        },
-        backendToken
-      );
+      const result = await createComment({
+        taskId: task.id,
+        content: newComment.trim(),
+      });
 
-      if (response.ok) {
+      if (result.success) {
         toast.success("Comment posted successfully");
         setNewComment("");
         await fetchComments(); // Refetch comments
       } else {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || "Failed to post comment");
+        toast.error(result.error || "Failed to post comment");
       }
     } catch (error) {
       console.error("Error posting comment:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to post comment"
-      );
+      toast.error("Failed to post comment");
     } finally {
       setIsPostingComment(false);
     }
-  };
+  }, [task, newComment, fetchComments]);
+
+  const handleMarkAsCompleted = useCallback(() => {
+    if (!task) return;
+
+    startTransition(async () => {
+      // Start optimistic update within transition
+      setOptimisticTask("completed");
+
+      try {
+        const result = await updateTaskStatus(task.id, "completed");
+
+        if (result.success) {
+          toast.success("Task marked as completed!");
+
+          // Notify parent component about the update
+          onTaskUpdate?.(task.id, "completed");
+
+          // Refresh the data using Next.js router
+          router.refresh();
+
+          // Close dialog after a short delay to show the success state
+          setTimeout(() => {
+            onClose();
+          }, 1000);
+        } else {
+          toast.error(result.error || "Failed to update task status");
+          // Revert optimistic update on error
+          setOptimisticTask(task.status);
+        }
+      } catch (error) {
+        console.error("Error updating task status:", error);
+        toast.error("Failed to update task status");
+        // Revert optimistic update on error
+        setOptimisticTask(task.status);
+      }
+    });
+  }, [task, onTaskUpdate, onClose, router, setOptimisticTask, startTransition]);
 
   // Helper functions
+  const getUserInitials = (
+    firstName: string | null,
+    lastName: string | null
+  ) => {
+    const first = firstName || "U";
+    const last = lastName || "U";
+    return `${first[0]}${last[0]}`.toUpperCase();
+  };
+
+  const getDisplayName = (
+    firstName: string | null,
+    lastName: string | null
+  ) => {
+    if (firstName && lastName) {
+      return `${firstName} ${lastName}`;
+    } else if (firstName) {
+      return firstName;
+    } else if (lastName) {
+      return lastName;
+    }
+    return "Unknown User";
+  };
+
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
+
+  // Get status color
   const getStatusColor = (status: string) => {
     switch (status.toLowerCase()) {
       case "pending":
@@ -135,297 +210,207 @@ export function TaskDetailDialog({
     }
   };
 
-  const formatDateTime = (dateString: string) => {
+  // Format date
+  const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
+    return date.toLocaleDateString("en-US", {
+      weekday: "long",
       year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+      month: "long",
+      day: "numeric",
     });
   };
 
-  const getUserInitials = (user: tUser) => {
-    const firstName = user.first_name || "John";
-    const lastName = user.last_name || "Doe";
-    const displayName = `${firstName} ${lastName}`;
-
-    return displayName
-      .split(" ")
-      .map((name) => name[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
-  const getDisplayName = (user: tUser) => {
-    const firstName = user.first_name || "John";
-    const lastName = user.last_name || "Doe";
-    return `${firstName} ${lastName}`;
-  };
-
-  if (!task) return null;
-
-  const handleCompleteClick = async () => {
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${task.id}`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ status: "Completed" }),
-        },
-        backendToken
-      );
-
-      if (!response.ok) {
-        toast.error("Failed to update task");
-      }
-
-      const updatedTask = await response.json();
-      toast.success("Task marked as Completed");
-      window.location.reload();
-    } catch (error) {
-      console.error("Error completing task:", error);
-    }
-  };
+  // Early return if no task
+  if (!task || !optimisticTask) {
+    return null;
+  }
 
   return (
-    <>
-      <Dialog open={isOpen} onOpenChange={onClose}>
-        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-          <DialogHeader>
-            <div className="flex items-center justify-between">
-              {/* Left side: Title and Badge */}
-              <div className="flex items-center gap-x-2">
-                <DialogTitle className="text-xl">{task.title}</DialogTitle>
-                <Badge
-                  variant="outline"
-                  className={getStatusColor(task.status)}
-                >
-                  {task.status}
-                </Badge>
-              </div>
-
-              {/* Right side: Completed Button */}
-              {task.status !== "Completed" && (
-                <Button
-                  onClick={() => setShowConfirmDialog(true)}
-                  className="mr-5"
-                  size="sm"
-                >
-                  Mark as Completed
-                </Button>
-              )}
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <DialogTitle className="text-xl font-bold">
+                {optimisticTask.title}
+              </DialogTitle>
+              <Badge
+                variant="outline"
+                className={`text-sm font-medium ${getStatusColor(optimisticTask.status)}`}
+              >
+                {optimisticTask.status}
+              </Badge>
             </div>
-            <DialogDescription className="text-left">
-              {task.description}
-            </DialogDescription>
-          </DialogHeader>
+            {optimisticTask.status.toLowerCase() === "pending" && (
+              <Button
+                onClick={handleMarkAsCompleted}
+                disabled={isPending}
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : null}
+                {isPending ? "Updating..." : "Mark as Completed"}
+              </Button>
+            )}
+          </div>
+          <DialogDescription className="text-base">
+            {optimisticTask.description || "No description provided"}
+          </DialogDescription>
+        </DialogHeader>
 
-          <div className="grow overflow-y-auto flex flex-col gap-6 pr-2">
-            {/* Task Details */}
-            <div className="space-y-4 mb-6">
-              {/* Task Type and Category */}
-              <div className="grid grid-cols-2 gap-4">
+        <div className="space-y-6">
+          {/* Task Details Section */}
+          <div className="space-y-4">
+            <h3 className="text-lg font-semibold">Task Details</h3>
+
+            {/* Task Type */}
+            <div className="flex items-center space-x-3">
+              <Tag className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Task Type</p>
+                <p className="text-sm text-muted-foreground">
+                  {optimisticTask.task_type?.name || "No type specified"}
+                  {optimisticTask.task_type?.category && (
+                    <span className="ml-2 text-xs bg-gray-100 px-2 py-1 rounded">
+                      {optimisticTask.task_type.category.name}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Assignment */}
+            <div className="flex items-center space-x-3">
+              <User className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Assigned to</p>
+                <p className="text-sm text-muted-foreground">
+                  You (Self-assigned)
+                </p>
+              </div>
+            </div>
+
+            {/* Dates */}
+            <div className="flex items-center space-x-3">
+              <Clock className="h-5 w-5 text-muted-foreground" />
+              <div>
+                <p className="text-sm font-medium">Created</p>
+                <p className="text-sm text-muted-foreground">
+                  {formatDate(optimisticTask.created_at)}
+                </p>
+              </div>
+            </div>
+
+            {/* University (if applicable) */}
+            {optimisticTask.university_id && (
+              <div className="flex items-center space-x-3">
+                <University className="h-5 w-5 text-muted-foreground" />
                 <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                    Task Type
-                  </h4>
-                  <p className="text-sm font-medium">{task.task_type.name}</p>
-                </div>
-                <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                    Category
-                  </h4>
-                  <p className="text-sm font-medium">
-                    {task.task_type.category.name}
+                  <p className="text-sm font-medium">Related University</p>
+                  <p className="text-sm text-muted-foreground">
+                    University ID: {optimisticTask.university_id}
                   </p>
                 </div>
               </div>
+            )}
+          </div>
 
-              {/* Users */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-2">
-                    Assigned To
-                  </h4>
-                  <div className="flex items-center">
-                    <Avatar className="h-8 w-8 mr-2">
-                      <AvatarFallback className="text-sm">
-                        {getUserInitials(task.assignee)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-medium">
-                        {getDisplayName(task.assignee)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {task.assignee.email}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-2">
-                    Created By
-                  </h4>
-                  <div className="flex items-center">
-                    <Avatar className="h-8 w-8 mr-2">
-                      <AvatarFallback className="text-sm">
-                        {getUserInitials(task.creator)}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div>
-                      <p className="text-sm font-medium">
-                        {getDisplayName(task.creator)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {task.creator.email}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
+          <Separator />
 
-              {/* Dates */}
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                    Created
-                  </h4>
-                  <div className="flex items-center text-sm">
-                    <Clock className="h-4 w-4 mr-1 text-muted-foreground" />
-                    {formatDateTime(task.created_at)}
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                    Updated
-                  </h4>
-                  <div className="flex items-center text-sm">
-                    <Clock className="h-4 w-4 mr-1 text-muted-foreground" />
-                    {formatDateTime(task.updated_at)}
-                  </div>
-                </div>
-              </div>
+          {/* Task Type Details */}
+          {optimisticTask.task_type?.description && (
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold">About This Task Type</h3>
+              <p className="text-sm text-muted-foreground">
+                {optimisticTask.task_type.description}
+              </p>
+            </div>
+          )}
 
-              {/* University */}
-              {task.university && (
-                <div>
-                  <h4 className="font-medium text-sm text-muted-foreground mb-1">
-                    University
-                  </h4>
-                  <div className="flex items-center text-sm">
-                    <University className="h-4 w-4 mr-1 text-muted-foreground" />
-                    {task.university.name || "University"}
-                  </div>
-                </div>
-              )}
+          {/* Comments Section */}
+          <div className="space-y-4">
+            <div className="flex items-center">
+              <MessageSquare className="h-5 w-5 mr-2" />
+              <h3 className="text-lg font-semibold">Comments</h3>
+              <span className="text-sm text-muted-foreground ml-2">
+                ({comments.length})
+              </span>
             </div>
 
-            <Separator />
-
-            {/* Comments Section */}
-            <div className="grow flex flex-col mt-6">
-              <div className="flex items-center mb-4">
-                <MessageSquare className="h-5 w-5 mr-2" />
-                <h3 className="font-semibold">Comments</h3>
-                <span className="text-sm text-muted-foreground ml-2">
-                  ({comments.length})
-                </span>
-              </div>
-
-              {/* Comments List */}
-              <ScrollArea className="grow mb-4 max-h-60">
-                {isLoadingComments ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="h-6 w-6 animate-spin" />
-                  </div>
-                ) : comments.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    No comments yet. Be the first to comment!
-                  </div>
-                ) : (
-                  <div className="space-y-4">
-                    {comments.map((comment) => (
-                      <div key={comment.id} className="flex space-x-3">
-                        <Avatar className="h-8 w-8">
-                          <AvatarFallback className="text-sm">
-                            {comment.author.first_name[0] +
-                              comment.author.last_name[0]}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="grow">
-                          <div className="bg-muted rounded-lg p-3">
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-medium text-sm">
-                                {/* {getDisplayName(comment.author)} */}
-
-                                {comment.author.first_name +
-                                  " " +
-                                  comment.author.last_name}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                {formatDateTime(comment.created_at)}
-                              </span>
-                            </div>
-                            <p className="text-sm">{comment.content}</p>
+            {/* Comments List */}
+            <ScrollArea className="max-h-60 mb-4">
+              {isLoadingComments ? (
+                <div className="flex items-center justify-center py-8">
+                  <Loader2 className="h-6 w-6 animate-spin" />
+                </div>
+              ) : comments.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No comments yet. Be the first to comment!
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {comments.map((comment) => (
+                    <div key={comment.id} className="flex space-x-3">
+                      <Avatar className="h-8 w-8">
+                        <AvatarFallback className="text-sm">
+                          {getUserInitials(
+                            comment.author.firstName,
+                            comment.author.lastName
+                          )}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="grow">
+                        <div className="bg-muted rounded-lg p-3">
+                          <div className="flex items-center justify-between mb-1">
+                            <span className="font-medium text-sm">
+                              {getDisplayName(
+                                comment.author.firstName,
+                                comment.author.lastName
+                              )}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {formatDateTime(comment.createdAt)}
+                            </span>
                           </div>
+                          <p className="text-sm">{comment.content}</p>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </ScrollArea>
-
-              {/* New Comment Input */}
-              <div className="space-y-3 px-2">
-                <Textarea
-                  placeholder="Add a comment..."
-                  value={newComment}
-                  onChange={(e) => setNewComment(e.target.value)}
-                  rows={3}
-                  className="resize-none"
-                />
-                <div className="flex justify-end">
-                  <Button
-                    onClick={handlePostComment}
-                    disabled={!newComment.trim() || isPostingComment}
-                    size="sm"
-                  >
-                    {isPostingComment ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : (
-                      <Send className="h-4 w-4 mr-2" />
-                    )}
-                    Post Comment
-                  </Button>
+                    </div>
+                  ))}
                 </div>
+              )}
+            </ScrollArea>
+
+            {/* New Comment Input */}
+            <div className="space-y-3">
+              <Textarea
+                placeholder="Add a comment..."
+                value={newComment}
+                onChange={(e) => setNewComment(e.target.value)}
+                rows={3}
+                className="resize-none"
+              />
+              <div className="flex justify-end">
+                <Button
+                  onClick={handlePostComment}
+                  disabled={!newComment.trim() || isPostingComment}
+                  size="sm"
+                >
+                  {isPostingComment ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Send className="h-4 w-4 mr-2" />
+                  )}
+                  Post Comment
+                </Button>
               </div>
             </div>
           </div>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Confirm Completion</DialogTitle>
-            <DialogDescription>
-              Are you sure you want to mark this task as completed?
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex justify-end gap-2 mt-4">
-            <Button
-              variant="outline"
-              onClick={() => setShowConfirmDialog(false)}
-            >
-              Cancel
-            </Button>
-            <Button onClick={handleCompleteClick}>Yes</Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

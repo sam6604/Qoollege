@@ -27,9 +27,7 @@ import {
 } from "@/components/ui/tooltip";
 import { InfoIcon } from "lucide-react";
 import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding";
-import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
-import { useUserStore } from "@/store/userStore";
 
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 import GradeSelector from "@/components/ui/grade-selector";
@@ -269,216 +267,14 @@ export default function BasicInfo({
 
         return;
       }
-      const requestData = {
-        first_name: validatedData.data.firstName,
-        last_name: validatedData.data.lastName,
-        email: validatedData.data.email,
-        date_of_birth: validatedData.data.dateOfBirth || "", // Already in YYYY-MM-DD format
-        gender: validatedData.data.gender,
-        phone_number: validatedData.data.phoneNumber.replace(/\D/g, ""), // Remove non-numeric characters
-        about: validatedData.data.aboutMe,
-        parent_email: showParentEmail ? validatedData.data.parentEmail : null,
-        current_grade: validatedData.data.currentGrade
-          ? parseInt(validatedData.data.currentGrade, 10)
-          : null,
-      };
-
-      // console.log("Request Data:", JSON.stringify(requestData, null, 2))
-
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(requestData),
-        }
-      );
-      if (!response.ok) {
-        const status = response.status;
-        console.error(`HTTP error: ${status}`);
-
-        let errorMessage = "An unexpected error occurred. Please try again.";
-
-        try {
-          const errorData = await response.json();
-
-          switch (status) {
-            case 400:
-              // Bad request - validation errors
-              if (errorData.detail) {
-                errorMessage = errorData.detail;
-              } else if (errorData.errors && Array.isArray(errorData.errors)) {
-                errorMessage =
-                  errorData.errors[0]?.message ||
-                  "Please check your input and try again.";
-              } else {
-                errorMessage = "Please check your information and try again.";
-              }
-              break;
-
-            case 401:
-              errorMessage = "Your session has expired. Please sign in again.";
-              // Optionally redirect to login
-              // window.location.href = "/sign-in";
-              break;
-
-            case 403:
-              errorMessage =
-                "You don't have permission to update this information.";
-              break;
-
-            case 404:
-              errorMessage =
-                "Your account information could not be found. Please contact support.";
-              break;
-
-            case 409:
-              // Conflict - usually duplicate data
-              if (errorData.message && errorData.message.includes("email")) {
-                errorMessage =
-                  "This email address is already in use. Please use a different email.";
-              } else if (
-                errorData.message &&
-                errorData.message.includes("phone")
-              ) {
-                errorMessage =
-                  "This phone number is already in use. Please use a different number.";
-              } else {
-                errorMessage =
-                  errorData.message ||
-                  "This information conflicts with existing data. Please check your details.";
-              }
-              break;
-
-            case 422:
-              // Unprocessable entity - validation errors
-              if (errorData.message) {
-                errorMessage = errorData.message;
-              } else if (errorData.errors) {
-                // Handle field-specific errors
-                const fieldErrors = Object.values(errorData.errors).flat();
-                errorMessage = "Please check your information and try again.";
-              } else {
-                errorMessage = "Please check your information and try again.";
-              }
-              break;
-
-            case 429:
-              errorMessage =
-                "Too many requests. Please wait a moment and try again.";
-              break;
-
-            case 500:
-              errorMessage =
-                "Our server encountered an error. Please try again in a few moments.";
-              break;
-
-            case 502:
-            case 503:
-            case 504:
-              errorMessage =
-                "Our service is temporarily unavailable. Please try again in a few minutes.";
-              break;
-
-            default:
-              // Use server message if available, otherwise use generic message
-              errorMessage =
-                errorData.message ||
-                "An unexpected error occurred. Please try again.";
-          }
-        } catch (parseError) {
-          console.error("Failed to parse error response:", parseError);
-          // Fallback error messages based on status code only
-          switch (status) {
-            case 400:
-              errorMessage = "Please check your information and try again.";
-              break;
-            case 401:
-              errorMessage = "Your session has expired. Please sign in again.";
-              break;
-            case 403:
-              errorMessage =
-                "You don't have permission to update this information.";
-              break;
-            case 404:
-              errorMessage = "Your account information could not be found.";
-              break;
-            case 409:
-              errorMessage = "This information conflicts with existing data.";
-              break;
-            case 422:
-              errorMessage = "Please check your information and try again.";
-              break;
-            case 429:
-              errorMessage =
-                "Too many requests. Please wait a moment and try again.";
-              break;
-            case 500:
-              errorMessage =
-                "Our server encountered an error. Please try again.";
-              break;
-            case 502:
-            case 503:
-            case 504:
-              errorMessage =
-                "Our service is temporarily unavailable. Please try again later.";
-              break;
-            default:
-              errorMessage = "An unexpected error occurred. Please try again.";
-          }
-        }
-
-        toast.error(errorMessage);
-        return;
-      }
-      const res = await response.json();
-      toast.success("Details updated successfully!");
-      useUserStore.setState({
-        user: res,
-      });
+      // Pass the validated data to the parent component
+      // The parent (onboarding-client) will handle the server action call
       onComplete(validatedData.data);
     } catch (error: any) {
       console.log(error.message);
       toast.error("An error occurred. Please try again.");
     }
   };
-
-  const [fetchedData, setFetchedData] =
-    React.useState<Partial<BasicInfoData> | null>(null);
-
-  // useEffect(() => {
-  //   const fetchInfo = async () => {
-  //     try {
-  //       const response = await fetchWithAuth(
-  //         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-  //         {
-  //           method: "GET",
-  //         }
-  //       );
-
-  //       if (!response.ok) {
-  //         throw new Error("Failed to fetch user details");
-  //       }
-
-  //       const result = await response.json();
-  //       // console.log("API Response:", result)
-
-  //       setFormData({
-  //         firstName: result.first_name || "",
-  //         lastName: result.last_name || "",
-  //         gender: result.gender || "",
-  //         aboutMe: result.about || "",
-  //         email: result.email || "",
-  //         dateOfBirth: result.date_of_birth ? result.date_of_birth : "",
-  //         phoneNumber: result.phone_number || "",
-  //       });
-  //     } catch (error: any) {
-  //       console.error("Error fetching user details:", error);
-  //       toast.error("Something went wrong while fetching the details.");
-  //     }
-  //   };
-
-  //   fetchInfo();
-  // }, []);
 
   const memoizedDate = React.useMemo(
     () =>
@@ -487,19 +283,6 @@ export default function BasicInfo({
         : undefined,
     [formData.dateOfBirth]
   );
-
-  // const calculateAge = (birthDate: string): number => {
-  //   const today = new Date()
-  //   const birth = new Date(birthDate)
-  //   let age = today.getFullYear() - birth.getFullYear()
-  //   const monthDiff = today.getMonth() - birth.getMonth()
-  //   if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-  //     age--
-  //   }
-  //   return age
-  // }
-
-  // const userAge = formData.dateOfBirth ? calculateAge(formData.dateOfBirth) : 0
 
   return (
     <>

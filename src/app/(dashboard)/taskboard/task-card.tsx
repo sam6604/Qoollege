@@ -4,10 +4,10 @@ import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, University } from "lucide-react";
-import type { Task } from "@/types/task";
+import type { SimpleTask } from "./actions/get-tasks";
 
 interface TaskCardProps {
-  task: Task;
+  task: SimpleTask;
   onClick: () => void;
 }
 
@@ -71,20 +71,20 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 
         {/* Task type */}
         <div className="text-xs text-blue-600 font-medium mb-3">
-          {task.task_type.name}
+          {task.task_type?.name || "No type"}
         </div>
 
         {/* Bottom section */}
         <div className="flex items-center justify-between">
-          {/* Assignee */}
+          {/* Assignee placeholder */}
           <div className="flex items-center">
             <span className="text-xs text-muted-foreground truncate max-w-20">
-              {task.assignee.email}
+              Assigned to me
             </span>
           </div>
 
           {/* University indicator */}
-          {task.university && (
+          {task.university_id && (
             <div className="flex items-center text-xs text-muted-foreground">
               <University className="h-3 w-3" />
             </div>
