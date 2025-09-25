@@ -28,7 +28,7 @@ export const navigationItems: NavItem[] = [
 
   {
     title: "Ollie",
-    href: "/chatbot",
+    href: "/ollie",
     icon: MessageSquare,
   },
   {

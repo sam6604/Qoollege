@@ -27,23 +27,19 @@ import { Logo } from "@/components/logo";
 import Loader from "@/components/ui/loader";
 import { forgotPasswordSchema, ForgotPasswordFormData } from "@/types/auth";
 import toast from "react-hot-toast";
+import { authClient } from "@/lib/auth-client";
 
-const simulatePasswordReset = async (email: string): Promise<void> => {
-  const apiUrl =
-    process.env.NEXT_PUBLIC_API_URL +
-    `/api/v1/password-recovery/${encodeURIComponent(
-      email.toLocaleLowerCase()
-    )}`;
-
-  const response = await fetch(apiUrl, {
-    method: "POST",
-    headers: {
-      Accept: "application/json",
-    },
+const sendPasswordReset = async (email: string): Promise<void> => {
+  const result = await authClient.forgetPassword({
+    email: email,
+    redirectTo: `${window.location.origin}/reset-password`,
   });
 
-  if (!response.ok) {
-    throw new Error("Failed to send reset instructions. Please try again.");
+  if (result.error) {
+    throw new Error(
+      result.error.message ||
+        "Failed to send reset instructions. Please try again."
+    );
   }
 
   return Promise.resolve();
@@ -60,8 +56,7 @@ export function ForgotPasswordForm() {
   });
 
   const mutation = useMutation({
-    mutationFn: (data: ForgotPasswordFormData) =>
-      simulatePasswordReset(data.email),
+    mutationFn: (data: ForgotPasswordFormData) => sendPasswordReset(data.email),
     onSuccess: () => {
       setIsSuccess(true);
       toast.success(

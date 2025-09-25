@@ -1,6 +1,6 @@
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { redirect } from "next/navigation";
 
 import { AdminSidebar } from "@/components/layout/admin-sidebar";

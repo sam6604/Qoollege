@@ -23,6 +23,8 @@ import {
 } from "@/components/ui/pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { ComparisonButton } from "./comparison-button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Info } from "lucide-react";
 
 interface PaginationInfo {
   currentPage: number;
@@ -36,12 +38,14 @@ interface UniversityListWithComparisonProps {
   universities: UniversityFilterResult[];
   pagination: PaginationInfo;
   currentFilters: UniversityFilterParams;
+  hasStrictFilters?: boolean;
 }
 
 export default function UniversityListWithComparison({
   universities,
   pagination,
   currentFilters,
+  hasStrictFilters = false,
 }: UniversityListWithComparisonProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -51,7 +55,6 @@ export default function UniversityListWithComparison({
   const [comparedUniversities, setComparedUniversities] = useState<string[]>(
     []
   );
-
 
   // Track sheet open state for mobile filters
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
@@ -81,7 +84,7 @@ export default function UniversityListWithComparison({
       min_cgpa_score,
       max_cgpa_score,
       ownership_type,
-      state
+      state,
     } = currentFilters;
 
     // Check if any non-default values are set
@@ -94,7 +97,8 @@ export default function UniversityListWithComparison({
       (min_sat_score !== undefined && min_sat_score !== 400) ||
       (max_sat_score !== undefined && max_sat_score !== 1600) ||
       (min_student_population !== undefined && min_student_population !== 0) ||
-      (max_student_population !== undefined && max_student_population !== 99999) ||
+      (max_student_population !== undefined &&
+        max_student_population !== 99999) ||
       (min_graduation_rate !== undefined && min_graduation_rate !== 0) ||
       (max_graduation_rate !== undefined && max_graduation_rate !== 1) ||
       (min_cgpa_score !== undefined && min_cgpa_score !== 0) ||
@@ -125,10 +129,29 @@ export default function UniversityListWithComparison({
       // Create a new URLSearchParams object
       const searchParams = new URLSearchParams();
 
-      // Add each filter parameter if it has a value
+      // Add each filter parameter if it has a value, excluding limit and default values
       Object.entries(newFilters).forEach(([key, value]) => {
+        if (key === "limit") return; // Skip limit parameter
+
         if (value !== undefined && value !== null && value !== "") {
-          searchParams.append(key, value.toString());
+          // Skip default values to keep URL clean
+          const shouldSkip =
+            (key === "min_act_score" && value === 0) ||
+            (key === "max_act_score" && value === 36) ||
+            (key === "min_admission_rate" && value === 0) ||
+            (key === "max_admission_rate" && value === 1) ||
+            (key === "min_sat_score" && value === 400) ||
+            (key === "max_sat_score" && value === 1600) ||
+            (key === "min_student_population" && value === 0) ||
+            (key === "max_student_population" && value === 99999) ||
+            (key === "min_graduation_rate" && value === 0) ||
+            (key === "max_graduation_rate" && value === 1) ||
+            (key === "min_cgpa_score" && value === 0) ||
+            (key === "max_cgpa_score" && value === 4);
+
+          if (!shouldSkip) {
+            searchParams.append(key, value.toString());
+          }
         }
       });
 
@@ -311,7 +334,6 @@ export default function UniversityListWithComparison({
                   )}
                 </Badge>
               </h2>
-              
             </div>
 
             <PaginationControls />
@@ -322,12 +344,25 @@ export default function UniversityListWithComparison({
                 size="sm"
                 className="gap-1 sm:gap-2 w-full sm:w-auto mt-1 sm:mt-0 text-xs sm:text-sm py-1 sm:py-2"
                 disabled={
-                  comparedUniversities.length < 2 || comparedUniversities.length > 3
+                  comparedUniversities.length < 2 ||
+                  comparedUniversities.length > 3
                 }
               />
             )}
           </div>
         </div>
+
+        {/* Strict Filters Notification */}
+        {hasStrictFilters && (
+          <Alert className="mb-4 border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950">
+            <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+            <AlertDescription className="text-blue-800 dark:text-blue-200 text-sm">
+              You are only seeing universities that have the exact ranges. Some
+              universities don't publish their requirements directly, so they
+              may not show up. You may search for them directly.
+            </AlertDescription>
+          </Alert>
+        )}
 
         <ScrollArea className="flex-1 pr-4">
           <div className="relative">
@@ -336,11 +371,13 @@ export default function UniversityListWithComparison({
               <div className="absolute inset-0 bg-background/60 backdrop-blur-sm z-40 flex items-center justify-center min-h-[400px] rounded-lg">
                 <div className="flex flex-col items-center gap-3">
                   <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                  <p className="text-sm text-muted-foreground font-medium">Loading universities...</p>
+                  <p className="text-sm text-muted-foreground font-medium">
+                    Loading universities...
+                  </p>
                 </div>
               </div>
             )}
-            
+
             <div className="grid gap-4 xl:grid-cols-2">
               {universitiesWithCompareState.map((university) => (
                 <UniversityCard
@@ -359,22 +396,19 @@ export default function UniversityListWithComparison({
                       <Search className="h-7 w-7 text-muted-foreground" />
                     </div>
                     <h3 className="text-xl font-semibold text-foreground mb-3">
-                      {hasActiveFilters() ? "No colleges match your filters" : "No colleges found"}
+                      {hasActiveFilters()
+                        ? "No colleges match your filters"
+                        : "No colleges found"}
                     </h3>
                     <p className="text-muted-foreground mb-6 max-w-md mx-auto leading-relaxed">
-                      {hasActiveFilters() 
+                      {hasActiveFilters()
                         ? "We couldn't find any colleges that match your current search criteria. Try adjusting your filters or search terms to see more results."
-                        : "No colleges are currently available. Please try again later or contact support if this issue persists."
-                      }
+                        : "No colleges are currently available. Please try again later or contact support if this issue persists."}
                     </p>
                     <div className="flex flex-col sm:flex-row gap-3 justify-center">
                       <Button
                         variant="outline"
-                        onClick={() =>
-                          handleFilterChange({
-                            limit: pagination.limit,
-                          })
-                        }
+                        onClick={() => handleFilterChange({})}
                         className="bg-background/50 hover:bg-background/80"
                       >
                         Clear All Filters
@@ -413,7 +447,10 @@ export default function UniversityListWithComparison({
           <SheetTrigger asChild>
             <div className="fixed bottom-4 right-4 z-[60]">
               {hasActiveFilters() && (
-                <Badge variant="outline" className="border-primary/50 text-primary mb-1 block text-xs">
+                <Badge
+                  variant="outline"
+                  className="border-primary/50 text-primary mb-1 block text-xs"
+                >
                   🔍 Active
                 </Badge>
               )}
@@ -424,7 +461,9 @@ export default function UniversityListWithComparison({
                 onClick={() => setIsFilterSheetOpen(true)}
               >
                 <SlidersHorizontal className="h-5 w-5" />
-                <span className="sr-only">{hasActiveFilters() ? "Active Filters" : "Filters"}</span>
+                <span className="sr-only">
+                  {hasActiveFilters() ? "Active Filters" : "Filters"}
+                </span>
               </Button>
             </div>
           </SheetTrigger>

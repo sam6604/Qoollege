@@ -13,14 +13,16 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import posthog from "posthog-js";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/logo";
-import type { Session } from "next-auth";
+import { userRoles, user } from "@/db/schema";
 
 interface RoleSelectionHeaderProps {
-  user: Session["user"];
+  user: typeof user.$inferSelect;
+  roles: (typeof userRoles.$inferSelect)[];
 }
 
 export default function RoleSelectionHeader({
   user,
+  roles,
 }: RoleSelectionHeaderProps) {
   return (
     <header className="fixed top-0 w-full h-16 bg-background border-b border-border flex items-center justify-between px-6 z-50">

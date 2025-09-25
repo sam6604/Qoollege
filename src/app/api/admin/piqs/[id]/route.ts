@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -9,12 +9,9 @@ export async function PUT(
 ) {
   try {
     const session = await auth();
-    
+
     if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (
@@ -29,28 +26,27 @@ export async function PUT(
 
     const body = await request.json();
     const { id } = await params;
-    
+
     // Update PIQ
-    const response = await fetch(
-      `${API_BASE_URL}/api/admin/piqs/${id}`,
-      {
-        method: "PUT",
-        headers: {
-          Authorization: `Bearer ${(session as any).accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          question: body.question,
-          word_limit: body.word_limit,
-          is_active: body.is_active,
-          extra_data: body.extra_data || {},
-        }),
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}/api/admin/piqs/${id}`, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${(session as any).accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        question: body.question,
+        word_limit: body.word_limit,
+        is_active: body.is_active,
+        extra_data: body.extra_data || {},
+      }),
+    });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `API request failed: ${response.status}`);
+      throw new Error(
+        errorData.detail || `API request failed: ${response.status}`
+      );
     }
 
     const data = await response.json();
@@ -70,12 +66,9 @@ export async function DELETE(
 ) {
   try {
     const session = await auth();
-    
+
     if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (
@@ -89,22 +82,21 @@ export async function DELETE(
     }
 
     const { id } = await params;
-    
+
     // Delete PIQ (will cascade delete related data due to our model changes)
-    const response = await fetch(
-      `${API_BASE_URL}/essay-genie/piq/${id}`,
-      {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${(session as any).accessToken}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}/essay-genie/piq/${id}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: `Bearer ${(session as any).accessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.detail || `API request failed: ${response.status}`);
+      throw new Error(
+        errorData.detail || `API request failed: ${response.status}`
+      );
     }
 
     const data = await response.json();

@@ -1,32 +1,42 @@
-import { login } from "@/app/(auth)/actions/auth-actions";
 import { Button } from "@/components/ui/button";
 import GoogleIcon from "@/components/icons/google";
 import AppleIcon from "@/components/icons/apple";
+import { authClient } from "@/lib/auth-client";
+import toast from "react-hot-toast";
 
 export default function OAuthButtons() {
+  const handleGoogleLogin = async () => {
+    try {
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: "/dashboard", // Redirect to dashboard after successful login
+      });
+    } catch (error) {
+      console.error("Google login error:", error);
+      toast.error("Failed to sign in with Google");
+    }
+  };
+
   return (
-    // @ts-ignore
-    <form action={login} className="grid gap-4">
+    <div className="grid gap-4">
       <Button
         variant="outline"
         className="w-full [&_svg]:size-8 bg-black text-white hover:bg-black/80 hover:text-white  hover:drop-shadow-lg transition-all duration-200"
-        type="submit"
-        name="action"
-        value="google"
+        onClick={handleGoogleLogin}
+        type="button"
       >
         <GoogleIcon />
         Google
       </Button>
-      {/* <Button 
-          variant="outline" 
-          className="w-full [&_svg]:size-5 bg-black text-white hover:bg-black/80 hover:text-white  hover:drop-shadow-lg transition-all duration-200" 
-          type='submit' 
-          name='action' 
-          value='apple'
+      {/* <Button
+          variant="outline"
+          className="w-full [&_svg]:size-5 bg-black text-white hover:bg-black/80 hover:text-white  hover:drop-shadow-lg transition-all duration-200"
+          onClick={handleAppleLogin}
+          type="button"
         >
           <AppleIcon />
           Apple
         </Button> */}
-    </form>
+    </div>
   );
 }

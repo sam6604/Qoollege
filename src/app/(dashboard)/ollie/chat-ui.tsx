@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import type { Session } from "next-auth";
 import { useChat, type Message } from "@ai-sdk/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
@@ -23,10 +22,10 @@ import type { InitialChatMessage } from "./page";
 import Image from "next/image";
 import { Markdown } from "@/components/chat/markdown";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
+import { authClient } from "@/lib/auth-client";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
-  session: Session | null;
   userId: string;
 }
 
@@ -220,13 +219,26 @@ const MessageLimitIndicator = ({
   );
 };
 
-export default function ChatUi({
-  initialMessages,
-  session,
-  userId,
-}: ChatUiProps) {
-  // Check if user has active subscription
+export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
+  const [session, setSession] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
+  // Get session on component mount
+  useEffect(() => {
+    const getSession = async () => {
+      try {
+        const sessionData = await authClient.getSession();
+        setSession(sessionData.data);
+      } catch (error) {
+        console.error("Error getting session:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    getSession();
+  }, []);
+
+  // Check if user has active subscription
   const hasActiveSubscription = session?.user?.isActive;
 
   // Derived count: user messages from the live messages array (lifetime)
@@ -234,27 +246,24 @@ export default function ChatUi({
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, error } =
-    useChat({
-      api: "/api/chat",
-      initialMessages: initialMessages.length > 0 ? initialMessages : [],
-      id: userId,
-      body: {
-        token: session?.backendToken,
-        userId: userId,
-      },
-      fetch: (input, init) => {
-        const headers = new Headers(init?.headers);
-        headers.set("Authorization", `Bearer ${session?.backendToken}`);
-        return fetch(input, { ...init, headers });
-      },
-      onFinish: () => {
-        // No special handling needed for plain text responses
-      },
-      onError: (err) => {
-        console.error("Chat API error:", err);
-      },
-    });
+  const {
+    messages,
+    input,
+    handleInputChange,
+    handleSubmit,
+    isLoading: chatLoading,
+    error,
+  } = useChat({
+    api: "/api/chat",
+    initialMessages: initialMessages.length > 0 ? initialMessages : [],
+    id: userId,
+    onFinish: () => {
+      // No special handling needed for plain text responses
+    },
+    onError: (err) => {
+      console.error("Chat API error:", err);
+    },
+  });
 
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
 
@@ -287,10 +296,10 @@ export default function ChatUi({
   }, [messages, scrollToBottom]);
 
   useEffect(() => {
-    if (inputRef.current && !isLoading) {
+    if (inputRef.current && !chatLoading) {
       inputRef.current.focus();
     }
-  }, [isLoading]);
+  }, [chatLoading]);
 
   // Scroll to bottom when the component mounts or messages change.
   // This ensures that we scroll down when the user sends a message.
@@ -301,16 +310,16 @@ export default function ChatUi({
   // Scroll to bottom after an AI response is fully streamed.
   // This is triggered when `isLoading` becomes false.
   useEffect(() => {
-    if (!isLoading) {
+    if (!chatLoading) {
       // A brief delay to ensure the new message has been rendered.
       const timer = setTimeout(() => scrollToBottom(true), 100);
       return () => clearTimeout(timer);
     }
-  }, [isLoading, scrollToBottom]);
+  }, [chatLoading, scrollToBottom]);
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isLimitExceeded || !input.trim() || isLoading) return;
+    if (isLimitExceeded || !input.trim() || chatLoading) return;
 
     // Immediately scroll to bottom when sending a message
     setTimeout(() => scrollToBottom(true), 0);
@@ -321,8 +330,18 @@ export default function ChatUi({
   const hasMessages = messages.length > 0;
   const showWelcome = !hasMessages;
 
+  // Show loading state while session is being fetched
+  if (isLoading) {
+    return (
+      <div className="flex flex-col h-[calc(100vh-5rem)] w-full mt-4 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+        <p className="mt-2 text-muted-foreground">Loading chat...</p>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col h-[calc(100vh-5rem)] w-full mt-4">
+    <div className="flex flex-col h-[calc(100vh-6rem)] w-full">
       {/* Message Limit Indicator for free users */}
       {!hasActiveSubscription && (
         <MessageLimitIndicator
@@ -364,7 +383,7 @@ export default function ChatUi({
                 // Do not render the last assistant message while it's being generated.
                 // The `TypingIndicator` will be displayed below instead.
                 if (
-                  isLoading &&
+                  chatLoading &&
                   message.role === "assistant" &&
                   index === messages.length - 1
                 ) {
@@ -432,7 +451,7 @@ export default function ChatUi({
                 );
               })}
 
-              {isLoading && <TypingIndicator />}
+              {chatLoading && <TypingIndicator />}
               {/* Invisible element to anchor automatic scrolling */}
               <div ref={messagesEndRef} />
             </div>
@@ -455,7 +474,7 @@ export default function ChatUi({
                   }
                   value={input}
                   onChange={handleInputChange}
-                  disabled={isLoading || isLimitExceeded}
+                  disabled={chatLoading || isLimitExceeded}
                   className="pr-12 py-3 text-sm resize-none"
                   maxLength={1000}
                 />
@@ -472,10 +491,10 @@ export default function ChatUi({
               <Button
                 type="submit"
                 size="icon"
-                disabled={isLoading || !input.trim() || isLimitExceeded}
+                disabled={chatLoading || !input.trim() || isLimitExceeded}
                 className="shrink-0 h-10 w-10 rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
               >
-                {isLoading ? (
+                {chatLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Send className="h-4 w-4" />
@@ -491,10 +510,10 @@ export default function ChatUi({
       </div>
 
       {/* Upgrade Popup */}
-      <UpgradePopup
+      {/* <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
-      />
+      /> */}
     </div>
   );
 }

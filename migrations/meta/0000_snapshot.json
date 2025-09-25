@@ -288,8 +288,8 @@
       "policies": {},
       "isRLSEnabled": false
     },
-    "public.parent_student_invitations": {
-      "name": "parent_student_invitations",
+    "public.flat_fee_pricing_rules": {
+      "name": "flat_fee_pricing_rules",
       "schema": "",
       "columns": {
         "id": {
@@ -298,54 +298,27 @@
           "primaryKey": true,
           "notNull": true
         },
-        "sender_id": {
-          "name": "sender_id",
+        "university_id": {
+          "name": "university_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
-        "sender_role": {
-          "name": "sender_role",
-          "type": "roletype",
-          "typeSchema": "public",
+        "designation": {
+          "name": "designation",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flat_fee_in_state": {
+          "name": "flat_fee_in_state",
+          "type": "double precision",
           "primaryKey": false,
           "notNull": true
         },
-        "recipient_email": {
-          "name": "recipient_email",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_first_name": {
-          "name": "recipient_first_name",
-          "type": "varchar(150)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_last_name": {
-          "name": "recipient_last_name",
-          "type": "varchar(150)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "invitation_code": {
-          "name": "invitation_code",
-          "type": "varchar",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recipient_role": {
-          "name": "recipient_role",
-          "type": "roletype",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "status": {
-          "name": "status",
-          "type": "invitationstatus",
-          "typeSchema": "public",
+        "flat_fee_out_of_state": {
+          "name": "flat_fee_out_of_state",
+          "type": "double precision",
           "primaryKey": false,
           "notNull": true
         },
@@ -355,34 +328,16 @@
           "primaryKey": false,
           "notNull": true
         },
-        "expires_at": {
-          "name": "expires_at",
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "accepted_at": {
-          "name": "accepted_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "rejected_at": {
-          "name": "rejected_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recipient_id": {
-          "name": "recipient_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         }
       },
       "indexes": {
-        "ix_parent_student_invitations_id": {
-          "name": "ix_parent_student_invitations_id",
+        "ix_flat_fee_pricing_rules_id": {
+          "name": "ix_flat_fee_pricing_rules_id",
           "columns": [
             {
               "expression": "id",
@@ -396,104 +351,35 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "ix_parent_student_invitations_invitation_code": {
-          "name": "ix_parent_student_invitations_invitation_code",
-          "columns": [
-            {
-              "expression": "invitation_code",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ix_parent_student_invitations_recipient_email": {
-          "name": "ix_parent_student_invitations_recipient_email",
-          "columns": [
-            {
-              "expression": "recipient_email",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ix_parent_student_invitations_recipient_id": {
-          "name": "ix_parent_student_invitations_recipient_id",
-          "columns": [
-            {
-              "expression": "recipient_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "ix_parent_student_invitations_sender_id": {
-          "name": "ix_parent_student_invitations_sender_id",
-          "columns": [
-            {
-              "expression": "sender_id",
-              "asc": true,
-              "nulls": "last",
-              "opclass": "uuid_ops",
-              "isExpression": false
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
-        "parent_student_invitations_recipient_id_fkey": {
-          "name": "parent_student_invitations_recipient_id_fkey",
-          "tableFrom": "parent_student_invitations",
-          "tableTo": "user",
+        "flat_fee_pricing_rules_university_id_fkey": {
+          "name": "flat_fee_pricing_rules_university_id_fkey",
+          "tableFrom": "flat_fee_pricing_rules",
+          "tableTo": "universities",
           "schemaTo": "public",
           "columnsFrom": [
-            "recipient_id"
+            "university_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "parent_student_invitations_sender_id_fkey": {
-          "name": "parent_student_invitations_sender_id_fkey",
-          "tableFrom": "parent_student_invitations",
-          "tableTo": "user",
-          "schemaTo": "public",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "uq_university_designation_flat": {
+          "columns": [
+            "university_id",
+            "designation"
+          ],
+          "nullsNotDistinct": false,
+          "name": "uq_university_designation_flat"
+        }
+      },
       "checkConstraints": {},
       "policies": {},
       "isRLSEnabled": false
@@ -837,7 +723,7 @@
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
+          "onDelete": "cascade",
           "onUpdate": "no action"
         },
         "piqs_university_id_fkey": {
@@ -903,6 +789,25 @@
         },
         "cip_code": {
           "name": "cip_code",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pricing_type": {
+          "name": "pricing_type",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'UNKNOWN'"
+        },
+        "flat_fee_in_state": {
+          "name": "flat_fee_in_state",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "flat_fee_out_of_state": {
+          "name": "flat_fee_out_of_state",
           "type": "double precision",
           "primaryKey": false,
           "notNull": false
@@ -1028,95 +933,6 @@
           "name": "uq_university_designation"
         }
       },
-      "checkConstraints": {},
-      "policies": {},
-      "isRLSEnabled": false
-    },
-    "public.questions": {
-      "name": "questions",
-      "schema": "",
-      "columns": {
-        "content": {
-          "name": "content",
-          "type": "json",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "test_type": {
-          "name": "test_type",
-          "type": "testtype",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "subject": {
-          "name": "subject",
-          "type": "subject",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "category": {
-          "name": "category",
-          "type": "varchar(100)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "difficulty": {
-          "name": "difficulty",
-          "type": "difficulty",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tags": {
-          "name": "tags",
-          "type": "json",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "questionstatus",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "needs_cal": {
-          "name": "needs_cal",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "deleted_at": {
-          "name": "deleted_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "checkConstraints": {},
       "policies": {},
       "isRLSEnabled": false
@@ -1264,6 +1080,216 @@
       },
       "indexes": {},
       "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.parent_student_invitations": {
+      "name": "parent_student_invitations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sender_id": {
+          "name": "sender_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sender_role": {
+          "name": "sender_role",
+          "type": "roletype",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_email": {
+          "name": "recipient_email",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_first_name": {
+          "name": "recipient_first_name",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_last_name": {
+          "name": "recipient_last_name",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "invitation_code": {
+          "name": "invitation_code",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "recipient_role": {
+          "name": "recipient_role",
+          "type": "roletype",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "invitationstatus",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "accepted_at": {
+          "name": "accepted_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rejected_at": {
+          "name": "rejected_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "recipient_id": {
+          "name": "recipient_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "ix_parent_student_invitations_id": {
+          "name": "ix_parent_student_invitations_id",
+          "columns": [
+            {
+              "expression": "id",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_parent_student_invitations_invitation_code": {
+          "name": "ix_parent_student_invitations_invitation_code",
+          "columns": [
+            {
+              "expression": "invitation_code",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_parent_student_invitations_recipient_email": {
+          "name": "ix_parent_student_invitations_recipient_email",
+          "columns": [
+            {
+              "expression": "recipient_email",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_parent_student_invitations_recipient_id": {
+          "name": "ix_parent_student_invitations_recipient_id",
+          "columns": [
+            {
+              "expression": "recipient_id",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_parent_student_invitations_sender_id": {
+          "name": "ix_parent_student_invitations_sender_id",
+          "columns": [
+            {
+              "expression": "sender_id",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "parent_student_invitations_recipient_id_fkey": {
+          "name": "parent_student_invitations_recipient_id_fkey",
+          "tableFrom": "parent_student_invitations",
+          "tableTo": "user",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "recipient_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "parent_student_invitations_sender_id_fkey": {
+          "name": "parent_student_invitations_sender_id_fkey",
+          "tableFrom": "parent_student_invitations",
+          "tableTo": "user",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "sender_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {},
@@ -1625,6 +1651,95 @@
           "with": {}
         }
       },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.questions": {
+      "name": "questions",
+      "schema": "",
+      "columns": {
+        "content": {
+          "name": "content",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "test_type": {
+          "name": "test_type",
+          "type": "testtype",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "subject": {
+          "name": "subject",
+          "type": "subject",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "difficulty": {
+          "name": "difficulty",
+          "type": "difficulty",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tags": {
+          "name": "tags",
+          "type": "json",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "questionstatus",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "needs_cal": {
+          "name": "needs_cal",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -2739,18 +2854,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'DRAFT'"
-        },
-        "cost_per_credit_in_state": {
-          "name": "cost_per_credit_in_state",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cost_per_credit_out_of_state": {
-          "name": "cost_per_credit_out_of_state",
-          "type": "double precision",
-          "primaryKey": false,
-          "notNull": false
         },
         "school_size": {
           "name": "school_size",

@@ -1,10 +1,8 @@
 import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
-import { auth } from "@/auth";
 import { redirect } from "next/navigation";
-import { fetchWithAuth } from "@/lib/api";
-import { logout } from "../(auth)/actions/auth-actions";
-import type { Session } from "next-auth";
+import { headers } from "next/headers";
+import getUserServer from "@/utils/get-user-server";
 
 // Helper function to determine user access permissions
 function getUserAccess(roles: string[]) {
@@ -19,27 +17,6 @@ function getUserAccess(roles: string[]) {
   };
 }
 
-// Helper function to retry session loading with exponential backoff
-async function getSessionWithRetry(maxRetries = 3): Promise<Session | null> {
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const session = await auth();
-      if (session?.user?.email) {
-        return session;
-      }
-
-      // If no session and not the last attempt, wait before retrying
-      if (attempt < maxRetries) {
-        await new Promise((resolve) => setTimeout(resolve, 100 * attempt)); // 100ms, 200ms, 300ms
-      }
-    } catch (error) {
-      console.error(`Session attempt ${attempt} failed:`, error);
-      if (attempt === maxRetries) throw error;
-    }
-  }
-  return null;
-}
-
 export default async function RootLayout({
   children,
   params,
@@ -50,41 +27,25 @@ export default async function RootLayout({
   };
 }) {
   const { login } = await params;
+  const headersList = await headers();
 
-  // Use retry logic for session loading, especially important for fresh logins
-  const session = await getSessionWithRetry(login === "true" ? 5 : 3);
+  // Get user with session and roles using Better Auth
+  const userData = await getUserServer(headersList);
 
-  if (!session?.user?.email) {
+  // Redirect to sign-in if no user session
+  if (!userData) {
     redirect("/sign-in");
   }
 
-  const fetchUser = await fetchWithAuth(
-    `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-    {
-      method: "GET",
-    },
-    session.backendToken
-  );
-
-  if (!fetchUser.ok) {
-    return (
-      <>
-        Something went wrong. Please contact support or{" "}
-        <form action={logout} className="inline-block">
-          <button
-            type="submit"
-            className="w-full text-left inline-block underline text-blue-600"
-          >
-            Log out
-          </button>
-        </form>{" "}
-        and sign-in again.
-      </>
-    );
-  }
-  const user = await fetchUser.json();
-
-  const roles = session.user.roles ? session.user.roles.filter(Boolean) : [];
+  // Extract user roles from the user data
+  // Handle both single role object and potential array of roles
+  const roles: string[] = userData.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles
+          .map((role: { role: string }) => role.role)
+          .filter(Boolean)
+      : [userData.roles.role].filter(Boolean)
+    : [];
 
   // Calculate user access permissions on server side
   const userAccess = getUserAccess(roles);
@@ -114,26 +75,40 @@ export default async function RootLayout({
       redirect("/role-selection");
     }
 
-    if (hasStudentRole && user.state === "basic-info") {
+    if (hasStudentRole && userData.state === "basic-info") {
       // Only redirect to onboarding if they haven't completed basic info
       redirect("/onboarding");
     }
 
-    // else if (login === "true" && hasStudentRole && user.state === "completed") {
+    // else if (login === "true" && hasStudentRole && userData.state === "completed") {
     //   redirect("/");
     // }
   }
+
   // Check if user has active subscription
-  // const subscriptionActive = false;
-  const subscriptionActive = session.user.isActive;
+  const subscriptionActive = userData.isActive;
+
+  // Transform user data to match Header component's expected User interface
+  // Only include the fields that the Header component actually uses
+  const headerUser = {
+    id: userData.id,
+    name:
+      userData.name ||
+      `${userData.firstName || ""} ${userData.lastName || ""}`.trim() ||
+      userData.email,
+    email: userData.email,
+    image: userData.image,
+    firstName: userData.firstName,
+    lastName: userData.lastName,
+  };
 
   return (
     <SidebarProvider>
-      <Header user={session.user} userAccess={userAccess} />
+      <Header user={headerUser} userAccess={userAccess} />
       <AppSidebar
         subscriptionActive={subscriptionActive}
         userRoles={roles}
-        scid={session.user.scid}
+        scid={userData.stripeCustomerId || ""}
       />
       <SidebarInset>
         <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>

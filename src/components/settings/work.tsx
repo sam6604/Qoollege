@@ -1,21 +1,16 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import React from "react";
 import { Plus, Edit, X, BriefcaseBusiness } from "lucide-react";
-import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { DatePicker } from "@/components/ui/date-picker";
-import { getYear } from "date-fns";
 import { Textarea } from "@/components/ui/textarea";
 import toast from "react-hot-toast";
-import { fetchWithAuth } from "@/lib/api";
 import { type WorkData, workSchema } from "@/types/onboarding";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
-
 import {
   Select,
   SelectContent,
@@ -23,19 +18,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useQueryClient } from "@tanstack/react-query";
+import {
+  getWorkExperiences,
+  createWorkExperience,
+  updateWorkExperience,
+  deleteWorkExperience,
+} from "@/lib/actions/work";
 
-interface workProps {
-  userData: any; // Update this type based on your actual userData structure
+interface WorkProps {
+  userData: any; // User data from server
 }
 
-export default function Work({ userData }: workProps) {
-  console.log(userData);
+export default function Work({ userData }: WorkProps) {
   const [works, setWorks] = useState<WorkData["works"]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [isLoading, setIsLoading] = useState(true);
   const [formData, setFormData] = useState({
     job_title: "",
     employer: "",
@@ -59,34 +59,39 @@ export default function Work({ userData }: workProps) {
   // Add state to track if form data has been modified when editing
   const [isFormModified, setIsFormModified] = useState(false);
 
-  const queryClient = useQueryClient();
-
   // Fetch all work experiences
   useEffect(() => {
     const fetchWorkExperience = async () => {
-      setLoading(true);
+      setIsLoading(true);
       try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/?skip=0&limit=100`
-        );
-        const result = await response.json();
-        if (!response.ok)
-          throw new Error(result.message || "Failed to fetch work details");
+        const result = await getWorkExperiences();
 
-        setWorks(
-          result.data.map((work: any) => ({
-            id: work.id,
-            job_title: work.job_title,
-            employer: work.employer,
-            job_description: work.job_description,
-            currently_working: work.currently_working,
-            years_of_experience: work.years_of_experience || "",
-          }))
-        );
+        if (!result.success) {
+          toast.error(
+            "error" in result
+              ? result.error
+              : "Failed to fetch work experiences"
+          );
+          return;
+        }
+
+        if ("data" in result) {
+          setWorks(
+            result.data.map((work: any) => ({
+              id: work.id,
+              job_title: work.job_title,
+              employer: work.employer,
+              job_description: work.job_description,
+              currently_working: work.currently_working,
+              years_of_experience: work.years_of_experience || "",
+            }))
+          );
+        }
       } catch (error: any) {
-        toast.error(error.message || "Error fetching work experiences");
+        console.error("Error fetching work experiences:", error);
+        toast.error("Failed to load work experiences");
       } finally {
-        setLoading(false);
+        setIsLoading(false);
       }
     };
 
@@ -142,24 +147,28 @@ export default function Work({ userData }: workProps) {
       return null;
     }
   };
-  const handleDelete = async (id: string) => {
-    setLoading(true);
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${id}`,
-        {
-          method: "DELETE",
-        }
-      );
-      if (!response.ok) throw new Error("Failed to delete work");
 
-      setWorks(works.filter((work) => work.id !== id));
-      toast.success("Work deleted successfully");
-    } catch (error: any) {
-      toast.error(error.message || "Error deleting work");
-    } finally {
-      setLoading(false);
-    }
+  const handleDelete = async (id: string) => {
+    startTransition(async () => {
+      try {
+        const result = await deleteWorkExperience(id);
+
+        if (!result.success) {
+          toast.error(
+            "error" in result
+              ? result.error
+              : "Failed to delete work experience"
+          );
+          return;
+        }
+
+        setWorks(works.filter((work) => work.id !== id));
+        toast.success("Work experience deleted successfully");
+      } catch (error: any) {
+        console.error("Error deleting work experience:", error);
+        toast.error("Failed to delete work experience");
+      }
+    });
   };
 
   // Handle input changes
@@ -173,8 +182,6 @@ export default function Work({ userData }: workProps) {
     }
   };
 
-  // Handle date changes
-
   // Handle add/update work
   const handleSave = async () => {
     const validatedWork = validateForm();
@@ -182,68 +189,91 @@ export default function Work({ userData }: workProps) {
       toast.error("Please fill in all required fields correctly");
       return;
     }
-    setLoading(true);
-    try {
-      const url = editingId
-        ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${editingId}`
-        : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/`;
 
-      const method = editingId ? "PUT" : "POST";
+    startTransition(async () => {
+      try {
+        const workData = {
+          jobTitle: formData.job_title,
+          employer: formData.employer,
+          jobDescription: formData.job_description,
+          currentlyWorking: formData.currently_working,
+          yearsOfExperience: formData.years_of_experience,
+        };
 
-      // Handle sending end_date as null if currently working
-      const payload = {
-        ...formData,
-      };
-
-      const response = await fetchWithAuth(url, {
-        method,
-        body: JSON.stringify(payload),
-      });
-
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.message || "Failed to save work details");
-
-      toast.success(
-        editingId ? "Work updated successfully" : "Work added successfully"
-      );
-
-      setWorks((prevWorks) => {
+        let result;
         if (editingId) {
-          return prevWorks.map((work) =>
-            work.id === editingId ? { ...work, ...result } : work
-          );
+          result = await updateWorkExperience({
+            id: editingId,
+            ...workData,
+          });
         } else {
-          return [...prevWorks, result];
+          result = await createWorkExperience(workData);
         }
-      });
 
-      // Invalidate the query to refetch preferences
-      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
+        if (!result.success) {
+          toast.error(
+            "error" in result
+              ? result.error
+              : `Failed to ${editingId ? "update" : "save"} work experience`
+          );
+          return;
+        }
 
-      setIsAdding(false);
-      setEditingId(null);
-      setFormData({
-        job_title: "",
-        employer: "",
-        job_description: "",
-        currently_working: false,
-        years_of_experience: "",
-      });
-    } catch (error: any) {
-      toast.error(error.message || "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
+        if ("data" in result) {
+          toast.success(
+            `Work experience ${editingId ? "updated" : "added"} successfully`
+          );
+
+          setWorks((prevWorks) => {
+            if (editingId) {
+              return prevWorks.map((work) =>
+                work.id === editingId
+                  ? {
+                      id: work.id,
+                      job_title: result.data.job_title,
+                      employer: result.data.employer,
+                      job_description: result.data.job_description,
+                      currently_working: result.data.currently_working,
+                      years_of_experience: result.data.years_of_experience,
+                    }
+                  : work
+              );
+            } else {
+              return [
+                ...prevWorks,
+                {
+                  id: result.data.id,
+                  job_title: result.data.job_title,
+                  employer: result.data.employer,
+                  job_description: result.data.job_description,
+                  currently_working: result.data.currently_working,
+                  years_of_experience: result.data.years_of_experience,
+                },
+              ];
+            }
+          });
+        }
+
+        setIsAdding(false);
+        setEditingId(null);
+        setFormData({
+          job_title: "",
+          employer: "",
+          job_description: "",
+          currently_working: false,
+          years_of_experience: "",
+        });
+      } catch (error: any) {
+        console.error("Error saving work experience:", error);
+        toast.error("Failed to save work experience");
+      }
+    });
   };
 
   const handleCheckboxChange = (checked: boolean) => {
     setFormData({
       ...formData,
       currently_working: checked,
-      // Clear end date if currently working
-      // ...(checked ? { end_date: "" } : {}),
     });
   };
 
@@ -258,6 +288,7 @@ export default function Work({ userData }: workProps) {
       setWorkToDelete(null);
     }
   };
+
   // Work skeleton
   const WorkSkeleton = () => (
     <div className="flex items-start justify-between p-6 rounded-lg border bg-card text-card-foreground shadow-xs">
@@ -283,6 +314,7 @@ export default function Work({ userData }: workProps) {
       </div>
     </div>
   );
+
   // Handle edit work
   const handleEdit = (work: any) => {
     setEditingId(work.id);
@@ -311,7 +343,7 @@ export default function Work({ userData }: workProps) {
 
   return (
     <>
-      {loading ? (
+      {isLoading ? (
         <WorkSkeleton />
       ) : (
         <>
@@ -345,6 +377,7 @@ export default function Work({ userData }: workProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleEdit(work)}
+                        disabled={isPending}
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -353,6 +386,7 @@ export default function Work({ userData }: workProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleConfirmDelete(work.id)}
+                        disabled={isPending}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -399,43 +433,6 @@ export default function Work({ userData }: workProps) {
                     </p>
                   )}
                 </div>
-                {/* <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <Label htmlFor="start_date">Start Date <span className="text-red-500">*</span></Label>
-                    <DatePicker
-                      className="rounded-md"
-                      selectedDate={
-                        formData.start_date ? new Date(formData.start_date) : null
-                      }
-                      setDateFn={handleDateChange("start_date")}
-                      startYear={getYear(new Date()) - 10}
-                      endYear={getYear(new Date())}
-                      maxDate={new Date()}
-                    />
-                    {errors.start_date && (
-                      <p className="text-sm text-destructive mt-1">
-                        {errors.start_date}
-                      </p>
-                    )}
-                  </div>
-                  <div>
-                    <Label htmlFor="end_date">End Date <span className="text-red-500">*</span></Label>
-                    <DatePicker
-                      className="rounded-md"
-                      selectedDate={
-                        formData.end_date ? new Date(formData.end_date) : null
-                      }
-                      setDateFn={handleDateChange("end_date")}
-                      startYear={getYear(new Date()) - 10}
-                      endYear={getYear(new Date()) + 3}
-                    />
-                    {errors.end_date && (
-                      <p className="text-sm text-destructive mt-1">
-                        {errors.end_date}
-                      </p>
-                    )}
-                  </div>
-                </div> */}
                 {/* Years of Experience Field */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -524,24 +521,27 @@ export default function Work({ userData }: workProps) {
                         years_of_experience: "",
                       });
                     }}
+                    disabled={isPending}
                   >
                     Cancel
                   </Button>
 
                   <Button
                     className={
-                      !loading && isFormValid && (!editingId || isFormModified)
+                      !isPending &&
+                      isFormValid &&
+                      (!editingId || isFormModified)
                         ? ""
                         : "bg-muted text-muted-foreground cursor-not-allowed"
                     }
                     onClick={handleSave}
                     disabled={
-                      loading ||
+                      isPending ||
                       !isFormValid ||
                       (Boolean(editingId) && !isFormModified)
                     }
                   >
-                    {loading
+                    {isPending
                       ? editingId
                         ? "Updating..."
                         : "Adding..."
@@ -558,6 +558,7 @@ export default function Work({ userData }: workProps) {
                 variant="outline"
                 className="w-full rounded-full"
                 onClick={() => setIsAdding(true)}
+                disabled={isPending}
               >
                 <Plus className="mr-2 h-4 w-4" /> Add{" "}
                 {works.length > 0 ? "Another " : ""}Work

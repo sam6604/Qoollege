@@ -39,6 +39,7 @@ export interface UniversityApiResponse {
   results: UniversityFilterResult[];
   page: number;
   total_pages: number;
+  hasStrictFilters?: boolean;
 }
 
 // Detailed University Type
@@ -154,6 +155,8 @@ export interface UniversityFilterParams {
   max_cgpa_score?: number;
   ownership_type?: string;
   state?: string;
+  university_group?: string;
+  course_search?: string;
   skip?: number;
   limit?: number;
 }

@@ -1,7 +1,7 @@
 import { fetchWithAuth } from "@/lib/api";
 import PreferencesForm from "./preferences-form";
 import type { PreferencesData } from "@/types/preferences";
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { redirect } from "next/navigation";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, RefreshCw } from "lucide-react";

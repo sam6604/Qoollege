@@ -1,25 +1,19 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool, convertToCoreMessages, APICallError } from "ai";
 import { z } from "zod";
-import { fetchWithAuth } from "@/lib/api";
 import { tryCatch } from "@/lib/try-catch";
 import type { NextRequest } from "next/server";
 import { systemInstruction } from "./sys-ins";
-import type { RecommendationResponse } from "@/types/recommendation";
-import type { University } from "@/types/university";
+// Removed unused imports - we're now using direct database queries
+import { auth } from "@/lib/auth";
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq, desc, ilike, or } from "drizzle-orm";
+import { randomUUID } from "crypto";
 
 export const maxDuration = 60;
 
-const DB_ENDPOINT = process.env.NEXT_PUBLIC_API_URL + "/api/v1/chat-messages/";
-const RECOMMENDATIONS_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL +
-  "/api/v1/recommendations/get-latest-recommendation";
-const UNIVERSITIES_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/university/filter";
-const UNIVERSITY_DETAIL_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/university/";
-const USERDATA_ENDPOINT =
-  process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/complete";
+// Removed old API endpoints - now using direct database access
 
 const apiKey = process.env.GEMINI_API_KEY;
 if (!apiKey) {
@@ -71,13 +65,13 @@ const formatUserDataForAI = (userData: any): object | null => {
 
   try {
     const basicInfo = {
-      name: `${safeGet(() => userData.first_name, "")} ${safeGet(
-        () => userData.last_name,
+      name: `${safeGet(() => userData.firstName, "")} ${safeGet(
+        () => userData.lastName,
         ""
       )}`.trim(),
       email: safeGet(() => userData.email, ""),
       about: safeGet(() => userData.about, ""),
-      dateOfBirth: safeGet(() => userData.date_of_birth, ""),
+      dateOfBirth: safeGet(() => userData.dateOfBirth, ""),
       gender: safeGet(() => userData.gender, ""),
     };
 
@@ -104,18 +98,17 @@ const formatUserDataForAI = (userData: any): object | null => {
 async function saveMessage(
   content: string,
   sender: "user" | "bot",
-  authToken: string
+  userId: string
 ) {
   try {
     const { error } = await tryCatch(
-      fetchWithAuth(
-        DB_ENDPOINT,
-        {
-          method: "POST",
-          body: JSON.stringify({ content, sender }),
-        },
-        authToken
-      )
+      db.insert(schema.chatMessage).values({
+        id: randomUUID(),
+        content,
+        sender,
+        userId,
+        createdAt: new Date().toISOString(),
+      })
     );
 
     if (error) {
@@ -137,41 +130,48 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const requestBody = await request.json();
-  const { messages: currentMessages, userId, token } = requestBody;
+  // Get session using Better Auth
+  const session = await auth.api.getSession({
+    headers: request.headers,
+  });
 
-  const authToken = request.headers.get("Authorization")?.split(" ")[1];
-  if (!authToken) {
-    console.error("Authentication token missing");
+  if (!session?.user) {
+    console.error("Authentication required");
     return new Response(JSON.stringify({ error: "Authentication required" }), {
       status: 401,
       headers: { "Content-Type": "application/json" },
     });
   }
 
-  // Fetch user data
+  const requestBody = await request.json();
+  const { messages: currentMessages } = requestBody;
+
+  // Fetch user data directly from database using Drizzle
   let formattedUserData: object | null = null;
-  const { data: userDataResponse, error: userDataFetchError } = await tryCatch(
-    fetchWithAuth(USERDATA_ENDPOINT, { method: "GET" }, authToken)
+  const { data: userData, error: userDataFetchError } = await tryCatch(
+    db
+      .select()
+      .from(schema.user)
+      .where(eq(schema.user.id, session.user.id))
+      .leftJoin(
+        schema.userInterest,
+        eq(schema.user.id, schema.userInterest.userId)
+      )
+      .leftJoin(
+        schema.interest,
+        eq(schema.userInterest.interestId, schema.interest.id)
+      )
+      .leftJoin(schema.education, eq(schema.user.id, schema.education.ownerId))
+      .limit(1)
   );
 
-  if (userDataResponse?.ok) {
-    const { data: userData, error: userDataJsonError } = await tryCatch(
-      userDataResponse.json()
-    );
-
-    if (userData && !userDataJsonError) {
-      formattedUserData = formatUserDataForAI(userData);
-    } else {
-      console.error("Failed to parse user data:", userDataJsonError);
-      formattedUserData = { note: "User data could not be fully loaded." };
-    }
-  } else {
-    console.error(
-      "Failed to fetch user data:",
-      userDataFetchError || `Status: ${userDataResponse?.status}`
-    );
+  if (userDataFetchError) {
+    console.error("Failed to fetch user data:", userDataFetchError);
     formattedUserData = { note: "User data could not be fetched." };
+  } else if (userData && userData.length > 0) {
+    formattedUserData = formatUserDataForAI(userData[0].user);
+  } else {
+    formattedUserData = { note: "User data could not be fully loaded." };
   }
 
   // Prepare system instruction with user data
@@ -199,19 +199,18 @@ export async function POST(request: NextRequest) {
             "Fetch personalized university recommendations for the student based on their profile.",
           parameters: z.object({}),
           execute: async () => {
-            const { data: response, error } = await tryCatch(
-              fetchWithAuth(
-                RECOMMENDATIONS_ENDPOINT,
-                { method: "GET" },
-                authToken
-              )
+            // Get user's existing recommendations from the database
+            const { data: existingRecs, error: recsError } = await tryCatch(
+              db
+                .select()
+                .from(schema.recommendation)
+                .where(eq(schema.recommendation.userId, session.user.id))
+                .orderBy(desc(schema.recommendation.createdAt))
+                .limit(1)
             );
 
-            if (error || !response?.ok) {
-              console.error(
-                "Error fetching recommendations:",
-                error || `Status: ${response?.status}`
-              );
+            if (recsError) {
+              console.error("Error fetching recommendations:", recsError);
               return {
                 status: "error",
                 message:
@@ -219,159 +218,117 @@ export async function POST(request: NextRequest) {
               };
             }
 
-            const { data: recData, error: jsonError } =
-              await tryCatch<RecommendationResponse>(response.json());
+            if (!existingRecs || existingRecs.length === 0) {
+              return {
+                status: "setup_required",
+                message:
+                  "To get personalized recommendations, you'll need to complete your preferences setup first. Visit your preferences page to get started!",
+                actionRequired: true,
+              };
+            }
 
-            if (jsonError || !recData) {
+            const latestRec = existingRecs[0];
+
+            // Get the recommended universities for this recommendation
+            const { data: recUniversities, error: recUnisError } =
+              await tryCatch(
+                db
+                  .select()
+                  .from(schema.recommendeduniversity)
+                  .innerJoin(
+                    schema.universities,
+                    eq(
+                      schema.recommendeduniversity.universityId,
+                      schema.universities.id
+                    )
+                  )
+                  .where(
+                    eq(
+                      schema.recommendeduniversity.recommendationId,
+                      latestRec.id
+                    )
+                  )
+                  .limit(6)
+              );
+
+            if (recUnisError) {
               console.error(
-                "Error parsing recommendations response:",
-                jsonError
+                "Error fetching recommended universities:",
+                recUnisError
               );
               return {
                 status: "error",
-                message: "Failed to parse recommendation data.",
+                message: "Failed to fetch your university recommendations.",
               };
             }
 
-            // Handle different recommendation statuses
-            if (recData.status === "none" || recData.status === "NONE") {
-              if (recData.metadata?.requires_user_action === false) {
-                return {
-                  status: "processing",
-                  message:
-                    "Your recommendations are currently being generated. This usually takes just a few moments.",
-                  statusDetails: recData.status_details,
-                };
-              } else {
-                return {
-                  status: "setup_required",
-                  message:
-                    "To get personalized recommendations, you'll need to complete your preferences setup first.",
-                  statusDetails: recData.status_details,
-                  actionRequired: true,
-                };
-              }
-            }
-
-            if (recData.status?.startsWith("ERROR_") || recData.is_error) {
-              return {
-                status: "error",
-                message:
-                  recData.status_details?.message ||
-                  "There was an issue generating your recommendations. Please check your profile completeness.",
-                statusDetails: recData.status_details,
-                errorType: recData.status,
-              };
-            }
-
-            if (recData.status === "PROCESSING") {
-              return {
-                status: "processing",
-                message:
-                  "Your recommendations are currently being updated with the latest data.",
-                statusDetails: recData.status_details,
-                existingCount: recData.recommendations?.length || 0,
-              };
-            }
-
-            // Handle successful recommendations
-            if (
-              !recData.recommendations ||
-              recData.recommendations.length === 0
-            ) {
+            if (!recUniversities || recUniversities.length === 0) {
               return {
                 status: "no_matches",
                 message:
-                  "No colleges were found matching your current criteria. Consider expanding your preferences for more options.",
-                statusDetails: recData.status_details,
+                  "No colleges were found matching your current criteria. Consider updating your preferences for more options.",
               };
             }
 
-            // Return comprehensive data for the AI to use in its response
+            // Transform the data for the AI
+            const recommendations = recUniversities.map((item) => {
+              const recUni = item.recommendeduniversity;
+              const uni = item.universities;
+
+              return {
+                id: uni.id,
+                name: uni.name,
+                location: `${uni.city || "N/A"}, ${uni.state || "N/A"}`,
+                classification: recUni.classification,
+                userScore: recUni.userScore,
+                admissionRate: uni.admissionRate,
+                graduationRate: uni.graduationRate,
+                website:
+                  uni.website !== "Not available" ? uni.website : undefined,
+                satRange: {
+                  min: uni.satMin,
+                  avg: uni.satAvg,
+                  perc25: uni.satPerc25,
+                  perc75: uni.satPerc75,
+                },
+                actRange: {
+                  min: uni.actMin,
+                  avg: uni.actAvg,
+                  perc25: uni.actPerc25,
+                  perc75: uni.actPerc75,
+                },
+                gpaRange: {
+                  min: uni.cgpaMin,
+                  avg: uni.cgpaAvg,
+                  perc25: uni.cgpaPerc25,
+                  perc75: uni.cgpaPerc75,
+                },
+                schoolSize: uni.schoolSize,
+                campusSetting: uni.campusSetting,
+                ownership: uni.ownership,
+                satOptional: uni.satOptional,
+              };
+            });
+
+            // Group by classification
+            const summary = {
+              totalCount: recommendations.length,
+              safeCount: recommendations.filter(
+                (r) => r.classification?.toLowerCase() === "safe"
+              ).length,
+              targetCount: recommendations.filter(
+                (r) => r.classification?.toLowerCase() === "target"
+              ).length,
+              reachCount: recommendations.filter(
+                (r) => r.classification?.toLowerCase() === "reach"
+              ).length,
+            };
+
             return {
-              status: recData.status,
-              count: recData.recommendations.length,
-              statusDetails: recData.status_details,
-              isEnrichmentPending: recData.status === "COMPLETED",
-              recommendations: recData.recommendations
-                .slice(0, 6) // Show up to 6 recommendations
-                .map((r) => ({
-                  id: r.university.id,
-                  recommendation_id: r.recommendation_id,
-                  name: r.university.name,
-                  location: `${r.university.state || "N/A"}`,
-                  classification: r.classification,
-                  reasons: r.extra_data.reason || [],
-                  suggestions: r.extra_data.suggest || [],
-
-                  // Academic Information
-                  admissionRate: r.university.academics?.admission_rate,
-                  graduationRate: r.university.academics?.graduation_rate,
-                  tuitionInState:
-                    r.university.academics?.cost_per_credit?.in_state,
-                  tuitionOutState:
-                    r.university.academics?.cost_per_credit?.out_of_state,
-
-                  // Requirements and Matches
-                  gpaMin: r.university.admissions?.CGPA?.min,
-                  gpaAvg: r.university.admissions?.CGPA?.avg,
-                  satMin: r.university.admissions?.SAT?.min,
-                  satAvg: r.university.admissions?.SAT?.avg,
-                  actMin: r.university.admissions?.ACT?.min,
-                  actAvg: r.university.admissions?.ACT?.avg,
-
-                  // Match Indicators
-                  matchData: {
-                    majorMatch: r.extra_data.major_match,
-                    locationMatch: r.extra_data.location_match,
-                    athleticsMatch: r.extra_data.athletics_match,
-                    campusSettingMatch: r.extra_data.campus_setting_match,
-                    extracurricularMatch: r.extra_data.extracurricular_match,
-                    campusSizeMatch: r.extra_data.campus_size_match,
-                    schoolTypeMatch: r.extra_data.school_type_match,
-
-                    // Requirements Met
-                    gpaRequirementMet: r.extra_data.gpa_requirement_met,
-                    satRequirementMet: r.extra_data.sat_requirement_met,
-                    actRequirementMet: r.extra_data.act_requirement_met,
-                    courseRigorMatch: r.extra_data.course_rigor_match,
-                  },
-
-                  // Additional Details
-                  schoolSize: r.extra_data.school_size,
-                  campusSetting: r.extra_data.campus_setting,
-                  academicScore: r.extra_data.academic_score,
-                  universityScore: r.extra_data.university_score,
-                  preferencesScore: r.extra_data.preferences_score,
-                  activitiesScore: r.extra_data.activities_score,
-
-                  // Programs and Activities
-                  athletics: r.extra_data.athletics || [],
-                  extracurriculars: r.extra_data.extracurriculars || [],
-
-                  userScore: r.user_score,
-                  website: r.university.website,
-
-                  // Application Information
-                  applicationMethods:
-                    r.university.academics?.application_methods,
-                  deadlines: r.university.academics?.deadline,
-                  ownership: r.university.academics?.ownership,
-                })),
-              summary: {
-                totalCount: recData.recommendations.length,
-                safeCount: recData.recommendations.filter(
-                  (r) => r.classification?.toLowerCase() === "safe"
-                ).length,
-                targetCount: recData.recommendations.filter(
-                  (r) => r.classification?.toLowerCase() === "target"
-                ).length,
-                reachCount: recData.recommendations.filter(
-                  (r) => r.classification?.toLowerCase() === "reach"
-                ).length,
-                isEnrichmentPending: recData.status === "COMPLETED",
-                isFullyComplete: recData.status === "COMPLETED_WITH_ENRICHMENT",
-              },
+              status: latestRec.status,
+              count: recommendations.length,
+              recommendations,
+              summary,
               profileSummary: formattedUserData
                 ? {
                     name: (formattedUserData as any).basicInfo?.name,
@@ -399,95 +356,118 @@ export async function POST(request: NextRequest) {
               };
             }
 
-            const searchParams = new URLSearchParams({
-              name_search: universityName,
-              limit: "1",
-            });
-
-            const { data: searchResponse, error: searchError } = await tryCatch(
-              fetchWithAuth(
-                `${UNIVERSITIES_ENDPOINT}?${searchParams.toString()}`,
-                { method: "GET" },
-                authToken
-              )
+            // Search for university in the local database
+            const { data: universities, error: searchError } = await tryCatch(
+              db
+                .select()
+                .from(schema.universities)
+                .where(eq(schema.universities.name, universityName))
+                .limit(1)
             );
 
-            if (searchError || !searchResponse?.ok) {
+            if (searchError) {
               console.error("Error searching university:", searchError);
               return {
                 error: `I encountered an issue while searching for "${universityName}". Please try again.`,
               };
             }
 
-            let searchData;
-            try {
-              searchData = await searchResponse.json();
-            } catch (jsonParseError) {
-              console.error("Error parsing search response:", jsonParseError);
+            if (!universities || universities.length === 0) {
+              // Try a case-insensitive partial match search if exact match fails
+              const { data: fuzzyResults, error: fuzzyError } = await tryCatch(
+                db
+                  .select()
+                  .from(schema.universities)
+                  .where(ilike(schema.universities.name, `%${universityName}%`))
+                  .limit(5)
+              );
+
+              if (fuzzyError || !fuzzyResults || fuzzyResults.length === 0) {
+                return {
+                  message: `I couldn't find any university matching "${universityName}". Please check the spelling or try a different name.`,
+                };
+              }
+
+              // Use the first match from the partial search
+              const university = fuzzyResults[0];
               return {
-                error: `I received an unreadable response while searching for "${universityName}".`,
+                id: university.id,
+                name: university.name,
+                location: `${university.city || "N/A"}, ${university.state || "N/A"}`,
+                website:
+                  university.website !== "Not available"
+                    ? university.website
+                    : undefined,
+                admissionRate: university.admissionRate,
+                graduationRate: university.graduationRate,
+                satRange: {
+                  min: university.satMin,
+                  avg: university.satAvg,
+                  perc25: university.satPerc25,
+                  perc75: university.satPerc75,
+                },
+                actRange: {
+                  min: university.actMin,
+                  avg: university.actAvg,
+                  perc25: university.actPerc25,
+                  perc75: university.actPerc75,
+                },
+                gpaRange: {
+                  min: university.cgpaMin,
+                  avg: university.cgpaAvg,
+                  perc25: university.cgpaPerc25,
+                  perc75: university.cgpaPerc75,
+                },
+                schoolSize: university.schoolSize,
+                campusSetting: university.campusSetting,
+                ownership: university.ownership,
+                deadlines: {
+                  earlyAction: university.earlyActionDeadline,
+                  regular: university.regularDeadline,
+                  transfer: university.transferDeadline,
+                },
+                satOptional: university.satOptional,
               };
             }
 
-            if (!searchData.results || searchData.results.length === 0) {
-              return {
-                message: `I couldn't find any university matching "${universityName}". Please check the spelling or try a different name.`,
-              };
-            }
-
-            const universityId = searchData.results[0].id;
-            const universityDisplayName =
-              searchData.results[0].name || universityName;
-
-            const { data: detailResponse, error: detailError } = await tryCatch(
-              fetchWithAuth(
-                `${UNIVERSITY_DETAIL_ENDPOINT}${universityId}/`,
-                { method: "GET" },
-                authToken
-              )
-            );
-
-            if (detailError || !detailResponse?.ok) {
-              console.error("Error fetching university details:", detailError);
-              return {
-                error: `I found ${universityDisplayName}, but couldn't fetch its details right now. Please try again.`,
-              };
-            }
-
-            let uniDetail;
-            try {
-              uniDetail = (await detailResponse.json()) as University;
-            } catch (jsonParseError) {
-              console.error("Error parsing detail response:", jsonParseError);
-              return {
-                error: `I received unreadable details for ${universityDisplayName}.`,
-              };
-            }
-
-            // Return comprehensive university data for the AI to use in its response
+            const university = universities[0];
             return {
-              id: uniDetail.id,
-              name: uniDetail.name,
-              location: `${uniDetail.location?.city || "N/A"}, ${
-                uniDetail.location?.state || "N/A"
-              }`,
-              description:
-                uniDetail.description?.substring(0, 500) +
-                  (uniDetail.description && uniDetail.description.length > 500
-                    ? "..."
-                    : "") || "No detailed description available.",
-              admissionRate: uniDetail.academics?.admission_rate,
+              id: university.id,
+              name: university.name,
+              location: `${university.city || "N/A"}, ${university.state || "N/A"}`,
               website:
-                uniDetail.website !== "Not available"
-                  ? uniDetail.website
+                university.website !== "Not available"
+                  ? university.website
                   : undefined,
-              keyPrograms:
-                uniDetail.programs?.slice(0, 8).map((p) => p.title) || [],
-              studentBodySize: (uniDetail.academics as any)?.student_body_size,
-              tuition: (uniDetail.academics as any)?.tuition,
-              graduationRate: (uniDetail.academics as any)?.graduation_rate,
-              founded: (uniDetail.academics as any)?.founded,
-              type: (uniDetail.academics as any)?.type,
+              admissionRate: university.admissionRate,
+              graduationRate: university.graduationRate,
+              satRange: {
+                min: university.satMin,
+                avg: university.satAvg,
+                perc25: university.satPerc25,
+                perc75: university.satPerc75,
+              },
+              actRange: {
+                min: university.actMin,
+                avg: university.actAvg,
+                perc25: university.actPerc25,
+                perc75: university.actPerc75,
+              },
+              gpaRange: {
+                min: university.cgpaMin,
+                avg: university.cgpaAvg,
+                perc25: university.cgpaPerc25,
+                perc75: university.cgpaPerc75,
+              },
+              schoolSize: university.schoolSize,
+              campusSetting: university.campusSetting,
+              ownership: university.ownership,
+              deadlines: {
+                earlyAction: university.earlyActionDeadline,
+                regular: university.regularDeadline,
+                transfer: university.transferDeadline,
+              },
+              satOptional: university.satOptional,
             };
           },
         }),
@@ -514,12 +494,12 @@ export async function POST(request: NextRequest) {
             }
 
             if (userContent) {
-              await saveMessage(userContent, "user", authToken);
+              await saveMessage(userContent, "user", session.user.id);
             }
           }
 
           // Save the assistant's response
-          await saveMessage(text, "bot", authToken);
+          await saveMessage(text, "bot", session.user.id);
         }
       },
     });

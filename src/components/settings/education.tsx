@@ -1,15 +1,22 @@
 "use client";
 
 import type React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { X, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import toast from "react-hot-toast";
 import { Label } from "@/components/ui/label";
-import { fetchWithAuth } from "@/lib/api";
 import { GraduationCap, Edit } from "lucide-react";
+import {
+  getEducations,
+  getHighschools,
+  createEducation,
+  updateEducation,
+  deleteEducation,
+  createHighschool,
+} from "@/lib/actions/education";
 import CreatableSelect from "react-select/creatable";
 import { type EducationData, educationSchema } from "@/types/onboarding";
 import { cn } from "@/lib/utils";
@@ -24,27 +31,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
-import { useQueryClient } from "@tanstack/react-query";
 
 interface School {
   id: string;
-  name: string;
+  name: string | null;
   city?: string | null;
   state?: string | null;
   website?: string | null;
   type?: string | null;
 }
-interface educationProps {
-  userData: any; // Update this type based on your actual userData structure
+
+interface EducationProps {
+  userData: any; // User data from server
 }
 
-export default function EducationContent({ userData }: educationProps) {
+export default function EducationContent({ userData }: EducationProps) {
   const [educations, setEducations] = useState<EducationData["educations"]>([]);
-  const [orginalEducations, setOriginalEducations] = useState<
-    EducationData["educations"]
-  >([]);
   const [isAdding, setIsAdding] = useState(false);
-  const [isDisable, setIsDisable] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [schools, setSchools] = useState<School[]>([]);
   const [formData, setFormData] = useState({
@@ -57,12 +60,11 @@ export default function EducationContent({ userData }: educationProps) {
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [isPending, startTransition] = useTransition();
   const [isCreatingSchool, setIsCreatingSchool] = useState(false);
   const [isFormModified, setIsFormModified] = useState(false);
   const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
   const [workToDelete, setWorkToDelete] = useState<string | null>(null);
-
-  const queryClient = useQueryClient();
 
   const currentYear = new Date().getFullYear() + 5;
   const years = Array.from(
@@ -95,223 +97,51 @@ export default function EducationContent({ userData }: educationProps) {
       setIsFormModified(isValid);
     }
   }, [formData, editingId, educations]);
+
   useEffect(() => {
-    const fetchEducations = async () => {
+    const fetchData = async () => {
+      setLoading(true);
       try {
-        let response;
+        // Fetch educations and schools in parallel
+        const [educationsResult, schoolsResult] = await Promise.all([
+          getEducations(),
+          getHighschools(),
+        ]);
 
-        try {
-          response = await fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`,
-            {
-              method: "GET",
-            }
-          );
-        } catch (fetchError) {
-          console.error(
-            "Network error fetching education details:",
-            fetchError
-          );
-          toast.error(
-            "Unable to connect to the server. Please check your internet connection and try again."
-          );
-          return;
-        }
-
-        if (!response.ok) {
-          const status = response.status;
-          console.error(`HTTP error fetching education details: ${status}`);
-
-          let errorMessage;
-
-          switch (status) {
-            case 401:
-              toast.error("Your session has expired. Please sign in again.");
-              break;
-            case 403:
-              toast.error(
-                "You don't have permission to access your education details."
-              );
-              break;
-            case 404:
-              toast.error("Education records not found.");
-              // Continue with empty data
-              setLoading(false);
-              setEducations([]);
-              setIsAdding(true);
-              return;
-            case 429:
-              toast.error(
-                "Too many requests. Please wait a moment and try again."
-              );
-              break;
-            case 500:
-              toast.error(
-                "Server error while loading your education details. Please try again."
-              );
-              break;
-            case 502:
-            case 503:
-            case 504:
-              toast.error(
-                "Service temporarily unavailable. Please try again in a few minutes."
-              );
-              break;
-            default:
-              toast.error(
-                "Failed to load your education details. Please try again."
-              );
+        // Handle educations result
+        if (educationsResult.success && "data" in educationsResult) {
+          setEducations(educationsResult.data as any);
+          // If no educations, open the form directly
+          if (educationsResult.data.length === 0) {
+            setIsAdding(true);
           }
-          setLoading(false);
-          return;
-        }
-
-        const result = await response.json();
-
-        // Check if result has the expected structure
-        if (!result || !result.data || !Array.isArray(result.data)) {
-          console.error("Invalid education data format:", result);
-          toast.error(
-            "Received invalid education data. Please refresh the page."
-          );
-          setLoading(false);
-          return;
-        }
-
-        setLoading(false);
-        setEducations(
-          result.data.map((education: any) => ({
-            id: education.id,
-            school: {
-              id: education.highschool?.id || null,
-              name: education.highschool?.name || "Unknown School",
-            },
-            graduationYear: String(education.graduation_year || ""),
-            gpa: education.cgpa !== null ? Number(education.cgpa) : null,
-            currentlyStudying: education.currently_studying || false,
-            act: education.act !== null ? Number(education.act) : null,
-            sat: education.sat !== null ? Number(education.sat) : null,
-          }))
-        );
-
-        // If no educations, open the form directly
-        if (result.data.length === 0) {
-          setIsAdding(true);
-        }
-      } catch (error: any) {
-        console.error("Unexpected error fetching education details:", error);
-
-        // Check if it's a network error
-        if (error instanceof TypeError && error.message.includes("fetch")) {
-          toast.error(
-            "Unable to connect to the server. Please check your internet connection and try again."
-          );
         } else {
           toast.error(
-            "An unexpected error occurred while loading your education details. Please try again."
+            "error" in educationsResult
+              ? educationsResult.error
+              : "Failed to load education details"
           );
         }
 
+        // Handle schools result
+        if (schoolsResult.success && "data" in schoolsResult) {
+          setSchools(schoolsResult.data);
+        } else {
+          toast.error(
+            "error" in schoolsResult
+              ? schoolsResult.error
+              : "Failed to load schools"
+          );
+        }
+      } catch (error: any) {
+        console.error("Error fetching data:", error);
+        toast.error("Failed to load data");
+      } finally {
         setLoading(false);
       }
     };
 
-    const fetchHighschools = async () => {
-      try {
-        let response;
-
-        try {
-          response = await fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/`,
-            {
-              method: "GET",
-            }
-          );
-        } catch (fetchError) {
-          console.error("Network error fetching highschools:", fetchError);
-          toast.error(
-            "Unable to connect to the server. Please check your internet connection and try again."
-          );
-          setSchools([]);
-          return;
-        }
-
-        if (!response.ok) {
-          const status = response.status;
-          console.error(`HTTP error fetching highschools: ${status}`);
-
-          let errorMessage;
-
-          switch (status) {
-            case 401:
-              toast.error("Your session has expired. Please sign in again.");
-              break;
-            case 403:
-              toast.error(
-                "You don't have permission to access the schools list."
-              );
-              break;
-            case 404:
-              toast.error("School list not found. Please contact support.");
-              break;
-            case 429:
-              toast.error(
-                "Too many requests. Please wait a moment and try again."
-              );
-              break;
-            case 500:
-              toast.error(
-                "Server error while loading schools. Please try again."
-              );
-              break;
-            case 502:
-            case 503:
-            case 504:
-              toast.error(
-                "Service temporarily unavailable. Please try again in a few minutes."
-              );
-              break;
-            default:
-              toast.error("Failed to load schools list. Please try again.");
-          }
-
-          setSchools([]);
-          return;
-        }
-
-        const result = await response.json();
-
-        // Check if result has the expected structure
-        if (!Array.isArray(result)) {
-          console.error("Invalid highschools data format:", result);
-          toast.error(
-            "Received invalid schools data. Please refresh the page."
-          );
-          setSchools([]);
-          return;
-        }
-
-        setSchools(result);
-      } catch (error: any) {
-        console.error("Unexpected error fetching highschools:", error);
-
-        // Check if it's a network error
-        if (error instanceof TypeError && error.message.includes("fetch")) {
-          toast.error(
-            "Unable to connect to the server. Please check your internet connection and try again."
-          );
-        } else {
-          toast.error(
-            "An unexpected error occurred while loading schools. Please try again."
-          );
-        }
-
-        setSchools([]);
-      }
-    };
-
-    fetchEducations();
-    fetchHighschools();
+    fetchData();
   }, []);
 
   const validateForm = () => {
@@ -354,35 +184,26 @@ export default function EducationContent({ userData }: educationProps) {
 
     if (numericFields.includes(name)) {
       if (value === "") {
-        // Set to null if empty
         setFormData((prev) => ({
           ...prev,
           [name]: null,
         }));
       } else {
-        // Parse and ensure it's a valid number
         const parsedValue = parseFloat(value);
 
-        // Handle NaN case (invalid number input)
         if (isNaN(parsedValue)) {
           setFormData((prev) => ({
             ...prev,
             [name]: null,
           }));
         } else {
-          // Handle GPA separately with fixed decimals
           if (name === "gpa") {
             let clampedValue = parsedValue > 4 ? 4 : parsedValue;
-            clampedValue = parseFloat(clampedValue.toFixed(2)); // Keep 2 decimal places
+            clampedValue = parseFloat(clampedValue.toFixed(2));
 
             setFormData((prev) => ({
               ...prev,
               [name]: clampedValue,
-            }));
-
-            setErrors((prev) => ({
-              ...prev,
-              act: "",
             }));
           } else if (name === "act") {
             const clampedValue = parsedValue > 36 ? 36 : parsedValue;
@@ -390,36 +211,16 @@ export default function EducationContent({ userData }: educationProps) {
               ...prev,
               [name]: clampedValue,
             }));
-
-            setErrors((prev) => ({
-              ...prev,
-              act: "",
-            }));
           } else if (name === "sat") {
             const clampedValue = parsedValue > 1600 ? 1600 : parsedValue;
-
             setFormData((prev) => ({
               ...prev,
               [name]: clampedValue,
             }));
-
-            setErrors((prev) => ({
-              ...prev,
-              sat: "",
-            }));
-          }
-          // Handle other fields (act, sat) normally
-          else {
-            setFormData((prev) => ({
-              ...prev,
-              [name]: parsedValue,
-            }));
           }
         }
       }
-    }
-    // Handle other fields normally
-    else {
+    } else {
       setFormData((prev) => ({
         ...prev,
         [name]: value,
@@ -433,34 +234,30 @@ export default function EducationContent({ userData }: educationProps) {
   };
 
   const handleCreateSchool = async (schoolName: string) => {
-    if (!schoolName) {
-      return;
-    }
+    if (!schoolName) return;
+
     setFormData((prev) => ({ ...prev, school: null }));
     setIsCreatingSchool(true);
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
-          schoolName,
-        {
-          method: "POST",
-        }
-      );
 
-      if (!response.ok) {
-        throw new Error(
-          "Something went wrong while adding a new school. Please try again later."
+    try {
+      const result = await createHighschool(schoolName);
+
+      if (!result.success) {
+        toast.error(
+          "error" in result ? result.error : "Failed to create school"
         );
+        setFormData((prev) => ({ ...prev, school: null }));
+        return;
       }
 
-      const newSchool: School = await response.json();
-      toast.success("New school added successfully");
-      setSchools((prevSchools) => [...prevSchools, newSchool]);
-      setFormData((prev) => ({ ...prev, school: newSchool }));
+      if ("data" in result) {
+        toast.success("New school added successfully");
+        setSchools((prevSchools) => [...prevSchools, result.data]);
+        setFormData((prev) => ({ ...prev, school: result.data }));
+      }
     } catch (error: any) {
       console.error("Error creating new school:", error);
-      toast.error(error.message || "Failed to create new school");
-      // Reset the school selection if there's an error
+      toast.error("Failed to create new school");
       setFormData((prev) => ({ ...prev, school: null }));
     } finally {
       setIsCreatingSchool(false);
@@ -477,26 +274,24 @@ export default function EducationContent({ userData }: educationProps) {
   };
 
   const handleDelete = async (id: string) => {
-    setLoading(true);
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`,
-        {
-          method: "DELETE",
+    startTransition(async () => {
+      try {
+        const result = await deleteEducation(id);
+
+        if (!result.success) {
+          toast.error(
+            "error" in result ? result.error : "Failed to delete education"
+          );
+          return;
         }
-      );
 
-      if (!response.ok) {
-        throw new Error("Failed to delete education");
+        setEducations((prev) => prev.filter((edu) => edu.id !== id));
+        toast.success("Education deleted successfully");
+      } catch (error: any) {
+        console.error("Error deleting education:", error);
+        toast.error("Failed to delete education");
       }
-
-      setEducations((prev) => prev.filter((edu) => edu.id !== id));
-      setLoading(false);
-      toast.success("Education deleted successfully");
-    } catch (error: any) {
-      console.error("Error deleting education:", error);
-      toast.error(error.message || "Failed to delete education");
-    }
+    });
   };
 
   const handleEdit = (education: any) => {
@@ -509,6 +304,7 @@ export default function EducationContent({ userData }: educationProps) {
       city: education.school.city,
       state: education.school.state,
       website: education.school.website,
+      type: null,
     };
 
     // Set form data with the education details
@@ -525,18 +321,10 @@ export default function EducationContent({ userData }: educationProps) {
     setEditingId(education.id);
     setIsAdding(true);
     setErrors({});
-    setIsFormModified(false); // Reset modification state
-  };
-
-  const handleGraduationYearChange = (
-    e: React.ChangeEvent<HTMLInputElement>
-  ) => {
-    // Always allow the input to be set without restriction
-    handleChange(e);
+    setIsFormModified(false);
   };
 
   const validateGraduationYear = () => {
-    // If currently studying, don't validate graduation year
     if (formData.currentlyStudying && !formData.graduationYear) {
       setErrors((prevErrors) => ({
         ...prevErrors,
@@ -545,15 +333,14 @@ export default function EducationContent({ userData }: educationProps) {
       return true;
     }
 
-    // If graduation year is empty and currently studying, it's valid
     if (formData.currentlyStudying && formData.graduationYear === "") {
       return true;
     }
 
     const graduationYear = parseInt(formData.graduationYear, 10);
-    const birthYear = new Date(userData.date_of_birth).getFullYear() + 10;
+    const birthYear = new Date(userData.dateOfBirth).getFullYear() + 10;
     const currentYear = new Date().getFullYear() + 5;
-    // Validate if graduation year is after birth year
+
     if (
       (!isNaN(graduationYear) && graduationYear <= birthYear) ||
       graduationYear > currentYear
@@ -574,7 +361,6 @@ export default function EducationContent({ userData }: educationProps) {
 
   const handleAdd = async () => {
     const validatedEducation = validateForm();
-
     const validateGrad = validateGraduationYear();
 
     if (!validateGrad) {
@@ -586,96 +372,78 @@ export default function EducationContent({ userData }: educationProps) {
       return;
     }
 
-    setLoading(true);
+    startTransition(async () => {
+      try {
+        const educationData = {
+          highschoolId: formData.school?.id || "",
+          graduationYear:
+            formData.currentlyStudying && !formData.graduationYear
+              ? undefined
+              : Number(formData.graduationYear),
+          cgpa: formData.gpa ?? undefined,
+          currentlyStudying: formData.currentlyStudying,
+          act: formData.act ?? undefined,
+          sat: formData.sat ?? undefined,
+        };
 
-    try {
-      const educationData = {
-        highschool_id: formData.school?.id,
-        graduation_year:
-          formData.currentlyStudying && !formData.graduationYear
-            ? null
-            : formData.graduationYear,
-        cgpa: formData.gpa,
-        currently_studying: formData.currentlyStudying,
-        act: formData.act,
-        sat: formData.sat,
-      };
+        let result;
+        if (editingId) {
+          result = await updateEducation({
+            id: editingId,
+            ...educationData,
+          });
+        } else {
+          result = await createEducation(educationData);
+        }
 
-      let response;
-      if (editingId) {
-        response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${editingId}`,
-          {
-            method: "PUT",
-            body: JSON.stringify(educationData),
+        if (!result.success) {
+          toast.error(
+            "error" in result
+              ? result.error
+              : `Failed to ${editingId ? "update" : "save"} education details`
+          );
+          return;
+        }
+
+        toast.success(
+          `Education details ${editingId ? "updated" : "saved"} successfully`
+        );
+
+        if (editingId) {
+          setEducations((prev) =>
+            prev.map((edu) =>
+              edu.id === editingId
+                ? {
+                    ...validatedEducation,
+                    id: editingId,
+                  }
+                : edu
+            )
+          );
+        } else {
+          // Refresh the data to get the complete education record
+          const educationsResult = await getEducations();
+          if (educationsResult.success && "data" in educationsResult) {
+            setEducations(educationsResult.data as any);
           }
-        );
-      } else {
-        response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/`,
-          {
-            method: "POST",
-            body: JSON.stringify(educationData),
-          }
-        );
+        }
+
+        // Reset form
+        setIsAdding(false);
+        setEditingId(null);
+        setFormData({
+          school: null,
+          graduationYear: "",
+          gpa: null,
+          currentlyStudying: false,
+          act: null,
+          sat: null,
+        });
+      } catch (error: any) {
+        console.error("Error:", error);
+        toast.error("Something went wrong");
       }
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message ||
-            `Failed to ${editingId ? "update" : "save"} education details`
-        );
-      }
-
-      toast.success(
-        `Education details ${editingId ? "updated" : "saved"} successfully`
-      );
-
-      // Invalidate the query to refetch preferences
-      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
-
-      if (editingId) {
-        setEducations((prev) =>
-          prev.map((edu) =>
-            edu.id === editingId
-              ? {
-                  ...validatedEducation,
-                  id: editingId,
-                }
-              : edu
-          )
-        );
-      } else {
-        setEducations((prev) => [
-          ...prev,
-          {
-            ...validatedEducation,
-            id: result.id,
-          },
-        ]);
-      }
-
-      // Reset form
-      setIsAdding(false);
-      setEditingId(null);
-      setFormData({
-        school: null,
-        graduationYear: "",
-        gpa: null,
-        currentlyStudying: false,
-        act: null,
-        sat: null,
-      });
-      // Log the updated educations state
-      console.log("Updated educations:", educations);
-    } catch (error: any) {
-      console.error("Error:", error);
-      toast.error(error.message || "Something went wrong");
-    } finally {
-      setLoading(false);
-    }
+    });
   };
 
   const EducationSkeleton = () => (
@@ -715,9 +483,6 @@ export default function EducationContent({ userData }: educationProps) {
     }
   };
 
-  useEffect(() => {
-    console.log("Educations state updated:", educations);
-  }, [educations]);
   return (
     <>
       {loading ? (
@@ -739,7 +504,7 @@ export default function EducationContent({ userData }: educationProps) {
                             <GraduationCap className="size-6 sm:size-7 text-primary" />
                           </div>
                           <h3 className="font-semibold text-sm sm:text-base md:text-lg">
-                            {education.school.name}
+                            {education.school.name || "Unknown School"}
                           </h3>
                         </div>
 
@@ -749,6 +514,7 @@ export default function EducationContent({ userData }: educationProps) {
                             variant="ghost"
                             size="sm"
                             onClick={() => handleEdit(education)}
+                            disabled={isPending}
                           >
                             <Edit className="h-3.5 w-3.5" />
                           </Button>
@@ -757,6 +523,7 @@ export default function EducationContent({ userData }: educationProps) {
                               variant="ghost"
                               size="sm"
                               onClick={() => handleConfirmDelete(education.id)}
+                              disabled={isPending}
                             >
                               <X className="h-3.5 w-3.5" />
                             </Button>
@@ -806,6 +573,7 @@ export default function EducationContent({ userData }: educationProps) {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleEdit(education)}
+                      disabled={isPending}
                     >
                       <Edit className="h-4 w-4" />
                     </Button>
@@ -814,6 +582,7 @@ export default function EducationContent({ userData }: educationProps) {
                         variant="ghost"
                         size="icon"
                         onClick={() => handleConfirmDelete(education.id)}
+                        disabled={isPending}
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -839,18 +608,20 @@ export default function EducationContent({ userData }: educationProps) {
                     }
                     options={schools.map((school) => ({
                       value: school.id,
-                      label: school.name,
-                      ...school, // Pass the entire school object
+                      label: school.name || "",
+                      city: school.city,
+                      state: school.state,
+                      website: school.website,
                     }))}
                     onChange={(newValue: any) => {
-                      // Extract the full school object from the selected option
                       const selectedSchool = newValue
                         ? {
                             id: newValue.value,
-                            name: newValue.label,
-                            city: newValue.city,
-                            state: newValue.state,
-                            website: newValue.website,
+                            name: newValue.label || null,
+                            city: newValue.city || null,
+                            state: newValue.state || null,
+                            website: newValue.website || null,
+                            type: newValue.type || null,
                           }
                         : null;
                       handleSchoolChange(selectedSchool);
@@ -860,7 +631,7 @@ export default function EducationContent({ userData }: educationProps) {
                       formData.school
                         ? {
                             value: formData.school.id,
-                            label: formData.school.name,
+                            label: formData.school.name || "",
                           }
                         : null
                     }
@@ -928,23 +699,6 @@ export default function EducationContent({ userData }: educationProps) {
                   <Label htmlFor="currentlyStudying">Currently studying</Label>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
-                  {/* <div>
-                <Label htmlFor="startDate">Start Date</Label>
-                <DatePicker
-                  // endYear={new Date().getFullYear() + 1}
-                  selectedDate={
-                    formData.startDate
-                      ? new Date(formData.startDate)
-                      : undefined
-                  }
-                  setDateFn={(date) => handleDateChange(date, "startDate")}
-                />
-                {errors.startDate && (
-                  <p className="text-sm text-destructive mt-1">
-                    {errors.startDate}
-                  </p>
-                )}
-              </div> */}
                   <div>
                     <Label htmlFor="Graduation Year">
                       {formData.currentlyStudying ? (
@@ -1079,19 +833,20 @@ export default function EducationContent({ userData }: educationProps) {
                         sat: null,
                       });
                     }}
+                    disabled={isPending}
                   >
                     Cancel
                   </Button>
                   <Button
                     onClick={handleAdd}
                     className={
-                      isFormModified && !loading
+                      isFormModified && !isPending
                         ? ""
                         : "bg-muted text-muted-foreground cursor-not-allowed rounded-full"
                     }
-                    disabled={!isFormModified || loading}
+                    disabled={!isFormModified || isPending}
                   >
-                    {loading
+                    {isPending
                       ? editingId
                         ? "Updating..."
                         : "Adding..."
@@ -1108,6 +863,7 @@ export default function EducationContent({ userData }: educationProps) {
                 variant="outline"
                 className="w-full"
                 onClick={() => setIsAdding(true)}
+                disabled={isPending}
               >
                 <Plus className="mr-2 h-4 w-4" />
                 Add {educations.length > 0 ? "Another " : ""}Education

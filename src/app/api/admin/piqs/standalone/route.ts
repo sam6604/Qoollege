@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { NextRequest, NextResponse } from "next/server";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
@@ -6,12 +6,9 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 export async function GET(request: NextRequest) {
   try {
     const session = await auth();
-    
+
     if (!session?.user?.email) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     if (
@@ -25,16 +22,13 @@ export async function GET(request: NextRequest) {
     }
 
     // Fetch standalone PIQs (where university_id and program_id are null)
-    const response = await fetch(
-      `${API_BASE_URL}/api/admin/piqs/standalone`,
-      {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${(session as any).accessToken}`,
-          "Content-Type": "application/json",
-        },
-      }
-    );
+    const response = await fetch(`${API_BASE_URL}/api/admin/piqs/standalone`, {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${(session as any).accessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
 
     if (!response.ok) {
       throw new Error(`API request failed: ${response.status}`);

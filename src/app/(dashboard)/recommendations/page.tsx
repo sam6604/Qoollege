@@ -1,5 +1,5 @@
 import { DashboardContent } from "../../../components/dashboard/dashboard-content";
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { redirect } from "next/navigation";
 
 export default async function HomePage() {

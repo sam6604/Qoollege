@@ -39,7 +39,7 @@ export async function sendEmail({
   to,
   subject,
   template,
-  from = "PiSharp <noreply@pisharp.com>",
+  from = "Qoollege <noreply@qoollege.com>",
 }: SendEmailOptions) {
   const result = await tryCatch(
     (async () => {

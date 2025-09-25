@@ -369,14 +369,11 @@ export function AppSidebar({
   userRoles,
   scid,
 }: AppSidebarProps) {
-  const { data: clientSession } = useSession();
-
   const isParent = userRoles.includes("PARENT");
 
   // Prefer server-provided values, but fall back to client session for immediate updates
-  const effectiveSubscriptionActive =
-    subscriptionActive || Boolean(clientSession?.user?.isActive);
-  const effectiveScid = scid || clientSession?.user?.scid;
+  const effectiveSubscriptionActive = subscriptionActive;
+  const effectiveScid = scid;
 
   return (
     <Sidebar variant="inset" className="backdrop-blur-md p-0">

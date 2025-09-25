@@ -1,4 +1,4 @@
-import { pgTable, foreignKey, varchar, uuid, timestamp, index, uniqueIndex, unique, boolean, integer, json, doublePrecision, check, jsonb, primaryKey, pgEnum } from "drizzle-orm/pg-core"
+import { pgTable, foreignKey, varchar, uuid, timestamp, index, uniqueIndex, unique, doublePrecision, boolean, integer, json, check, jsonb, primaryKey, pgEnum } from "drizzle-orm/pg-core"
 import { sql } from "drizzle-orm"
 
 export const difficulty = pgEnum("difficulty", ['EASY', 'MEDIUM', 'HARD'])
@@ -69,37 +69,22 @@ export const counselorStudents = pgTable("counselor_students", {
 		}),
 ]);
 
-export const parentStudentInvitations = pgTable("parent_student_invitations", {
+export const flatFeePricingRules = pgTable("flat_fee_pricing_rules", {
 	id: uuid().primaryKey().notNull(),
-	senderId: uuid("sender_id").notNull(),
-	senderRole: roletype("sender_role").notNull(),
-	recipientEmail: varchar("recipient_email").notNull(),
-	recipientFirstName: varchar("recipient_first_name", { length: 150 }).notNull(),
-	recipientLastName: varchar("recipient_last_name", { length: 150 }).notNull(),
-	invitationCode: varchar("invitation_code").notNull(),
-	recipientRole: roletype("recipient_role").notNull(),
-	status: invitationstatus().notNull(),
+	universityId: uuid("university_id").notNull(),
+	designation: varchar({ length: 50 }),
+	flatFeeInState: doublePrecision("flat_fee_in_state").notNull(),
+	flatFeeOutOfState: doublePrecision("flat_fee_out_of_state").notNull(),
 	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
-	expiresAt: timestamp("expires_at", { mode: 'string' }).notNull(),
-	acceptedAt: timestamp("accepted_at", { mode: 'string' }),
-	rejectedAt: timestamp("rejected_at", { mode: 'string' }),
-	recipientId: uuid("recipient_id"),
+	updatedAt: timestamp("updated_at", { mode: 'string' }),
 }, (table) => [
-	index("ix_parent_student_invitations_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
-	uniqueIndex("ix_parent_student_invitations_invitation_code").using("btree", table.invitationCode.asc().nullsLast().op("text_ops")),
-	index("ix_parent_student_invitations_recipient_email").using("btree", table.recipientEmail.asc().nullsLast().op("text_ops")),
-	index("ix_parent_student_invitations_recipient_id").using("btree", table.recipientId.asc().nullsLast().op("uuid_ops")),
-	index("ix_parent_student_invitations_sender_id").using("btree", table.senderId.asc().nullsLast().op("uuid_ops")),
+	index("ix_flat_fee_pricing_rules_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
-			columns: [table.recipientId],
-			foreignColumns: [user.id],
-			name: "parent_student_invitations_recipient_id_fkey"
-		}),
-	foreignKey({
-			columns: [table.senderId],
-			foreignColumns: [user.id],
-			name: "parent_student_invitations_sender_id_fkey"
-		}),
+			columns: [table.universityId],
+			foreignColumns: [universities.id],
+			name: "flat_fee_pricing_rules_university_id_fkey"
+		}).onDelete("cascade"),
+	unique("uq_university_designation_flat").on(table.universityId, table.designation),
 ]);
 
 export const extracurriculars = pgTable("extracurriculars", {
@@ -167,7 +152,7 @@ export const piqs = pgTable("piqs", {
 			columns: [table.programId],
 			foreignColumns: [programs.id],
 			name: "piqs_program_id_fkey"
-		}),
+		}).onDelete("cascade"),
 	foreignKey({
 			columns: [table.universityId],
 			foreignColumns: [universities.id],
@@ -183,6 +168,9 @@ export const programs = pgTable("programs", {
 	duration: varchar(),
 	credits: integer(),
 	cipCode: doublePrecision("cip_code"),
+	pricingType: varchar("pricing_type", { length: 20 }).default('UNKNOWN').notNull(),
+	flatFeeInState: doublePrecision("flat_fee_in_state"),
+	flatFeeOutOfState: doublePrecision("flat_fee_out_of_state"),
 }, (table) => [
 	index("ix_programs_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
 	foreignKey({
@@ -207,21 +195,6 @@ export const pricingRules = pgTable("pricing_rules", {
 		}),
 	unique("uq_university_designation").on(table.universityId, table.designation),
 ]);
-
-export const questions = pgTable("questions", {
-	content: json(),
-	testType: testtype("test_type").notNull(),
-	subject: subject().notNull(),
-	category: varchar({ length: 100 }),
-	difficulty: difficulty().notNull(),
-	tags: json(),
-	status: questionstatus().notNull(),
-	needsCal: boolean("needs_cal").notNull(),
-	id: uuid().primaryKey().notNull(),
-	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
-	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
-	deletedAt: timestamp("deleted_at", { mode: 'string' }),
-});
 
 export const interest = pgTable("interest", {
 	id: uuid().primaryKey().notNull(),
@@ -251,6 +224,39 @@ export const highschool = pgTable("highschool", {
 	website: varchar({ length: 150 }),
 	id: uuid().primaryKey().notNull(),
 });
+
+export const parentStudentInvitations = pgTable("parent_student_invitations", {
+	id: uuid().primaryKey().notNull(),
+	senderId: uuid("sender_id").notNull(),
+	senderRole: roletype("sender_role").notNull(),
+	recipientEmail: varchar("recipient_email").notNull(),
+	recipientFirstName: varchar("recipient_first_name", { length: 150 }).notNull(),
+	recipientLastName: varchar("recipient_last_name", { length: 150 }).notNull(),
+	invitationCode: varchar("invitation_code").notNull(),
+	recipientRole: roletype("recipient_role").notNull(),
+	status: invitationstatus().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	expiresAt: timestamp("expires_at", { mode: 'string' }).notNull(),
+	acceptedAt: timestamp("accepted_at", { mode: 'string' }),
+	rejectedAt: timestamp("rejected_at", { mode: 'string' }),
+	recipientId: uuid("recipient_id"),
+}, (table) => [
+	index("ix_parent_student_invitations_id").using("btree", table.id.asc().nullsLast().op("uuid_ops")),
+	uniqueIndex("ix_parent_student_invitations_invitation_code").using("btree", table.invitationCode.asc().nullsLast().op("text_ops")),
+	index("ix_parent_student_invitations_recipient_email").using("btree", table.recipientEmail.asc().nullsLast().op("text_ops")),
+	index("ix_parent_student_invitations_recipient_id").using("btree", table.recipientId.asc().nullsLast().op("uuid_ops")),
+	index("ix_parent_student_invitations_sender_id").using("btree", table.senderId.asc().nullsLast().op("uuid_ops")),
+	foreignKey({
+			columns: [table.recipientId],
+			foreignColumns: [user.id],
+			name: "parent_student_invitations_recipient_id_fkey"
+		}),
+	foreignKey({
+			columns: [table.senderId],
+			foreignColumns: [user.id],
+			name: "parent_student_invitations_sender_id_fkey"
+		}),
+]);
 
 export const piqSubmissions = pgTable("piq_submissions", {
 	id: uuid().primaryKey().notNull(),
@@ -329,6 +335,21 @@ export const taskCategories = pgTable("task_categories", {
 	index("ix_task_categories_name").using("btree", table.name.asc().nullsLast().op("text_ops")),
 ]);
 
+export const questions = pgTable("questions", {
+	content: json(),
+	testType: testtype("test_type").notNull(),
+	subject: subject().notNull(),
+	category: varchar({ length: 100 }),
+	difficulty: difficulty().notNull(),
+	tags: json(),
+	status: questionstatus().notNull(),
+	needsCal: boolean("needs_cal").notNull(),
+	id: uuid().primaryKey().notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).notNull(),
+	deletedAt: timestamp("deleted_at", { mode: 'string' }),
+});
+
 export const recommendation = pgTable("recommendation", {
 	id: uuid().primaryKey().notNull(),
 	userId: uuid("user_id").notNull(),
@@ -381,12 +402,20 @@ export const tasks = pgTable("tasks", {
 ]);
 
 export const user = pgTable("user", {
-	email: varchar({ length: 255 }).notNull(),
-	isActive: boolean("is_active").notNull(),
+	// Better-auth core fields
+	id: uuid().primaryKey().notNull(),
+	name: varchar({ length: 255 }).notNull(), // Will be computed from firstName + lastName
+	email: varchar({ length: 255 }).notNull().unique(),
+	emailVerified: boolean("email_verified").default(false).notNull(),
+	image: varchar(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull().$onUpdate(() => new Date().toISOString()),
+
+	// Existing custom fields
+	isActive: boolean("is_active").default(true).notNull(),
 	firstName: varchar("first_name", { length: 150 }),
 	lastName: varchar("last_name", { length: 150 }),
 	googleId: varchar("google_id"),
-	id: uuid().primaryKey().notNull(),
 	hashedPassword: varchar("hashed_password"),
 	dateOfBirth: varchar("date_of_birth"),
 	gender: varchar({ length: 100 }),
@@ -394,7 +423,7 @@ export const user = pgTable("user", {
 	parentEmail: varchar("parent_email", { length: 255 }),
 	about: varchar(),
 	submittedAt: timestamp("submitted_at", { mode: 'string' }),
-	state: varchar().notNull(),
+	state: varchar().notNull().default(''),
 	preference: varchar(),
 	stripeCustomerId: varchar("stripe_customer_id"),
 	stripeSubscriptionId: varchar("stripe_subscription_id"),
@@ -409,6 +438,45 @@ export const user = pgTable("user", {
 	uniqueIndex("ix_user_email").using("btree", table.email.asc().nullsLast().op("text_ops")),
 	uniqueIndex("ix_user_google_id").using("btree", table.googleId.asc().nullsLast().op("text_ops")),
 ]);
+
+// Better-auth session table
+export const session = pgTable("session", {
+	id: uuid().primaryKey().notNull(),
+	expiresAt: timestamp("expires_at", { mode: 'string' }).notNull(),
+	token: varchar().notNull().unique(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull().$onUpdate(() => new Date().toISOString()),
+	ipAddress: varchar("ip_address"),
+	userAgent: varchar("user_agent"),
+	userId: uuid("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+});
+
+// Better-auth account table for OAuth
+export const account = pgTable("account", {
+	id: uuid().primaryKey().notNull(),
+	accountId: varchar("account_id").notNull(),
+	providerId: varchar("provider_id").notNull(),
+	userId: uuid("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+	accessToken: varchar("access_token"),
+	refreshToken: varchar("refresh_token"),
+	idToken: varchar("id_token"),
+	accessTokenExpiresAt: timestamp("access_token_expires_at", { mode: 'string' }),
+	refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { mode: 'string' }),
+	scope: varchar(),
+	password: varchar(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull().$onUpdate(() => new Date().toISOString()),
+});
+
+// Better-auth verification table
+export const verification = pgTable("verification", {
+	id: uuid().primaryKey().notNull(),
+	identifier: varchar().notNull(),
+	value: varchar().notNull(),
+	expiresAt: timestamp("expires_at", { mode: 'string' }).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull().$onUpdate(() => new Date().toISOString()),
+});
 
 export const userContextQnas = pgTable("user_context_qnas", {
 	id: uuid().primaryKey().notNull(),
@@ -538,8 +606,6 @@ export const universities = pgTable("universities", {
 	approvedBy: uuid("approved_by"),
 	approvedAt: timestamp("approved_at", { mode: 'string' }),
 	status: varchar().default('DRAFT').notNull(),
-	costPerCreditInState: doublePrecision("cost_per_credit_in_state"),
-	costPerCreditOutOfState: doublePrecision("cost_per_credit_out_of_state"),
 	schoolSize: integer("school_size"),
 	campusSetting: varchar("campus_setting"),
 	isRigor: boolean("is_rigor").default(false).notNull(),

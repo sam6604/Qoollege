@@ -32,11 +32,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { baseSchema, FormData } from "@/types/auth";
-import { login } from "@/app/(auth)/actions/auth-actions";
 import OAuthButtons from "./oauth-buttons";
 import toast from "react-hot-toast";
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 import posthog from "posthog-js";
+import { authClient } from "@/lib/auth-client";
 
 const passwordRequirements = [
   { label: "At least 8 characters", test: (val: string) => val.length >= 8 },
@@ -45,74 +45,37 @@ const passwordRequirements = [
   { label: "One number", test: (val: string) => /[0-9]/.test(val) },
 ];
 
-// API call for signup
-// const signUpApi = async (data: FormData): Promise<{ success: boolean }> => {
-//   console.log('API Call with data:', data);
-//   return new Promise((resolve) => {
-//     setTimeout(() => {
-//       resolve({ success: true });
-//     }, 2000);
-//   });
-// };
-
+// Better-auth signup API function
 const signUpApi = async (
   data: FormData
 ): Promise<{ success: boolean } | any> => {
   try {
-    const response = await fetch(
-      process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/signup",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: data.email,
-          password: data.password,
-          first_name: data.firstName,
-          last_name: data.lastName,
-          date_of_birth: data.dateOfBirth?.toISOString().split("T")[0],
-          // Send date in 'YYYY-MM-DD' format
-          parent_email: data.parentEmail || null,
-        }),
-      }
-    );
+    const result = await authClient.signUp.email({
+      email: data.email,
+      password: data.password,
+      name: `${data.firstName} ${data.lastName}`.trim(),
+      // Additional fields
+      firstName: data.firstName,
+      lastName: data.lastName,
+      dateOfBirth: data.dateOfBirth?.toISOString().split("T")[0],
+      parentEmail: data.parentEmail || undefined,
+      state: data.state || "",
+    });
 
-    if (!response.ok) {
-      const errorData = await response.json();
-      console.error("Signup error response:", errorData);
-
-      // Handle specific error cases
-      if (
-        response.status === 400 &&
-        errorData.detail ===
-        "The user with this email already exists in the system"
-      ) {
+    if (result.error) {
+      // Handle better-auth specific errors
+      if (result.error.message?.includes("already exists")) {
         throw new Error(
           "This email is already in use. Please try logging in, or resetting password if you forgot it."
         );
-      } else if (response.status === 400) {
-        throw new Error(
-          errorData.detail || "Bad Request. Please check your input."
-        );
-      } else if (response.status === 422) {
-        throw new Error("Validation Error: Please check your input fields");
-      } else if (response.status === 502) {
-        throw new Error("Bad Gateway: Server is unreachable. Try again later.");
       } else {
-        throw new Error("Failed to sign up. Please try again.");
+        throw new Error(result.error.message || "Failed to sign up. Please try again.");
       }
     }
 
-    return new Promise((resolve) => resolve({ success: true }));
+    return { success: true };
   } catch (e: any) {
-    if (e.message.includes("Failed to fetch")) {
-      throw new Error(
-        "Unable to connect to the server. Please check your internet connection and try again."
-      );
-    } else {
-      throw new Error(e.message || "Something went wrong. Please try again.");
-    }
+    throw new Error(e.message || "Something went wrong. Please try again.");
   }
 };
 
@@ -135,6 +98,7 @@ export function SignUpForm() {
       confirmPassword: "",
       acceptTerms: false,
       parentEmail: "",
+      state: "",
     },
   });
 

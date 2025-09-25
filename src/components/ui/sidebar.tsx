@@ -19,7 +19,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import AccountTooltip from "./account-tooltip";
-import { logout } from "@/app/(auth)/actions/auth-actions";
 
 const SIDEBAR_COOKIE_NAME = "sidebar:state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -739,7 +738,6 @@ const SidebarMenuSubButton = React.forwardRef<
 });
 SidebarMenuSubButton.displayName = "SidebarMenuSubButton";
 
-import { Session } from "next-auth";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -752,9 +750,20 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { NotificationsPopover } from "../notifications/notifications-popover";
 import Link from "next/link";
 import posthog from "posthog-js";
+import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  firstName: string | null;
+  lastName: string | null;
+}
 
 interface HeaderProps {
-  user: Session["user"];
+  user: User;
   onboarding?: boolean;
   userAccess?: {
     showAdminLink: boolean;
@@ -774,7 +783,7 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
   const access = userAccess || defaultAccess;
   const { state, isMobile } = useSidebar();
   const isExpanded = state === "expanded";
-
+  const router = useRouter();
   return (
     <header
       className="fixed top-0 right-0 flex h-16 items-center justify-between border-b px-4 border-b-sidebar-border/80 transition-all duration-200 ease-linear z-50 bg-background rounded-tl-2xl"
@@ -812,7 +821,8 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
                   <AvatarImage src={user.image} alt={`${user.name}`} />
                 )}
                 <AvatarFallback>
-                  {user?.firstName?.charAt(0) + user?.lastName?.charAt(0)}
+                  {(user?.firstName?.charAt(0) || "") +
+                    (user?.lastName?.charAt(0) || "")}
                 </AvatarFallback>
               </Avatar>
             </Button>
@@ -857,15 +867,16 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
             )}
 
             <DropdownMenuItem className="cursor-pointer" asChild>
-              <form action={logout} className="w-full">
-                <button
-                  onClick={() => posthog.reset(true)}
-                  type="submit"
-                  className="w-full text-left"
-                >
-                  Log out
-                </button>
-              </form>
+              <button
+                onClick={async () => {
+                  await authClient.signOut();
+                  posthog.reset(true);
+                  router.push("/sign-in");
+                }}
+                className="w-full text-left"
+              >
+                Log out
+              </button>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

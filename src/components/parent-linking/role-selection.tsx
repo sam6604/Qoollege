@@ -1,66 +1,40 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { GraduationCap, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useSession } from "next-auth/react";
-import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 import { Badge } from "@/components/ui/badge";
+import { selectUserRole } from "@/lib/actions/user/select-role";
 
 export default function RoleSelection() {
-  const [selectedRole, setSelectedRole] = useState<string | null>(null);
+  const [selectedRole, setSelectedRole] = useState<"STUDENT" | "PARENT" | null>(
+    null
+  );
+  const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const { data: session, update, status } = useSession();
-  const [isLoading, setIsLoading] = useState(false);
-
-  // Show loading state while session is being hydrated
-  if (status === "loading") {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="w-full max-w-lg mx-auto">
-          <Card>
-            <CardContent className="p-8">
-              <div className="flex items-center justify-center">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-              </div>
-              <p className="text-center text-muted-foreground mt-4">
-                Loading...
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
-
-  // Handle unauthenticated state (shouldn't happen due to server-side check, but good safety net)
-  // if (status === "unauthenticated") {
-  //   router.push("/sign-in");
-  //   return null;
-  // }
 
   const roles = [
     {
-      id: "STUDENT",
+      id: "STUDENT" as const,
       title: "Student",
       description: "I'm planning my college journey",
       icon: GraduationCap,
     },
     {
-      id: "PARENT",
+      id: "PARENT" as const,
       title: "Parent",
       description: "I'm helping my child with college",
       icon: Users,
-      disabled: true,
+      disabled: true, // Parent role is coming soon
     },
   ];
 
-  const handleRoleSelect = (roleId: string) => {
+  const handleRoleSelect = (roleId: "STUDENT" | "PARENT") => {
     setSelectedRole(roleId);
   };
 
@@ -76,46 +50,25 @@ export default function RoleSelection() {
       return;
     }
 
-    // Ensure we have a valid authenticated session
-    // if (status !== "authenticated" || !session?.user?.sub) {
-    //   toast.error("Session expired. Please sign in again.");
-    //   router.push("/sign-in");
-    //   return;
-    // }
+    startTransition(async () => {
+      try {
+        const result = await selectUserRole(selectedRole);
 
-    setIsLoading(true);
-
-    try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/user/role-selection`,
-        {
-          method: "POST",
-          body: JSON.stringify({ role: selectedRole }),
+        if (!result.success) {
+          toast.error(
+            "error" in result ? result.error : "Failed to assign role"
+          );
+          return;
         }
-      );
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        toast.error(result.detail || "Failed to assign role");
-        return;
+        toast.success("Role assigned successfully!");
+        // The server action handles redirection, but we can add a fallback
+        router.push("/");
+      } catch (error) {
+        console.error("Role assignment error:", error);
+        toast.error("Failed to assign role. Please try again.");
       }
-
-      // Update the session with the new role
-      await update({
-        roles: [...(session?.user.roles || []), selectedRole],
-      });
-      // if (selectedRole === "PARENT") {
-      //   router.push("/");
-      // } else {
-      //   router.push("/onboarding");
-      // }
-      router.push("/");
-    } catch (error) {
-      console.error("Role assignment error:", error);
-      toast.error("Failed to assign role");
-      setIsLoading(false);
-    }
+    });
   };
 
   return (
@@ -129,7 +82,6 @@ export default function RoleSelection() {
               <CardTitle className="text-2xl font-semibold mb-2">
                 Tell us how you'll be using Qoollege
               </CardTitle>
-              {/* <p className="text-sm text-muted-foreground"></p> */}
             </div>
           </CardHeader>
 
@@ -139,7 +91,7 @@ export default function RoleSelection() {
               {roles.map((role) => {
                 const Icon = role.icon;
                 const isSelected = selectedRole === role.id;
-                const isDisabled = Boolean((role as any).disabled);
+                const isDisabled = Boolean(role.disabled);
 
                 return (
                   <Card
@@ -206,11 +158,11 @@ export default function RoleSelection() {
             {/* Continue Button */}
             <Button
               onClick={handleContinue}
-              disabled={!selectedRole || isLoading}
+              disabled={!selectedRole || isPending}
               size="lg"
               className="w-full mt-6"
             >
-              {isLoading ? "Setting up..." : "Continue"}
+              {isPending ? "Setting up..." : "Continue"}
             </Button>
 
             {/* Footer Links */}

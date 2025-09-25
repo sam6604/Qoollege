@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { redirect } from "next/navigation";
 import { TasksClient } from "./tasks-client";
 import { fetchWithAuth } from "@/lib/api";

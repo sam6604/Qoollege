@@ -85,7 +85,6 @@ export default function University() {
     { value: "has_athletics", label: "Has Athletics", checked: false },
     { value: "has_no_athletics", label: "Has No Athletics", checked: false },
   ]);
-  
 
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -128,7 +127,6 @@ export default function University() {
     () => athleticsOptions.find((opt) => opt.checked)?.value,
     [athleticsOptions]
   );
-
 
   const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
     queryKey: ["groupsData"],
@@ -203,146 +201,147 @@ export default function University() {
   }, [athleticsOptions]);
 
   // Function to fetch universities with pagination and search
-  const fetchUniversities = useCallback(async (
-    pageIndex: number,
-    pageSize: number,
-    search?: string
-  ) => {
-    setIsLoading(true);
-    setError(null);
+  const fetchUniversities = useCallback(
+    async (pageIndex: number, pageSize: number, search?: string) => {
+      setIsLoading(true);
+      setError(null);
 
-    try {
-      const skip = pageIndex * pageSize;
-      let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=${skip}&limit=${pageSize}`;
+      try {
+        const skip = pageIndex * pageSize;
+        let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=${skip}&limit=${pageSize}`;
 
-      // Add search parameter if it exists
-      if (search && search.trim()) {
-        url += `&university_name=${encodeURIComponent(search.trim())}`;
-      }
-
-      // Add state parameters if any state filters are selected
-      const selectedStates = getFilteredStateOptions();
-      if (selectedStates.length > 0) {
-        const stateParams = selectedStates
-          .map((state) => state.value)
-          .join(",");
-        url += `&state=${encodeURIComponent(stateParams)}`;
-      }
-
-      const selectedGroups = getFilteredGroupOptions();
-      if (selectedGroups.length > 0) {
-        const groupParams = selectedGroups
-          .map((group) => group.value)
-          .join(",");
-        url += `&university_group=${encodeURIComponent(groupParams)}`;
-      }
-
-      // Add assignee parameters if any assignee filters are selected
-      const selectedAssignees = getFilteredAssigneeOptions();
-      if (selectedAssignees) {
-        const assigneeParams = selectedAssignees.value;
-        url += `&assigned_to=${encodeURIComponent(assigneeParams)}`;
-      }
-      // Add status parameters if any status filters are selected
-      const selectedStatuses = statusOptions
-        .filter((option) => option.checked)
-        .map((option) => option.value);
-      if (selectedStatuses.length > 0) {
-        // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
-        const statusParams = selectedStatuses
-          .map((status) => status.toUpperCase())
-          .join(",");
-        url += `&status=${encodeURIComponent(statusParams)}`;
-      }
-
-      const selectedPrograms = getFilteredProgramsOptions();
-      if (selectedPrograms.length > 0) {
-        const selectedValues = selectedPrograms.map((item) => item.value);
-        if (selectedValues.includes("has_programs")) {
-          url += `&has_programs=true`;
-        } else if (selectedValues.includes("has_no_programs")) {
-          url += `&has_programs=false`;
+        // Add search parameter if it exists
+        if (search && search.trim()) {
+          url += `&university_name=${encodeURIComponent(search.trim())}`;
         }
-      }
 
-      const selectedAthletics = getFilteredAthleticsOptions();
-      if (selectedAthletics.length > 0) {
-        const selectedValues = selectedAthletics.map((item) => item.value);
-        // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
-        if (selectedValues.includes("has_athletics")) {
-          url += `&has_athletics=true`;
-        } else if (selectedValues.includes("has_no_athletics")) {
-          url += `&has_athletics=false`;
+        // Add state parameters if any state filters are selected
+        const selectedStates = getFilteredStateOptions();
+        if (selectedStates.length > 0) {
+          const stateParams = selectedStates
+            .map((state) => state.value)
+            .join(",");
+          url += `&state=${encodeURIComponent(stateParams)}`;
         }
+
+        const selectedGroups = getFilteredGroupOptions();
+        if (selectedGroups.length > 0) {
+          const groupParams = selectedGroups
+            .map((group) => group.value)
+            .join(",");
+          url += `&university_group=${encodeURIComponent(groupParams)}`;
+        }
+
+        // Add assignee parameters if any assignee filters are selected
+        const selectedAssignees = getFilteredAssigneeOptions();
+        if (selectedAssignees) {
+          const assigneeParams = selectedAssignees.value;
+          url += `&assigned_to=${encodeURIComponent(assigneeParams)}`;
+        }
+        // Add status parameters if any status filters are selected
+        const selectedStatuses = statusOptions
+          .filter((option) => option.checked)
+          .map((option) => option.value);
+        if (selectedStatuses.length > 0) {
+          // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
+          const statusParams = selectedStatuses
+            .map((status) => status.toUpperCase())
+            .join(",");
+          url += `&status=${encodeURIComponent(statusParams)}`;
+        }
+
+        const selectedPrograms = getFilteredProgramsOptions();
+        if (selectedPrograms.length > 0) {
+          const selectedValues = selectedPrograms.map((item) => item.value);
+          if (selectedValues.includes("has_programs")) {
+            url += `&has_programs=true`;
+          } else if (selectedValues.includes("has_no_programs")) {
+            url += `&has_programs=false`;
+          }
+        }
+
+        const selectedAthletics = getFilteredAthleticsOptions();
+        if (selectedAthletics.length > 0) {
+          const selectedValues = selectedAthletics.map((item) => item.value);
+          // Convert status values to uppercase to match API expectations (e.g., "draft" -> "DRAFT")
+          if (selectedValues.includes("has_athletics")) {
+            url += `&has_athletics=true`;
+          } else if (selectedValues.includes("has_no_athletics")) {
+            url += `&has_athletics=false`;
+          }
+        }
+
+        const response = await fetchWithAuth(url);
+
+        if (!response.ok) {
+          throw new Error(`Error fetching colleges: ${response.status}`);
+        }
+
+        // Parse the response data with the new structure
+        const responseData: ApiResponse = await response.json();
+        const { results, total_count, total_pages } = responseData;
+
+        // Transform the data to match your table structure
+        const transformedData: TransformedUniversity[] = results.map(
+          (university) => ({
+            id: university.id,
+
+            name: university.name,
+            state: university.state,
+            contact: {
+              phone: university.contact_phone,
+              email: university.contact_email,
+            },
+            created_at: university.created_at,
+            updated_at: university.updated_at,
+            status: university.status
+              ? university.status.toLowerCase()
+              : "draft",
+            university_group: university.university_group,
+            created_by: university.created_by,
+            assigned_to: university.assigned_to,
+          })
+        );
+
+        // Count statuses for the filter
+        const statusCounts = countStatuses(transformedData);
+
+        // Update status options with counts
+        // setStatusOptions((prev) =>
+        //   prev.map((option) => ({
+        //     ...option,
+        //     count: statusCounts[option.value] || 0,
+        //   })),
+        // )
+
+        setUniversities(transformedData);
+
+        setPagination((prev) => ({
+          ...prev,
+          totalCount: total_count,
+          totalPages: total_pages,
+        }));
+
+        setRowSelection({});
+      } catch (err) {
+        console.error("Failed to fetch colleges:", err);
+        setError(
+          err instanceof Error ? err.message : "An unknown error occurred"
+        );
+      } finally {
+        setIsLoading(false);
       }
-
-      const response = await fetchWithAuth(url);
-
-      if (!response.ok) {
-        throw new Error(`Error fetching colleges: ${response.status}`);
-      }
-
-      // Parse the response data with the new structure
-      const responseData: ApiResponse = await response.json();
-      const { results, total_count, total_pages } = responseData;
-
-      // Transform the data to match your table structure
-      const transformedData: TransformedUniversity[] = results.map(
-        (university) => ({
-          id: university.id,
-
-          name: university.name,
-          state: university.state,
-          contact: {
-            phone: university.contact_phone,
-            email: university.contact_email,
-          },
-          created_at: university.created_at,
-          updated_at: university.updated_at,
-          status: university.status ? university.status.toLowerCase() : "draft",
-          university_group: university.university_group,
-          created_by: university.created_by,
-          assigned_to: university.assigned_to,
-        })
-      );
-
-      // Count statuses for the filter
-      const statusCounts = countStatuses(transformedData);
-
-      // Update status options with counts
-      // setStatusOptions((prev) =>
-      //   prev.map((option) => ({
-      //     ...option,
-      //     count: statusCounts[option.value] || 0,
-      //   })),
-      // )
-
-      setUniversities(transformedData);
-
-      setPagination((prev) => ({
-        ...prev,
-        totalCount: total_count,
-        totalPages: total_pages,
-      }));
-
-      setRowSelection({});
-    } catch (err) {
-      console.error("Failed to fetch colleges:", err);
-      setError(
-        err instanceof Error ? err.message : "An unknown error occurred"
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  }, [
-    getFilteredStateOptions,
-    getFilteredGroupOptions,
-    getFilteredAssigneeOptions,
-    getFilteredProgramsOptions,
-    getFilteredAthleticsOptions,
-    statusOptions,
-    countStatuses
-  ]);
+    },
+    [
+      getFilteredStateOptions,
+      getFilteredGroupOptions,
+      getFilteredAssigneeOptions,
+      getFilteredProgramsOptions,
+      getFilteredAthleticsOptions,
+      statusOptions,
+      countStatuses,
+    ]
+  );
 
   useEffect(() => {
     if (statesData?.length === 0) return;
@@ -503,7 +502,6 @@ export default function University() {
     );
   };
 
-
   const clearStateFilters = () => {
     setStateOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
@@ -534,22 +532,28 @@ export default function University() {
     );
   };
 
-
   // Calculate active filters count
   const activeFiltersCount = useMemo(() => {
     let count = 0;
-    if (statusOptions.some(opt => opt.checked)) count++;
-    if (stateOptions.some(opt => opt.checked)) count++;
-    if (groupOptions.some(opt => opt.checked)) count++;
-    if (assigneeOptions.some(opt => opt.checked)) count++;
-    if (programsOptions.some(opt => opt.checked)) count++;
-    if (athleticsOptions.some(opt => opt.checked)) count++;
+    if (statusOptions.some((opt) => opt.checked)) count++;
+    if (stateOptions.some((opt) => opt.checked)) count++;
+    if (groupOptions.some((opt) => opt.checked)) count++;
+    if (assigneeOptions.some((opt) => opt.checked)) count++;
+    if (programsOptions.some((opt) => opt.checked)) count++;
+    if (athleticsOptions.some((opt) => opt.checked)) count++;
     return count;
-  }, [statusOptions, stateOptions, groupOptions, assigneeOptions, programsOptions, athleticsOptions]);
+  }, [
+    statusOptions,
+    stateOptions,
+    groupOptions,
+    assigneeOptions,
+    programsOptions,
+    athleticsOptions,
+  ]);
 
   // Function to get filtered status options
   const getFilteredStatusOptions = useCallback(() => {
-    return statusOptions.filter(option =>
+    return statusOptions.filter((option) =>
       option.label.toLowerCase().includes(statusFilterSearch.toLowerCase())
     );
   }, [statusOptions, statusFilterSearch]);
@@ -719,9 +723,7 @@ export default function University() {
       accessorKey: "state",
       header: "State",
       cell: ({ row }) => (
-        <div className="text-muted-foreground">
-          {row.original.state}
-        </div>
+        <div className="text-muted-foreground">{row.original.state}</div>
       ),
     },
 

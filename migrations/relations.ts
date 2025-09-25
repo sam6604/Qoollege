@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { user, chatMessage, comments, tasks, counselorStudents, parentStudentInvitations, universities, extracurriculars, parentStudents, piqs, programs, pricingRules, athletics, piqSubmissions, piqDrafts, recommendation, recommendeduniversity, sources, taskTypes, userContextQnas, tests, universitiesExtraData, userRoles, work, highschool, education, taskCategories, questions, testQuestions, interest, userInterest, userTests, testResponses } from "./schema";
+import { user, chatMessage, comments, tasks, counselorStudents, universities, flatFeePricingRules, extracurriculars, parentStudents, parentStudentInvitations, piqs, programs, pricingRules, athletics, piqSubmissions, piqDrafts, recommendation, recommendeduniversity, sources, taskTypes, userContextQnas, tests, universitiesExtraData, userRoles, work, highschool, education, taskCategories, questions, testQuestions, interest, userInterest, userTests, testResponses } from "./schema";
 
 export const chatMessageRelations = relations(chatMessage, ({one}) => ({
 	user: one(user, {
@@ -17,12 +17,6 @@ export const userRelations = relations(user, ({many}) => ({
 	counselorStudents_studentId: many(counselorStudents, {
 		relationName: "counselorStudents_studentId_user_id"
 	}),
-	parentStudentInvitations_recipientId: many(parentStudentInvitations, {
-		relationName: "parentStudentInvitations_recipientId_user_id"
-	}),
-	parentStudentInvitations_senderId: many(parentStudentInvitations, {
-		relationName: "parentStudentInvitations_senderId_user_id"
-	}),
 	parentStudents_parentId: many(parentStudents, {
 		relationName: "parentStudents_parentId_user_id"
 	}),
@@ -30,6 +24,12 @@ export const userRelations = relations(user, ({many}) => ({
 		relationName: "parentStudents_studentId_user_id"
 	}),
 	piqs: many(piqs),
+	parentStudentInvitations_recipientId: many(parentStudentInvitations, {
+		relationName: "parentStudentInvitations_recipientId_user_id"
+	}),
+	parentStudentInvitations_senderId: many(parentStudentInvitations, {
+		relationName: "parentStudentInvitations_senderId_user_id"
+	}),
 	piqSubmissions: many(piqSubmissions),
 	recommendations: many(recommendation),
 	tasks_assignedBy: many(tasks, {
@@ -105,28 +105,15 @@ export const counselorStudentsRelations = relations(counselorStudents, ({one}) =
 	}),
 }));
 
-export const parentStudentInvitationsRelations = relations(parentStudentInvitations, ({one, many}) => ({
-	user_recipientId: one(user, {
-		fields: [parentStudentInvitations.recipientId],
-		references: [user.id],
-		relationName: "parentStudentInvitations_recipientId_user_id"
-	}),
-	user_senderId: one(user, {
-		fields: [parentStudentInvitations.senderId],
-		references: [user.id],
-		relationName: "parentStudentInvitations_senderId_user_id"
-	}),
-	parentStudents: many(parentStudents),
-}));
-
-export const extracurricularsRelations = relations(extracurriculars, ({one}) => ({
+export const flatFeePricingRulesRelations = relations(flatFeePricingRules, ({one}) => ({
 	university: one(universities, {
-		fields: [extracurriculars.universityId],
+		fields: [flatFeePricingRules.universityId],
 		references: [universities.id]
 	}),
 }));
 
 export const universitiesRelations = relations(universities, ({one, many}) => ({
+	flatFeePricingRules: many(flatFeePricingRules),
 	extracurriculars: many(extracurriculars),
 	piqs: many(piqs),
 	programs: many(programs),
@@ -157,6 +144,13 @@ export const universitiesRelations = relations(universities, ({one, many}) => ({
 	}),
 }));
 
+export const extracurricularsRelations = relations(extracurriculars, ({one}) => ({
+	university: one(universities, {
+		fields: [extracurriculars.universityId],
+		references: [universities.id]
+	}),
+}));
+
 export const parentStudentsRelations = relations(parentStudents, ({one}) => ({
 	user_parentId: one(user, {
 		fields: [parentStudents.parentId],
@@ -171,6 +165,20 @@ export const parentStudentsRelations = relations(parentStudents, ({one}) => ({
 		fields: [parentStudents.studentId],
 		references: [user.id],
 		relationName: "parentStudents_studentId_user_id"
+	}),
+}));
+
+export const parentStudentInvitationsRelations = relations(parentStudentInvitations, ({one, many}) => ({
+	parentStudents: many(parentStudents),
+	user_recipientId: one(user, {
+		fields: [parentStudentInvitations.recipientId],
+		references: [user.id],
+		relationName: "parentStudentInvitations_recipientId_user_id"
+	}),
+	user_senderId: one(user, {
+		fields: [parentStudentInvitations.senderId],
+		references: [user.id],
+		relationName: "parentStudentInvitations_senderId_user_id"
 	}),
 }));
 

@@ -34,21 +34,15 @@ CREATE TABLE "counselor_students" (
 	"updated_at" timestamp NOT NULL
 );
 --> statement-breakpoint
-CREATE TABLE "parent_student_invitations" (
+CREATE TABLE "flat_fee_pricing_rules" (
 	"id" uuid PRIMARY KEY NOT NULL,
-	"sender_id" uuid NOT NULL,
-	"sender_role" "roletype" NOT NULL,
-	"recipient_email" varchar NOT NULL,
-	"recipient_first_name" varchar(150) NOT NULL,
-	"recipient_last_name" varchar(150) NOT NULL,
-	"invitation_code" varchar NOT NULL,
-	"recipient_role" "roletype" NOT NULL,
-	"status" "invitationstatus" NOT NULL,
+	"university_id" uuid NOT NULL,
+	"designation" varchar(50),
+	"flat_fee_in_state" double precision NOT NULL,
+	"flat_fee_out_of_state" double precision NOT NULL,
 	"created_at" timestamp NOT NULL,
-	"expires_at" timestamp NOT NULL,
-	"accepted_at" timestamp,
-	"rejected_at" timestamp,
-	"recipient_id" uuid
+	"updated_at" timestamp,
+	CONSTRAINT "uq_university_designation_flat" UNIQUE("university_id","designation")
 );
 --> statement-breakpoint
 CREATE TABLE "extracurriculars" (
@@ -87,7 +81,10 @@ CREATE TABLE "programs" (
 	"level" integer NOT NULL,
 	"duration" varchar,
 	"credits" integer,
-	"cip_code" double precision
+	"cip_code" double precision,
+	"pricing_type" varchar(20) DEFAULT 'UNKNOWN' NOT NULL,
+	"flat_fee_in_state" double precision,
+	"flat_fee_out_of_state" double precision
 );
 --> statement-breakpoint
 CREATE TABLE "pricing_rules" (
@@ -97,21 +94,6 @@ CREATE TABLE "pricing_rules" (
 	"cost_per_credit_in_state" double precision NOT NULL,
 	"cost_per_credit_out_of_state" double precision NOT NULL,
 	CONSTRAINT "uq_university_designation" UNIQUE("university_id","designation")
-);
---> statement-breakpoint
-CREATE TABLE "questions" (
-	"content" json,
-	"test_type" "testtype" NOT NULL,
-	"subject" "subject" NOT NULL,
-	"category" varchar(100),
-	"difficulty" "difficulty" NOT NULL,
-	"tags" json,
-	"status" "questionstatus" NOT NULL,
-	"needs_cal" boolean NOT NULL,
-	"id" uuid PRIMARY KEY NOT NULL,
-	"created_at" timestamp NOT NULL,
-	"updated_at" timestamp NOT NULL,
-	"deleted_at" timestamp
 );
 --> statement-breakpoint
 CREATE TABLE "interest" (
@@ -134,6 +116,23 @@ CREATE TABLE "highschool" (
 	"type" varchar(150),
 	"website" varchar(150),
 	"id" uuid PRIMARY KEY NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "parent_student_invitations" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"sender_id" uuid NOT NULL,
+	"sender_role" "roletype" NOT NULL,
+	"recipient_email" varchar NOT NULL,
+	"recipient_first_name" varchar(150) NOT NULL,
+	"recipient_last_name" varchar(150) NOT NULL,
+	"invitation_code" varchar NOT NULL,
+	"recipient_role" "roletype" NOT NULL,
+	"status" "invitationstatus" NOT NULL,
+	"created_at" timestamp NOT NULL,
+	"expires_at" timestamp NOT NULL,
+	"accepted_at" timestamp,
+	"rejected_at" timestamp,
+	"recipient_id" uuid
 );
 --> statement-breakpoint
 CREATE TABLE "piq_submissions" (
@@ -178,6 +177,21 @@ CREATE TABLE "task_categories" (
 	"config" jsonb NOT NULL,
 	"created_at" timestamp NOT NULL,
 	"updated_at" timestamp NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "questions" (
+	"content" json,
+	"test_type" "testtype" NOT NULL,
+	"subject" "subject" NOT NULL,
+	"category" varchar(100),
+	"difficulty" "difficulty" NOT NULL,
+	"tags" json,
+	"status" "questionstatus" NOT NULL,
+	"needs_cal" boolean NOT NULL,
+	"id" uuid PRIMARY KEY NOT NULL,
+	"created_at" timestamp NOT NULL,
+	"updated_at" timestamp NOT NULL,
+	"deleted_at" timestamp
 );
 --> statement-breakpoint
 CREATE TABLE "recommendation" (
@@ -322,8 +336,6 @@ CREATE TABLE "universities" (
 	"approved_by" uuid,
 	"approved_at" timestamp,
 	"status" varchar DEFAULT 'DRAFT' NOT NULL,
-	"cost_per_credit_in_state" double precision,
-	"cost_per_credit_out_of_state" double precision,
 	"school_size" integer,
 	"campus_setting" varchar,
 	"is_rigor" boolean DEFAULT false NOT NULL,
@@ -398,18 +410,19 @@ ALTER TABLE "comments" ADD CONSTRAINT "comments_author_id_fkey" FOREIGN KEY ("au
 ALTER TABLE "comments" ADD CONSTRAINT "comments_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "public"."tasks"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "counselor_students" ADD CONSTRAINT "counselor_students_counselor_id_fkey" FOREIGN KEY ("counselor_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "counselor_students" ADD CONSTRAINT "counselor_students_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "parent_student_invitations" ADD CONSTRAINT "parent_student_invitations_recipient_id_fkey" FOREIGN KEY ("recipient_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "parent_student_invitations" ADD CONSTRAINT "parent_student_invitations_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "flat_fee_pricing_rules" ADD CONSTRAINT "flat_fee_pricing_rules_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "public"."universities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "extracurriculars" ADD CONSTRAINT "extracurriculars_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "public"."universities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "parent_students" ADD CONSTRAINT "parent_students_parent_id_fkey" FOREIGN KEY ("parent_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "parent_students" ADD CONSTRAINT "parent_students_relationship_invitation_id_fkey" FOREIGN KEY ("relationship_invitation_id") REFERENCES "public"."parent_student_invitations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "parent_students" ADD CONSTRAINT "parent_students_student_id_fkey" FOREIGN KEY ("student_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "piqs" ADD CONSTRAINT "piqs_created_by_fkey" FOREIGN KEY ("created_by") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "piqs" ADD CONSTRAINT "piqs_program_id_fkey" FOREIGN KEY ("program_id") REFERENCES "public"."programs"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "piqs" ADD CONSTRAINT "piqs_program_id_fkey" FOREIGN KEY ("program_id") REFERENCES "public"."programs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "piqs" ADD CONSTRAINT "piqs_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "public"."universities"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "programs" ADD CONSTRAINT "programs_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "public"."universities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "pricing_rules" ADD CONSTRAINT "pricing_rules_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "public"."universities"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "athletics" ADD CONSTRAINT "athletics_university_id_fkey" FOREIGN KEY ("university_id") REFERENCES "public"."universities"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "parent_student_invitations" ADD CONSTRAINT "parent_student_invitations_recipient_id_fkey" FOREIGN KEY ("recipient_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "parent_student_invitations" ADD CONSTRAINT "parent_student_invitations_sender_id_fkey" FOREIGN KEY ("sender_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "piq_submissions" ADD CONSTRAINT "piq_submissions_piq_id_fkey" FOREIGN KEY ("piq_id") REFERENCES "public"."piqs"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "piq_submissions" ADD CONSTRAINT "piq_submissions_user_id_fkey" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "piq_drafts" ADD CONSTRAINT "piq_drafts_submission_id_fkey" FOREIGN KEY ("submission_id") REFERENCES "public"."piq_submissions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -446,11 +459,7 @@ CREATE INDEX "ix_comments_task_id" ON "comments" USING btree ("task_id" uuid_ops
 CREATE INDEX "ix_counselor_students_counselor_id" ON "counselor_students" USING btree ("counselor_id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_counselor_students_id" ON "counselor_students" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE UNIQUE INDEX "ix_counselor_students_student_id" ON "counselor_students" USING btree ("student_id" uuid_ops);--> statement-breakpoint
-CREATE INDEX "ix_parent_student_invitations_id" ON "parent_student_invitations" USING btree ("id" uuid_ops);--> statement-breakpoint
-CREATE UNIQUE INDEX "ix_parent_student_invitations_invitation_code" ON "parent_student_invitations" USING btree ("invitation_code" text_ops);--> statement-breakpoint
-CREATE INDEX "ix_parent_student_invitations_recipient_email" ON "parent_student_invitations" USING btree ("recipient_email" text_ops);--> statement-breakpoint
-CREATE INDEX "ix_parent_student_invitations_recipient_id" ON "parent_student_invitations" USING btree ("recipient_id" uuid_ops);--> statement-breakpoint
-CREATE INDEX "ix_parent_student_invitations_sender_id" ON "parent_student_invitations" USING btree ("sender_id" uuid_ops);--> statement-breakpoint
+CREATE INDEX "ix_flat_fee_pricing_rules_id" ON "flat_fee_pricing_rules" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_extracurriculars_id" ON "extracurriculars" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_parent_students_id" ON "parent_students" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_parent_students_parent_id" ON "parent_students" USING btree ("parent_id" uuid_ops);--> statement-breakpoint
@@ -460,6 +469,11 @@ CREATE INDEX "ix_piqs_id" ON "piqs" USING btree ("id" uuid_ops);--> statement-br
 CREATE INDEX "ix_programs_id" ON "programs" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_pricing_rules_id" ON "pricing_rules" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_athletics_id" ON "athletics" USING btree ("id" uuid_ops);--> statement-breakpoint
+CREATE INDEX "ix_parent_student_invitations_id" ON "parent_student_invitations" USING btree ("id" uuid_ops);--> statement-breakpoint
+CREATE UNIQUE INDEX "ix_parent_student_invitations_invitation_code" ON "parent_student_invitations" USING btree ("invitation_code" text_ops);--> statement-breakpoint
+CREATE INDEX "ix_parent_student_invitations_recipient_email" ON "parent_student_invitations" USING btree ("recipient_email" text_ops);--> statement-breakpoint
+CREATE INDEX "ix_parent_student_invitations_recipient_id" ON "parent_student_invitations" USING btree ("recipient_id" uuid_ops);--> statement-breakpoint
+CREATE INDEX "ix_parent_student_invitations_sender_id" ON "parent_student_invitations" USING btree ("sender_id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_piq_submissions_id" ON "piq_submissions" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_task_categories_id" ON "task_categories" USING btree ("id" uuid_ops);--> statement-breakpoint
 CREATE INDEX "ix_task_categories_name" ON "task_categories" USING btree ("name" text_ops);--> statement-breakpoint

@@ -1,4 +1,4 @@
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import { redirect } from "next/navigation";
 import { TaskCategoriesClient } from "@/app/counselor/task-categories/task-categories-client";
 import { fetchWithAuth } from "@/lib/api";

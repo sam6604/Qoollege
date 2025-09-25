@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { login } from "@/app/(auth)/actions/auth-actions";
+import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -46,26 +46,29 @@ export function LoginForm() {
 
   const onSubmit = async (data: LoginFormValues) => {
     try {
-      const formData = new FormData();
-      formData.append("action", "credentials");
-      formData.append("email", data.email);
-      formData.append("password", data.password);
-      const result = await login(formData);
+      setError(null); // Clear any previous errors
 
-      if (result?.error) {
-        // toast({
-        //   title: "Login Failed",
-        //   description: result.error || "Invalid credentials",
-        //   variant: "destructive",
-        // })
-        toast.error(result.error);
-        setError(result.error);
+      const result = await authClient.signIn.email({
+        email: data.email,
+        password: data.password,
+      });
+
+      if (result.error) {
+        const errorMessage = result.error.message || "Invalid credentials";
+        toast.error(errorMessage);
+        setError(errorMessage);
         return;
       }
 
       toast.success("You have been logged in successfully.");
+
+      // Redirect to dashboard or home page
+      router.push("/dashboard");
     } catch (error) {
-      console.log(error);
+      console.error("Login error:", error);
+      const errorMessage = "An unexpected error occurred. Please try again.";
+      toast.error(errorMessage);
+      setError(errorMessage);
     }
   };
 

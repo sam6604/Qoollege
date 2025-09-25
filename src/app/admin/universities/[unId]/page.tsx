@@ -10,7 +10,7 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
-import { auth } from "@/auth";
+import { auth } from "@/old-next-auth";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
 import AIStatusChip from "@/components/admin/universities/ai-status-chip";
@@ -67,7 +67,9 @@ async function getUniversitySources(universityId: string) {
   }
 }
 
-async function getUniversityExtraData(universityId: string): Promise<UniversityExtraData[]> {
+async function getUniversityExtraData(
+  universityId: string
+): Promise<UniversityExtraData[]> {
   try {
     const response = await fetch(
       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/extra-data`,
@@ -154,17 +156,32 @@ export default async function University({
 
   const universitySources = await getUniversitySources(unId);
   const universityExtraData = await getUniversityExtraData(unId);
-  
+
   // Process extra data to extract AI completion status and exceptions
-  const extraDataMap = universityExtraData.reduce((acc, item) => {
-    acc[item.key] = item.value;
-    return acc;
-  }, {} as Record<string, string>);
-  
-  const aiCompletionStatus = (extraDataMap['ai_completion_status'] as 'complete' | 'pending') || 'pending';
-  const hasAcademicExceptions = !!(extraDataMap['sat_min_exception'] || extraDataMap['act_min_exception'] || extraDataMap['cgpa_min_exception']);
-  const hasPricingExceptions = !!(extraDataMap['pricing_exception'] || extraDataMap['annual_fee_exception'] || extraDataMap['pricing_system_type']);
-  const hasProgramExceptions = Object.keys(extraDataMap).some(key => key.includes('program_') && key.includes('_credits_exception'));
+  const extraDataMap = universityExtraData.reduce(
+    (acc, item) => {
+      acc[item.key] = item.value;
+      return acc;
+    },
+    {} as Record<string, string>
+  );
+
+  const aiCompletionStatus =
+    (extraDataMap["ai_completion_status"] as "complete" | "pending") ||
+    "pending";
+  const hasAcademicExceptions = !!(
+    extraDataMap["sat_min_exception"] ||
+    extraDataMap["act_min_exception"] ||
+    extraDataMap["cgpa_min_exception"]
+  );
+  const hasPricingExceptions = !!(
+    extraDataMap["pricing_exception"] ||
+    extraDataMap["annual_fee_exception"] ||
+    extraDataMap["pricing_system_type"]
+  );
+  const hasProgramExceptions = Object.keys(extraDataMap).some(
+    (key) => key.includes("program_") && key.includes("_credits_exception")
+  );
 
   const universityData = {
     id: university.id,
@@ -243,7 +260,11 @@ export default async function University({
         </Link>
 
         <div className="flex items-center gap-2">
-          Editing <CardIdDisplay sCardId={university.s_card_id} name={university.name || ""} />
+          Editing{" "}
+          <CardIdDisplay
+            sCardId={university.s_card_id}
+            name={university.name || ""}
+          />
         </div>
 
         {/* AI Data Completion Status Chip */}
