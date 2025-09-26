@@ -88,6 +88,23 @@ const URBAN_RURAL_OPTIONS = [
   { value: "Rural", label: "Rural" },
 ];
 
+const CAMPUS_SETTING_OPTIONS = [
+  { value: "Urban", label: "Urban" },
+  { value: "Suburban", label: "Suburban" },
+  { value: "Rural", label: "Rural" },
+];
+
+const SCHOOL_SIZE_OPTIONS = [
+  { value: "Small", label: "Small (< 2,000 students)" },
+  { value: "Medium", label: "Medium (2,000 - 15,000 students)" },
+  { value: "Large", label: "Large (> 15,000 students)" },
+];
+
+const SCHOOL_TYPE_OPTIONS = [
+  { value: "public", label: "Public" },
+  { value: "private", label: "Private" },
+];
+
 const CAMPUS_SIZE_OPTIONS = [
   { value: "S", label: "Small (< 5,000 students)" },
   { value: "M", label: "Medium (5,000 - 15,000 students)" },
@@ -182,7 +199,7 @@ export default function GeographyTab({
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">Location Preferences</h2>
+        <h2 className="text-xl font-semibold">Personal Preferences</h2>
         <Button className="rounded-full" onClick={onSave} disabled={!hasChanges || isSaving}>
           {isSaving ? (
             <span className="flex items-center gap-2">
@@ -235,9 +252,9 @@ export default function GeographyTab({
           </Popover>
         </div>
 
-        {/* <div className="space-y-2">
-          <Label htmlFor="urbanRural" className="text-sm font-medium">
-            Environment
+        <div className="space-y-2">
+          <Label htmlFor="campusSetting" className="text-sm font-medium">
+            Campus Setting Preference
           </Label>
           <Popover>
             <PopoverTrigger asChild>
@@ -246,17 +263,17 @@ export default function GeographyTab({
                 role="combobox"
                 className="w-full justify-between text-sm h-10"
               >
-                {preferences.urbanRural || "Select environment..."}
+                {preferences.campusSetting || "Select campus setting..."}
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
             <PopoverContent className="p-0" align="start">
               <Command className="w-full">
-                <CommandInput placeholder="Search environment..." />
+                <CommandInput placeholder="Search campus setting..." />
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
                   <CommandGroup>
-                    {URBAN_RURAL_OPTIONS.map((option) => (
+                    {CAMPUS_SETTING_OPTIONS.map((option) => (
                       <CommandItem
                         key={option.value}
                         value={option.value}
@@ -264,15 +281,15 @@ export default function GeographyTab({
                         onSelect={() => {
                           updatePreferences(
                             "geography",
-                            "urbanRural",
+                            "campusSetting",
                             option.value
                           );
                         }}
                       >
-                        <Check
+                        <CheckIcon
                           className={cn(
                             "mr-2 h-4 w-4",
-                            preferences.urbanRural === option.value
+                            preferences.campusSetting === option.value
                               ? "opacity-100"
                               : "opacity-0"
                           )}
@@ -285,7 +302,121 @@ export default function GeographyTab({
               </Command>
             </PopoverContent>
           </Popover>
-        </div> */}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="schoolSize" className="text-sm font-medium">
+            School Size Preference
+          </Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full justify-between text-sm h-10"
+              >
+                {preferences.schoolSize
+                  ? SCHOOL_SIZE_OPTIONS.find(
+                      (size) => size.value === preferences.schoolSize
+                    )?.label
+                  : "Select school size..."}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
+                <CommandInput placeholder="Search school size..." />
+                <CommandList>
+                  <CommandEmpty>No option found.</CommandEmpty>
+                  <CommandGroup>
+                    {SCHOOL_SIZE_OPTIONS.map((option) => (
+                      <CommandItem
+                        key={option.value}
+                        value={option.value}
+                        className="text-sm"
+                        onSelect={() => {
+                          updatePreferences(
+                            "geography",
+                            "schoolSize",
+                            option.value
+                          );
+                        }}
+                      >
+                        <CheckIcon
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            preferences.schoolSize === option.value
+                              ? "opacity-100"
+                              : "opacity-0"
+                          )}
+                        />
+                        {option.label}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="schoolType" className="text-sm font-medium">
+            School Type Preference
+          </Label>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full justify-between text-sm h-10"
+              >
+                {preferences.schoolType
+                  ? SCHOOL_TYPE_OPTIONS.find(
+                      (type) => type.value === preferences.schoolType
+                    )?.label
+                  : "Select school type..."}
+                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="p-0" align="start">
+              <Command className="w-full">
+                <CommandInput placeholder="Search school type..." />
+                <CommandList>
+                  <CommandEmpty>No option found.</CommandEmpty>
+                  <CommandGroup>
+                    {SCHOOL_TYPE_OPTIONS.map((option) => (
+                      <CommandItem
+                        key={option.value}
+                        value={option.value}
+                        className="text-sm"
+                        onSelect={() => {
+                          updatePreferences(
+                            "geography",
+                            "schoolType",
+                            option.value
+                          );
+                        }}
+                      >
+                        <CheckIcon
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            preferences.schoolType === option.value
+                              ? "opacity-100"
+                              : "opacity-0"
+                          )}
+                        />
+                        {option.label}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        </div>
       </div>
 
       {/* <div className="space-y-2">

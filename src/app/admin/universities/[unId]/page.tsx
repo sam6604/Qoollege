@@ -157,6 +157,7 @@ export default async function University({
     cost_per_credit_out_of_state:
       university.academics?.cost_per_credit?.out_of_state || null,
     university_group: university.university_group,
+    is_rigor: university.is_rigor || false,
   } as University;
 
   const universitySourceData = universitySources;

@@ -82,6 +82,9 @@ export default function PreferencesForm({
       urbanRural: "",
       localAmenities: [],
       campusSize: "",
+      campusSetting: "",
+      schoolSize: "",
+      schoolType: "",
     },
     academics: initialPreferences?.academics || {
       major: [],
@@ -239,7 +242,7 @@ export default function PreferencesForm({
 
   // Update the TabsContent sections to pass hasChanges to each tab
   const tabs = [
-    { value: "geography", title: "Location" },
+    { value: "geography", title: "Personal Preferences" },
     { value: "academics", title: "Academics" },
     { value: "financialData", title: "Financial" },
     // { value: "facilities", title: "Facilities" },

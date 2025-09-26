@@ -154,6 +154,7 @@ export interface University {
   cgpa_perc25: number | null;
   cgpa_perc50: number | null;
   cgpa_perc75: number | null;
+  is_rigor: boolean;
 
   // academics: Academics[];
 
@@ -301,6 +302,7 @@ export interface UniversityResponse {
   programs?: Program[] | null;
   athletics?: Athletic[] | null;
   extracurriculars?: Extracurricular[] | null;
+  is_rigor?: boolean;
 }
 
 export interface UniversityExtraData {
