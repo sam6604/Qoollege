@@ -12,6 +12,7 @@ import { fetchWithAuth } from "@/lib/api"
 import toast from "react-hot-toast"
 import { Loader2 } from "lucide-react"
 import { PricingOverride } from "@/types/admin-universtiy"
+import { CostPerCreditSummary } from "@/components/admin/universities/cost-per-credit/CostPerCreditSummary"
 
 interface CostPerCreditTabProps {
     university: University;
@@ -22,6 +23,7 @@ interface CostPerCreditTabProps {
     setOutStateCostPerCredit: React.Dispatch<React.SetStateAction<number | null>>; // New prop
     overridePricingData: PricingOverride[] | null; // New prop for override data
     defaultPricing?: CPCPricingRules | null; // Optional prop for default pricing data
+    onHelpClick?: () => void; // New prop for help callback
 }
 
 interface OverrideRow {
@@ -42,7 +44,8 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
     setInStateCostPerCredit,
     setOutStateCostPerCredit,
     overridePricingData, // Receive the override data
-    defaultPricing
+    defaultPricing,
+    onHelpClick
 }) => {
     const [overrideRows, setOverrideRows] = useState<OverrideRow[]>([])
     const [isLoading, setIsLoading] = useState(false)
@@ -67,8 +70,8 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
     // Initialize override rows from API data
     useEffect(() => {
         if (overridePricingData) {
-            const apiOverrides: OverrideRow[] = overridePricingData.map((override) => ({
-                id: parseInt(override.id),
+            const apiOverrides: OverrideRow[] = overridePricingData.map((override, index) => ({
+                id: isNaN(parseInt(override.id)) ? Date.now() + index : parseInt(override.id),
                 degreeType: getDisplayName(override.designation),
                 inStateCost: override.cost_per_credit_in_state,
                 outOfStateCost: override.cost_per_credit_out_of_state,
@@ -167,6 +170,15 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
 
     return (
         <div className="space-y-6">
+            {/* Cost Per Credit Summary */}
+            <CostPerCreditSummary
+                university={university}
+                inStateCostPerCredit={inStateCostPerCredit}
+                outOfStateCostPerCredit={outOfStateCostPerCredit}
+                overridePricingData={overridePricingData}
+                onHelpClick={onHelpClick}
+            />
+
             <Card className="w-full">
                 <CardContent className="pt-6">
                     <div className="space-y-6">

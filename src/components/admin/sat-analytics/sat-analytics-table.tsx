@@ -294,13 +294,17 @@ export default function SATAnalyticsTable({
     };
 
     useEffect(() => {
-        const newFilters: SATAnalyticsFilters = {
-            ...currentFilters,
-            skip: 0,
-            search: debouncedSearchQuery === "" ? undefined : debouncedSearchQuery,
-          };
-          navigateWithFilters(newFilters);
-    }, [currentFilters, debouncedSearchQuery, navigateWithFilters]);
+        // Only trigger navigation when search actually changes, not on every filter change
+        if (debouncedSearchQuery !== (currentFilters.search || "")) {
+            const newFilters: SATAnalyticsFilters = {
+                ...currentFilters,
+                skip: 0,
+                search: debouncedSearchQuery === "" ? undefined : debouncedSearchQuery,
+            };
+            navigateWithFilters(newFilters);
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [debouncedSearchQuery, navigateWithFilters]); // Intentionally omit currentFilters to prevent infinite re-renders
 
     const columns = useMemo<ColumnDef<QuestionItem, any>[]>(
         () => [

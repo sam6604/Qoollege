@@ -13,6 +13,7 @@ import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import Image from "next/image";
+import { UniversityImage } from "@/components/ui/university-image";
 import { useEffect, useState } from "react";
 import React from "react";
 import { cn, ensureUrlProtocol } from "@/lib/utils";
@@ -57,8 +58,6 @@ export default function DetailsTab({
     Partial<Record<keyof University, string>>
   >({});
 
-  // Add state to track failed image loads
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [groups, setGroups] = useState<Group[]>([])
 
@@ -124,25 +123,11 @@ export default function DetailsTab({
     }
   }, [university.name, university.contact_phone, university.contact_email]);
 
-  // Reset failed images when URLs change
-  useEffect(() => {
-    setFailedImages(new Set());
-  }, [university.logo_url, university.banner_image_url]);
 
   const websiteUrl = ensureUrlProtocol(university.website || "");
   const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || "");
   const logoUrl = ensureUrlProtocol(university.logo_url || "");
 
-  // Helper function to check if image URL is valid and not failed
-  const isValidImageUrl = (url: string | null): boolean => {
-    if (!url || url.trim() === "" || url === "http://" || url === "https://")
-      return false;
-    return !failedImages.has(url);
-  };
-
-  const handleImageError = (url: string) => {
-    setFailedImages((prev) => new Set(prev).add(url));
-  };
 
   const handleCreateGroup = (inputValue: string) => {
     // Handle creating a new university group
@@ -490,20 +475,14 @@ export default function DetailsTab({
                     placeholder="Enter logo URL"
                   />
                 </div>
-                {isValidImageUrl(logoUrl) ? (
-                  <Image
-                    width={100}
-                    height={50}
-                    src={logoUrl!}
-                    alt="College Logo"
-                    className="object-contain"
-                    onError={() => handleImageError(logoUrl!)}
-                  />
-                ) : (
-                  <div className="w-[100px] h-[50px] flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
-                    {university.logo_url ? "Invalid URL" : "No logo"}
-                  </div>
-                )}
+                <UniversityImage
+                  src={logoUrl}
+                  alt="College Logo"
+                  width={100}
+                  height={50}
+                  className="object-contain"
+                  fallbackText={university.logo_url ? "Invalid URL" : "No logo"}
+                />
               </div>
               <div className="flex justify-end">
                 <SourcesPopover
@@ -535,23 +514,16 @@ export default function DetailsTab({
                 </div>
               </div>
 
-              {university.banner_image_url &&
-                isValidImageUrl(university.banner_image_url) ? (
-                <Image
-                  src={university.banner_image_url as string}
+              {university.banner_image_url && (
+                <UniversityImage
+                  src={bannerImageUrl}
                   alt="College Banner"
-                  className="mt-4 w-full object-contain"
                   width={400}
                   height={200}
-                  onError={() =>
-                    handleImageError(university.banner_image_url as string)
-                  }
+                  className="mt-4 w-full object-contain"
+                  fallbackText="Invalid banner image URL"
                 />
-              ) : university.banner_image_url ? (
-                <div className="mt-4 w-full h-[200px] flex items-center justify-center text-sm text-gray-500 border border-gray-200 rounded">
-                  Invalid banner image URL
-                </div>
-              ) : null}
+              )}
             </div>
           </CardContent>
         </Card>

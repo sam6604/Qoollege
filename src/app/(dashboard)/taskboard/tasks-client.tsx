@@ -36,6 +36,20 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
@@ -273,6 +287,36 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
     }
   };
 
+  const getGradeName = (grade: number) => {
+    switch (grade) {
+      case 9:
+        return "9th Grade (Freshman)";
+      case 10:
+        return "10th Grade (Sophomore)";
+      case 11:
+        return "11th Grade (Junior)";
+      case 12:
+        return "12th Grade (Senior)";
+      default:
+        return `Grade ${grade}`;
+    }
+  };
+
+  const getTaskDescription = (grade: number) => {
+    switch (grade) {
+      case 9:
+        return "foundational tasks like career exploration, study habits, athletic skill development, and college research.";
+      case 10:
+        return "test preparation, AP/IB course planning, resume building, and athletic recruitment activities.";
+      case 11:
+        return "official SAT/ACT testing, college visits, recommendation letters, and serious athletic recruitment.";
+      case 12:
+        return "college applications, financial aid forms, final decisions, and graduation preparation.";
+      default:
+        return "grade-appropriate college preparation tasks.";
+    }
+  };
+
   const selectedTaskType = Array.isArray(taskTypes)
     ? taskTypes.find((type) => type.id === taskTypeId)
     : null;
@@ -371,6 +415,11 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
                       </div>
                       <h3 className="text-xl font-bold mb-3 text-blue-900">
                         Start with Default Tasks
+                        {userGrade && (
+                          <span className="block text-sm font-medium text-blue-600 mt-1">
+                            For {getGradeName(userGrade)}
+                          </span>
+                        )}
                       </h3>
                       <p className="text-blue-700 mb-6 leading-relaxed">
                         Get a comprehensive college prep checklist with
@@ -378,12 +427,30 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
                         applications, and more.
                       </p>
                       <Button
-                        onClick={handleCreateDefaultTasks}
+                        onClick={() => {
+                          if (userGrade) {
+                            // If user has grade, directly create tasks
+                            handleCreateDefaultTasksWithGrade(userGrade);
+                          } else {
+                            // If no grade, show grade selection
+                            handleCreateDefaultTasks();
+                          }
+                        }}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                         size="lg"
+                        disabled={isCheckingGrade}
                       >
-                        <Sparkles className="h-5 w-5" />
-                        Create Default Tasks
+                        {isCheckingGrade ? (
+                          <>
+                            <Loader2 className="h-5 w-5 animate-spin" />
+                            Loading Grade Info...
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="h-5 w-5" />
+                            Create Default Tasks
+                          </>
+                        )}
                       </Button>
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
@@ -404,15 +471,17 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
                         Start from scratch with your own personalized tasks.
                         Perfect for unique goals and specific requirements.
                       </p>
-                      <Button
-                        onClick={handleCreateTaskOpen}
-                        variant="outline"
-                        className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                        size="lg"
-                      >
-                        <Plus className="h-5 w-5" />
-                        Create Your First Task
-                      </Button>
+                      <div className="flex items-end h-[52px]">
+                        <Button
+                          onClick={handleCreateTaskOpen}
+                          variant="outline"
+                          className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                          size="lg"
+                        >
+                          <Plus className="h-5 w-5" />
+                          Create Your First Task
+                        </Button>
+                      </div>
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
                       <div className="text-6xl">✏️</div>

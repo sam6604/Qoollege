@@ -119,9 +119,12 @@ export interface University {
     title: string;
     cip_code: number;
     level: number;
-    duration: string;
-    credits: number;
-    cost_per_credit: {
+    duration: string | null;
+    credits: number | null;
+    pricing_type: "CREDIT_BASED" | "FLAT_FEE" | "UNKNOWN";
+    flat_fee_in_state: number | null;
+    flat_fee_out_of_state: number | null;
+    cost_per_credit?: {
       in_state: number;
       out_of_state: number;
     };

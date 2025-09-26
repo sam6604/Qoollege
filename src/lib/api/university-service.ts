@@ -27,12 +27,11 @@ export const universityService = {
     universityId: string,
     universityData: University
   ): Promise<UniversityResponse> {
+    console.log("[DEBUG] UnivService - type:", typeof universityData, "id:", universityId);
+
     const { data, error } = await tryCatch(
       fetchWithAuth(`${API_BASE_URL}/api/v1/university/${universityId}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify(universityData),
       })
     );

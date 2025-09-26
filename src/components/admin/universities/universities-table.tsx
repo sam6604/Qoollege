@@ -84,6 +84,7 @@ interface AdminUniversityTableProps<TData, TValue> {
   setStatusFilterSearch: (search: string) => void
   handleStatusFilterChange: (value: string, checked: boolean) => void
   clearStatusFilters: () => void
+  clearAllFilters: () => void
   getFilteredStatusOptions: () => StatusOption[]
   activeFiltersCount: number
   rowSelection: RowSelectionState
@@ -128,6 +129,7 @@ export default function AdminUniversityTable<TData, TValue>({
   clearStatusFilters,
   clearProgramsFilters,
   clearAthleticsFilters,
+  clearAllFilters,
   getFilteredStatusOptions,
   activeFiltersCount,
   rowSelection,
@@ -189,10 +191,10 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <Filter className="h-3.5 w-3.5" />
-                  Status
-                  {activeFiltersCount > 0 && (
+                  {statusOptions.find(opt => opt.checked)?.label || "Status"}
+                  {statusOptions.some(opt => opt.checked) && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {activeFiltersCount}
+                      ✓
                     </span>
                   )}
                 </Button>
@@ -229,7 +231,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     </div>
                   ))}
                 </div>
-                {activeFiltersCount > 0 && (
+                {statusOptions.some(opt => opt.checked) && (
                   <div className="p-2 border-t">
                     <Button variant="ghost" size="sm" className="w-full text-xs h-8" onClick={clearStatusFilters}>
                       Clear filters
@@ -243,10 +245,10 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <MapPin className="h-3.5 w-3.5" />
-                  State
+                  {stateOptions.find(opt => opt.checked)?.label || "State"}
                   {stateOptions.filter(opt => opt.checked).length > 0 && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {stateOptions.filter(opt => opt.checked).length}
+                      ✓
                     </span>
                   )}
                 </Button>
@@ -303,10 +305,10 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <UserRound className="h-3.5 w-3.5" />
-                  Assignee
+                  {assigneeOptions.find(opt => opt.checked)?.label || "Assignee"}
                   {assigneeOptions.filter(opt => opt.checked).length > 0 && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {assigneeOptions.filter(opt => opt.checked).length}
+                      ✓
                     </span>
                   )}
                 </Button>
@@ -354,10 +356,10 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <GraduationCap className="h-3.5 w-3.5" />
-                  Programs
+                  {programsOptions.find(opt => opt.checked)?.label || "Programs"}
                   {programsOptions.filter(opt => opt.checked).length > 0 && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {programsOptions.filter(opt => opt.checked).length}
+                      ✓
                     </span>
                   )}
                 </Button>
@@ -397,10 +399,10 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <Medal className="h-3.5 w-3.5" />
-                  Athletics
+                  {athleticsOptions.find(opt => opt.checked)?.label || "Athletics"}
                   {athleticsOptions.filter(opt => opt.checked).length > 0 && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {athleticsOptions.filter(opt => opt.checked).length}
+                      ✓
                     </span>
                   )}
                 </Button>
@@ -440,10 +442,10 @@ export default function AdminUniversityTable<TData, TValue>({
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
                   <University className="h-3.5 w-3.5" />
-                  Group
+                  {groupOptions.find(opt => opt.checked)?.label || "Group"}
                   {groupOptions.filter(opt => opt.checked).length > 0 && (
                     <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
-                      {groupOptions.filter(opt => opt.checked).length}
+                      ✓
                     </span>
                   )}
                 </Button>
@@ -483,6 +485,19 @@ export default function AdminUniversityTable<TData, TValue>({
               </PopoverContent>
             </Popover>
           </div>
+
+          {/* Clear All Filters Button */}
+          {activeFiltersCount > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={clearAllFilters}
+              className="h-8 text-xs text-muted-foreground hover:text-destructive"
+            >
+              <X className="h-3 w-3 mr-1" />
+              Clear All ({activeFiltersCount})
+            </Button>
+          )}
         </div>
 
         <div className="text-xs text-muted-foreground whitespace-nowrap">
