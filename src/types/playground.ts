@@ -84,6 +84,7 @@ export interface UniversityData {
   // Classification and enrollment
   classification?: string;
   enrollment: number;
+  school_size?: number | null;
   campus_setting?: string;
   ownership?: string;
 

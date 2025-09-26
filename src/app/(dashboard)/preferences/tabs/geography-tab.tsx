@@ -273,6 +273,22 @@ export default function GeographyTab({
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
                   <CommandGroup>
+                    {preferences.campusSetting && (
+                      <CommandItem
+                        key="clear"
+                        value="clear"
+                        className="text-sm text-red-600"
+                        onSelect={() => {
+                          updatePreferences(
+                            "geography",
+                            "campusSetting",
+                            ""
+                          );
+                        }}
+                      >
+                        Clear selection
+                      </CommandItem>
+                    )}
                     {CAMPUS_SETTING_OPTIONS.map((option) => (
                       <CommandItem
                         key={option.value}
@@ -331,6 +347,22 @@ export default function GeographyTab({
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
                   <CommandGroup>
+                    {preferences.schoolSize && (
+                      <CommandItem
+                        key="clear"
+                        value="clear"
+                        className="text-sm text-red-600"
+                        onSelect={() => {
+                          updatePreferences(
+                            "geography",
+                            "schoolSize",
+                            ""
+                          );
+                        }}
+                      >
+                        Clear selection
+                      </CommandItem>
+                    )}
                     {SCHOOL_SIZE_OPTIONS.map((option) => (
                       <CommandItem
                         key={option.value}
@@ -387,6 +419,22 @@ export default function GeographyTab({
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
                   <CommandGroup>
+                    {preferences.schoolType && (
+                      <CommandItem
+                        key="clear"
+                        value="clear"
+                        className="text-sm text-red-600"
+                        onSelect={() => {
+                          updatePreferences(
+                            "geography",
+                            "schoolType",
+                            ""
+                          );
+                        }}
+                      >
+                        Clear selection
+                      </CommandItem>
+                    )}
                     {SCHOOL_TYPE_OPTIONS.map((option) => (
                       <CommandItem
                         key={option.value}
