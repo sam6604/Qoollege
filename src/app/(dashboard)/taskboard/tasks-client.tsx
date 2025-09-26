@@ -415,11 +415,6 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
                       </div>
                       <h3 className="text-xl font-bold mb-3 text-blue-900">
                         Start with Default Tasks
-                        {userGrade && (
-                          <span className="block text-sm font-medium text-blue-600 mt-1">
-                            For {getGradeName(userGrade)}
-                          </span>
-                        )}
                       </h3>
                       <p className="text-blue-700 mb-6 leading-relaxed">
                         Get a comprehensive college prep checklist with
@@ -428,29 +423,15 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
                       </p>
                       <Button
                         onClick={() => {
-                          if (userGrade) {
-                            // If user has grade, directly create tasks
-                            handleCreateDefaultTasksWithGrade(userGrade);
-                          } else {
-                            // If no grade, show grade selection
-                            handleCreateDefaultTasks();
-                          }
+                          handleCreateDefaultTasks();
                         }}
                         className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                         size="lg"
-                        disabled={isCheckingGrade}
                       >
-                        {isCheckingGrade ? (
-                          <>
-                            <Loader2 className="h-5 w-5 animate-spin" />
-                            Loading Grade Info...
-                          </>
-                        ) : (
-                          <>
-                            <Sparkles className="h-5 w-5" />
-                            Create Default Tasks
-                          </>
-                        )}
+                        <>
+                          <Sparkles className="h-5 w-5" />
+                          Create Default Tasks
+                        </>
                       </Button>
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">

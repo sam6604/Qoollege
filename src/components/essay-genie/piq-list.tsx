@@ -36,10 +36,16 @@ export default function PIQList({
   const [searchQuery, setSearchQuery] = useState("");
   const router = useRouter();
 
-  // Filter PIQs based on search query
-  const filteredPIQs = piqs.filter(piq => 
-    piq.question.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter PIQs based on search query (search in question, university name, and program name)
+  const filteredPIQs = piqs.filter((piq) => {
+    const query = searchQuery.toLowerCase();
+    return (
+      piq.question.toLowerCase().includes(query) ||
+      (piq.universityName &&
+        piq.universityName.toLowerCase().includes(query)) ||
+      (piq.programName && piq.programName.toLowerCase().includes(query))
+    );
+  });
 
   return (
     <div className="space-y-6">
@@ -77,7 +83,7 @@ export default function PIQList({
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             type="text"
-            placeholder="Search questions..."
+            placeholder="Search questions, universities, or programs..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-9 pr-4 h-9 rounded-sm"
@@ -109,8 +115,8 @@ export default function PIQList({
               {emptyStateDescription}
             </p>
             {showAddButton && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 size="sm"
                 onClick={onAddClick}
                 className="flex items-center gap-2"
@@ -129,8 +135,8 @@ export default function PIQList({
             <p className="text-sm text-muted-foreground mb-4">
               Try searching for different keywords
             </p>
-            <Button 
-              variant="outline" 
+            <Button
+              variant="outline"
               size="sm"
               onClick={() => setSearchQuery("")}
             >
@@ -142,7 +148,8 @@ export default function PIQList({
         <div className="space-y-2">
           {searchQuery && (
             <p className="text-sm text-muted-foreground mb-2">
-              Found {filteredPIQs.length} question{filteredPIQs.length !== 1 ? 's' : ''} matching "{searchQuery}"
+              Found {filteredPIQs.length} question
+              {filteredPIQs.length !== 1 ? "s" : ""} matching "{searchQuery}"
             </p>
           )}
           {filteredPIQs.map((piq, index) => (
@@ -160,25 +167,43 @@ export default function PIQList({
 
               {/* Question Content */}
               <div className="flex-1 min-w-0">
+                {/* University and Program Header */}
+                {(piq.universityName || piq.programName) && (
+                  <div className="mb-2">
+                    <div className="flex items-center gap-2 text-xs">
+                      {piq.universityId && piq.programId ? (
+                        <div className="flex items-center gap-1">
+                          <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
+                          <span className="font-medium text-blue-700">
+                            {piq.universityName}
+                          </span>
+                          <span className="text-muted-foreground">•</span>
+                          <span className="text-muted-foreground">
+                            {piq.programName}
+                          </span>
+                        </div>
+                      ) : piq.universityId ? (
+                        <div className="flex items-center gap-1">
+                          <div className="w-2 h-2 bg-green-500 rounded-full"></div>
+                          <span className="font-medium text-green-700">
+                            {piq.universityName}
+                          </span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                )}
+
                 <p className="text-sm font-medium leading-relaxed mb-2 group-hover:text-primary transition-colors">
                   {piq.question}
                 </p>
+
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <BookOpen className="h-3 w-3" />
                     {piq.wordLimit} words
                   </span>
-                  {piq.universityId && piq.programId ? (
-                    <span className="flex items-center gap-1">
-                      <Star className="h-3 w-3" />
-                      Program Specific
-                    </span>
-                  ) : piq.universityId ? (
-                    <span className="flex items-center gap-1">
-                      <Star className="h-3 w-3" />
-                      University Specific
-                    </span>
-                  ) : (
+                  {!piq.universityId && !piq.programId && (
                     <span className="flex items-center gap-1">
                       <Star className="h-3 w-3" />
                       Common App
