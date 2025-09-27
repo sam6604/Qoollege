@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle, XCircle, AlertTriangle, Loader2, Search, X, HelpCircle } from "lucide-react";
 import toast from "react-hot-toast";
+import { playgroundAnalyze } from "@/lib/api/playground";
 
 import type {
   UniversityData,
@@ -352,30 +353,13 @@ export default function RecommendationPlayground() {
         max_universities: maxUniversities
       };
 
-      const response = await fetch('/api/playground/analyze', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(requestData),
-      });
+      const data: PlaygroundResponse = await playgroundAnalyze(requestData);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
-      }
+      setUniversities(data.universities);
+      // Since we now calculate scoring in real-time in components, just store raw data
+      setRecommendations(data.universities);
 
-      const result = await response.json();
-
-      if (result.data) {
-        const data: PlaygroundResponse = result.data;
-        setUniversities(data.universities);
-        // Since we now calculate scoring in real-time in components, just store raw data
-        setRecommendations(data.universities);
-
-        toast.success(`Loaded ${data.universities.length} universities`);
-      } else {
-        throw new Error(result.error || 'Unknown error');
-      }
+      toast.success(`Loaded ${data.universities.length} universities`);
     } catch (error) {
       console.error('Error loading university data:', error);
       toast.error('Failed to load university data');
