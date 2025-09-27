@@ -1,10 +1,7 @@
-import { getSession } from "next-auth/react";
 import type {
   PlaygroundRequest,
   PlaygroundResponse
 } from "@/types/playground";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 class PlaygroundApiError extends Error {
   constructor(message: string, public status?: number, public details?: any) {
@@ -20,18 +17,11 @@ class PlaygroundApiError extends Error {
  */
 export async function clientPlaygroundAnalyze(request: PlaygroundRequest): Promise<PlaygroundResponse> {
   try {
-    // Get the session for authentication
-    const session = await getSession();
-
-    if (!session?.backendToken) {
-      throw new PlaygroundApiError("Authentication required", 401);
-    }
-
-    const response = await fetch(`${API_BASE_URL}/api/v1/recommendations/playground/analyze`, {
+    // Call the Next.js API route instead of the backend directly
+    const response = await fetch('/api/playground/analyze', {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${session.backendToken}`,
       },
       body: JSON.stringify(request),
     });
@@ -58,7 +48,10 @@ export async function clientPlaygroundAnalyze(request: PlaygroundRequest): Promi
       );
     }
 
-    const data: PlaygroundResponse = await response.json();
+    const result = await response.json();
+
+    // Check if the response has the data wrapper (from Next.js API route)
+    const data: PlaygroundResponse = result.data || result;
 
     // Validate the response structure
     if (!data.request_id || !data.summary || !Array.isArray(data.universities)) {
