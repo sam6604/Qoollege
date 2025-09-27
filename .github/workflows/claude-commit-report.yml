@@ -63,68 +63,27 @@ jobs:
           # Create the report directory
           mkdir -p "commit-reports/${{ steps.commit-info.outputs.date }}"
           
-          # Prepare the prompt
-          cat > prompt.txt << 'PROMPT_EOF'
-          Generate a QA Update Report for the testing team about changes that have been deployed.
+          # Create JSON request body
+          jq -n \
+            --arg sha "${{ steps.commit-info.outputs.sha }}" \
+            --arg message "${{ steps.commit-info.outputs.message }}" \
+            --arg files "${{ steps.commit-info.outputs.files }}" \
+            --arg diff "${{ steps.commit-info.outputs.diff }}" \
+            '{
+              "model": "claude-3-sonnet-20240229",
+              "max_tokens": 4000,
+              "messages": [{
+                "role": "user",
+                "content": "Generate a QA Update Report for the testing team about changes that have been deployed.\n\nCommit SHA: \($sha)\nCommit Message: \($message)\n\nFiles Changed:\n\($files)\n\nDiff:\n\($diff)\n\nCreate a QA Update Report with:\n\n## 🚀 Changes Deployed\nBrief summary of what was changed/added/fixed in this deployment\n\n## 🎯 What QA Should Test\n- Specific features/pages/functionality that were modified\n- New features that need validation\n- Bug fixes that need verification\n\n## 📋 Test Scenarios\n- Step-by-step test cases for the changes\n- Happy path scenarios\n- Negative test cases\n\n## ⚠️ Corner Cases & Edge Cases\n- Unusual scenarios that might break\n- Boundary conditions to test\n- Error handling scenarios\n\n## 🔄 Regression Testing Required\n- Areas that might be impacted by these changes\n- Related features to double-check\n\n## 📱 Testing Notes\n- Any specific browsers/devices to focus on\n- Performance considerations\n- Data setup requirements\n\nWrite this as an update to the QA team explaining what just got deployed and what they need to test. Be specific and actionable."
+              }]
+            }' > request.json
 
-          Commit SHA: ${{ steps.commit-info.outputs.sha }}
-          Commit Message: 
-          ${{ steps.commit-info.outputs.message }}
-
-          Files Changed:
-          ${{ steps.commit-info.outputs.files }}
-
-          Diff:
-          ${{ steps.commit-info.outputs.diff }}
-
-          Create a QA Update Report with:
-
-          ## 🚀 Changes Deployed
-          Brief summary of what was changed/added/fixed in this deployment
-
-          ## 🎯 What QA Should Test
-          - Specific features/pages/functionality that were modified
-          - New features that need validation
-          - Bug fixes that need verification
-
-          ## 📋 Test Scenarios
-          - Step-by-step test cases for the changes
-          - Happy path scenarios
-          - Negative test cases
-
-          ## ⚠️ Corner Cases & Edge Cases
-          - Unusual scenarios that might break
-          - Boundary conditions to test
-          - Error handling scenarios
-
-          ## 🔄 Regression Testing Required
-          - Areas that might be impacted by these changes
-          - Related features to double-check
-
-          ## 📱 Testing Notes
-          - Any specific browsers/devices to focus on
-          - Performance considerations
-          - Data setup requirements
-
-          Write this as an update to the QA team explaining what just got deployed and what they need to test. Be specific and actionable.
-          PROMPT_EOF
-          
           # Call Claude API
           RESPONSE=$(curl -s https://api.anthropic.com/v1/messages \
             -H "Content-Type: application/json" \
             -H "x-api-key: $ANTHROPIC_API_KEY" \
             -H "anthropic-version: 2023-06-01" \
-            -d @- <<EOF
-          {
-            "model": "claude-3-sonnet-20240229",
-            "max_tokens": 4000,
-            "messages": [{
-              "role": "user",
-              "content": "$(cat prompt.txt | jq -Rs .)"
-            }]
-          }
-          EOF
-          )
+            -d @request.json)
 
           # Extract report from response
           REPORT=$(echo "$RESPONSE" | jq -r '.content[0].text // empty')
