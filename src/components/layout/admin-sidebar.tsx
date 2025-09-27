@@ -88,7 +88,8 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
                   if (
                     (item.href === "/admin/access-management" ||
                      item.href === "/admin/interests" ||
-                     item.href === "/admin/recommendations") &&
+                     item.href === "/admin/recommendations" ||
+                     item.href === "/admin/playground") &&
                     !session?.user?.roles?.includes("SUPERUSER")
                   ) {
                     return null;

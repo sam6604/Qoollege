@@ -24,7 +24,7 @@ interface AcademicsTabProps {
   universitySourceData: UniversityFieldSource[];
   updateUniversityData: (
     section: keyof University,
-    value: string | number | null
+    value: string | number | boolean | null
   ) => void;
   onSave: () => Promise<void>;
   hasChanges: boolean;

@@ -17,6 +17,9 @@ const fallbackData = {
     urbanRural: "",
     localAmenities: [],
     campusSize: "",
+    campusSetting: "",
+    schoolSize: "",
+    schoolType: "",
   },
   academics: {
     major: [],

@@ -131,7 +131,8 @@ export default function UniversityForm({
     school_size: universityData.school_size || null,
     cost_per_credit_in_state: universityData.cost_per_credit_in_state || null,
     cost_per_credit_out_of_state: universityData.cost_per_credit_out_of_state || null,
-    university_group: universityData.university_group
+    university_group: universityData.university_group,
+    is_rigor: universityData.is_rigor || false
   });
 
   // Track the original state to detect changes
@@ -186,7 +187,7 @@ export default function UniversityForm({
 
   const updateUniversityData = (
     section: keyof University,
-    value: string | number | null
+    value: string | number | boolean | null
   ) => {
     setUniversity((prev) => {
       const updated = { ...prev, [section]: value };
@@ -398,7 +399,8 @@ export default function UniversityForm({
                     hasChanges("banner_image_url") ||
                     hasChanges("school_size") ||
                     hasChanges("campus_setting") ||
-                    hasChanges("university_group")
+                    hasChanges("university_group") ||
+                    hasChanges("is_rigor")
                   }
                   isSaving={isSaving}
                 />
