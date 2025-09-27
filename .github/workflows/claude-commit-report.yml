@@ -110,11 +110,11 @@ jobs:
           PROMPT_EOF
           
           # Call Claude API
-          REPORT=$(curl -s https://api.anthropic.com/v1/messages \
+          RESPONSE=$(curl -s https://api.anthropic.com/v1/messages \
             -H "Content-Type: application/json" \
             -H "x-api-key: $ANTHROPIC_API_KEY" \
             -H "anthropic-version: 2023-06-01" \
-            -d @- <<EOF | jq -r '.content[0].text'
+            -d @- <<EOF
           {
             "model": "claude-3-sonnet-20240229",
             "max_tokens": 4000,
@@ -125,11 +125,21 @@ jobs:
           }
           EOF
           )
-          
+
+          # Extract report from response
+          REPORT=$(echo "$RESPONSE" | jq -r '.content[0].text // empty')
+
+          # Check if report is empty
+          if [ -z "$REPORT" ]; then
+            echo "Error: Failed to generate report. Response was:"
+            echo "$RESPONSE"
+            exit 1
+          fi
+
           # Write the report
           REPORT_FILE="commit-reports/${{ steps.commit-info.outputs.date }}/qa-test-report_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md"
           echo "$REPORT" > "$REPORT_FILE"
-          
+
           echo "Report generated at: $REPORT_FILE"
 
       - name: Commit and push report
