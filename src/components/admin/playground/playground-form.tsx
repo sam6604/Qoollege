@@ -148,18 +148,22 @@ const PlaygroundForm = forwardRef<PlaygroundFormRef, PlaygroundFormProps>(
     };
 
     // Helper functions for multi-select
-    const addToArray = (fieldName: string, value: string) => {
+    type PreferencesFieldName = 'majors' | 'preferred_states' | 'school_size_preferences' | 'athletics_interests' | 'extracurricular_interests';
+
+    const addToArray = (fieldName: PreferencesFieldName, value: string) => {
       if (!value) return;
 
-      const currentValues = form.getValues(`preferences.${fieldName}`) as string[];
+      const fieldPath = `preferences.${fieldName}` as const;
+      const currentValues = form.getValues(fieldPath) as string[];
       if (!currentValues.includes(value)) {
-        form.setValue(`preferences.${fieldName}`, [...currentValues, value]);
+        form.setValue(fieldPath, [...currentValues, value]);
       }
     };
 
-    const removeFromArray = (fieldName: string, value: string) => {
-      const currentValues = form.getValues(`preferences.${fieldName}`) as string[];
-      form.setValue(`preferences.${fieldName}`, currentValues.filter(v => v !== value));
+    const removeFromArray = (fieldName: PreferencesFieldName, value: string) => {
+      const fieldPath = `preferences.${fieldName}` as const;
+      const currentValues = form.getValues(fieldPath) as string[];
+      form.setValue(fieldPath, currentValues.filter(v => v !== value));
     };
 
     // Get dynamic filter options based on type
