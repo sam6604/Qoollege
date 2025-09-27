@@ -55,82 +55,69 @@ jobs:
             echo "EOF"
           } >> $GITHUB_OUTPUT
 
-      - name: Generate commit report with Claude API
+      - name: Generate commit report with Claude
+        uses: anthropics/claude-code-action@beta
         id: claude-analysis
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          timeout_minutes: "10"
+          direct_prompt: |
+            Generate a QA Update Report for the testing team about changes that have been deployed.
+
+            Commit SHA: ${{ steps.commit-info.outputs.sha }}
+            Commit Message:
+            ${{ steps.commit-info.outputs.message }}
+
+            Files Changed:
+            ${{ steps.commit-info.outputs.files }}
+
+            Diff:
+            ${{ steps.commit-info.outputs.diff }}
+
+            Create a QA Update Report with:
+
+            ## 🚀 Changes Deployed
+            Brief summary of what was changed/added/fixed in this deployment
+
+            ## 🎯 What QA Should Test
+            - Specific features/pages/functionality that were modified
+            - New features that need validation
+            - Bug fixes that need verification
+
+            ## 📋 Test Scenarios
+            - Step-by-step test cases for the changes
+            - Happy path scenarios
+            - Negative test cases
+
+            ## ⚠️ Corner Cases & Edge Cases
+            - Unusual scenarios that might break
+            - Boundary conditions to test
+            - Error handling scenarios
+
+            ## 🔄 Regression Testing Required
+            - Areas that might be impacted by these changes
+            - Related features to double-check
+
+            ## 📱 Testing Notes
+            - Any specific browsers/devices to focus on
+            - Performance considerations
+            - Data setup requirements
+
+            Write this as an update to the QA team explaining what just got deployed and what they need to test. Be specific and actionable.
+
+            Save the report to: commit-reports/${{ steps.commit-info.outputs.date }}/qa-test-report_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md
+          allowed_tools: "Write"
+
+      - name: Verify report generation
         run: |
-          # Create the report directory
-          mkdir -p "commit-reports/${{ steps.commit-info.outputs.date }}"
-          
-          # Prepare the prompt
-          cat > prompt.txt << 'PROMPT_EOF'
-          Generate a QA Update Report for the testing team about changes that have been deployed.
-
-          Commit SHA: ${{ steps.commit-info.outputs.sha }}
-          Commit Message: 
-          ${{ steps.commit-info.outputs.message }}
-
-          Files Changed:
-          ${{ steps.commit-info.outputs.files }}
-
-          Diff:
-          ${{ steps.commit-info.outputs.diff }}
-
-          Create a QA Update Report with:
-
-          ## 🚀 Changes Deployed
-          Brief summary of what was changed/added/fixed in this deployment
-
-          ## 🎯 What QA Should Test
-          - Specific features/pages/functionality that were modified
-          - New features that need validation
-          - Bug fixes that need verification
-
-          ## 📋 Test Scenarios
-          - Step-by-step test cases for the changes
-          - Happy path scenarios
-          - Negative test cases
-
-          ## ⚠️ Corner Cases & Edge Cases
-          - Unusual scenarios that might break
-          - Boundary conditions to test
-          - Error handling scenarios
-
-          ## 🔄 Regression Testing Required
-          - Areas that might be impacted by these changes
-          - Related features to double-check
-
-          ## 📱 Testing Notes
-          - Any specific browsers/devices to focus on
-          - Performance considerations
-          - Data setup requirements
-
-          Write this as an update to the QA team explaining what just got deployed and what they need to test. Be specific and actionable.
-          PROMPT_EOF
-          
-          # Call Claude API
-          REPORT=$(curl -s https://api.anthropic.com/v1/messages \
-            -H "Content-Type: application/json" \
-            -H "x-api-key: $ANTHROPIC_API_KEY" \
-            -H "anthropic-version: 2023-06-01" \
-            -d @- <<EOF | jq -r '.content[0].text'
-          {
-            "model": "claude-3-sonnet-20240229",
-            "max_tokens": 4000,
-            "messages": [{
-              "role": "user",
-              "content": "$(cat prompt.txt | jq -Rs .)"
-            }]
-          }
-          EOF
-          )
-          
-          # Write the report
           REPORT_FILE="commit-reports/${{ steps.commit-info.outputs.date }}/qa-test-report_${{ steps.commit-info.outputs.short_sha }}_${{ steps.commit-info.outputs.timestamp }}.md"
-          echo "$REPORT" > "$REPORT_FILE"
-          
-          echo "Report generated at: $REPORT_FILE"
+          if [ ! -s "$REPORT_FILE" ]; then
+            echo "Error: Report file was not generated or is empty."
+            exit 1
+          fi
+          echo "Report generated successfully at: $REPORT_FILE"
+          echo "Report preview (first 500 chars):"
+          head -c 500 "$REPORT_FILE"
 
       - name: Commit and push report
         run: |
