@@ -110,7 +110,7 @@ jobs:
 
           # Create JSON request body using jq
           jq -n --rawfile content prompt.txt '{
-            "model": "claude-3-sonnet-20240229",
+            "model": "claude-opus-4-1-20250805",
             "max_tokens": 4000,
             "messages": [{"role": "user", "content": $content}]
           }' > request.json

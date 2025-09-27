@@ -2,7 +2,7 @@
 
 The Recommendation Playground is a comprehensive admin tool for analyzing and debugging university recommendation logic. It provides detailed insights into why universities are recommended or not recommended for specific student profiles.
 
-## Features
+## Features x
 
 ### 🎯 Comprehensive Analysis
 - Shows ALL universities in the filtered dataset, not just matches
