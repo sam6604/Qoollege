@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState, useCallback } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { getTestSession, getQuestion } from "./api";
 import type { SingleQuestionResponse } from "@/types/test-prep";
+import type { ReviewData } from "@/lib/actions/test-prep/get-review-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +31,13 @@ import { useRouter } from "next/navigation";
 const HINTS_PREF_KEY = "testPrep.review.showHints";
 const EXPL_PREF_KEY = "testPrep.review.showExplanations";
 
-export default function AnswerReviewInterface({ testId }: { testId: string }) {
+export default function AnswerReviewInterface({
+  testId,
+  initialReviewData,
+}: {
+  testId: string;
+  initialReviewData: ReviewData;
+}) {
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
   const router = useRouter();
 
@@ -46,10 +51,8 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty dependency array - only run once on mount
 
-  const { data: session } = useQuery({
-    queryKey: ["test-session", testId],
-    queryFn: () => getTestSession(testId),
-  });
+  const [session] = useState(initialReviewData.session);
+  const [allQuestions] = useState(initialReviewData.allQuestions);
 
   const ids = useMemo(() => {
     const arr: string[] = [];
@@ -59,12 +62,7 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
   }, [session]);
 
   const [index, setIndex] = useState(0);
-  const qid = ids[index];
-  const { data: q } = useQuery<SingleQuestionResponse>({
-    queryKey: ["review-question", testId, qid],
-    queryFn: () => getQuestion(testId, qid),
-    enabled: Boolean(qid),
-  });
+  const q = allQuestions[index];
 
   const total = session?.test_info.total_questions ?? 0;
   const answered = session?.test_info.answered_questions ?? 0;
@@ -134,7 +132,7 @@ export default function AnswerReviewInterface({ testId }: { testId: string }) {
     setIsHintOpen(hasHint && showHintsDefault);
     setIsExplanationOpen(hasExplanation && showExplanationsDefault);
   }, [
-    qid,
+    index,
     content?.hint,
     content?.explanation,
     showHintsDefault,

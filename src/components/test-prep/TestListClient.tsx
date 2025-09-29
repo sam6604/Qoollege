@@ -583,7 +583,7 @@ export default function TestListClient({
                         )}
                         {effectiveStatus === "completed" && (
                           <>
-                            <Link href={`/test-prep/${t.id}/results`}>
+                            <Link href={`/test-prep/${t.id}/result`}>
                               <Button size="sm" variant="secondary">
                                 Results
                               </Button>
