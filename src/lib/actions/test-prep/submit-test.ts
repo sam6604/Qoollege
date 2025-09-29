@@ -99,7 +99,16 @@ export async function submitTest(testId: string) {
       let duration = 0;
 
       if (userTest.startedAt) {
-        const startedTime = new Date(userTest.startedAt).getTime();
+        // Handle timezone: legacy timestamps without 'Z' are UTC
+        let startedAtStr = userTest.startedAt;
+        if (
+          typeof startedAtStr === "string" &&
+          !startedAtStr.endsWith("Z") &&
+          !startedAtStr.includes("+")
+        ) {
+          startedAtStr += "Z";
+        }
+        const startedTime = new Date(startedAtStr).getTime();
         const finishedTime = new Date(finishedAt).getTime();
         duration = Math.floor((finishedTime - startedTime) / 1000);
       }

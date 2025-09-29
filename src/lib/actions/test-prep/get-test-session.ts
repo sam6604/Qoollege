@@ -342,12 +342,31 @@ export async function getTestSession(testId: string) {
 
         // Check for expiry
         if (userTest.status === "IN_PROGRESS" && timeRemainingSeconds === 0) {
-          // Update status to EXPIRED in database
+          // Calculate duration when test expires
+          let duration = 0;
+          if (userTest.startedAt) {
+            // Handle timezone: legacy timestamps without 'Z' are UTC
+            let startedAtStr = userTest.startedAt;
+            if (
+              typeof startedAtStr === "string" &&
+              !startedAtStr.endsWith("Z") &&
+              !startedAtStr.includes("+")
+            ) {
+              startedAtStr += "Z";
+            }
+            const startedTime = new Date(startedAtStr).getTime();
+            const currentTime = Date.now();
+            duration = Math.floor((currentTime - startedTime) / 1000);
+          }
+
+          // Update status to EXPIRED in database with duration
           const now = new Date().toISOString();
           await db
             .update(schema.userTests)
             .set({
               status: "EXPIRED",
+              finishedAt: now,
+              duration: duration,
               updatedAt: now,
             })
             .where(
