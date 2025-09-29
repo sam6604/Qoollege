@@ -14,8 +14,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { submitTest } from "./api";
 import { createTest } from "@/lib/actions/test-prep/create-test";
+import { submitTest } from "@/lib/actions/test-prep";
 import type {
   TestWithUserData,
   TestsWithUserDataPublic,

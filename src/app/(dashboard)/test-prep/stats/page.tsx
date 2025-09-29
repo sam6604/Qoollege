@@ -1,547 +1,487 @@
-"use client";
-
-import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import {
-  getPerformanceHistory,
-  getPerformanceTrends,
-  getStatsOverview,
-  getSubjectMastery,
-  type PerformanceHistoryResponse,
-  type PerformanceTrendsResponse,
-  type StatsOverviewResponse,
-  type SubjectMasteryResponse,
-  type TrendsPeriod,
-} from "@/components/test-prep/api";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Suspense } from "react";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { and, eq, gte, sql, desc } from "drizzle-orm";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Separator } from "@/components/ui/separator";
-import {
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Clock,
-  BarChart3,
-  Trophy,
-  Activity,
-} from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { parseBackendTimestamp } from "@/lib/utils";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  CartesianGrid,
-  XAxis,
-  YAxis,
-  Tooltip,
-  BarChart,
-  Bar,
-} from "recharts";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import StatsContent from "@/components/test-prep/StatsContent";
+import type { AllStatsData } from "@/types/test-stats";
+import { isRedirectError } from "next/dist/client/components/redirect-error";
 
-function StatCard({
-  title,
-  value,
-  icon,
-  subtitle,
-}: {
-  title: string;
-  value: string | number;
-  icon?: React.ReactNode;
-  subtitle?: string;
-}) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">
-          {title}
-        </CardTitle>
-        {icon}
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        {subtitle ? (
-          <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
-        ) : null}
-      </CardContent>
-    </Card>
-  );
-}
-
-function DeltaBadge({ delta }: { delta: number | null | undefined }) {
-  if (delta === null || delta === undefined) {
-    return (
-      <Badge variant="outline" className="gap-1">
-        <Minus className="h-3 w-3" /> N/A
-      </Badge>
-    );
-  }
-  if (delta > 0)
-    return (
-      <Badge className="gap-1 bg-emerald-600 text-white hover:bg-emerald-600">
-        <TrendingUp className="h-3 w-3" /> +{delta}
-      </Badge>
-    );
-  if (delta < 0)
-    return (
-      <Badge className="gap-1 bg-rose-600 text-white hover:bg-rose-600">
-        <TrendingDown className="h-3 w-3" /> {delta}
-      </Badge>
-    );
-  return (
-    <Badge variant="secondary" className="gap-1">
-      <Minus className="h-3 w-3" /> {delta}
-    </Badge>
-  );
-}
-
-export default function SATStatsPage() {
-  const [period, setPeriod] = useState<TrendsPeriod>("30d");
-  const [historyLimit, setHistoryLimit] = useState<number>(10);
-
-  const {
-    data: overview,
-    isLoading: overviewLoading,
-    error: overviewError,
-  } = useQuery<StatsOverviewResponse>({
-    queryKey: ["sat-stats-overview"],
-    queryFn: getStatsOverview,
-  });
-
-  const {
-    data: trends,
-    isLoading: trendsLoading,
-    error: trendsError,
-  } = useQuery<PerformanceTrendsResponse>({
-    queryKey: ["sat-stats-trends", period],
-    queryFn: () => getPerformanceTrends(period),
-  });
-
-  const {
-    data: mastery,
-    isLoading: masteryLoading,
-    error: masteryError,
-  } = useQuery<SubjectMasteryResponse>({
-    queryKey: ["sat-stats-mastery"],
-    queryFn: getSubjectMastery,
-  });
-
-  const {
-    data: history,
-    isLoading: historyLoading,
-    error: historyError,
-  } = useQuery<PerformanceHistoryResponse>({
-    queryKey: ["sat-stats-history", historyLimit],
-    queryFn: () => getPerformanceHistory(historyLimit),
-  });
-
-  const accuracySeries = useMemo(() => {
-    return (trends?.trends ?? []).map((t) => ({
-      date: t.date,
-      dateLabel: format(parseBackendTimestamp(t.date), "MMM d"),
-      accuracy: t.accuracy_percentage,
-      questions: t.questions_answered,
-    }));
-  }, [trends]);
-
-  const questionsSeries = accuracySeries;
-
+function StatsLoadingSkeleton() {
   return (
     <div className="mx-auto space-y-6 pt-6">
-      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            SAT Performance Dashboard
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Your test activity, trends, and mastery overview.
-          </p>
-        </div>
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-64" />
+        <Skeleton className="h-4 w-96" />
       </div>
 
-      {(overviewError || trendsError || masteryError || historyError) && (
-        <Alert variant="destructive">
-          <AlertTitle>Error</AlertTitle>
-          <AlertDescription>
-            {(overviewError as Error)?.message ||
-              (trendsError as Error)?.message ||
-              (masteryError as Error)?.message ||
-              (historyError as Error)?.message ||
-              "Failed to load stats. Please try again."}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {/* Overview cards */}
+      {/* Overview cards skeleton */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        {overviewLoading ? (
-          Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-28 w-full" />
-          ))
-        ) : overview ? (
-          <>
-            <StatCard
-              title="Tests Taken"
-              value={overview.total_tests_taken}
-              icon={<Activity className="h-4 w-4 text-muted-foreground" />}
-              subtitle={`${overview.total_tests_completed} completed`}
-            />
-            <StatCard
-              title="Average Score"
-              value={overview.average_score}
-              icon={<BarChart3 className="h-4 w-4 text-muted-foreground" />}
-              subtitle={`Completion: ${overview.completion_rate}%`}
-            />
-            <StatCard
-              title="Total Time Spent"
-              value={`${overview.total_time_spent_hours.toFixed(2)} hrs`}
-              icon={<Clock className="h-4 w-4 text-muted-foreground" />}
-              subtitle={`Best: ${overview.best_score}`}
-            />
-            <StatCard
-              title="Recent Score"
-              value={overview.recent_score}
-              icon={<Trophy className="h-4 w-4 text-muted-foreground" />}
-              subtitle={`Trend: ${String(overview.improvement_trend)}`}
-            />
-          </>
-        ) : null}
+        {Array.from({ length: 4 }).map((_, i) => (
+          <Skeleton key={i} className="h-28 w-full" />
+        ))}
       </div>
 
-      {/* Trends */}
-      <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle className="flex items-center gap-2">
-            Performance Trends
-            {trends?.overall_improvement !== undefined && (
-              <DeltaBadge delta={trends?.overall_improvement} />
-            )}
-          </CardTitle>
-          <div className="w-40">
-            <Select
-              value={period}
-              onValueChange={(v) => setPeriod(v as TrendsPeriod)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="Select period (trends)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="7d">Last 7 days</SelectItem>
-                <SelectItem value="30d">Last 30 days</SelectItem>
-                <SelectItem value="90d">Last 90 days</SelectItem>
-                <SelectItem value="1y">Last year</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {trendsLoading ? (
-            <Skeleton className="h-72 w-full" />
-          ) : (
-            <div className="grid gap-6 lg:grid-cols-5">
-              <div className="lg:col-span-3 h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={accuracySeries}
-                    margin={{ left: 8, right: 8, top: 8 }}
-                  >
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="dateLabel" tick={{ fontSize: 12 }} />
-                    <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
-                    <Tooltip
-                      formatter={(val: number) => `${val}%`}
-                      labelFormatter={(l) => `Date: ${l}`}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="accuracy"
-                      stroke="#2563eb"
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="lg:col-span-2 h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={questionsSeries}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="dateLabel" tick={{ fontSize: 12 }} />
-                    <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                    <Tooltip labelFormatter={(l) => `Date: ${l}`} />
-                    <Bar
-                      dataKey="questions"
-                      fill="#10b981"
-                      radius={[4, 4, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </div>
-          )}
-          {trends && (
-            <div className="text-xs text-muted-foreground">
-              Consistency score:{" "}
-              <span className="font-medium text-foreground">
-                {trends.consistency_score}
-              </span>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Subject Mastery */}
+      {/* Trends skeleton */}
       <Card>
         <CardHeader>
-          <CardTitle>Subject Mastery</CardTitle>
+          <Skeleton className="h-6 w-48" />
         </CardHeader>
-        <CardContent className="space-y-4">
-          {masteryLoading ? (
-            <div className="grid gap-4 md:grid-cols-2">
-              {Array.from({ length: 2 }).map((_, i) => (
-                <Skeleton key={i} className="h-40 w-full" />
-              ))}
-            </div>
-          ) : mastery ? (
-            <>
-              <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <span>
-                  Strongest:{" "}
-                  {mastery.strongest_subject ? (
-                    <Badge variant="secondary" className="ml-1 capitalize">
-                      {mastery.strongest_subject}
-                    </Badge>
-                  ) : (
-                    "N/A"
-                  )}
-                </span>
-                <Separator orientation="vertical" className="h-4" />
-                <span>
-                  Weakest:{" "}
-                  {mastery.weakest_subject ? (
-                    <Badge variant="outline" className="ml-1 capitalize">
-                      {mastery.weakest_subject}
-                    </Badge>
-                  ) : (
-                    "N/A"
-                  )}
-                </span>
-                <Separator orientation="vertical" className="h-4" />
-                <span>Overall: {mastery.overall_mastery_level}</span>
-              </div>
-              <div className="grid gap-4 md:grid-cols-2">
-                {mastery.subjects.map((s) => (
-                  <Card key={s.subject}>
-                    <CardHeader className="pb-2">
-                      <div className="flex items-center justify-between">
-                        <CardTitle className="text-base capitalize">
-                          {s.subject}
-                        </CardTitle>
-                        <Badge variant="secondary" className="capitalize">
-                          {s.mastery_level}
-                        </Badge>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                      <div className="text-sm text-muted-foreground">
-                        Accuracy:{" "}
-                        <span className="font-medium text-foreground">
-                          {s.accuracy_percentage}%
-                        </span>
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        Attempts:{" "}
-                        <span className="font-medium text-foreground">
-                          {s.questions_attempted}
-                        </span>{" "}
-                        · Correct: {s.questions_correct}
-                      </div>
-                      <div className="text-sm text-muted-foreground">
-                        Confidence:{" "}
-                        <span className="font-medium text-foreground">
-                          {s.confidence_score}%
-                        </span>
-                      </div>
-                      {s.areas_for_improvement?.length ? (
-                        <div className="pt-2">
-                          <div className="text-xs font-medium mb-1">
-                            Areas for improvement
-                          </div>
-                          <div className="flex flex-wrap gap-2">
-                            {s.areas_for_improvement.map((a) => (
-                              <Badge
-                                key={a}
-                                variant="outline"
-                                className="text-xs"
-                              >
-                                {a}
-                              </Badge>
-                            ))}
-                          </div>
-                        </div>
-                      ) : null}
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </>
-          ) : null}
+        <CardContent>
+          <Skeleton className="h-72 w-full" />
         </CardContent>
       </Card>
 
-      {/* Performance History */}
+      {/* Mastery skeleton */}
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle>Recent Test History</CardTitle>
-          <div className="w-36">
-            <Select
-              value={String(historyLimit)}
-              onValueChange={(v) => setHistoryLimit(Number(v))}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder="History limit (history)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="5">Last 5 tests</SelectItem>
-                <SelectItem value="10">Last 10 tests</SelectItem>
-                <SelectItem value="20">Last 20 tests</SelectItem>
-                <SelectItem value="50">Last 50 tests</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <CardHeader>
+          <Skeleton className="h-6 w-48" />
         </CardHeader>
         <CardContent>
-          {historyLoading ? (
-            <Skeleton className="h-64 w-full" />
-          ) : history ? (
-            <div className="space-y-4">
-              <div className="grid gap-4 md:grid-cols-2">
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">
-                      Best Performance
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {history.best_performance ? (
-                      <div className="text-sm">
-                        <div className="font-medium">
-                          Score: {history.best_performance.final_score}
-                        </div>
-                        <div className="text-muted-foreground">
-                          {format(
-                            parseBackendTimestamp(
-                              history.best_performance.test_date
-                            ),
-                            "MMM d, yyyy p"
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground">
-                        No data
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-                <Card>
-                  <CardHeader className="pb-2">
-                    <CardTitle className="text-base">Most Recent</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {history.most_recent ? (
-                      <div className="text-sm">
-                        <div className="font-medium">
-                          Score: {history.most_recent.final_score}
-                        </div>
-                        <div className="text-muted-foreground">
-                          {format(
-                            parseBackendTimestamp(
-                              history.most_recent.test_date
-                            ),
-                            "MMM d, yyyy p"
-                          )}
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="text-sm text-muted-foreground">
-                        No data
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </div>
-
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead>Score</TableHead>
-                    <TableHead>Improvement</TableHead>
-                    <TableHead>Percentile</TableHead>
-                    <TableHead>Subjects</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {(history.tests ?? []).map((t) => (
-                    <TableRow key={t.test_id}>
-                      <TableCell className="whitespace-nowrap">
-                        {format(
-                          parseBackendTimestamp(t.test_date),
-                          "MMM d, yyyy p"
-                        )}
-                      </TableCell>
-                      <TableCell>{t.final_score}</TableCell>
-                      <TableCell>
-                        <DeltaBadge delta={t.improvement_from_previous} />
-                      </TableCell>
-                      <TableCell>{t.percentile_rank ?? "-"}</TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {Object.entries(t.subject_breakdown || {}).length ? (
-                            Object.entries(t.subject_breakdown).map(
-                              ([k, v]) => (
-                                <Badge
-                                  key={k}
-                                  variant="outline"
-                                  className="capitalize"
-                                >
-                                  {k}: {v}
-                                </Badge>
-                              )
-                            )
-                          ) : (
-                            <span className="text-xs text-muted-foreground">
-                              —
-                            </span>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          ) : null}
+          <div className="grid gap-4 md:grid-cols-2">
+            <Skeleton className="h-40 w-full" />
+            <Skeleton className="h-40 w-full" />
+          </div>
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+async function getAllStatsData(
+  userId: string,
+  period: string = "30d",
+  historyLimit: number = 10
+): Promise<AllStatsData> {
+  // 1. Get all user tests
+  const userTests = await db
+    .select()
+    .from(schema.userTests)
+    .where(eq(schema.userTests.userId, userId));
+
+  const completedTests = userTests.filter((t) => t.status === "COMPLETED");
+
+  // 2. Calculate Overview
+  const totalTests = userTests.length;
+  const totalCompleted = completedTests.length;
+
+  const scores = completedTests
+    .filter((t) => t.finalScore !== null)
+    .map((t) => t.finalScore as number);
+
+  const averageScore =
+    scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+  const bestScore = scores.length > 0 ? Math.max(...scores) : null;
+
+  // Get most recent score
+  const recentTests = [...userTests].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+  let recentScore = null;
+  for (const test of recentTests) {
+    if (test.finalScore !== null) {
+      recentScore = test.finalScore;
+      break;
+    }
+  }
+
+  // Calculate total time spent
+  const durations = completedTests
+    .filter((t) => t.duration !== null)
+    .map((t) => t.duration as number);
+  const totalTimeHours =
+    durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / 3600 : 0;
+
+  // Calculate improvement trend
+  let improvementTrend: "improving" | "declining" | "stable" = "stable";
+  if (scores.length >= 3) {
+    const recentAvg =
+      (scores[scores.length - 1] + scores[scores.length - 2]) / 2;
+    const olderAvg = (scores[0] + scores[1]) / 2;
+    if (recentAvg > olderAvg * 1.05) {
+      improvementTrend = "improving";
+    } else if (recentAvg < olderAvg * 0.95) {
+      improvementTrend = "declining";
+    }
+  }
+
+  const overview = {
+    total_tests_taken: totalTests,
+    total_tests_completed: totalCompleted,
+    average_score: Math.round(averageScore * 100) / 100,
+    completion_rate:
+      totalTests > 0
+        ? Math.round((totalCompleted / totalTests) * 100 * 100) / 100
+        : 0,
+    total_time_spent_hours: Math.round(totalTimeHours * 100) / 100,
+    best_score: bestScore,
+    recent_score: recentScore,
+    improvement_trend: improvementTrend,
+  };
+
+  // 3. Calculate Performance Trends
+  const daysMap: Record<string, number> = {
+    "7d": 7,
+    "30d": 30,
+    "90d": 90,
+    "1y": 365,
+  };
+  const days = daysMap[period] || 30;
+  const startDate = new Date();
+  startDate.setDate(startDate.getDate() - days);
+
+  const trendsTests = completedTests
+    .filter(
+      (t) =>
+        t.finishedAt && new Date(t.finishedAt).getTime() >= startDate.getTime()
+    )
+    .sort(
+      (a, b) =>
+        new Date(a.finishedAt!).getTime() - new Date(b.finishedAt!).getTime()
+    );
+
+  const trendsData = [];
+  for (const test of trendsTests) {
+    // Get responses for this test
+    const responses = await db
+      .select()
+      .from(schema.testResponses)
+      .where(
+        and(
+          eq(schema.testResponses.userId, userId),
+          eq(schema.testResponses.testId, test.testId)
+        )
+      );
+
+    if (responses.length > 0) {
+      const correctCount = responses.filter((r) => r.isCorrect === true).length;
+      const accuracy = (correctCount / responses.length) * 100;
+
+      const times = responses
+        .filter((r) => r.timeSpent !== null)
+        .map((r) => r.timeSpent as number);
+      const avgTime =
+        times.length > 0 ? times.reduce((a, b) => a + b, 0) / times.length : 0;
+
+      trendsData.push({
+        date: test.finishedAt!,
+        accuracy_percentage: Math.round(accuracy * 100) / 100,
+        questions_answered: responses.length,
+        average_time_per_question: Math.round(avgTime * 100) / 100,
+      });
+    }
+  }
+
+  let overallImprovement = 0;
+  if (trendsData.length >= 2) {
+    const firstAccuracy = trendsData[0].accuracy_percentage;
+    const lastAccuracy = trendsData[trendsData.length - 1].accuracy_percentage;
+    overallImprovement = lastAccuracy - firstAccuracy;
+  }
+
+  let consistencyScore = 100;
+  if (trendsData.length > 1) {
+    const accuracies = trendsData.map((t) => t.accuracy_percentage);
+    const avgAccuracy =
+      accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
+    const variance =
+      accuracies.reduce((sum, acc) => sum + Math.pow(acc - avgAccuracy, 2), 0) /
+      accuracies.length;
+    consistencyScore = Math.max(0, 100 - variance);
+  }
+
+  const trends = {
+    period,
+    trends: trendsData,
+    overall_improvement: Math.round(overallImprovement * 100) / 100,
+    consistency_score: Math.round(consistencyScore * 100) / 100,
+  };
+
+  // 4. Calculate Subject Mastery
+  const allResponses = await db
+    .select({
+      isCorrect: schema.testResponses.isCorrect,
+      subject: schema.questions.subject,
+      category: schema.questions.category,
+    })
+    .from(schema.testResponses)
+    .innerJoin(
+      schema.questions,
+      eq(schema.testResponses.questionId, schema.questions.id)
+    )
+    .where(
+      and(
+        eq(schema.testResponses.userId, userId),
+        sql`${schema.testResponses.isCorrect} IS NOT NULL`
+      )
+    );
+
+  const subjectData: Record<
+    string,
+    { correct: number; total: number; categories: Set<string> }
+  > = {};
+
+  for (const response of allResponses) {
+    const subjectStr = response.subject.toLowerCase();
+    if (!subjectData[subjectStr]) {
+      subjectData[subjectStr] = { correct: 0, total: 0, categories: new Set() };
+    }
+
+    subjectData[subjectStr].total += 1;
+    if (response.isCorrect) {
+      subjectData[subjectStr].correct += 1;
+    }
+    if (response.category) {
+      subjectData[subjectStr].categories.add(response.category);
+    }
+  }
+
+  const subjects = Object.entries(subjectData).map(([subjectName, data]) => {
+    const accuracy = data.total > 0 ? (data.correct / data.total) * 100 : 0;
+
+    let masteryLevel: "beginner" | "intermediate" | "advanced" = "beginner";
+    let confidence = 0;
+
+    if (accuracy >= 80) {
+      masteryLevel = "advanced";
+      confidence = Math.min(95, 70 + (accuracy - 80) * 1.25);
+    } else if (accuracy >= 60) {
+      masteryLevel = "intermediate";
+      confidence = Math.min(75, 50 + (accuracy - 60) * 1.25);
+    } else {
+      confidence = Math.max(25, accuracy * 0.8);
+    }
+
+    const areasForImprovement: string[] = [];
+    if (accuracy < 70) {
+      areasForImprovement.push(...Array.from(data.categories).slice(0, 3));
+    }
+
+    return {
+      subject: subjectName,
+      accuracy_percentage: Math.round(accuracy * 100) / 100,
+      questions_attempted: data.total,
+      questions_correct: data.correct,
+      mastery_level: masteryLevel,
+      confidence_score: Math.round(confidence * 100) / 100,
+      areas_for_improvement: areasForImprovement,
+    };
+  });
+
+  const strongest =
+    subjects.length > 0
+      ? subjects.reduce((max, s) =>
+          s.accuracy_percentage > max.accuracy_percentage ? s : max
+        ).subject
+      : null;
+  const weakest =
+    subjects.length > 0
+      ? subjects.reduce((min, s) =>
+          s.accuracy_percentage < min.accuracy_percentage ? s : min
+        ).subject
+      : null;
+
+  const avgAccuracy =
+    subjects.length > 0
+      ? subjects.reduce((sum, s) => sum + s.accuracy_percentage, 0) /
+        subjects.length
+      : 0;
+
+  let overallMasteryLevel: "beginner" | "intermediate" | "advanced" =
+    "beginner";
+  if (avgAccuracy >= 75) {
+    overallMasteryLevel = "advanced";
+  } else if (avgAccuracy >= 55) {
+    overallMasteryLevel = "intermediate";
+  }
+
+  const mastery = {
+    subjects,
+    strongest_subject: strongest,
+    weakest_subject: weakest,
+    overall_mastery_level: overallMasteryLevel,
+  };
+
+  // 5. Calculate Performance History
+  const historyTests = completedTests
+    .filter((t) => t.finalScore !== null)
+    .sort(
+      (a, b) =>
+        new Date(b.finishedAt!).getTime() - new Date(a.finishedAt!).getTime()
+    )
+    .slice(0, historyLimit);
+
+  const tests = [];
+  let previousScore: number | null = null;
+
+  for (const test of historyTests.reverse()) {
+    // Get subject breakdown for this test
+    const testResponses = await db
+      .select({
+        isCorrect: schema.testResponses.isCorrect,
+        subject: schema.questions.subject,
+      })
+      .from(schema.testResponses)
+      .innerJoin(
+        schema.questions,
+        eq(schema.testResponses.questionId, schema.questions.id)
+      )
+      .where(
+        and(
+          eq(schema.testResponses.userId, userId),
+          eq(schema.testResponses.testId, test.testId)
+        )
+      );
+
+    const subjectBreakdown: Record<string, { correct: number; total: number }> =
+      {};
+    for (const response of testResponses) {
+      const subject = response.subject.toLowerCase();
+      if (!subjectBreakdown[subject]) {
+        subjectBreakdown[subject] = { correct: 0, total: 0 };
+      }
+      subjectBreakdown[subject].total += 1;
+      if (response.isCorrect) {
+        subjectBreakdown[subject].correct += 1;
+      }
+    }
+
+    const subjectPercentages: Record<string, number> = {};
+    for (const [subject, data] of Object.entries(subjectBreakdown)) {
+      subjectPercentages[subject] =
+        data.total > 0 ? Math.round((data.correct / data.total) * 100) : 0;
+    }
+
+    const improvement =
+      previousScore !== null ? test.finalScore! - previousScore : null;
+
+    // Calculate percentile (simplified - compare against all scores)
+    const allScores = await db
+      .select({ finalScore: schema.userTests.finalScore })
+      .from(schema.userTests)
+      .where(
+        and(
+          eq(schema.userTests.status, "COMPLETED"),
+          sql`${schema.userTests.finalScore} IS NOT NULL`
+        )
+      );
+
+    const lowerScores = allScores.filter(
+      (s) => s.finalScore! < test.finalScore!
+    ).length;
+    const totalScores = allScores.length;
+    const percentile =
+      totalScores > 0 ? (lowerScores / totalScores) * 100 : null;
+
+    tests.push({
+      test_id: test.testId,
+      test_date: test.finishedAt!,
+      final_score: test.finalScore!,
+      subject_breakdown: subjectPercentages,
+      improvement_from_previous: improvement,
+      percentile_rank:
+        percentile !== null ? Math.round(percentile * 100) / 100 : null,
+    });
+
+    previousScore = test.finalScore!;
+  }
+
+  tests.reverse(); // Most recent first
+
+  const bestPerformance =
+    tests.length > 0
+      ? tests.reduce((max, t) => (t.final_score > max.final_score ? t : max))
+      : null;
+  const mostRecent = tests.length > 0 ? tests[0] : null;
+
+  const improvements = tests
+    .filter((t) => t.improvement_from_previous !== null)
+    .map((t) => t.improvement_from_previous!);
+  const averageImprovement =
+    improvements.length > 0
+      ? Math.round(
+          (improvements.reduce((a, b) => a + b, 0) / improvements.length) * 100
+        ) / 100
+      : null;
+
+  const history = {
+    tests,
+    best_performance: bestPerformance,
+    most_recent: mostRecent,
+    average_improvement: averageImprovement,
+  };
+
+  return {
+    overview,
+    trends,
+    mastery,
+    history,
+  };
+}
+
+async function StatsData() {
+  try {
+    // Authenticate user
+    const headersList = await headers();
+    const session = await auth.api.getSession({ headers: headersList });
+
+    if (!session?.user) {
+      return (
+        <div className="mx-auto space-y-6 pt-6">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="text-center space-y-2">
+                <div className="text-lg font-semibold text-destructive">
+                  Unauthorized
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  Please sign in to view your stats
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
+    const currentUser = session.user;
+
+    // Fetch all stats data
+    const statsData = await getAllStatsData(currentUser.id);
+
+    return <StatsContent initialData={statsData} />;
+  } catch (error: any) {
+    // Re-throw redirect errors
+    if (isRedirectError(error)) {
+      throw error;
+    }
+
+    return (
+      <div className="mx-auto space-y-6 pt-6">
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center space-y-2">
+              <div className="text-lg font-semibold text-destructive">
+                Error Loading Stats
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {error?.message || "Failed to load stats data"}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+}
+
+export default function SATStatsPage() {
+  return (
+    <Suspense fallback={<StatsLoadingSkeleton />}>
+      <StatsData />
+    </Suspense>
   );
 }
