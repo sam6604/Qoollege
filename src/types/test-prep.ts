@@ -73,6 +73,10 @@ export interface TestSessionResponse {
   test_info: TestProgressInfo;
   questions_by_subject: Record<string, string[]>;
   answered_question_ids: string[];
+  answered_questions_data?: Record<
+    string,
+    { ans: number[]; timestamp: string }
+  >;
   results?: TestResultsSummary | null;
 }
 

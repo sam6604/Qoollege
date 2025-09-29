@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { getTestSession } from "./api";
+import type { TestSessionResponse } from "@/types/test-prep";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -24,17 +23,23 @@ import {
   ChevronLeft,
 } from "lucide-react";
 
-export default function ResultsContainer({ testId }: { testId: string }) {
+export default function ResultsContainer({
+  testId,
+  initialResultsData,
+}: {
+  testId: string;
+  initialResultsData: TestSessionResponse;
+}) {
   const router = useRouter();
-  const { data: session, isLoading } = useQuery({
-    queryKey: ["test-session", testId],
-    queryFn: () => getTestSession(testId),
-  });
-
+  const [session] = useState(initialResultsData);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (session?.test_info.current_status === "completed") setReady(true);
+    if (
+      session?.test_info.current_status === "completed" ||
+      session?.test_info.current_status === "expired"
+    )
+      setReady(true);
     else setReady(false);
   }, [session]);
 
@@ -60,12 +65,15 @@ export default function ResultsContainer({ testId }: { testId: string }) {
   const durationSeconds = results?.duration_seconds ?? null;
 
   const subjectEntries = results?.subject_breakdown
-    ? Object.entries(results.subject_breakdown).map(([key, sb]) => ({
-        key,
-        correct: sb.correct,
-        total: sb.total,
-        percentage: sb.percentage,
-      }))
+    ? Object.entries(results.subject_breakdown).map(([key, sb]) => {
+        const breakdown = sb as any;
+        return {
+          key,
+          correct: breakdown.correct,
+          total: breakdown.total,
+          percentage: breakdown.percentage,
+        };
+      })
     : Object.entries(results?.subject_scores || {}).map(([key, sc]) => {
         const legacy = sc as any;
         return {
@@ -77,7 +85,7 @@ export default function ResultsContainer({ testId }: { testId: string }) {
       });
 
   // In-progress state
-  if (!isLoading && !ready) {
+  if (!ready) {
     return (
       <div className="max-w-3xl mx-auto space-y-3">
         <div>
@@ -98,34 +106,6 @@ export default function ResultsContainer({ testId }: { testId: string }) {
             <Button onClick={() => router.push(`/test-prep/${testId}/test`)}>
               Resume Test
             </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (isLoading || !ready) {
-    return (
-      <div className="max-w-3xl mx-auto space-y-4">
-        <Card>
-          <CardContent className="pt-6 space-y-3">
-            <Skeleton className="h-8 w-40" />
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <Skeleton className="h-20" />
-              <Skeleton className="h-20" />
-              <Skeleton className="h-20" />
-              <Skeleton className="h-20" />
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6 space-y-3">
-            <Skeleton className="h-5 w-32" />
-            <div className="space-y-2">
-              <Skeleton className="h-5 w-full" />
-              <Skeleton className="h-5 w-11/12" />
-              <Skeleton className="h-5 w-10/12" />
-            </div>
           </CardContent>
         </Card>
       </div>
