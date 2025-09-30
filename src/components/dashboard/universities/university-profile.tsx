@@ -961,7 +961,7 @@ export default function UniversityProfile({
         </Collapsible> */}
 
         {/* Programs */}
-        {validPrograms && validPrograms.length > 0 && (
+        {university.programs && university.programs.length > 0 && (
           <Collapsible
             open={programsOpen}
             onOpenChange={setProgramsOpen}
