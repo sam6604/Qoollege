@@ -51,23 +51,15 @@ export default function RoleSelection() {
     }
 
     startTransition(async () => {
-      try {
-        const result = await selectUserRole(selectedRole);
+      const result = await selectUserRole(selectedRole);
 
-        if (!result.success) {
-          toast.error(
-            "error" in result ? result.error : "Failed to assign role"
-          );
-          return;
-        }
-
-        toast.success("Role assigned successfully!");
-        // The server action handles redirection, but we can add a fallback
-        router.push("/");
-      } catch (error) {
-        console.error("Role assignment error:", error);
-        toast.error("Failed to assign role. Please try again.");
+      if (!result.success) {
+        toast.error(result.error);
+        return;
       }
+
+      toast.success("Role assigned successfully!");
+      router.push(result.redirectTo);
     });
   };
 

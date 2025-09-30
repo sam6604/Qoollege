@@ -63,7 +63,7 @@ export function LoginForm() {
       toast.success("You have been logged in successfully.");
 
       // Redirect to dashboard or home page
-      router.push("/dashboard");
+      router.push("/");
     } catch (error) {
       console.error("Login error:", error);
       const errorMessage = "An unexpected error occurred. Please try again.";
@@ -85,9 +85,7 @@ export function LoginForm() {
             <Separator />
           </div>
           <div className="relative flex justify-center text-sm">
-            <span className="bg-background px-3 text-muted-foreground">
-              OR
-            </span>
+            <span className="bg-background px-3 text-muted-foreground">OR</span>
           </div>
         </div>
         <Form {...form}>

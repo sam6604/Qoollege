@@ -3,13 +3,17 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { tryCatch } from "@/lib/try-catch";
 import { randomUUID } from "crypto";
 
-export async function selectUserRole(role: "STUDENT" | "PARENT") {
+type RoleSelectionResult =
+  | { success: true; role: "STUDENT" | "PARENT"; redirectTo: string }
+  | { success: false; error: string };
+
+export async function selectUserRole(
+  role: "STUDENT" | "PARENT"
+): Promise<RoleSelectionResult> {
   const result = await tryCatch(
     (async () => {
       // Get the current session using Better Auth
@@ -44,7 +48,12 @@ export async function selectUserRole(role: "STUDENT" | "PARENT") {
         role: role,
       });
 
-      return { success: true, role };
+      console.log("Role assigned successfully");
+
+      // Determine redirect path based on role
+      const redirectTo = role === "STUDENT" ? "/onboarding" : "/";
+
+      return { role, redirectTo };
     })()
   );
 
@@ -52,12 +61,5 @@ export async function selectUserRole(role: "STUDENT" | "PARENT") {
     return { success: false, error: result.error.message };
   }
 
-  // Redirect based on role
-  if (role === "STUDENT") {
-    redirect("/onboarding");
-  } else if (role === "PARENT") {
-    redirect("/"); // or wherever parents should go
-  }
-
-  return result.data;
+  return { success: true, ...result.data };
 }

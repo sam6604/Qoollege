@@ -40,13 +40,13 @@ export async function updateUserInfo(data: UpdateUserData) {
       if (data.first_name !== undefined) updateData.firstName = data.first_name;
       if (data.last_name !== undefined) updateData.lastName = data.last_name;
       if (data.phone_number !== undefined)
-        updateData.phoneNumber = data.phone_number;
+        updateData.phoneNumber = data.phone_number || null;
       if (data.date_of_birth !== undefined)
         updateData.dateOfBirth = data.date_of_birth;
       if (data.gender !== undefined) updateData.gender = data.gender;
       if (data.about !== undefined) updateData.about = data.about;
       if (data.parent_email !== undefined)
-        updateData.parentEmail = data.parent_email;
+        updateData.parentEmail = data.parent_email || null;
       if (data.current_grade !== undefined)
         updateData.currentGrade = data.current_grade;
       if (data.state !== undefined) updateData.state = data.state;

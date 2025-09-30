@@ -50,17 +50,17 @@ const signUpApi = async (
   data: FormData
 ): Promise<{ success: boolean } | any> => {
   try {
+    // Type assertion for custom fields defined in auth config
     const result = await authClient.signUp.email({
       email: data.email,
       password: data.password,
       name: `${data.firstName} ${data.lastName}`.trim(),
-      // Additional fields
       firstName: data.firstName,
       lastName: data.lastName,
       dateOfBirth: data.dateOfBirth?.toISOString().split("T")[0],
       parentEmail: data.parentEmail || undefined,
       state: data.state || "",
-    });
+    } as any);
 
     if (result.error) {
       // Handle better-auth specific errors
@@ -69,7 +69,9 @@ const signUpApi = async (
           "This email is already in use. Please try logging in, or resetting password if you forgot it."
         );
       } else {
-        throw new Error(result.error.message || "Failed to sign up. Please try again.");
+        throw new Error(
+          result.error.message || "Failed to sign up. Please try again."
+        );
       }
     }
 
@@ -111,7 +113,7 @@ export function SignUpForm() {
     getValues,
   } = form;
 
-  const password = watch("password")
+  const password = watch("password");
 
   const signUpMutation = useMutation({
     mutationFn: signUpApi,
@@ -332,10 +334,15 @@ export function SignUpForm() {
                   return (
                     <li
                       key={i}
-                      className={`flex items-center gap-2 ${isValid ? "text-green-600" : "text-red-500"
-                        }`}
+                      className={`flex items-center gap-2 ${
+                        isValid ? "text-green-600" : "text-red-500"
+                      }`}
                     >
-                      {isValid ? <CheckCircle size={16} /> : <XCircle size={16} />}
+                      {isValid ? (
+                        <CheckCircle size={16} />
+                      ) : (
+                        <XCircle size={16} />
+                      )}
                       {item.label}
                     </li>
                   );
@@ -343,7 +350,9 @@ export function SignUpForm() {
               </ul>
 
               {errors.password && (
-                <p className="text-sm text-red-500">{errors.password.message}</p>
+                <p className="text-sm text-red-500">
+                  {errors.password.message}
+                </p>
               )}
             </div>
 

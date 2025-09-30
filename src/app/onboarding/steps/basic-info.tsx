@@ -81,7 +81,6 @@ export default function BasicInfo({
       "firstName",
       "lastName",
       "gender",
-      "phoneNumber",
     ];
     // Add parentEmail to required fields if user is under 18
     if (showParentEmail) {
@@ -403,9 +402,7 @@ export default function BasicInfo({
           </div>
           <div className="grid md:grid-cols-2 gap-4">
             <div>
-              <Label htmlFor="phoneNumber">
-                Phone Number <span className="text-red-500">*</span>
-              </Label>
+              <Label htmlFor="phoneNumber">Phone Number</Label>
               <div className="flex">
                 <span className="inline-flex items-center px-3 text-sm text-foreground bg-background border border-r-0 border-input rounded-l-md">
                   +1

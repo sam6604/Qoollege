@@ -98,30 +98,11 @@ export default async function OnboardingPage() {
     stripeSubscriptionStatus: userData.stripeSubscriptionStatus,
   };
 
-  // Use userData directly as basicDetails since it contains all user information
-  const basicDetails = {
-    id: userData.id,
-    email: userData.email,
-    firstName: userData.firstName,
-    lastName: userData.lastName,
-    name: userData.name,
-    state: userData.state,
-    dateOfBirth: userData.dateOfBirth,
-    gender: userData.gender,
-    phoneNumber: userData.phoneNumber,
-    parentEmail: userData.parentEmail,
-    about: userData.about || undefined, // Convert null to undefined for type compatibility
-    currentGrade: userData.currentGrade,
-    preference: userData.preference,
-    // Add any other fields that the OnboardingClient might need
-  };
+  console.log(userData);
 
   return (
     <SidebarProvider sidebarWidth="20rem" className="p-0">
-      <OnboardingClient
-        user={userForClient as any}
-        basicDetails={basicDetails as any}
-      />
+      <OnboardingClient user={userForClient} basicDetails={userData} />
     </SidebarProvider>
   );
 }

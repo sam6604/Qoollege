@@ -95,7 +95,10 @@ function FloatingUserInfo({ user }: { user: BetterAuthUser }) {
 export default function OnboardingClient({
   user,
   basicDetails,
-}: OnboardingClientProps) {
+}: {
+  user: BetterAuthUser;
+  basicDetails: User;
+}) {
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -118,7 +121,9 @@ export default function OnboardingClient({
       const updateData = {
         first_name: data.firstName,
         last_name: data.lastName,
-        phone_number: data.phoneNumber.replace(/\D/g, ""), // Remove formatting
+        phone_number: data.phoneNumber
+          ? data.phoneNumber.replace(/\D/g, "")
+          : undefined, // Remove formatting if provided
         date_of_birth: data.dateOfBirth,
         gender: data.gender as "male" | "female" | "other",
         about: data.aboutMe || "",
@@ -139,14 +144,14 @@ export default function OnboardingClient({
           ...basicDetails,
           firstName: data.firstName,
           lastName: data.lastName,
-          phone_number: updateData.phone_number,
-          date_of_birth: data.dateOfBirth,
+          phoneNumber: updateData.phone_number ?? null,
+          dateOfBirth: data.dateOfBirth,
           gender: data.gender,
-          about: data.aboutMe,
-          parent_email: data.parentEmail,
-          current_grade: updateData.current_grade,
+          about: data.aboutMe ?? null,
+          parentEmail: data.parentEmail ?? null,
+          currentGrade: updateData.current_grade ?? null,
           state: "completed",
-        } as User);
+        });
 
         toast.success("Profile completed successfully!");
         posthog.capture("onboarding-completed");
@@ -229,17 +234,15 @@ export default function OnboardingClient({
                 onComplete={handleStepComplete}
                 onBack={() => {}} // Not needed for simplified flow
                 data={{
-                  firstName: basicDetails?.first_name || "",
-                  lastName: basicDetails?.last_name || "",
-                  gender: basicDetails?.gender || "",
-                  dateOfBirth: basicDetails?.date_of_birth || "",
-                  phoneNumber: basicDetails?.phone_number || "",
+                  firstName: basicDetails?.firstName ?? "",
+                  lastName: basicDetails?.lastName ?? "",
+                  gender: basicDetails?.gender ?? "",
+                  dateOfBirth: basicDetails?.dateOfBirth ?? "",
+                  phoneNumber: basicDetails?.phoneNumber ?? "",
                   email: basicDetails?.email || user.email,
-                  parentEmail: basicDetails?.parent_email || "",
-                  aboutMe: basicDetails?.about || "",
-                  currentGrade: basicDetails?.current_grade
-                    ? String(basicDetails.current_grade)
-                    : "",
+                  parentEmail: basicDetails?.parentEmail ?? "",
+                  aboutMe: basicDetails?.about ?? "",
+                  currentGrade: basicDetails?.currentGrade?.toString() ?? "",
                 }}
                 isLoading={isLoading}
                 currentStep="basic-info"

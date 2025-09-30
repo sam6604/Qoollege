@@ -60,7 +60,7 @@ export const auth = betterAuth({
       isActive: {
         type: "boolean",
         required: false,
-        defaultValue: true,
+        defaultValue: false,
         input: false, // Don't allow user to set this
       },
       currentGrade: {
