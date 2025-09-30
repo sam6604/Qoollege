@@ -1,30 +1,36 @@
-Backend Python to Next Migration
+# Backend Migration Progress
 
-## P1
+> Python Backend → Next.js Migration Tracker
 
-### Customer Side
+---
 
-[X] - Auth, Password Reset
-[X] - Onboarding / Role Selection
-[X] - University Filtering & Detailed Page
-[X] - Ollie
-[X] - Test Prep
-[X] - Essay Genie
-[X] - Settings
-[] - Preferences
-[] - Recommendations
-
-### Admin
-
-[] - University Dashboard
-[] - University Validation
-
-## P2
+## 🚀 Priority 1
 
 ### Customer Side
 
-[] - Password Change from Account Settings
+- [x] Auth, Password Reset
+- [x] Onboarding / Role Selection
+- [x] University Filtering & Detailed Page
+- [x] Ollie
+- [x] Test Prep
+- [x] Essay Genie
+- [x] Settings
+- [ ] Preferences
+- [ ] Recommendations
 
 ### Admin
 
-[] - Test Prep Question Handling
+- [ ] University Dashboard
+- [ ] University Validation
+
+---
+
+## 📋 Priority 2
+
+### Customer Side
+
+- [ ] Password Change from Account Settings
+
+### Admin
+
+- [ ] Test Prep Question Handling
