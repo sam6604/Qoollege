@@ -3,6 +3,9 @@ export interface GeographyPreferences {
   urbanRural: string;
   localAmenities: string[];
   campusSize: string;
+  campusSetting: string;
+  schoolSize: string;
+  schoolType: string;
 }
 
 export interface AcademicPreferences {
@@ -62,6 +65,9 @@ export interface GeographyPreferences {
   urbanRural: string;
   localAmenities: string[];
   campusSize: string;
+  campusSetting: string;
+  schoolSize: string;
+  schoolType: string;
 }
 
 export interface AcademicPreferences {

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   University,
   UniversityFieldSource,
@@ -32,7 +33,7 @@ interface DetailsTabProps {
   universitySourceData: UniversityFieldSource[];
   updateUniversityData: (
     section: keyof University,
-    value: string | number | null
+    value: string | number | boolean | null
   ) => void;
   onSave: () => Promise<void>;
   hasChanges: boolean;
@@ -448,6 +449,30 @@ export default function DetailsTab({
                     {errors.university_group}
                   </p>
                 )}
+              </div>
+
+              <div className="grid w-full gap-2">
+                <Label className="text-xs" htmlFor="is_rigor">
+                  Academic Rigor
+                </Label>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="is_rigor"
+                    checked={university.is_rigor || false}
+                    onCheckedChange={(checked) => {
+                      updateUniversityData("is_rigor", checked === true);
+                    }}
+                  />
+                  <Label htmlFor="is_rigor" className="text-sm">
+                    This university belongs to a rigorous academic program
+                  </Label>
+                </div>
+                <div className="flex justify-end">
+                  <SourcesPopover
+                    field="is_rigor"
+                    sources={boundGetSources("is_rigor")}
+                  />
+                </div>
               </div>
             </div>
           </CardContent>
