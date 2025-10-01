@@ -1,17 +1,13 @@
-import { fetchWithAuth } from "@/lib/api";
 import PreferencesForm from "./preferences-form";
 import type { PreferencesData } from "@/types/preferences";
-import { auth } from "@/old-next-auth";
 import { redirect } from "next/navigation";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
+import { headers } from "next/headers";
+import getUserServer from "@/utils/get-user-server";
+import { Suspense } from "react";
+import { getThemes } from "@/lib/actions/preferences/get-themes";
+import { getSportsByGender } from "@/lib/actions/preferences/get-sports";
 
-// Import the tryCatch utility
-import { tryCatch } from "@/lib/try-catch";
-
-const fallbackData = {
+const fallbackData: PreferencesData = {
   geography: {
     state: [],
     urbanRural: "",
@@ -44,8 +40,38 @@ const fallbackData = {
   is_rigor: false,
 };
 
-// Error display component
-function ErrorMessage({ message }: { message: string }) {
+async function getPreferences(): Promise<PreferencesData> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  // Redirect to sign-in if no user session
+  if (!userData) {
+    redirect("/sign-in");
+  }
+
+  // Parse the preference JSON if it exists
+  if (userData.preference) {
+    try {
+      const parsed = JSON.parse(userData.preference);
+      // Ensure we return a properly structured object
+      return {
+        ...fallbackData,
+        ...parsed,
+        // Handle both 'demographic' and 'Demographic' keys for backwards compatibility
+        demographic:
+          parsed.demographic || parsed.Demographic || fallbackData.demographic,
+      };
+    } catch (error) {
+      console.error("Error parsing preferences:", error);
+      return fallbackData;
+    }
+  }
+
+  // Return fallback data if no preferences exist
+  return fallbackData;
+}
+
+function PreferencesLoading() {
   return (
     <main className="">
       <div className="z-10 pt-4 px-4 transition-all duration-200 ease-linear">
@@ -54,154 +80,29 @@ function ErrorMessage({ message }: { message: string }) {
         </div>
       </div>
       <div className="px-4">
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Error Loading Preferences</AlertTitle>
-          <AlertDescription className="flex items-center justify-between">
-            <span>{message}</span>
-            <Button variant="outline" size="sm" asChild className="ml-4">
-              <Link href="/preferences">
-                <RefreshCw className="h-3 w-3 mr-1" />
-                Try Again
-              </Link>
-            </Button>
-          </AlertDescription>
-        </Alert>
-
-        {/* Still show the form with fallback data */}
-        <div className="mt-6">
-          <PreferencesForm initialPreferences={fallbackData} />
+        <div className="animate-pulse space-y-4">
+          <div className="h-10 bg-gray-200 rounded w-full" />
+          <div className="h-64 bg-gray-200 rounded w-full" />
         </div>
       </div>
     </main>
   );
 }
 
-// Replace the getPreferences function with this updated version:
-async function getPreferences(): Promise<{
-  data: PreferencesData | null;
-  error: string | null;
-}> {
-  const session = await auth();
-  if (!session) {
-    redirect("/sign-in");
-  }
+async function PreferencesContent() {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+  const preferences = await getPreferences();
 
-  if (!session.backendToken) {
-    return {
-      data: null,
-      error: "Your session is invalid or expired. Please sign in again.",
-    };
-  }
+  // Get user gender for athletics preferences, default to 'male'
+  const userGender = userData?.gender || "male";
 
-  const { data, error } = await tryCatch(
-    fetchWithAuth(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`,
-      {
-        method: "GET",
-      },
-      session.backendToken
-    )
-  );
+  // Fetch themes and sports data server-side
+  const themesResult = await getThemes();
+  const sportsResult = await getSportsByGender(userGender);
 
-  if (error || !data) {
-    console.error("Error fetching preferences:", error);
-
-    // Handle network errors
-    if (error && error.message && error.message.includes("fetch")) {
-      return {
-        data: null,
-        error:
-          "Unable to connect to our servers. Please check your internet connection and try again.",
-      };
-    }
-
-    return {
-      data: null,
-      error:
-        "Unable to load your preferences. Please try again or contact support if the problem persists.",
-    };
-  }
-
-  // Check response status
-  if (!data.ok) {
-    const status = data.status;
-
-    switch (status) {
-      case 401:
-        redirect("/sign-in");
-        break;
-      case 403:
-        return {
-          data: null,
-          error: "You don't have permission to access your preferences.",
-        };
-      case 404:
-        return {
-          data: null,
-          error:
-            "Your preferences could not be found. You can set them up using the form below.",
-        };
-      case 429:
-        return {
-          data: null,
-          error: "Too many requests. Please wait a moment before trying again.",
-        };
-      case 500:
-        return {
-          data: null,
-          error:
-            "Our server encountered an error while loading your preferences. Please try again.",
-        };
-      case 502:
-      case 503:
-      case 504:
-        return {
-          data: null,
-          error:
-            "We're experiencing technical difficulties. Please try again in a few minutes.",
-        };
-      default:
-        return {
-          data: null,
-          error: "Unable to load your preferences. Please try again.",
-        };
-    }
-  }
-
-  try {
-    const responseData = await data.json();
-    return { data: responseData, error: null };
-  } catch (error) {
-    console.error("Error parsing preferences:", error);
-    return {
-      data: null,
-      error: "We received invalid data from our servers. Please try again.",
-    };
-  }
-}
-
-// Update the PreferencesPage component to handle the data correctly:
-export default async function PreferencesPage() {
-  const { data: preferences, error } = await getPreferences();
-
-  // If there's an error, show error message but still allow form usage
-  if (error) {
-    return <ErrorMessage message={error} />;
-  }
-
-  let prefs;
-  if (preferences === null || preferences === undefined) {
-    prefs = fallbackData;
-  } else {
-    try {
-      // @ts-ignore
-      prefs = JSON.parse(preferences);
-    } catch (error) {
-      prefs = fallbackData;
-    }
-    // prefs = JSON.parse(preferences);
-  }
+  const themes = themesResult.success ? themesResult.data : [];
+  const sports = sportsResult.success ? sportsResult.data : [];
 
   return (
     <main className="">
@@ -211,8 +112,21 @@ export default async function PreferencesPage() {
         </div>
       </div>
       <div className="">
-        <PreferencesForm initialPreferences={prefs} />
+        <PreferencesForm
+          initialPreferences={preferences}
+          userGender={userGender}
+          themes={themes}
+          sports={sports}
+        />
       </div>
     </main>
+  );
+}
+
+export default function PreferencesPage() {
+  return (
+    <Suspense fallback={<PreferencesLoading />}>
+      <PreferencesContent />
+    </Suspense>
   );
 }

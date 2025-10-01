@@ -18,11 +18,7 @@ import {
   Rocket,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -37,13 +33,12 @@ import {
   EmbeddedCheckoutProvider,
   EmbeddedCheckout,
 } from "@stripe/react-stripe-js";
-import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { stripeConfig, PLANS, BUNDLES } from "@/config/stripe";
-import { fetchWithAuth } from "@/lib/api";
-import type { User } from "@/types/user";
 import toast from "react-hot-toast";
 import ConfettiExplosion from "react-confetti-explosion";
+import { getUserInfo } from "@/lib/actions/user/get-user-info";
+import { updateUserInfo } from "@/lib/actions/user/update-user";
 
 // Initialize Stripe
 const stripePromise = loadStripe(stripeConfig.publishableKey);
@@ -122,8 +117,7 @@ export function UpgradePopup({
   onClose,
   onSuccess,
 }: UpgradePopupProps) {
-  // Session
-  const { data: session, update } = useSession();
+  // Router and pathname
   const router = useRouter();
   const pathname = usePathname();
 
@@ -175,21 +169,14 @@ export function UpgradePopup({
   // Fetch user data to get grade
   useEffect(() => {
     const fetchUserData = async () => {
-      if (session?.backendToken && isOpen) {
+      if (isOpen) {
         try {
-          const response = await fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-            { method: "GET" },
-            session.backendToken
-          );
-          if (response.ok) {
-            const userData: User = await response.json();
-            if (userData.current_grade) {
-              const grade = String(userData.current_grade);
-              setSelectedGrade(grade);
-              if (grade === "12") {
-                setPaymentOption("bundle");
-              }
+          const result = await getUserInfo();
+          if (result.success && "data" in result && result.data?.currentGrade) {
+            const grade = String(result.data.currentGrade);
+            setSelectedGrade(grade);
+            if (grade === "12") {
+              setPaymentOption("bundle");
             }
           }
         } catch (error) {
@@ -198,77 +185,55 @@ export function UpgradePopup({
       }
     };
     fetchUserData();
-  }, [session, isOpen]);
+  }, [isOpen]);
 
   // Payment completion checker - polls for payment status when we have a session_id
-  const checkPaymentCompletion = useCallback(
-    async (sessionId: string) => {
-      // Prevent duplicate processing of the same session ID
-      if (processedSessionIds.current.has(sessionId)) {
-        console.log(`Session ${sessionId} already processed, skipping...`);
-        return;
-      }
+  const checkPaymentCompletion = useCallback(async (sessionId: string) => {
+    // Prevent duplicate processing of the same session ID
+    if (processedSessionIds.current.has(sessionId)) {
+      console.log(`Session ${sessionId} already processed, skipping...`);
+      return;
+    }
 
-      // Mark this session as being processed
-      processedSessionIds.current.add(sessionId);
+    // Mark this session as being processed
+    processedSessionIds.current.add(sessionId);
 
-      try {
-        setIsProcessing(true);
-        setLockState({ isLocked: true });
-        setDialogOpen(true); // Ensure dialog is visible
-        setCurrentView("payment"); // Switch to payment view to show status
-        setPaymentStatus("processing");
+    try {
+      setIsProcessing(true);
+      setLockState({ isLocked: true });
+      setDialogOpen(true); // Ensure dialog is visible
+      setCurrentView("payment"); // Switch to payment view to show status
+      setPaymentStatus("processing");
 
-        // Verify the payment status
-        const response = await fetch(
-          `/api/verify-payment?session_id=${sessionId}`
-        );
-        const data = await response.json();
+      // Verify the payment status
+      const response = await fetch(
+        `/api/verify-payment?session_id=${sessionId}`
+      );
+      const data = await response.json();
 
-        setIsProcessing(false);
+      setIsProcessing(false);
 
-        if (data.status === "complete") {
-          setPaymentStatus("success");
-          toast.success("Payment successful! Welcome to Premium!");
+      if (data.status === "complete") {
+        setPaymentStatus("success");
+        toast.success("Payment successful! Welcome to Premium!");
 
-          // Update the session with subscription information
-          try {
-            // Fallback: if customer is null, re-fetch session directly from Stripe verify route again
-            const customerId = data.customer || null;
-            console.log("Updating session with customer:", customerId);
-
-            const updateResult = await update({
-              scidUpdate: customerId || "",
-              isActiveUpdate: true,
-            });
-
-            console.log("Session update result:", updateResult);
-
-            // Keep dialog open to show success screen; defer URL cleanup until Proceed
-          } catch (error) {
-            console.error("Failed to update session:", error);
-            setPaymentStatus("error");
-            setPaymentError(
-              "Payment was successful, but we couldn't update your account. Please contact support."
-            );
-          }
-        } else {
-          setPaymentStatus("error");
-          setPaymentError(
-            data.message || "Payment could not be completed. Please try again."
-          );
-        }
-      } catch (err) {
-        console.error("Payment verification error:", err);
-        setIsProcessing(false);
+        // The webhook will handle updating the user's subscription status in the database
+        // Keep dialog open to show success screen; defer URL cleanup until Proceed
+      } else {
         setPaymentStatus("error");
         setPaymentError(
-          "Failed to verify payment status. Please contact support."
+          data.message || "Payment could not be completed. Please try again."
         );
       }
-    },
-    [update]
-  );
+    } catch (err) {
+      console.error("Payment verification error:", err);
+      setIsProcessing(false);
+      setPaymentStatus("error");
+      setPaymentError(
+        "Failed to verify payment status. Please contact support."
+      );
+    }
+  }, []);
 
   // Handle return from Stripe checkout – verify payment regardless of the
   // current dialog state. If successful, open the dialog, show success UI, and
@@ -289,26 +254,19 @@ export function UpgradePopup({
       setPaymentOption("bundle");
     }
 
-    if (session?.backendToken) {
-      try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me/grade`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({ current_grade: newGrade }),
-          },
-          session.backendToken
-        );
+    try {
+      const result = await updateUserInfo({
+        current_grade: parseInt(newGrade),
+      });
 
-        if (response.ok) {
-          toast.success("Grade updated successfully");
-        } else {
-          toast.error("Failed to update grade");
-        }
-      } catch (error) {
-        console.error("Error updating grade:", error);
-        toast.error("Error updating grade");
+      if (result.success) {
+        toast.success("Grade updated successfully");
+      } else {
+        toast.error("Failed to update grade");
       }
+    } catch (error) {
+      console.error("Error updating grade:", error);
+      toast.error("Error updating grade");
     }
   };
 
@@ -333,7 +291,7 @@ export function UpgradePopup({
             currentPaymentOption === "subscription"
               ? PLANS.YEARLY.id
               : getBundleId(selectedGrade),
-          email: session?.user?.email,
+          // Email will be fetched from the session on the server side
           // Pass PromoteKit referral if available (parity with onboarding finalize)
           promotekitReferral:
             typeof window !== "undefined" && (window as any).promotekit_referral

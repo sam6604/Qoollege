@@ -2,6 +2,7 @@
 import { Badge } from "@/components/ui/badge";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
+import type { Theme } from "@/lib/actions/preferences/get-themes";
 import {
   Search,
   X,
@@ -16,9 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { useState, useEffect } from "react";
 import React from "react";
-import { fetchWithAuth } from "@/lib/api";
 import toast from "react-hot-toast";
-import { useQuery, useMutation } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -26,14 +25,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-
-interface Theme {
-  category: string;
-  theme: string;
-  common_titles: string[];
-  description: string;
-  cip_codes: string[];
-}
 
 interface ThemeRecommendation {
   theme: string;
@@ -52,6 +43,7 @@ interface AcademicsTabProps {
   isSaving: boolean;
   isRigor?: boolean;
   onRigorChange?: (value: boolean) => void;
+  themes: Theme[];
 }
 
 export default function AcademicsTab({
@@ -62,6 +54,7 @@ export default function AcademicsTab({
   isSaving,
   isRigor = false,
   onRigorChange,
+  themes,
 }: AcademicsTabProps) {
   // State management for themes
   const [searchTerm, setSearchTerm] = useState("");
@@ -75,49 +68,8 @@ export default function AcademicsTab({
   const [hasInitialLoad, setHasInitialLoad] = useState(false);
   const [hasSelChanges, setHasSelChanges] = useState(false);
 
-  // Fetch user preferences
-  const {
-    data: userPreferences,
-    isLoading: isFetchingPreferences,
-    isError: preferencesError,
-  } = useQuery({
-    queryKey: ["userPreferences"],
-    queryFn: async () => {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch user preferences");
-      }
-
-      const rawData = await response.json();
-      const parsedData =
-        typeof rawData === "string" ? JSON.parse(rawData) : rawData;
-
-      return parsedData?.academics?.major || [];
-    },
-  });
-
-  // Fetch themes data
-  const { data: themes = [], isLoading: isFetchingThemes } = useQuery({
-    queryKey: ["themes"],
-    queryFn: async () => {
-      try {
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/themes/new`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch themes");
-        }
-        const themesData = await response.json();
-        return themesData || [];
-      } catch (error) {
-        console.error("Failed to fetch themes:", error);
-        return [];
-      }
-    },
-  });
+  // Use preferences from props instead of fetching
+  const userPreferences = preferences.major || [];
 
   // Initialize selected themes from user preferences
   useEffect(() => {
@@ -142,14 +94,11 @@ export default function AcademicsTab({
     }
   }, [selectedThemes, userPreferences, hasInitialLoad]);
 
-  // Update preferences mutation
-  const updatePreferencesMutation = useMutation({
-    mutationFn: async (updatedThemes: string[]) => {
-      setSelectedThemes(updatedThemes);
-      updatePreferences("academics", "major", updatedThemes);
-      return updatedThemes;
-    },
-  });
+  // Update preferences function (replaces mutation)
+  const updateThemePreferences = (updatedThemes: string[]) => {
+    setSelectedThemes(updatedThemes);
+    updatePreferences("academics", "major", updatedThemes);
+  };
 
   // Toggle theme selection
   const toggleTheme = (theme: Theme) => {
@@ -157,7 +106,7 @@ export default function AcademicsTab({
       ? selectedThemes.filter((t) => t !== theme.theme)
       : [...selectedThemes, theme.theme];
 
-    updatePreferencesMutation.mutate(updatedThemes);
+    updateThemePreferences(updatedThemes);
   };
 
   // Add recommended theme
@@ -168,7 +117,7 @@ export default function AcademicsTab({
 
     if (theme && !selectedThemes.includes(theme.theme)) {
       const updatedThemes = [...selectedThemes, theme.theme];
-      updatePreferencesMutation.mutate(updatedThemes);
+      updateThemePreferences(updatedThemes);
       toast.success(`Added ${theme.theme} to your selected themes`);
     } else if (!theme) {
       toast.error(`Could not find ${themeName} in available themes`);
@@ -179,8 +128,11 @@ export default function AcademicsTab({
   const getAIRecommendations = async () => {
     setIsLoadingRecommendations(true);
     try {
-      const response = await fetchWithAuth(`/api/major-suggestion`, {
+      const response = await fetch(`/api/major-suggestion`, {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
       });
 
       if (!response.ok) {
@@ -393,8 +345,10 @@ export default function AcademicsTab({
                             <Button
                               variant="outline"
                               onClick={() => toggleTheme(theme)}
-                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground hover:text-primary-foreground border-transparent"
-                              disabled={updatePreferencesMutation.isPending}
+                              className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-primary text-primary-foreground border-transparent
+                              hover:bg-primary/90
+                              hover:text-white
+                              "
                             >
                               {theme.theme} <X className="ml-2 h-4 w-4" />
                             </Button>
@@ -433,12 +387,11 @@ export default function AcademicsTab({
               </div>
             )}
 
-            {/* Loading State */}
-            {isFetchingPreferences || isFetchingThemes ? (
+            {/* Themes Content */}
+            {themes.length === 0 ? (
               <div className="flex items-center justify-center py-4">
-                <Loader />
-                <span className="ml-2 text-sm text-muted-foreground">
-                  Loading themes...
+                <span className="text-sm text-muted-foreground">
+                  No themes available
                 </span>
               </div>
             ) : (
@@ -465,9 +418,6 @@ export default function AcademicsTab({
                                         variant="outline"
                                         onClick={() => toggleTheme(theme)}
                                         className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-background hover:bg-muted"
-                                        disabled={
-                                          updatePreferencesMutation.isPending
-                                        }
                                       >
                                         {theme.theme}{" "}
                                         <Plus className="ml-2 h-4 w-4" />
@@ -552,7 +502,6 @@ export default function AcademicsTab({
                           size="sm"
                           variant="outline"
                           className="h-7 rounded-full"
-                          disabled={updatePreferencesMutation.isPending}
                         >
                           <Plus className="h-3.5 w-3.5 mr-1" />
                           Add

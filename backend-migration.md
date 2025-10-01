@@ -15,8 +15,8 @@
 - [x] Test Prep
 - [x] Essay Genie
 - [x] Settings
-- [ ] Payment Gateway Webhook Route & Handling
-- [ ] Preferences
+- [x] Payment Gateway Webhook Route & Handling. This can be tested via Stripe CLI only, until we do a successful deployment. In the meantime, directly change the IsActive flag to true.
+- [x] Preferences
 - [ ] Recommendations
 
 ### Admin
@@ -35,9 +35,8 @@
 
 ### Admin
 
-- [ ] Test Prep Question Handling
-- [ ] Users Dashboard & Access Management combined
+- [ ] Users Dashboard & Access Management combined, with recommendations. Serverside / paginated user search.
 - [ ] Recommendation Playground
-- [ ] All Recommendations
+- [ ] Test Prep Question Handling
 - [ ] Interests Management
 - [ ] PIQ Management
