@@ -28,7 +28,7 @@ export default async function RootLayout({
       ? userData.roles
           .map((role: { role: string }) => role.role)
           .filter(Boolean)
-      : [userData.roles.role].filter(Boolean)
+      : [userData.roles].filter(Boolean)
     : [];
 
   // Check if user has STAFF or SUPERUSER role

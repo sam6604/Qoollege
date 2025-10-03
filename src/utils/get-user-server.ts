@@ -12,19 +12,26 @@ export default async function getUserServer(headers: Headers) {
     return null;
   }
 
-  const user = await db
+  const userWithRoles = await db
     .select()
     .from(schema.user)
     .where(eq(schema.user.id, session.user.id!))
-    .leftJoin(schema.userRoles, eq(schema.user.id, schema.userRoles.userId))
-    .limit(1);
+    .leftJoin(schema.userRoles, eq(schema.user.id, schema.userRoles.userId));
 
-  if (user.length === 0) {
+  if (userWithRoles.length === 0) {
     return null;
   }
 
+  // Extract the user data (same across all rows)
+  const userData = userWithRoles[0].user;
+
+  // Aggregate all roles into an array, filtering out null values from left join
+  const roles = userWithRoles
+    .map((row) => row.user_roles)
+    .filter((role) => role !== null);
+
   return {
-    ...user[0].user,
-    roles: user[0].user_roles || [],
+    ...userData,
+    roles: roles,
   };
 }

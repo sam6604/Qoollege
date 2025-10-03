@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock } from "lucide-react";
 import {
   Sidebar,
   SidebarHeader,
@@ -15,8 +14,11 @@ import {
   SidebarMenuButton,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { adminNavigationItems, counsellorItems, testsItems } from "@/config/admin-nav";
-import { useSession } from "next-auth/react";
+import {
+  adminNavigationItems,
+  counsellorItems,
+  testsItems,
+} from "@/config/admin-nav";
 
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
@@ -60,9 +62,6 @@ interface AdminSidebarProps {
 }
 
 export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
-  const pathname = usePathname();
-  const { data: session } = useSession();
-
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
@@ -83,36 +82,34 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {session?.user &&
-                adminNavigationItems.map((item) => {
-                  if (
-                    (item.href === "/admin/access-management" ||
-                     item.href === "/admin/interests" ||
-                     item.href === "/admin/recommendations" ||
-                     item.href === "/admin/playground") &&
-                    !session?.user?.roles?.includes("SUPERUSER")
-                  ) {
-                    return null;
-                  }
+              {adminNavigationItems.map((item) => {
+                // Hide certain routes for non-superusers
+                if (
+                  (item.href === "/admin/access-management" ||
+                    item.href === "/admin/interests" ||
+                    item.href === "/admin/recommendations" ||
+                    item.href === "/admin/playground") &&
+                  !isSuperuser
+                ) {
+                  return null;
+                }
 
-                  return (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      isActive={false}
-                    />
-                  );
-                })}
+                return (
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                    isActive={false}
+                  />
+                );
+              })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel className="uppercase">
-            Tests
-          </SidebarGroupLabel>
+          <SidebarGroupLabel className="uppercase">Tests</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {testsItems.map((item) => (
