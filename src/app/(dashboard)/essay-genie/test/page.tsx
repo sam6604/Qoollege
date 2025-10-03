@@ -16,7 +16,7 @@ export default async function TestEssayGenieServerActionsPage() {
   }
 
   // Check if user has active subscription
-  if (!userData.isActive) {
+  if (userData.stripeSubscriptionStatus !== "active") {
     redirect("/");
   }
 

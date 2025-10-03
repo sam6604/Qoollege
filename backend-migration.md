@@ -12,10 +12,11 @@
 - [x] Onboarding / Role Selection
 - [x] University Filtering & Detailed Page
 - [x] Ollie
+      --- [ ] Ollie / Revised Check / Message Limiting & Upgrade to Premium
 - [x] Test Prep
 - [x] Essay Genie
 - [x] Settings
-- [x] Payment Gateway Webhook Route & Handling. This can be tested via Stripe CLI only, until we do a successful deployment. In the meantime, directly change the IsActive flag to true.
+- [x] Payment Gateway Webhook Route & Handling. This can be tested via Stripe CLI only, until we do a successful deployment. In the meantime, directly change the IsActive flag to true in DB, to simulate a paid user.
 - [x] Preferences
 - [ ] Recommendations
 

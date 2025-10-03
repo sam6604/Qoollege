@@ -58,53 +58,6 @@ const WelcomeMessage = ({ userName }: { userName?: string }) => (
   </div>
 );
 
-const MessageLimitBanner = ({
-  used,
-  limit,
-}: {
-  used: number;
-  limit: number;
-}) => {
-  const percentage = (used / limit) * 100;
-  const isWarning = percentage >= 80;
-  const isExceeded = used >= limit;
-
-  if (used === 0) return null;
-
-  return (
-    <Alert
-      variant={isExceeded ? "destructive" : isWarning ? "default" : "default"}
-      className="mb-4 border-l-4 shrink-0"
-    >
-      <AlertCircle className="h-4 w-4" />
-      <AlertTitle className="text-sm font-medium">
-        {isExceeded
-          ? "Message Limit Reached"
-          : `${used}/${limit} Messages Used This Month`}
-      </AlertTitle>
-      <AlertDescription className="text-xs">
-        {isExceeded
-          ? "Your limit will reset on the 1st of next month. Upgrade for unlimited messages!"
-          : percentage >= 80
-            ? "You're running low on messages for this month."
-            : "Your usage will reset on the 1st of next month."}
-        <div className="w-full bg-muted rounded-full h-1.5 mt-2">
-          <div
-            className={`h-1.5 rounded-full transition-all duration-300 ${
-              isExceeded
-                ? "bg-destructive"
-                : isWarning
-                  ? "bg-yellow-500 dark:bg-yellow-400"
-                  : "bg-primary"
-            }`}
-            style={{ width: `${Math.min(percentage, 100)}%` }}
-          />
-        </div>
-      </AlertDescription>
-    </Alert>
-  );
-};
-
 const TypingIndicator = () => (
   <div className="flex items-start gap-3">
     <div className="shrink-0 w-8 h-8 rounded-full overflow-hidden">

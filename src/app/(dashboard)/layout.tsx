@@ -86,7 +86,7 @@ export default async function RootLayout({
   }
 
   // Check if user has active subscription
-  const subscriptionActive = userData.isActive;
+  const subscriptionActive = userData.stripeSubscriptionStatus === "active";
 
   // Transform user data to match Header component's expected User interface
   // Only include the fields that the Header component actually uses

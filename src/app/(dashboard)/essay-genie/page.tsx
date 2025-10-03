@@ -17,7 +17,7 @@ export default async function EssayGeniePage() {
   }
 
   // Check if user has active subscription
-  if (!userData.isActive) {
+  if (userData.stripeSubscriptionStatus !== "active") {
     redirect("/");
   }
 
@@ -28,7 +28,7 @@ export default async function EssayGeniePage() {
     firstName: userData.firstName ?? undefined,
     lastName: userData.lastName ?? undefined,
     name: userData.name ?? undefined,
-    isActive: userData.isActive,
+    isActive: userData.stripeSubscriptionStatus === "active",
   };
 
   // Fetch user's PIQs server-side for better performance

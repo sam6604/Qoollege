@@ -39,6 +39,7 @@ import toast from "react-hot-toast";
 import ConfettiExplosion from "react-confetti-explosion";
 import { getUserInfo } from "@/lib/actions/user/get-user-info";
 import { updateUserInfo } from "@/lib/actions/user/update-user";
+import { revalidateSubscription } from "@/lib/actions/user/revalidate-subscription";
 
 // Initialize Stripe
 const stripePromise = loadStripe(stripeConfig.publishableKey);
@@ -155,6 +156,7 @@ export function UpgradePopup({
   >("idle");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
 
   // Confetti lifecycle when payment succeeds
   useEffect(() => {
@@ -348,23 +350,45 @@ export function UpgradePopup({
   };
 
   // Proceed handler after successful payments – unlock & close
-  const handleProceed = () => {
-    setLockState({ isLocked: false });
-    setCurrentView("pricing");
-    setPaymentStatus("idle");
-    setPaymentError(null);
-    setClientSecret(null);
-    // Clean up URL now that user has seen success state
+  const handleProceed = async () => {
+    setIsRevalidating(true);
+
     try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("session_id");
-      router.replace(url.pathname + url.search, { scroll: false });
-    } catch {}
-    // Refresh session/UI after closing to reflect premium
-    setDialogOpen(false);
-    onClose();
-    if (onSuccess) onSuccess();
-    router.refresh();
+      // Clean up URL now that user has seen success state
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("session_id");
+        router.replace(url.pathname + url.search, { scroll: false });
+      } catch {}
+
+      // Revalidate subscription status in layout and current path for smoother UX
+      // This updates the sidebar without a full page refresh
+      await revalidateSubscription([pathname]);
+
+      // Small delay to ensure revalidation propagates
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // Reset state and close dialog
+      setLockState({ isLocked: false });
+      setCurrentView("pricing");
+      setPaymentStatus("idle");
+      setPaymentError(null);
+      setClientSecret(null);
+      setDialogOpen(false);
+
+      // Trigger success callback
+      onClose();
+      if (onSuccess) onSuccess();
+
+      toast.success("Your premium features are now active!");
+    } catch (error) {
+      console.error("Error during post-payment cleanup:", error);
+      toast.error(
+        "Premium activated! Please refresh if features don't appear."
+      );
+    } finally {
+      setIsRevalidating(false);
+    }
   };
 
   const handleBackTopricing = () => {
@@ -944,10 +968,20 @@ export function UpgradePopup({
               >
                 <Button
                   onClick={handleProceed}
-                  className="w-full bg-linear-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
+                  disabled={isRevalidating}
+                  className="w-full bg-linear-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  <Rocket className="w-4 h-4 mr-2" />
-                  Start Your Success Journey
+                  {isRevalidating ? (
+                    <>
+                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
+                      Activating Premium...
+                    </>
+                  ) : (
+                    <>
+                      <Rocket className="w-4 h-4 mr-2" />
+                      Start Your Success Journey
+                    </>
+                  )}
                 </Button>
               </motion.div>
 
