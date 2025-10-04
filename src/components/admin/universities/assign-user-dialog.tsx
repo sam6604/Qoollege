@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import {
   Dialog,
   DialogContent,
@@ -12,14 +12,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, Search, Check } from "lucide-react";
-import { fetchWithAuth } from "@/lib/api";
 import { toast } from "react-hot-toast";
+import {
+  getStaffUsers,
+  assignUniversities,
+} from "@/lib/actions/admin/universities";
 
 interface User {
   id: string;
   email: string;
-  first_name: string | null;
-  last_name: string | null;
+  firstName: string | null;
+  lastName: string | null;
 }
 
 interface AssignUserDialogProps {
@@ -39,7 +42,7 @@ export function AssignUserDialog({
   const [isLoading, setIsLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
-  const [isAssigning, setIsAssigning] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   // Fetch users when the dialog opens
   useEffect(() => {
@@ -51,19 +54,8 @@ export function AssignUserDialog({
   const fetchUsers = async () => {
     setIsLoading(true);
     try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=STAFF&skip=0&limit=100`,
-        {
-          method: "GET",
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to fetch users");
-      }
-
-      const result = await response.json();
-      setUsers(result.data || []);
+      const staffUsers = await getStaffUsers();
+      setUsers(staffUsers);
     } catch (error) {
       console.error("Error fetching users:", error);
       toast.error("Failed to load users. Please try again.");
@@ -72,55 +64,37 @@ export function AssignUserDialog({
     }
   };
 
-  const handleAssign = async () => {
+  const handleAssign = () => {
     if (!selectedUserId) {
       toast.error("Please select a user to assign colleges to");
       return;
     }
 
-    setIsAssigning(true);
-    try {
-      console.log("Selected colleges to assign:", selectedUniversities); // Debug log
-
-      // Use the raw fetch function to avoid double-stringifying
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/assign?user_id=${selectedUserId}`,
-        {
-          method: "POST",
-          body: JSON.stringify(selectedUniversities),
-        }
-      );
-
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Error assigning colleges:", errorText);
-        throw new Error("Failed to assign colleges");
+    startTransition(async () => {
+      try {
+        await assignUniversities(selectedUniversities, selectedUserId);
+        toast.success("Colleges assigned successfully");
+        onAssignSuccess();
+        onClose();
+      } catch (error) {
+        console.error("Error assigning colleges:", error);
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Failed to assign colleges. Please try again."
+        );
       }
-
-      const result = await response.json();
-      toast.success(result.message || "Colleges assigned successfully");
-      onAssignSuccess();
-      onClose();
-    } catch (error) {
-      console.error("Error assigning colleges:", error);
-      toast.error(
-        error instanceof Error
-          ? error.message
-          : "Failed to assign colleges. Please try again."
-      );
-    } finally {
-      setIsAssigning(false);
-    }
+    });
   };
 
   // Filter users based on search query
   const filteredUsers = users.filter(
     (user) =>
       user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (user.first_name &&
-        user.first_name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (user.last_name &&
-        user.last_name.toLowerCase().includes(searchQuery.toLowerCase()))
+      (user.firstName &&
+        user.firstName.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (user.lastName &&
+        user.lastName.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   return (
@@ -130,8 +104,7 @@ export function AssignUserDialog({
           <DialogTitle>Assign Colleges to User</DialogTitle>
           <DialogDescription>
             Select a user to assign {selectedUniversities.length} selected{" "}
-            {selectedUniversities.length === 1 ? "college" : "colleges"}{" "}
-            to.
+            {selectedUniversities.length === 1 ? "college" : "colleges"} to.
           </DialogDescription>
         </DialogHeader>
 
@@ -163,9 +136,9 @@ export function AssignUserDialog({
                   >
                     <div>
                       <p className="font-medium">
-                        {user.first_name || user.last_name
-                          ? `${user.first_name || ""} ${
-                              user.last_name || ""
+                        {user.firstName || user.lastName
+                          ? `${user.firstName || ""} ${
+                              user.lastName || ""
                             }`.trim()
                           : "Unnamed User"}
                       </p>
@@ -188,14 +161,14 @@ export function AssignUserDialog({
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose} disabled={isAssigning}>
+          <Button variant="outline" onClick={onClose} disabled={isPending}>
             Cancel
           </Button>
           <Button
             onClick={handleAssign}
-            disabled={!selectedUserId || isAssigning}
+            disabled={!selectedUserId || isPending}
           >
-            {isAssigning ? (
+            {isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 Assigning...

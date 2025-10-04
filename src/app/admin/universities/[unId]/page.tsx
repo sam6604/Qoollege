@@ -1,7 +1,6 @@
 import type {
   University,
-  UniversityData,
-  UniversityResponse,
+  UniversityFieldSource,
 } from "@/types/admin-universtiy";
 
 import UniversityFormWrapper from "./university-form-wrapper";
@@ -9,61 +8,13 @@ import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
-import { auth } from "@/old-next-auth";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
-import toast from "react-hot-toast";
 import { Suspense } from "react";
-
-async function getUniversity(
-  universityId: string
-): Promise<UniversityResponse> {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}`,
-      {
-        method: "GET",
-      }
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text(); // log the actual response
-      console.error("API Error Response:", response.status, errorText);
-      throw new Error("Failed to fetch university data");
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("Error fetching preferences:", error);
-    // Return empty preferences if fetch fails
-    return {} as UniversityResponse;
-  }
-}
-
-async function getUniversitySources(universityId: string) {
-  try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${universityId}/sources`,
-      {
-        method: "GET",
-      }
-    );
-
-    if (!response.ok) {
-      const errorText = await response.text(); // log the actual response
-      console.error("API Error Response:", response.status, errorText);
-      // throw new Error("Failed to fetch university sources data");
-      return [];
-    }
-
-    const result = await response.json();
-
-    return result;
-  } catch (error) {
-    console.error("Error fetching university sources:", error);
-    return [];
-  }
-}
+import {
+  getUniversityById,
+  getUniversitySources,
+} from "@/lib/actions/admin/universities";
 
 type PageProps = {
   unId: string;
@@ -93,78 +44,80 @@ export default async function University({
       : numericValue;
   };
 
-  const session = await auth();
-
-  const university = await getUniversity(unId);
+  const university = (await getUniversityById(unId)) as any;
 
   const universitySources = await getUniversitySources(unId);
 
   const universityData = {
-    id: university.id,
-    version: university.version,
-    unid: university.unid,
-    s_card_id: university.s_card_id,
-    name: university.name,
-    website: university.website,
-    logo_url: university.media?.logo_url,
-    banner_image_url: university.media?.banner_image_url,
-    contact_phone: university.contact?.phone
+    id: university?.id || "",
+    version: university?.version || "",
+    unid: university?.unid || "",
+    s_card_id: university?.s_card_id || 0,
+    name: university?.name || "",
+    website: university?.website || "",
+    logo_url: university?.media?.logo_url || null,
+    banner_image_url: university?.media?.banner_image_url || null,
+    contact_phone: university?.contact?.phone
       ? formatPhoneNumber(university.contact.phone)
       : null,
-    contact_email: university.contact?.email,
-    city: university.location?.city,
-    state: university.location?.state,
-    region: university.location?.region,
-    division: university.location?.division,
-    address: university.location?.address,
-    latitude: university.location?.latitude,
-    longitude: university.location?.longitude,
-    ownership: university.academics?.ownership,
-    common_app_url: university.academics?.application_methods?.common_app_url,
-    institution_url: university.academics?.application_methods?.institution_url,
-    admission_rate: university.academics?.admission_rate,
-    graduation_rate: university.academics?.graduation_rate,
-    early_action_deadline: university.academics?.deadline?.early_action,
-    regular_deadline: university.academics?.deadline?.regular,
-    transfer_deadline: university.academics?.deadline?.transfer,
-    sat_optional: university.admissions?.optional,
-    sat_min: university.admissions?.SAT?.min,
-    sat_avg: university.admissions?.SAT?.avg,
-    sat_perc25: university.admissions?.SAT?.perc25,
-    sat_perc50: university.admissions?.SAT?.perc50,
-    sat_perc75: university.admissions?.SAT?.perc75,
-    act_min: university.admissions?.ACT?.min,
-    act_avg: university.admissions?.ACT?.avg,
-    act_perc25: university.admissions?.ACT?.perc25,
-    act_perc50: university.admissions?.ACT?.perc50,
-    act_perc75: university.admissions?.ACT?.perc75,
-    cgpa_min: university.admissions?.CGPA?.min,
-    cgpa_avg: university.admissions?.CGPA?.avg,
-    cgpa_perc25: university.admissions?.CGPA?.perc25,
-    cgpa_perc50: university.admissions?.CGPA?.perc50,
-    cgpa_perc75: university.admissions?.CGPA?.perc75,
-    programs: university.programs || [],
-    athletics: university.athletics || [],
-    extracurriculars: university.extracurriculars || [],
-    campus_setting: university.campus_setting,
-    school_size: university.school_size,
+    contact_email: university?.contact?.email || null,
+    city: university?.location?.city || "",
+    state: university?.location?.state || "",
+    region: university?.location?.region || "",
+    division: university?.location?.division || "",
+    address: university?.location?.address || "",
+    latitude: university?.location?.latitude || 0,
+    longitude: university?.location?.longitude || 0,
+    ownership: university?.academics?.ownership || "",
+    common_app_url:
+      university?.academics?.application_methods?.common_app_url || "",
+    institution_url:
+      university?.academics?.application_methods?.institution_url || "",
+    admission_rate: university?.academics?.admission_rate || null,
+    graduation_rate: university?.academics?.graduation_rate || null,
+    early_action_deadline:
+      university?.academics?.deadline?.early_action || null,
+    regular_deadline: university?.academics?.deadline?.regular || null,
+    transfer_deadline: university?.academics?.deadline?.transfer || null,
+    sat_optional: university?.admissions?.optional || false,
+    sat_min: university?.admissions?.SAT?.min || null,
+    sat_avg: university?.admissions?.SAT?.avg || null,
+    sat_perc25: university?.admissions?.SAT?.perc25 || null,
+    sat_perc50: university?.admissions?.SAT?.perc50 || null,
+    sat_perc75: university?.admissions?.SAT?.perc75 || null,
+    act_min: university?.admissions?.ACT?.min || null,
+    act_avg: university?.admissions?.ACT?.avg || null,
+    act_perc25: university?.admissions?.ACT?.perc25 || null,
+    act_perc50: university?.admissions?.ACT?.perc50 || null,
+    act_perc75: university?.admissions?.ACT?.perc75 || null,
+    cgpa_min: university?.admissions?.CGPA?.min || null,
+    cgpa_avg: university?.admissions?.CGPA?.avg || null,
+    cgpa_perc25: university?.admissions?.CGPA?.perc25 || null,
+    cgpa_perc50: university?.admissions?.CGPA?.perc50 || null,
+    cgpa_perc75: university?.admissions?.CGPA?.perc75 || null,
+    programs: university?.programs || [],
+    athletics: university?.athletics || [],
+    extracurriculars: university?.extracurriculars || [],
+    campus_setting: university?.campus_setting || null,
+    school_size: university?.school_size || null,
     // Fix cost per credit mapping to use correct nested structure from API
     cost_per_credit_in_state:
-      university.academics?.cost_per_credit?.in_state || null,
+      university?.academics?.cost_per_credit?.in_state || null,
     cost_per_credit_out_of_state:
-      university.academics?.cost_per_credit?.out_of_state || null,
-    university_group: university.university_group,
-    is_rigor: university.is_rigor || false,
+      university?.academics?.cost_per_credit?.out_of_state || null,
+    university_group: university?.university_group || null,
+    is_rigor: university?.is_rigor || false,
   } as University;
 
-  const universitySourceData = universitySources;
+  const universitySourceData = (universitySources ||
+    []) as UniversityFieldSource[];
   return (
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
       <UniversityStoreUpdater
         universityId={unId}
-        universityName={university.name || ""}
-        universityStatus={university.status || ""}
+        universityName={university?.name || ""}
+        universityStatus={university?.status || ""}
       />
 
       <h1 className="font-bold text-2xl px-6 py-4 flex items-center gap-2 border-b bg-white sticky top-0 z-10">
@@ -175,19 +128,19 @@ export default async function University({
         <div className="flex items-center gap-2">
           Editing{" "}
           <CardIdDisplay
-            sCardId={university.s_card_id}
-            name={university.name || ""}
+            sCardId={university?.s_card_id || 0}
+            name={university?.name || ""}
           />
         </div>
 
         {/* Request for Approval Button */}
-        {(university.status?.toLowerCase() === "draft" ||
-          university.status?.toLowerCase() === "ready" ||
-          university.status?.toLowerCase() === "rejected") && (
-          <ApprovalButton universityId={university.id} />
+        {(university?.status?.toLowerCase() === "draft" ||
+          university?.status?.toLowerCase() === "ready" ||
+          university?.status?.toLowerCase() === "rejected") && (
+          <ApprovalButton universityId={university?.id || ""} />
         )}
-        {university.status?.toLowerCase() === "pending_approval" && (
-          <ApproveRejectButton universityId={university.id} />
+        {university?.status?.toLowerCase() === "pending_approval" && (
+          <ApproveRejectButton universityId={university?.id || ""} />
         )}
       </h1>
 

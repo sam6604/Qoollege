@@ -3,12 +3,25 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import toast from "react-hot-toast";
 import type { University } from "@/types/admin-universtiy";
 import type { FlatFeePricingRule, DesignationType } from "@/types/pricing";
-import { flatFeePricingService } from "@/lib/api/flat-fee-pricing-rules";
-import { DEGREE_TYPES, getApiValue, getDisplayName } from "@/constants/degree-types";
+import {
+  upsertFlatFeePricingOverride,
+  deleteFlatFeePricingOverride,
+} from "@/lib/actions/admin/pricing";
+import {
+  DEGREE_TYPES,
+  getApiValue,
+  getDisplayName,
+} from "@/constants/degree-types";
 
 interface OverrideRow {
   id: string;
@@ -71,7 +84,11 @@ export function FlatFeeOverrideRow({
     }
 
     const outOfStateFeeNum = parseFloat(localOutOfStateFee);
-    if (!localOutOfStateFee || isNaN(outOfStateFeeNum) || outOfStateFeeNum < 0) {
+    if (
+      !localOutOfStateFee ||
+      isNaN(outOfStateFeeNum) ||
+      outOfStateFeeNum < 0
+    ) {
       newErrors.outOfStateFee = "Please enter a valid positive number";
     }
 
@@ -92,7 +109,7 @@ export function FlatFeeOverrideRow({
       };
 
       // Use upsert method which handles both create and update
-      await flatFeePricingService.upsertOverride(
+      await upsertFlatFeePricingOverride(
         university.id,
         getApiValue(localDegreeType) as DesignationType,
         {
@@ -124,7 +141,7 @@ export function FlatFeeOverrideRow({
 
     setIsLoading(true);
     try {
-      await flatFeePricingService.deleteOverride(
+      await deleteFlatFeePricingOverride(
         university.id,
         getApiValue(override.degreeType) as DesignationType
       );
@@ -161,7 +178,8 @@ export function FlatFeeOverrideRow({
   // Filter out already selected degrees, but allow the current row's degree
   const availableDegrees = DEGREE_TYPES.filter(
     (degree) =>
-      !selectedDegrees.includes(degree.display) || degree.display === override.degreeType
+      !selectedDegrees.includes(degree.display) ||
+      degree.display === override.degreeType
   );
 
   if (isEditing) {
@@ -169,7 +187,9 @@ export function FlatFeeOverrideRow({
       <div className="grid grid-cols-12 gap-4 border border-gray-200 rounded-lg p-3 bg-gray-50">
         <div className="col-span-4 space-y-1">
           <Select value={localDegreeType} onValueChange={setLocalDegreeType}>
-            <SelectTrigger className={`w-full ${errors.degreeType ? "border-red-500" : ""}`}>
+            <SelectTrigger
+              className={`w-full ${errors.degreeType ? "border-red-500" : ""}`}
+            >
               <SelectValue placeholder="Select degree type" />
             </SelectTrigger>
             <SelectContent>
@@ -180,7 +200,9 @@ export function FlatFeeOverrideRow({
               ))}
             </SelectContent>
           </Select>
-          {errors.degreeType && <p className="text-xs text-red-500">{errors.degreeType}</p>}
+          {errors.degreeType && (
+            <p className="text-xs text-red-500">{errors.degreeType}</p>
+          )}
         </div>
 
         <div className="col-span-3 space-y-1">
@@ -193,7 +215,9 @@ export function FlatFeeOverrideRow({
             onChange={(e) => setLocalInStateFee(e.target.value)}
             className={errors.inStateFee ? "border-red-500" : ""}
           />
-          {errors.inStateFee && <p className="text-xs text-red-500">{errors.inStateFee}</p>}
+          {errors.inStateFee && (
+            <p className="text-xs text-red-500">{errors.inStateFee}</p>
+          )}
         </div>
 
         <div className="col-span-3 space-y-1">
@@ -206,14 +230,21 @@ export function FlatFeeOverrideRow({
             onChange={(e) => setLocalOutOfStateFee(e.target.value)}
             className={errors.outOfStateFee ? "border-red-500" : ""}
           />
-          {errors.outOfStateFee && <p className="text-xs text-red-500">{errors.outOfStateFee}</p>}
+          {errors.outOfStateFee && (
+            <p className="text-xs text-red-500">{errors.outOfStateFee}</p>
+          )}
         </div>
 
         <div className="col-span-2 flex gap-2">
           <Button onClick={handleSave} disabled={isLoading} size="sm">
             {isLoading ? "..." : "Save"}
           </Button>
-          <Button variant="ghost" onClick={handleCancel} disabled={isLoading} size="sm">
+          <Button
+            variant="ghost"
+            onClick={handleCancel}
+            disabled={isLoading}
+            size="sm"
+          >
             Cancel
           </Button>
         </div>
@@ -229,11 +260,15 @@ export function FlatFeeOverrideRow({
       </div>
 
       <div className="col-span-3">
-        <span className="text-sm">${override.inStateFee?.toFixed(2) || "0.00"}</span>
+        <span className="text-sm">
+          ${override.inStateFee?.toFixed(2) || "0.00"}
+        </span>
       </div>
 
       <div className="col-span-3">
-        <span className="text-sm">${override.outOfStateFee?.toFixed(2) || "0.00"}</span>
+        <span className="text-sm">
+          ${override.outOfStateFee?.toFixed(2) || "0.00"}
+        </span>
       </div>
 
       <div className="col-span-2 flex gap-2">
@@ -246,7 +281,12 @@ export function FlatFeeOverrideRow({
         >
           Edit
         </Button>
-        <Button variant="ghost" size="sm" onClick={handleDelete} disabled={isLoading}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleDelete}
+          disabled={isLoading}
+        >
           Delete
         </Button>
       </div>

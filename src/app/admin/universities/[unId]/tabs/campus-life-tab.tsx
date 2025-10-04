@@ -38,17 +38,21 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "react-hot-toast";
-import { universityService } from "@/lib/api/university-service";
-import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import AthleticsTab from "@/app/(dashboard)/preferences/tabs/athletics-tab";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
-
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { updateUniversity } from "@/lib/actions/admin/universities";
 
 interface CampusLifeTabProps {
   university: University;
-  universitySourceData: UniversityFieldSource[]
+  universitySourceData: UniversityFieldSource[];
   updateUniversityArrayData: <K extends keyof University>(
     section: K,
     value: any
@@ -70,25 +74,32 @@ const getEmptyExtraCurricular = (): Partial<Extracurricular> => ({
 
 // Group athletics by gender, excluding non-meaningful values
 const groupAthletics = (athletics: Athletic[]) => {
-  const groups: { [key: string]: Athletic[] } = {}
-  const ungrouped: Athletic[] = []
+  const groups: { [key: string]: Athletic[] } = {};
+  const ungrouped: Athletic[] = [];
 
   athletics.forEach((athletic) => {
     const gender = athletic.gender?.toLowerCase();
 
     // Check if gender is meaningful (not null, empty, "no", "null", etc.)
-    if (!gender || gender === "null" || gender === "no" || gender === "none" || gender === "" || gender === "n/a") {
+    if (
+      !gender ||
+      gender === "null" ||
+      gender === "no" ||
+      gender === "none" ||
+      gender === "" ||
+      gender === "n/a"
+    ) {
       ungrouped.push(athletic);
     } else {
       if (!groups[athletic.gender]) {
-        groups[athletic.gender] = []
+        groups[athletic.gender] = [];
       }
       groups[athletic.gender].push(athletic);
     }
   });
 
-  return { groups, ungrouped }
-}
+  return { groups, ungrouped };
+};
 
 export default function CampusLifeTab({
   university,
@@ -98,14 +109,14 @@ export default function CampusLifeTab({
   hasChanges,
   isSaving: parentIsSaving,
 }: CampusLifeTabProps) {
-  const queryClient = useQueryClient();
+  const router = useRouter();
 
   // Local state for UI
   const [activeSubTab, setActiveSubTab] = useState("athletics");
   const [localAthletics, setLocalAthletics] = useState<Athletic[]>(
     Array.isArray(university.athletics) ? [...university.athletics] : []
   );
-  console.log('this is campus tab: ',university.athletics);
+  console.log("this is campus tab: ", university.athletics);
   const [localExtracurriculars, setLocalExtracurriculars] = useState<
     Extracurricular[]
   >(
@@ -114,7 +125,8 @@ export default function CampusLifeTab({
       : []
   );
 
-  const boundGetSources = (field: string) => getSources(field, universitySourceData);
+  const boundGetSources = (field: string) =>
+    getSources(field, universitySourceData);
 
   // Local copy of the entire university object
   const [localUniversity, setLocalUniversity] = useState<University>({
@@ -122,9 +134,8 @@ export default function CampusLifeTab({
   });
 
   // Form state
-  const [newAthletic, setNewAthletic] = useState<Partial<Athletic>>(
-    getEmptyAthletic()
-  );
+  const [newAthletic, setNewAthletic] =
+    useState<Partial<Athletic>>(getEmptyAthletic());
   const [newExtracurricular, setNewExtracurricular] = useState<
     Partial<Extracurricular>
   >(getEmptyExtraCurricular());
@@ -146,18 +157,29 @@ export default function CampusLifeTab({
     "athletic"
   );
   const [athleticsSearchQuery, setAthleticsSearchQuery] = useState("");
-  const [extracurricularsSearchQuery, setExtracurricularsSearchQuery] = useState("");
+  const [extracurricularsSearchQuery, setExtracurricularsSearchQuery] =
+    useState("");
 
   // Filter athletics based on search query
-  const filteredAthletics = localAthletics.filter(athletic =>
-    athletic.title.toLowerCase().includes(athleticsSearchQuery.toLowerCase()) ||
-    athletic.gender?.toLowerCase().includes(athleticsSearchQuery.toLowerCase()) ||
-    athletic.division?.toLowerCase().includes(athleticsSearchQuery.toLowerCase())
+  const filteredAthletics = localAthletics.filter(
+    (athletic) =>
+      athletic.title
+        .toLowerCase()
+        .includes(athleticsSearchQuery.toLowerCase()) ||
+      athletic.gender
+        ?.toLowerCase()
+        .includes(athleticsSearchQuery.toLowerCase()) ||
+      athletic.division
+        ?.toLowerCase()
+        .includes(athleticsSearchQuery.toLowerCase())
   );
 
   // Filter extracurriculars based on search query
-  const filteredExtracurriculars = localExtracurriculars.filter(extracurricular =>
-    extracurricular.title.toLowerCase().includes(extracurricularsSearchQuery.toLowerCase())
+  const filteredExtracurriculars = localExtracurriculars.filter(
+    (extracurricular) =>
+      extracurricular.title
+        .toLowerCase()
+        .includes(extracurricularsSearchQuery.toLowerCase())
   );
 
   // Sync local state with university when it changes
@@ -175,22 +197,16 @@ export default function CampusLifeTab({
     }
   }, [university, isSaving]);
 
-  // Direct API save function
+  // Direct API save function using server action
   const saveToAPI = async (
     updatedUniversity: University,
     shouldNavigate = false
   ) => {
     try {
-      const result = await universityService.updateUniversity(
-        updatedUniversity.id,
-        updatedUniversity
-      );
+      await updateUniversity(updatedUniversity.id, updatedUniversity);
 
-      // Update the cache with the new data
-      queryClient.setQueryData(["university", updatedUniversity.id], result);
-
-      // Invalidate the universities list query
-      queryClient.invalidateQueries({ queryKey: ["universities"] });
+      // Refresh the router to get latest data
+      router.refresh();
 
       // Only update parent state if we want to navigate
       if (shouldNavigate) {
@@ -312,7 +328,8 @@ export default function CampusLifeTab({
 
       if (success) {
         toast.success(
-          `${deleteType === "athletic" ? "Athletic" : "Extracurricular"} "${itemToDelete.title
+          `${deleteType === "athletic" ? "Athletic" : "Extracurricular"} "${
+            itemToDelete.title
           }" deleted successfully`
         );
       } else {
@@ -353,11 +370,11 @@ export default function CampusLifeTab({
         updatedAthletics = localAthletics.map((athletic) =>
           athletic.id === editingAthleticId
             ? {
-              ...athletic,
-              title: newAthletic.title || "",
-              gender: newAthletic.gender || "Male",
-              division: newAthletic.division || "",
-            }
+                ...athletic,
+                title: newAthletic.title || "",
+                gender: newAthletic.gender || "Male",
+                division: newAthletic.division || "",
+              }
             : athletic
         );
       } else {
@@ -425,13 +442,14 @@ export default function CampusLifeTab({
 
       if (editingExtracurricularId !== null) {
         // Update existing extracurricular
-        updatedExtracurriculars = localExtracurriculars.map((extracurricular) =>
-          extracurricular.id === editingExtracurricularId
-            ? {
-              ...extracurricular,
-              title: newExtracurricular.title || "",
-            }
-            : extracurricular
+        updatedExtracurriculars = localExtracurriculars.map(
+          (extracurricular) =>
+            extracurricular.id === editingExtracurricularId
+              ? {
+                  ...extracurricular,
+                  title: newExtracurricular.title || "",
+                }
+              : extracurricular
         );
       } else {
         // Add new extracurricular
@@ -544,7 +562,7 @@ export default function CampusLifeTab({
           <TabsContent value="athletics" className="space-y-4 pt-4">
             <div className="flex w-full gap-5">
               <div className="w-[30%] space-y-4">
-                <div className="space-y-3">                  
+                <div className="space-y-3">
                   {/* Search Input */}
                   <div className="relative">
                     <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
@@ -560,81 +578,99 @@ export default function CampusLifeTab({
                   <div className="flex flex-col gap-2 px-2">
                     {(() => {
                       const { groups, ungrouped } = groupAthletics(
-                        filteredAthletics.sort((a, b) => a.title.localeCompare(b.title)),
-                      )
-                      const hasGroups = Object.keys(groups).length > 0
-                      const hasUngrouped = ungrouped.length > 0
+                        filteredAthletics.sort((a, b) =>
+                          a.title.localeCompare(b.title)
+                        )
+                      );
+                      const hasGroups = Object.keys(groups).length > 0;
+                      const hasUngrouped = ungrouped.length > 0;
 
                       return (
                         <>
                           <Accordion type="multiple" className="w-full">
-                            {Object.entries(groups).map(([gender, athletics]) => (
-                              <AccordionItem key={gender} value={gender}>
-                                <AccordionTrigger className="text-xs py-2">
-                                  {gender} ({athletics.length})
-                                </AccordionTrigger>
-                                <AccordionContent>
-                                  <div className="flex flex-col gap-1 pl-2">
-                                    {athletics.map((sport: Athletic) => (
-                                      <div
-                                        key={sport.id}
-                                        className="flex justify-between items-center gap-2 p-1 rounded"
-                                      >
-                                        <Tooltip delayDuration={300}>
-                                          <TooltipTrigger asChild>
-                                            <Button
-                                              variant="ghost"
-                                              className="flex-1 w-14 text-xs justify-start truncate"
-                                            >
-                                              <span className="truncate w-full text-left">{sport.title}</span>
-                                            </Button>
-                                          </TooltipTrigger>
-                                          <TooltipContent>
-                                            <p className="text-xs">{sport.title}</p>
-                                          </TooltipContent>
-                                        </Tooltip>
-                                        <div className="flex gap-1">
+                            {Object.entries(groups).map(
+                              ([gender, athletics]) => (
+                                <AccordionItem key={gender} value={gender}>
+                                  <AccordionTrigger className="text-xs py-2">
+                                    {gender} ({athletics.length})
+                                  </AccordionTrigger>
+                                  <AccordionContent>
+                                    <div className="flex flex-col gap-1 pl-2">
+                                      {athletics.map((sport: Athletic) => (
+                                        <div
+                                          key={sport.id}
+                                          className="flex justify-between items-center gap-2 p-1 rounded"
+                                        >
                                           <Tooltip delayDuration={300}>
                                             <TooltipTrigger asChild>
                                               <Button
                                                 variant="ghost"
-                                                size="icon"
-                                                className="h-6 w-6 shrink-0"
-                                                onClick={() => loadSportForEdit(sport)}
+                                                className="flex-1 w-14 text-xs justify-start truncate"
                                               >
-                                                <Pencil className="h-3 w-3" />
+                                                <span className="truncate w-full text-left">
+                                                  {sport.title}
+                                                </span>
                                               </Button>
                                             </TooltipTrigger>
                                             <TooltipContent>
-                                              <p className="text-xs">Edit athletic</p>
+                                              <p className="text-xs">
+                                                {sport.title}
+                                              </p>
                                             </TooltipContent>
                                           </Tooltip>
-                                          <Tooltip delayDuration={300}>
-                                            <TooltipTrigger asChild>
-                                              <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
-                                                onClick={() => handleDeleteAthletic(sport)}
-                                              >
-                                                <Trash2 className="h-3 w-3" />
-                                              </Button>
-                                            </TooltipTrigger>
-                                            <TooltipContent>
-                                              <p className="text-xs">Delete athletic</p>
-                                            </TooltipContent>
-                                          </Tooltip>
+                                          <div className="flex gap-1">
+                                            <Tooltip delayDuration={300}>
+                                              <TooltipTrigger asChild>
+                                                <Button
+                                                  variant="ghost"
+                                                  size="icon"
+                                                  className="h-6 w-6 shrink-0"
+                                                  onClick={() =>
+                                                    loadSportForEdit(sport)
+                                                  }
+                                                >
+                                                  <Pencil className="h-3 w-3" />
+                                                </Button>
+                                              </TooltipTrigger>
+                                              <TooltipContent>
+                                                <p className="text-xs">
+                                                  Edit athletic
+                                                </p>
+                                              </TooltipContent>
+                                            </Tooltip>
+                                            <Tooltip delayDuration={300}>
+                                              <TooltipTrigger asChild>
+                                                <Button
+                                                  variant="ghost"
+                                                  size="icon"
+                                                  className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
+                                                  onClick={() =>
+                                                    handleDeleteAthletic(sport)
+                                                  }
+                                                >
+                                                  <Trash2 className="h-3 w-3" />
+                                                </Button>
+                                              </TooltipTrigger>
+                                              <TooltipContent>
+                                                <p className="text-xs">
+                                                  Delete athletic
+                                                </p>
+                                              </TooltipContent>
+                                            </Tooltip>
+                                          </div>
                                         </div>
-                                      </div>
-                                    ))}
-                                  </div>
-                                </AccordionContent>
-                              </AccordionItem>
-                            ))}
+                                      ))}
+                                    </div>
+                                  </AccordionContent>
+                                </AccordionItem>
+                              )
+                            )}
 
                             {hasUngrouped && (
                               <AccordionItem value="other">
-                                <AccordionTrigger className="text-xs py-2">Other ({ungrouped.length})</AccordionTrigger>
+                                <AccordionTrigger className="text-xs py-2">
+                                  Other ({ungrouped.length})
+                                </AccordionTrigger>
                                 <AccordionContent>
                                   <div className="flex flex-col gap-1 pl-2">
                                     {ungrouped.map((sport: Athletic) => (
@@ -648,11 +684,15 @@ export default function CampusLifeTab({
                                               variant="ghost"
                                               className="flex-1 w-14 text-xs justify-start truncate"
                                             >
-                                              <span className="truncate w-full text-left">{sport.title}</span>
+                                              <span className="truncate w-full text-left">
+                                                {sport.title}
+                                              </span>
                                             </Button>
                                           </TooltipTrigger>
                                           <TooltipContent>
-                                            <p className="text-xs">{sport.title}</p>
+                                            <p className="text-xs">
+                                              {sport.title}
+                                            </p>
                                           </TooltipContent>
                                         </Tooltip>
                                         <div className="flex gap-1">
@@ -662,13 +702,17 @@ export default function CampusLifeTab({
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-6 w-6 shrink-0"
-                                                onClick={() => loadSportForEdit(sport)}
+                                                onClick={() =>
+                                                  loadSportForEdit(sport)
+                                                }
                                               >
                                                 <Pencil className="h-3 w-3" />
                                               </Button>
                                             </TooltipTrigger>
                                             <TooltipContent>
-                                              <p className="text-xs">Edit athletic</p>
+                                              <p className="text-xs">
+                                                Edit athletic
+                                              </p>
                                             </TooltipContent>
                                           </Tooltip>
                                           <Tooltip delayDuration={300}>
@@ -677,13 +721,17 @@ export default function CampusLifeTab({
                                                 variant="ghost"
                                                 size="icon"
                                                 className="h-6 w-6 shrink-0 text-destructive hover:text-destructive"
-                                                onClick={() => handleDeleteAthletic(sport)}
+                                                onClick={() =>
+                                                  handleDeleteAthletic(sport)
+                                                }
                                               >
                                                 <Trash2 className="h-3 w-3" />
                                               </Button>
                                             </TooltipTrigger>
                                             <TooltipContent>
-                                              <p className="text-xs">Delete athletic</p>
+                                              <p className="text-xs">
+                                                Delete athletic
+                                              </p>
                                             </TooltipContent>
                                           </Tooltip>
                                         </div>
@@ -697,23 +745,25 @@ export default function CampusLifeTab({
 
                           {localAthletics.length === 0 && (
                             <div className="py-4 text-center text-sm text-muted-foreground">
-                              No athletic programs added yet. Click the + button to add one.
+                              No athletic programs added yet. Click the + button
+                              to add one.
                             </div>
                           )}
-                          {localAthletics.length > 0 && filteredAthletics.length === 0 && (
-                            <div className="py-4 text-center text-sm text-muted-foreground">
-                              No athletics match your search.
-                            </div>
-                          )}
+                          {localAthletics.length > 0 &&
+                            filteredAthletics.length === 0 && (
+                              <div className="py-4 text-center text-sm text-muted-foreground">
+                                No athletics match your search.
+                              </div>
+                            )}
                         </>
-                      )
+                      );
                     })()}
                   </div>
                 </ScrollArea>
-                
+
                 {/* Add Athletic Button - Moved to bottom */}
                 <div className="flex justify-center">
-                  <Button 
+                  <Button
                     onClick={handleShowAddSport}
                     className="w-full h-8 text-xs"
                     variant="outline"
@@ -746,7 +796,12 @@ export default function CampusLifeTab({
                           />
                           {editingAthleticId !== null && (
                             <div className="flex justify-end">
-                              <SourcesPopover field="Athletic Title" sources={boundGetSources(`athletics.${editingAthleticId}.title`)} />
+                              <SourcesPopover
+                                field="Athletic Title"
+                                sources={boundGetSources(
+                                  `athletics.${editingAthleticId}.title`
+                                )}
+                              />
                             </div>
                           )}
                         </div>
@@ -775,7 +830,12 @@ export default function CampusLifeTab({
                           </Select>
                           {editingAthleticId !== null && (
                             <div className="flex justify-end">
-                              <SourcesPopover field="Athletic Gender" sources={boundGetSources(`athletics.${editingAthleticId}.gender`)} />
+                              <SourcesPopover
+                                field="Athletic Gender"
+                                sources={boundGetSources(
+                                  `athletics.${editingAthleticId}.gender`
+                                )}
+                              />
                             </div>
                           )}
                         </div>
@@ -803,10 +863,7 @@ export default function CampusLifeTab({
                           <Select
                             value={String(newAthletic.division || 1)}
                             onValueChange={(value) =>
-                              handleAthleticInputChange(
-                                "division",
-                                value
-                              )
+                              handleAthleticInputChange("division", value)
                             }
                           >
                             <SelectTrigger
@@ -816,15 +873,26 @@ export default function CampusLifeTab({
                               <SelectValue placeholder="Select division number" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="Division 1">Division 1</SelectItem>
-                              <SelectItem value="Division 2">Division 2</SelectItem>
-                              <SelectItem value="Division 3">Division 3</SelectItem>
+                              <SelectItem value="Division 1">
+                                Division 1
+                              </SelectItem>
+                              <SelectItem value="Division 2">
+                                Division 2
+                              </SelectItem>
+                              <SelectItem value="Division 3">
+                                Division 3
+                              </SelectItem>
                               <SelectItem value="NAIA">NAIA</SelectItem>
                             </SelectContent>
                           </Select>
                           {editingAthleticId !== null && (
                             <div className="flex justify-end">
-                              <SourcesPopover field="Athletic Division Number" sources={boundGetSources(`athletics.${editingAthleticId}.div_num`)} />
+                              <SourcesPopover
+                                field="Athletic Division Number"
+                                sources={boundGetSources(
+                                  `athletics.${editingAthleticId}.div_num`
+                                )}
+                              />
                             </div>
                           )}
                         </div>
@@ -866,22 +934,24 @@ export default function CampusLifeTab({
             <div className="flex w-full gap-5">
               <div className="w-[30%] space-y-4">
                 <div className="space-y-3">
-                  
                   {/* Search Input */}
                   <div className="relative">
                     <Search className="absolute left-2 top-2.5 h-3 w-3 text-muted-foreground" />
                     <Input
                       placeholder="Search extracurriculars..."
                       value={extracurricularsSearchQuery}
-                      onChange={(e) => setExtracurricularsSearchQuery(e.target.value)}
+                      onChange={(e) =>
+                        setExtracurricularsSearchQuery(e.target.value)
+                      }
                       className="pl-7 h-8 text-xs"
                     />
                   </div>
                 </div>
                 <ScrollArea className="h-80 mt-2 w-full rounded-md border pb-4">
                   <div className="flex flex-col gap-2 p-2">
-                    {filteredExtracurriculars.sort((a, b) => a.title.localeCompare(b.title)).map(
-                      (curricular: Extracurricular) => (
+                    {filteredExtracurriculars
+                      .sort((a, b) => a.title.localeCompare(b.title))
+                      .map((curricular: Extracurricular) => (
                         <div
                           key={curricular.id}
                           className="flex justify-between items-center gap-2 p-1 rounded"
@@ -940,25 +1010,25 @@ export default function CampusLifeTab({
                             </Tooltip>
                           </div>
                         </div>
-                      )
-                    )}
+                      ))}
                     {localExtracurriculars.length === 0 && (
                       <div className="py-4 text-center text-sm text-muted-foreground">
                         No extracurricular activities added yet. Click the +
                         button to add one.
                       </div>
                     )}
-                    {localExtracurriculars.length > 0 && filteredExtracurriculars.length === 0 && (
-                      <div className="py-4 text-center text-sm text-muted-foreground">
-                        No extracurriculars match your search.
-                      </div>
-                    )}
+                    {localExtracurriculars.length > 0 &&
+                      filteredExtracurriculars.length === 0 && (
+                        <div className="py-4 text-center text-sm text-muted-foreground">
+                          No extracurriculars match your search.
+                        </div>
+                      )}
                   </div>
                 </ScrollArea>
-                
+
                 {/* Add Extracurricular Button - Moved to bottom */}
                 <div className="flex justify-center">
-                  <Button 
+                  <Button
                     onClick={handleShowAddExtraCurricular}
                     className="w-full h-8 text-xs"
                     variant="outline"
@@ -991,7 +1061,12 @@ export default function CampusLifeTab({
                         />
                         {editingExtracurricularId !== null && (
                           <div className="flex justify-end mt-2">
-                            <SourcesPopover field="Extra-Curricular Activity" sources={boundGetSources(`extracurriculars.${editingExtracurricularId}.title`)} />
+                            <SourcesPopover
+                              field="Extra-Curricular Activity"
+                              sources={boundGetSources(
+                                `extracurriculars.${editingExtracurricularId}.title`
+                              )}
+                            />
                           </div>
                         )}
                       </div>
@@ -1008,10 +1083,7 @@ export default function CampusLifeTab({
                         </Button>
                         <Button
                           onClick={addOrUpdateExtracurricular}
-                          disabled={
-                            isSaving ||
-                            !newExtracurricular.title
-                          }
+                          disabled={isSaving || !newExtracurricular.title}
                         >
                           {isSaving
                             ? "Saving..."

@@ -1,100 +1,98 @@
-"use client"
+"use client";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Loader2 } from "lucide-react"
-import toast from "react-hot-toast"
-import { fetchWithAuth } from "@/lib/api"
-import { useRouter } from "next/navigation"
-import { tryCatch } from "@/lib/try-catch"
+import { useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
+import toast from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import {
+  approveUniversities,
+  rejectUniversities,
+} from "@/lib/actions/admin/universities";
 
-export default function ApproveRejectButton({ universityId }: { universityId: string }) {
-    const [isApproving, setIsApproving] = useState(false)
-    const [isRejecting, setIsRejecting] = useState(false)
-    const router = useRouter()
-    const handleApprove = async () => {
-        if (!universityId) {
-            toast.error("College ID is missing")
-            return
-        }
+export default function ApproveRejectButton({
+  universityId,
+}: {
+  universityId: string;
+}) {
+  const [isApproving, setIsApproving] = useState(false);
+  const [isRejecting, setIsRejecting] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const router = useRouter();
 
-        setIsApproving(true)
-        try {
-
-            const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/approve`, {
-                method: "POST",
-                body: JSON.stringify([universityId])
-            }
-            )
-
-            if (!response.ok) {
-                const errorData = await response.text()
-                console.error("Error requesting approval:", errorData)
-                throw new Error("Failed to request approval")
-            }
-
-            toast.success("Approval request submitted successfully")
-            router.refresh();
-        } catch (error) {
-            console.error("Error requesting approval:", error)
-            toast.error("Failed to request approval. Please try again.")
-        } finally {
-            setIsApproving(false)
-        }
+  const handleApprove = () => {
+    if (!universityId) {
+      toast.error("College ID is missing");
+      return;
     }
 
-    const handleReject = async () => {
-        if (!universityId) {
-            toast.error("College ID is missing")
-            return
-        }
+    setIsApproving(true);
+    startTransition(async () => {
+      try {
+        await approveUniversities([universityId]);
+        toast.success("College approved successfully");
+        router.refresh();
+      } catch (error) {
+        console.error("Error approving college:", error);
+        toast.error("Failed to approve college. Please try again.");
+      } finally {
+        setIsApproving(false);
+      }
+    });
+  };
 
-        setIsRejecting(true)
-
-        try {
-            const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/reject`, {
-                method: "POST",
-                body: JSON.stringify([universityId])
-            })
-
-            if (!response.ok) {
-                const errorData = await response.text()
-                console.error("Error requesting reject:", errorData)
-                throw new Error("Failed to request reject")
-            }
-
-            toast.success("Reject request submitted successfully")
-            router.refresh();
-        } catch (error) {
-            console.error("Error rejecting approval:", error)
-            toast.error("Failed to reject approval. Please try again.")
-        } finally {
-            setIsRejecting(false)
-        }
+  const handleReject = () => {
+    if (!universityId) {
+      toast.error("College ID is missing");
+      return;
     }
 
-    return (
-        <div className="flex items-center gap-2 ml-auto">
-            <Button variant="outline" onClick={handleReject} disabled={isApproving || isRejecting} className="ml-auto">
-                {isRejecting ? (
-                    <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Rejecting...
-                    </>
-                ) : (
-                    "Reject"
-                )}
-            </Button>
-            <Button onClick={handleApprove} disabled={isRejecting || isApproving} className="ml-auto">
-                {isApproving ? (
-                    <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Approving...
-                    </>
-                ) : (
-                    "Approve"
-                )}
-            </Button>
-        </div>
-    )
+    setIsRejecting(true);
+    startTransition(async () => {
+      try {
+        await rejectUniversities([universityId]);
+        toast.success("College rejected successfully");
+        router.refresh();
+      } catch (error) {
+        console.error("Error rejecting college:", error);
+        toast.error("Failed to reject college. Please try again.");
+      } finally {
+        setIsRejecting(false);
+      }
+    });
+  };
+
+  return (
+    <div className="flex items-center gap-2 ml-auto">
+      <Button
+        variant="outline"
+        onClick={handleReject}
+        disabled={isApproving || isRejecting || isPending}
+        className="ml-auto"
+      >
+        {isRejecting ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Rejecting...
+          </>
+        ) : (
+          "Reject"
+        )}
+      </Button>
+      <Button
+        onClick={handleApprove}
+        disabled={isRejecting || isApproving || isPending}
+        className="ml-auto"
+      >
+        {isApproving ? (
+          <>
+            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            Approving...
+          </>
+        ) : (
+          "Approve"
+        )}
+      </Button>
+    </div>
+  );
 }

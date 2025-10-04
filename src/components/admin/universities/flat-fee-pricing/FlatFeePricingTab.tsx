@@ -1,16 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import type { University } from "@/types/admin-universtiy";
-import type { FlatFeePricingRule, PricingType } from "@/types/pricing";
-import { flatFeePricingService } from "@/lib/api/flat-fee-pricing-rules";
-import { universityService } from "@/lib/api/university-service";
+import type { FlatFeePricingRule } from "@/types/pricing";
 import { ProgramCountInfo } from "./ProgramCountInfo";
 import { DefaultPricingSection } from "./DefaultPricingSection";
 import { DegreeOverridesSection } from "./DegreeOverridesSection";
+import { getUniversityById } from "@/lib/actions/admin/universities";
+import {
+  getDefaultFlatFeePricing,
+  getFlatFeePricingOverrides,
+} from "@/lib/actions/admin/pricing";
 
 interface FlatFeePricingTabProps {
   university: University;
@@ -25,49 +26,62 @@ export default function FlatFeePricingTab({
   isSaving = false,
   onHelpClick,
 }: FlatFeePricingTabProps) {
-  // Fetch current university data to get accurate program count
-  const { data: currentUniversityData } = useQuery({
-    queryKey: ["university", university.id],
-    queryFn: () => universityService.getUniversity(university.id),
-    enabled: !!university.id,
-  });
+  const [currentUniversityData, setCurrentUniversityData] = useState<any>(null);
+  const [defaultRule, setDefaultRule] = useState<FlatFeePricingRule | null>(
+    null
+  );
+  const [overridesData, setOverridesData] = useState<{
+    results: FlatFeePricingRule[];
+    total: number;
+  } | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Count flat fee programs from current data
-  const flatFeeProgramCount = currentUniversityData?.programs?.filter(
-    (program: any) => program.pricing_type === "FLAT_FEE"
-  ).length || 0;
+  const flatFeeProgramCount =
+    currentUniversityData?.programs?.filter(
+      (program: any) => program.pricing_type === "FLAT_FEE"
+    ).length || 0;
 
-  // Fetch default flat fee pricing rule
-  const {
-    data: defaultRule,
-    refetch: refetchDefaultRule,
-    isLoading: isLoadingDefault,
-  } = useQuery({
-    queryKey: ["flatFeeDefaultRule", university.id],
-    queryFn: () => flatFeePricingService.getDefaultRule(university.id),
-    enabled: !!university.id,
-  });
+  // Fetch all data using server actions
+  const fetchData = async () => {
+    if (!university.id) return;
 
-  // Fetch degree-specific overrides
-  const {
-    data: overridesData,
-    refetch: refetchOverrides,
-    isLoading: isLoadingOverrides,
-  } = useQuery({
-    queryKey: ["flatFeeOverrides", university.id],
-    queryFn: () => flatFeePricingService.getOverrides(university.id),
-    enabled: !!university.id,
-  });
+    setIsLoading(true);
+    try {
+      const [universityData, defaultPricing, overrides] = await Promise.all([
+        getUniversityById(university.id),
+        getDefaultFlatFeePricing(university.id),
+        getFlatFeePricingOverrides(university.id),
+      ]);
+
+      setCurrentUniversityData(universityData);
+      setDefaultRule(defaultPricing);
+      setOverridesData(overrides);
+    } catch (error) {
+      console.error("Error fetching flat fee pricing data:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Initial data fetch
+  useEffect(() => {
+    fetchData();
+  }, [university.id]);
 
   const handleDefaultRuleChange = () => {
-    refetchDefaultRule();
+    // Refetch default rule after changes
+    if (university.id) {
+      getDefaultFlatFeePricing(university.id).then(setDefaultRule);
+    }
   };
 
   const handleOverridesChange = () => {
-    refetchOverrides();
+    // Refetch overrides after changes
+    if (university.id) {
+      getFlatFeePricingOverrides(university.id).then(setOverridesData);
+    }
   };
-
-  const isLoading = isLoadingDefault || isLoadingOverrides;
 
   return (
     <div className="space-y-6">
@@ -97,11 +111,7 @@ export default function FlatFeePricingTab({
 
       {/* Save Button */}
       <div className="flex justify-end pt-4 border-t">
-        <Button
-          onClick={onSave}
-          disabled={isSaving}
-          className="min-w-[120px]"
-        >
+        <Button onClick={onSave} disabled={isSaving} className="min-w-[120px]">
           {isSaving ? "Saving..." : "Continue"}
         </Button>
       </div>

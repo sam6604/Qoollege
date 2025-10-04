@@ -1,18 +1,27 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Calculator, DollarSign, Info, Zap } from "lucide-react";
 import { PricingType } from "@/types/pricing";
-import { flatFeePricingService } from "@/lib/api/flat-fee-pricing-rules";
 import { getApiValue } from "@/constants/degree-types";
 import type { EmptyProgram, PricingOverride } from "@/types/admin-universtiy";
+import type { FlatFeePricingRule } from "@/types/pricing";
+import {
+  getDefaultFlatFeePricing,
+  getFlatFeePricingOverrides,
+} from "@/lib/actions/admin/pricing";
 
 interface DynamicPricingSectionProps {
   program: EmptyProgram;
@@ -33,39 +42,63 @@ export function DynamicPricingSection({
   overridePricingData,
   designation,
 }: DynamicPricingSectionProps) {
+  const [defaultFlatFeeRule, setDefaultFlatFeeRule] =
+    useState<FlatFeePricingRule | null>(null);
+  const [overridesData, setOverridesData] = useState<{
+    results: FlatFeePricingRule[];
+    total: number;
+  } | null>(null);
 
-  // Fetch default flat fee pricing rule
-  const { data: defaultFlatFeeRule } = useQuery({
-    queryKey: ["flatFeeDefaultRule", universityId],
-    queryFn: () => flatFeePricingService.getDefaultRule(universityId),
-    enabled: !!universityId && program.pricing_type === PricingType.FLAT_FEE,
-  });
+  // Fetch flat fee pricing data using server actions
+  useEffect(() => {
+    if (!universityId || program.pricing_type !== PricingType.FLAT_FEE) {
+      return;
+    }
 
-  // Fetch degree-specific overrides
-  const { data: overridesData } = useQuery({
-    queryKey: ["flatFeeOverrides", universityId],
-    queryFn: () => flatFeePricingService.getOverrides(universityId),
-    enabled: !!universityId && program.pricing_type === PricingType.FLAT_FEE,
-  });
+    const fetchPricingData = async () => {
+      try {
+        const [defaultRule, overrides] = await Promise.all([
+          getDefaultFlatFeePricing(universityId),
+          getFlatFeePricingOverrides(universityId),
+        ]);
+        setDefaultFlatFeeRule(defaultRule);
+        setOverridesData(overrides);
+      } catch (error) {
+        console.error("Error fetching flat fee pricing data:", error);
+      }
+    };
+
+    fetchPricingData();
+  }, [universityId, program.pricing_type]);
 
   // Get the applicable flat fee values for this program
   const getApplicableFlatFee = () => {
     if (!defaultFlatFeeRule && !overridesData?.results) return null;
 
     const designationApiValue = getApiValue(designation);
-    const override = overridesData?.results.find(rule => rule.designation === designationApiValue);
+    const override = overridesData?.results.find(
+      (rule) => rule.designation === designationApiValue
+    );
 
-    if (override && override.flat_fee_in_state !== null && override.flat_fee_out_of_state !== null) {
+    if (
+      override &&
+      override.flat_fee_in_state !== null &&
+      override.flat_fee_out_of_state !== null
+    ) {
       return {
         inState: override.flat_fee_in_state,
         outOfState: override.flat_fee_out_of_state,
-        source: 'override',
+        source: "override",
       };
-    } else if (defaultFlatFeeRule && defaultFlatFeeRule.flat_fee_in_state !== null && defaultFlatFeeRule.flat_fee_out_of_state !== null) {
+    } else if (
+      defaultFlatFeeRule &&
+      defaultFlatFeeRule.flat_fee_in_state !== null &&
+      defaultFlatFeeRule.flat_fee_out_of_state !== null
+    ) {
       return {
         inState: defaultFlatFeeRule.flat_fee_in_state,
         outOfState: defaultFlatFeeRule.flat_fee_out_of_state,
-        source: 'default',
+        source: "default",
       };
     }
 
@@ -74,22 +107,36 @@ export function DynamicPricingSection({
 
   // Get the applicable cost per credit for this program
   const getApplicableCostPerCredit = () => {
-    if (!inStateCostPerCredit && !outOfStateCostPerCredit && !overridePricingData) return null;
+    if (
+      !inStateCostPerCredit &&
+      !outOfStateCostPerCredit &&
+      !overridePricingData
+    )
+      return null;
 
     const designationApiValue = getApiValue(designation);
-    const override = overridePricingData?.find(item => item.designation === designationApiValue);
+    const override = overridePricingData?.find(
+      (item) => item.designation === designationApiValue
+    );
 
-    if (override && override.cost_per_credit_in_state !== null && override.cost_per_credit_out_of_state !== null) {
+    if (
+      override &&
+      override.cost_per_credit_in_state !== null &&
+      override.cost_per_credit_out_of_state !== null
+    ) {
       return {
         inState: override.cost_per_credit_in_state,
         outOfState: override.cost_per_credit_out_of_state,
-        source: 'override',
+        source: "override",
       };
-    } else if (inStateCostPerCredit !== null && outOfStateCostPerCredit !== null) {
+    } else if (
+      inStateCostPerCredit !== null &&
+      outOfStateCostPerCredit !== null
+    ) {
       return {
         inState: inStateCostPerCredit,
         outOfState: outOfStateCostPerCredit,
-        source: 'default',
+        source: "default",
       };
     }
 
@@ -100,9 +147,9 @@ export function DynamicPricingSection({
   const applicableCostPerCredit = getApplicableCostPerCredit();
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
@@ -113,7 +160,9 @@ export function DynamicPricingSection({
       <Label className="text-sm font-medium">Pricing Type</Label>
       <Select
         value={program.pricing_type}
-        onValueChange={(value) => onProgramChange("pricing_type", value as PricingType)}
+        onValueChange={(value) =>
+          onProgramChange("pricing_type", value as PricingType)
+        }
       >
         <SelectTrigger className="w-full">
           <SelectValue placeholder="Select pricing type" />
@@ -124,7 +173,9 @@ export function DynamicPricingSection({
               <div className="w-3 h-3 rounded-full bg-gray-400"></div>
               <div className="flex flex-col items-start">
                 <span className="font-medium">Unknown</span>
-                <span className="text-xs text-muted-foreground">Pricing not determined</span>
+                <span className="text-xs text-muted-foreground">
+                  Pricing not determined
+                </span>
               </div>
             </div>
           </SelectItem>
@@ -133,7 +184,9 @@ export function DynamicPricingSection({
               <div className="w-3 h-3 rounded-full bg-blue-500"></div>
               <div className="flex flex-col items-start">
                 <span className="font-medium">Credit-Based</span>
-                <span className="text-xs text-muted-foreground">Price per credit hour</span>
+                <span className="text-xs text-muted-foreground">
+                  Price per credit hour
+                </span>
               </div>
             </div>
           </SelectItem>
@@ -142,7 +195,9 @@ export function DynamicPricingSection({
               <div className="w-3 h-3 rounded-full bg-green-500"></div>
               <div className="flex flex-col items-start">
                 <span className="font-medium">Flat Fee</span>
-                <span className="text-xs text-muted-foreground">Fixed program cost</span>
+                <span className="text-xs text-muted-foreground">
+                  Fixed program cost
+                </span>
               </div>
             </div>
           </SelectItem>
@@ -155,7 +210,8 @@ export function DynamicPricingSection({
     <Alert className="mt-4">
       <Info className="h-4 w-4" />
       <AlertDescription>
-        Select <strong>Credit-Based</strong> or <strong>Flat Fee</strong> to see pricing options and configure costs for this program.
+        Select <strong>Credit-Based</strong> or <strong>Flat Fee</strong> to see
+        pricing options and configure costs for this program.
       </AlertDescription>
     </Alert>
   );
@@ -176,8 +232,11 @@ export function DynamicPricingSection({
               <span className="text-sm font-medium text-blue-900">
                 Cost per credit for this program level
               </span>
-              {applicableCostPerCredit.source === 'override' && (
-                <Badge variant="secondary" className="bg-orange-100 text-orange-700">
+              {applicableCostPerCredit.source === "override" && (
+                <Badge
+                  variant="secondary"
+                  className="bg-orange-100 text-orange-700"
+                >
                   Override
                 </Badge>
               )}
@@ -185,11 +244,15 @@ export function DynamicPricingSection({
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-blue-700">In-State:</span>{" "}
-                <span className="font-semibold">{formatCurrency(applicableCostPerCredit.inState)}</span>
+                <span className="font-semibold">
+                  {formatCurrency(applicableCostPerCredit.inState)}
+                </span>
               </div>
               <div>
                 <span className="text-blue-700">Out-of-State:</span>{" "}
-                <span className="font-semibold">{formatCurrency(applicableCostPerCredit.outOfState)}</span>
+                <span className="font-semibold">
+                  {formatCurrency(applicableCostPerCredit.outOfState)}
+                </span>
               </div>
             </div>
           </div>
@@ -197,7 +260,8 @@ export function DynamicPricingSection({
           <Alert className="mb-4">
             <Info className="h-4 w-4" />
             <AlertDescription>
-              No cost per credit configured for this program level. Set up pricing rules in the Credit-Based Pricing tab.
+              No cost per credit configured for this program level. Set up
+              pricing rules in the Credit-Based Pricing tab.
             </AlertDescription>
           </Alert>
         )}
@@ -211,7 +275,12 @@ export function DynamicPricingSection({
               min="0"
               step="0.5"
               value={program.credits?.toString() || ""}
-              onChange={(e) => onProgramChange("credits", e.target.value ? Number(e.target.value) : null)}
+              onChange={(e) =>
+                onProgramChange(
+                  "credits",
+                  e.target.value ? Number(e.target.value) : null
+                )
+              }
               placeholder="Enter total program credits"
               className="mt-1"
             />
@@ -223,13 +292,17 @@ export function DynamicPricingSection({
                 <div>
                   <span className="text-green-700">Total In-State:</span>{" "}
                   <span className="font-semibold text-green-800">
-                    {formatCurrency(applicableCostPerCredit.inState * program.credits)}
+                    {formatCurrency(
+                      applicableCostPerCredit.inState * program.credits
+                    )}
                   </span>
                 </div>
                 <div>
                   <span className="text-green-700">Total Out-of-State:</span>{" "}
                   <span className="font-semibold text-green-800">
-                    {formatCurrency(applicableCostPerCredit.outOfState * program.credits)}
+                    {formatCurrency(
+                      applicableCostPerCredit.outOfState * program.credits
+                    )}
                   </span>
                 </div>
               </div>
@@ -256,8 +329,11 @@ export function DynamicPricingSection({
               <span className="text-sm font-medium text-green-900">
                 Auto-calculated flat fee for this program level
               </span>
-              {applicableFlatFee.source === 'override' && (
-                <Badge variant="secondary" className="bg-orange-100 text-orange-700">
+              {applicableFlatFee.source === "override" && (
+                <Badge
+                  variant="secondary"
+                  className="bg-orange-100 text-orange-700"
+                >
                   Override
                 </Badge>
               )}
@@ -265,11 +341,15 @@ export function DynamicPricingSection({
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-green-700">In-State:</span>{" "}
-                <span className="font-semibold">{formatCurrency(applicableFlatFee.inState)}</span>
+                <span className="font-semibold">
+                  {formatCurrency(applicableFlatFee.inState)}
+                </span>
               </div>
               <div>
                 <span className="text-green-700">Out-of-State:</span>{" "}
-                <span className="font-semibold">{formatCurrency(applicableFlatFee.outOfState)}</span>
+                <span className="font-semibold">
+                  {formatCurrency(applicableFlatFee.outOfState)}
+                </span>
               </div>
             </div>
           </div>
@@ -291,17 +371,28 @@ export function DynamicPricingSection({
               min="0"
               step="0.01"
               value={program.flat_fee_in_state?.toString() || ""}
-              onChange={(e) => onProgramChange("flat_fee_in_state", e.target.value ? parseFloat(e.target.value) : null)}
-              placeholder={applicableFlatFee ? formatCurrency(applicableFlatFee.inState) : "Enter flat fee"}
+              onChange={(e) =>
+                onProgramChange(
+                  "flat_fee_in_state",
+                  e.target.value ? parseFloat(e.target.value) : null
+                )
+              }
+              placeholder={
+                applicableFlatFee
+                  ? formatCurrency(applicableFlatFee.inState)
+                  : "Enter flat fee"
+              }
               className={
-                program.flat_fee_in_state && applicableFlatFee ?
-                "border-orange-300 focus-visible:ring-orange-500" :
-                ""
+                program.flat_fee_in_state && applicableFlatFee
+                  ? "border-orange-300 focus-visible:ring-orange-500"
+                  : ""
               }
             />
             {program.flat_fee_in_state && applicableFlatFee && (
               <div className="text-xs text-muted-foreground mt-1">
-                <span className="line-through">{formatCurrency(applicableFlatFee.inState)}</span>{" "}
+                <span className="line-through">
+                  {formatCurrency(applicableFlatFee.inState)}
+                </span>{" "}
                 <span className="text-orange-600 font-medium">
                   → {formatCurrency(program.flat_fee_in_state)}
                 </span>
@@ -323,17 +414,28 @@ export function DynamicPricingSection({
               min="0"
               step="0.01"
               value={program.flat_fee_out_of_state?.toString() || ""}
-              onChange={(e) => onProgramChange("flat_fee_out_of_state", e.target.value ? parseFloat(e.target.value) : null)}
-              placeholder={applicableFlatFee ? formatCurrency(applicableFlatFee.outOfState) : "Enter flat fee"}
+              onChange={(e) =>
+                onProgramChange(
+                  "flat_fee_out_of_state",
+                  e.target.value ? parseFloat(e.target.value) : null
+                )
+              }
+              placeholder={
+                applicableFlatFee
+                  ? formatCurrency(applicableFlatFee.outOfState)
+                  : "Enter flat fee"
+              }
               className={
-                program.flat_fee_out_of_state && applicableFlatFee ?
-                "border-orange-300 focus-visible:ring-orange-500" :
-                ""
+                program.flat_fee_out_of_state && applicableFlatFee
+                  ? "border-orange-300 focus-visible:ring-orange-500"
+                  : ""
               }
             />
             {program.flat_fee_out_of_state && applicableFlatFee && (
               <div className="text-xs text-muted-foreground mt-1">
-                <span className="line-through">{formatCurrency(applicableFlatFee.outOfState)}</span>{" "}
+                <span className="line-through">
+                  {formatCurrency(applicableFlatFee.outOfState)}
+                </span>{" "}
                 <span className="text-orange-600 font-medium">
                   → {formatCurrency(program.flat_fee_out_of_state)}
                 </span>
@@ -346,7 +448,8 @@ export function DynamicPricingSection({
           <Alert className="mt-4">
             <Info className="h-4 w-4" />
             <AlertDescription>
-              No default flat fee configured. Set up default pricing in the Flat Fee Pricing tab or enter values manually above.
+              No default flat fee configured. Set up default pricing in the Flat
+              Fee Pricing tab or enter values manually above.
             </AlertDescription>
           </Alert>
         )}
@@ -359,7 +462,8 @@ export function DynamicPricingSection({
       {renderPricingTypeSelector()}
 
       {program.pricing_type === PricingType.UNKNOWN && renderUnknownState()}
-      {program.pricing_type === PricingType.CREDIT_BASED && renderCreditBasedFields()}
+      {program.pricing_type === PricingType.CREDIT_BASED &&
+        renderCreditBasedFields()}
       {program.pricing_type === PricingType.FLAT_FEE && renderFlatFeeFields()}
     </div>
   );

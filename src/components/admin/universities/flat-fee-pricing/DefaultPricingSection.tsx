@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import toast from "react-hot-toast";
 import type { University } from "@/types/admin-universtiy";
 import type { FlatFeePricingRule } from "@/types/pricing";
-import { flatFeePricingService } from "@/lib/api/flat-fee-pricing-rules";
+import { upsertDefaultFlatFeePricing } from "@/lib/actions/admin/pricing";
 
 interface DefaultPricingSectionProps {
   university: University;
@@ -72,7 +72,7 @@ export function DefaultPricingSection({
       };
 
       // Use upsert method which handles both create and update
-      await flatFeePricingService.upsertDefaultRule(data);
+      await upsertDefaultFlatFeePricing(data);
       toast.success("Default flat fee pricing saved successfully");
 
       onRuleChange();
@@ -91,7 +91,8 @@ export function DefaultPricingSection({
     }
     return (
       parseFloat(inStateFee || "0") !== (defaultRule.flat_fee_in_state || 0) ||
-      parseFloat(outOfStateFee || "0") !== (defaultRule.flat_fee_out_of_state || 0)
+      parseFloat(outOfStateFee || "0") !==
+        (defaultRule.flat_fee_out_of_state || 0)
     );
   };
 
@@ -107,7 +108,8 @@ export function DefaultPricingSection({
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          Set default flat fee pricing that applies to all programs unless overridden by degree-specific rules.
+          Set default flat fee pricing that applies to all programs unless
+          overridden by degree-specific rules.
         </p>
       </CardHeader>
       <CardContent className="space-y-4">

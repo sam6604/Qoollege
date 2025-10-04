@@ -26,8 +26,7 @@ import {
   SelectContent,
 } from "@/components/ui/select";
 import CreatableSelect from "react-select/creatable";
-import { useQuery } from "@tanstack/react-query";
-import { fetchWithAuth } from "@/lib/api";
+import { getUniversityGroups } from "@/lib/actions/admin/universities";
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
@@ -60,46 +59,38 @@ export default function DetailsTab({
   >({});
 
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
-  const [groups, setGroups] = useState<Group[]>([])
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [isGroupsLoading, setIsGroupsLoading] = useState(true);
 
-  const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
-    queryKey: ["groupsData"],
-    queryFn: async () => {
+  // Fetch university groups using server action
+  useEffect(() => {
+    const fetchGroups = async () => {
+      setIsGroupsLoading(true);
       try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch university groups");
-        }
-        const data = await response.json();
-
-        return data.map((name: string, index: number) => ({
+        const groupNames = await getUniversityGroups();
+        const groupsData = groupNames.map((name: string) => ({
           id: name,
           name,
         }));
-
+        setGroups(groupsData);
       } catch (error) {
         console.error("Error fetching university groups:", error);
-        throw new Error("Failed to fetch university groups");
+      } finally {
+        setIsGroupsLoading(false);
       }
-    }
-  })
+    };
 
-  useEffect(() => {
-    if (groupsData) {
-      setGroups(groupsData);
-    }
-  }, [groupsData]);
+    fetchGroups();
+  }, []);
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
     numericValue = numericValue.slice(0, 10);
     return numericValue.length === 10
       ? numericValue.replace(
-        /(\d{3})(\d{3})(\d{4})/,
-        (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
-      )
+          /(\d{3})(\d{3})(\d{4})/,
+          (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+        )
       : numericValue;
   };
 
@@ -124,17 +115,15 @@ export default function DetailsTab({
     }
   }, [university.name, university.contact_phone, university.contact_email]);
 
-
   const websiteUrl = ensureUrlProtocol(university.website || "");
   const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || "");
   const logoUrl = ensureUrlProtocol(university.logo_url || "");
 
-
   const handleCreateGroup = (inputValue: string) => {
     // Handle creating a new university group
-    const newGroup = { id: inputValue, name: inputValue };  // Example, adjust as needed
-    setGroups((prev) => [...prev, newGroup]);  // Assuming `groups` is a mutable list, adjust based on your data structure
-    updateUniversityData("university_group", newGroup.name);  // Set the new group
+    const newGroup = { id: inputValue, name: inputValue }; // Example, adjust as needed
+    setGroups((prev) => [...prev, newGroup]); // Assuming `groups` is a mutable list, adjust based on your data structure
+    updateUniversityData("university_group", newGroup.name); // Set the new group
   };
 
   const groupOptions = groups.map((group) => ({
@@ -386,7 +375,7 @@ export default function DetailsTab({
                   id="university_group"
                   instanceId="university_group"
                   isClearable
-                  isDisabled={isCreatingGroup}  // Control this flag to disable while creating a new group
+                  isDisabled={isCreatingGroup} // Control this flag to disable while creating a new group
                   placeholder={
                     isCreatingGroup
                       ? "Creating new group..."
@@ -398,8 +387,12 @@ export default function DetailsTab({
                     const selectedGroup = newValue ? newValue.name : null; // Pass only the 'value' (the ID)
                     updateUniversityData("university_group", selectedGroup); // Pass the selected group ID
                   }}
-                  onCreateOption={handleCreateGroup}  // Function to handle new group creation
-                  value={groupOptions.find(o => o.name === university.university_group) || null}
+                  onCreateOption={handleCreateGroup} // Function to handle new group creation
+                  value={
+                    groupOptions.find(
+                      (o) => o.name === university.university_group
+                    ) || null
+                  }
                   unstyled
                   classNames={{
                     control: ({ isFocused }) =>
@@ -408,7 +401,8 @@ export default function DetailsTab({
                         "placeholder:text-muted-foreground focus-visible:outline-hidden",
                         "disabled:cursor-not-allowed disabled:opacity-50",
                         isFocused && "ring-1 ring-ring",
-                        errors.university_group && "border-destructive ring-destructive"
+                        errors.university_group &&
+                          "border-destructive ring-destructive"
                       ),
                     placeholder: () => "text-muted-foreground",
                     input: () => "text-sm",
@@ -420,11 +414,11 @@ export default function DetailsTab({
                         "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
                         isSelected && "bg-primary text-primary-foreground",
                         isFocused &&
-                        !isSelected &&
-                        "bg-accent text-accent-foreground",
+                          !isSelected &&
+                          "bg-accent text-accent-foreground",
                         !isFocused &&
-                        !isSelected &&
-                        "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                          !isSelected &&
+                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                       ),
                     singleValue: () => "text-foreground",
                     valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -433,8 +427,7 @@ export default function DetailsTab({
                     dropdownIndicator: () =>
                       "p-1 text-muted-foreground hover:text-foreground",
                     indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
-                    noOptionsMessage: () =>
-                      "text-muted-foreground p-2 text-sm",
+                    noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
                     loadingIndicator: () => "text-muted-foreground",
                     loadingMessage: () => "text-muted-foreground p-2 text-sm",
                   }}
