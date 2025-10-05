@@ -1,7 +1,0 @@
-PyPDF2==3.0.1
-tqdm
-google-genai==1.28.*
-pydantic
-python-dotenv==1.0.0
-sqlmodel
-psycopg2-binary

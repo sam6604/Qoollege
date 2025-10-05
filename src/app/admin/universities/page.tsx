@@ -17,6 +17,9 @@ export default async function UniversitiesPage() {
     redirect("/sign-in");
   }
 
+  // By default, users will see only universities assigned to themselves
+  // This is achieved by setting the current user's assignee option as checked
+
   // Fetch initial data server-side
   const [statesData, groupsData, staffUsers] = await Promise.all([
     getStatesWithCounts(),
@@ -43,11 +46,26 @@ export default async function UniversitiesPage() {
   );
 
   // Transform staff users for assignee options
-  const assigneeOptions = ((staffUsers as any[]) || []).map((user: any) => ({
+  // Ensure current user is always in the list and checked by default
+  const staffUsersList = (staffUsers as any[]) || [];
+  const currentUserInList = staffUsersList.find(
+    (user: any) => user.id === userData.id
+  );
+
+  const assigneeOptions = staffUsersList.map((user: any) => ({
     value: user.id,
     label: `${user.firstName || "Unnamed"} ${user.lastName || "User"}`,
-    checked: user.id === userData.id,
+    checked: user.id === userData.id, // Check current user by default
   }));
+
+  // If current user is not in staff list, add them
+  if (!currentUserInList) {
+    assigneeOptions.unshift({
+      value: userData.id,
+      label: `${userData.firstName || "Unnamed"} ${userData.lastName || "User"} (You)`,
+      checked: true,
+    });
+  }
 
   return (
     <div className="container mx-auto">

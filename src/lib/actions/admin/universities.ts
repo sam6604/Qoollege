@@ -514,20 +514,38 @@ export async function updateUniversity(
   }
 
   try {
-    const data = await db.transaction(async (tx) => {
-      // Get existing university
-      const [existingUni] = await tx
+    // Get existing university and existing programs in parallel
+    const [existingUniResult, existingPrograms] = await Promise.all([
+      db
         .select()
         .from(universities)
         .where(eq(universities.id, universityId))
-        .limit(1);
+        .limit(1),
+      db.select().from(programs).where(eq(programs.universityId, universityId)),
+    ]);
 
-      if (!existingUni) {
-        throw new Error("University not found");
-      }
+    const [existingUni] = existingUniResult;
+    if (!existingUni) {
+      throw new Error("University not found");
+    }
 
-      // Update university main fields
-      await tx
+    // Prepare program operations
+    const existingProgramIds = new Set(
+      universityData.programs.filter((p: any) => p.id).map((p: any) => p.id)
+    );
+    const programsToDelete = existingPrograms
+      .filter((p) => !existingProgramIds.has(p.id))
+      .map((p) => p.id);
+
+    const programsToUpdate = universityData.programs.filter((p: any) => p.id);
+    const programsToInsert = universityData.programs.filter((p: any) => !p.id);
+
+    // Prepare all operations to run in parallel
+    const operations: Promise<any>[] = [];
+
+    // 1. Update university main fields
+    operations.push(
+      db
         .update(universities)
         .set({
           name: universityData.name,
@@ -574,30 +592,21 @@ export async function updateUniversity(
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
         })
-        .where(eq(universities.id, universityId));
+        .where(eq(universities.id, universityId))
+    );
 
-      // Handle programs
-      const existingProgramIds = new Set(
-        universityData.programs.filter((p: any) => p.id).map((p: any) => p.id)
+    // 2. Batch delete programs
+    if (programsToDelete.length > 0) {
+      operations.push(
+        db.delete(programs).where(inArray(programs.id, programsToDelete))
       );
+    }
 
-      // Delete programs not in the update
-      const existingPrograms = await tx
-        .select()
-        .from(programs)
-        .where(eq(programs.universityId, universityId));
-
-      for (const existingProgram of existingPrograms) {
-        if (!existingProgramIds.has(existingProgram.id)) {
-          await tx.delete(programs).where(eq(programs.id, existingProgram.id));
-        }
-      }
-
-      // Update or insert programs
-      for (const program of universityData.programs) {
-        if (program.id) {
-          // Update existing
-          await tx
+    // 3. Batch update programs
+    if (programsToUpdate.length > 0) {
+      operations.push(
+        ...programsToUpdate.map((program: any) =>
+          db
             .update(programs)
             .set({
               title: program.title,
@@ -609,10 +618,16 @@ export async function updateUniversity(
               flatFeeInState: program.flat_fee_in_state,
               flatFeeOutOfState: program.flat_fee_out_of_state,
             })
-            .where(eq(programs.id, program.id));
-        } else {
-          // Insert new
-          await tx.insert(programs).values({
+            .where(eq(programs.id, program.id))
+        )
+      );
+    }
+
+    // 4. Batch insert new programs
+    if (programsToInsert.length > 0) {
+      operations.push(
+        db.insert(programs).values(
+          programsToInsert.map((program: any) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: program.title,
@@ -623,17 +638,32 @@ export async function updateUniversity(
             pricingType: program.pricing_type || "UNKNOWN",
             flatFeeInState: program.flat_fee_in_state,
             flatFeeOutOfState: program.flat_fee_out_of_state,
-          });
-        }
-      }
+          }))
+        )
+      );
+    }
 
-      // Delete and recreate athletics
-      await tx
-        .delete(athletics)
-        .where(eq(athletics.universityId, universityId));
+    // 5. Handle athletics - delete then conditionally insert
+    operations.push(
+      db.delete(athletics).where(eq(athletics.universityId, universityId))
+    );
 
-      if (universityData.athletics && universityData.athletics.length > 0) {
-        await tx.insert(athletics).values(
+    // 6. Handle extracurriculars - delete then conditionally insert
+    operations.push(
+      db
+        .delete(extracurriculars)
+        .where(eq(extracurriculars.universityId, universityId))
+    );
+
+    // Execute all operations in parallel
+    await Promise.all(operations);
+
+    // Now insert athletics and extracurriculars if needed
+    const postDeleteOperations: Promise<any>[] = [];
+
+    if (universityData.athletics && universityData.athletics.length > 0) {
+      postDeleteOperations.push(
+        db.insert(athletics).values(
           universityData.athletics.map((a: any) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
@@ -641,74 +671,75 @@ export async function updateUniversity(
             gender: a.gender,
             division: a.division,
           }))
-        );
-      }
+        )
+      );
+    }
 
-      // Delete and recreate extracurriculars
-      await tx
-        .delete(extracurriculars)
-        .where(eq(extracurriculars.universityId, universityId));
-
-      if (
-        universityData.extracurriculars &&
-        universityData.extracurriculars.length > 0
-      ) {
-        await tx.insert(extracurriculars).values(
+    if (
+      universityData.extracurriculars &&
+      universityData.extracurriculars.length > 0
+    ) {
+      postDeleteOperations.push(
+        db.insert(extracurriculars).values(
           universityData.extracurriculars.map((e: any) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: e.title,
           }))
-        );
-      }
+        )
+      );
+    }
 
-      // Fetch and return updated university
-      const [updatedUni] = await tx
-        .select()
-        .from(universities)
-        .where(eq(universities.id, universityId))
-        .limit(1);
+    if (postDeleteOperations.length > 0) {
+      await Promise.all(postDeleteOperations);
+    }
 
-      const [programsData, athleticsData, extracurricularsData] =
-        await Promise.all([
-          tx
-            .select()
-            .from(programs)
-            .where(eq(programs.universityId, universityId)),
-          tx
-            .select()
-            .from(athletics)
-            .where(eq(athletics.universityId, universityId)),
-          tx
-            .select()
-            .from(extracurriculars)
-            .where(eq(extracurriculars.universityId, universityId)),
-        ]);
+    // Fetch and return updated university with all related data in parallel
+    const [updatedUni, programsData, athleticsData, extracurricularsData] =
+      await Promise.all([
+        db
+          .select()
+          .from(universities)
+          .where(eq(universities.id, universityId))
+          .limit(1)
+          .then((rows) => rows[0]),
+        db
+          .select()
+          .from(programs)
+          .where(eq(programs.universityId, universityId)),
+        db
+          .select()
+          .from(athletics)
+          .where(eq(athletics.universityId, universityId)),
+        db
+          .select()
+          .from(extracurriculars)
+          .where(eq(extracurriculars.universityId, universityId)),
+      ]);
 
-      return transformUniversityData({
-        ...updatedUni,
-        programs: programsData.map((p) => ({
-          id: p.id,
-          title: p.title,
-          level: p.level,
-          duration: p.duration,
-          credits: p.credits,
-          cip_code: p.cipCode,
-          pricing_type: p.pricingType,
-          flat_fee_in_state: p.flatFeeInState,
-          flat_fee_out_of_state: p.flatFeeOutOfState,
-        })),
-        athletics: athleticsData.map((a) => ({
-          id: a.id,
-          title: a.title,
-          gender: a.gender,
-          division: a.division,
-        })),
-        extracurriculars: extracurricularsData.map((e) => ({
-          id: e.id,
-          title: e.title,
-        })),
-      });
+    const data = transformUniversityData({
+      ...updatedUni,
+      programs: programsData.map((p) => ({
+        id: p.id,
+        title: p.title,
+        level: p.level,
+        duration: p.duration,
+        credits: p.credits,
+        cip_code: p.cipCode,
+        pricing_type: p.pricingType,
+        flat_fee_in_state: p.flatFeeInState,
+        flat_fee_out_of_state: p.flatFeeOutOfState,
+      })),
+      athletics: athleticsData.map((a) => ({
+        id: a.id,
+        title: a.title,
+        gender: a.gender,
+        division: a.division,
+      })),
+      extracurriculars: extracurricularsData.map((e) => ({
+        id: e.id,
+        title: e.title,
+      })),
     });
 
     revalidatePath(`/admin/universities/${universityId}`);

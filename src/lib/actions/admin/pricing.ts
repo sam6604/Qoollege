@@ -88,6 +88,97 @@ export async function getCPCPricingOverrides(
 }
 
 /**
+ * Upsert (create or update) CPC pricing override by designation
+ * Equivalent to POST/PUT /pricing_rules/overrides in Python backend
+ */
+export async function upsertCPCPricingOverride(
+  universityId: string,
+  designation: DesignationType,
+  costPerCreditInState: number,
+  costPerCreditOutOfState: number
+): Promise<PricingOverride> {
+  try {
+    // Check if override already exists
+    const [existingRule] = await db
+      .select()
+      .from(pricingRules)
+      .where(
+        and(
+          eq(pricingRules.universityId, universityId),
+          eq(pricingRules.designation, designation)
+        )
+      )
+      .limit(1);
+
+    if (existingRule) {
+      // Update existing override
+      const [updated] = await db
+        .update(pricingRules)
+        .set({
+          costPerCreditInState: costPerCreditInState,
+          costPerCreditOutOfState: costPerCreditOutOfState,
+        })
+        .where(eq(pricingRules.id, existingRule.id))
+        .returning();
+
+      return {
+        id: updated.id,
+        university_id: updated.universityId,
+        designation: updated.designation as DesignationType,
+        cost_per_credit_in_state: updated.costPerCreditInState,
+        cost_per_credit_out_of_state: updated.costPerCreditOutOfState,
+      };
+    }
+
+    // Create new override
+    const [newRule] = await db
+      .insert(pricingRules)
+      .values({
+        id: crypto.randomUUID(),
+        universityId: universityId,
+        designation: designation,
+        costPerCreditInState: costPerCreditInState,
+        costPerCreditOutOfState: costPerCreditOutOfState,
+      })
+      .returning();
+
+    return {
+      id: newRule.id,
+      university_id: newRule.universityId,
+      designation: newRule.designation as DesignationType,
+      cost_per_credit_in_state: newRule.costPerCreditInState,
+      cost_per_credit_out_of_state: newRule.costPerCreditOutOfState,
+    };
+  } catch (error) {
+    console.error("Error upserting CPC pricing override:", error);
+    throw error;
+  }
+}
+
+/**
+ * Delete CPC pricing override by designation
+ * Equivalent to DELETE /pricing_rules/overrides/{designation} in Python backend
+ */
+export async function deleteCPCPricingOverride(
+  universityId: string,
+  designation: DesignationType
+): Promise<void> {
+  try {
+    await db
+      .delete(pricingRules)
+      .where(
+        and(
+          eq(pricingRules.universityId, universityId),
+          eq(pricingRules.designation, designation)
+        )
+      );
+  } catch (error) {
+    console.error("Error deleting CPC pricing override:", error);
+    throw error;
+  }
+}
+
+/**
  * Upsert (create or update) default CPC pricing rule
  * Equivalent to POST/PUT /pricing_rules/default in Python backend
  */

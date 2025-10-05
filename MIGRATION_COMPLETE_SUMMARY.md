@@ -26,7 +26,9 @@ Successfully migrated the university management module from `next-auth` + custom
 
 - ✅ `getDefaultCPCPricing()` - Get default cost-per-credit pricing
 - ✅ `getCPCPricingOverrides()` - Get CPC overrides by designation
-- ✅ `upsertDefaultCPCPricing()` - **NEW** - Create/update default CPC pricing rule
+- ✅ `upsertDefaultCPCPricing()` - Create/update default CPC pricing rule
+- ✅ `upsertCPCPricingOverride()` - **NEW** - Create/update CPC override by designation
+- ✅ `deleteCPCPricingOverride()` - **NEW** - Delete CPC override by designation
 - ✅ `getDefaultFlatFeePricing()` - Get default flat-fee pricing
 - ✅ `getFlatFeePricingOverrides()` - Get flat-fee overrides
 - ✅ `upsertDefaultFlatFeePricing()` - Create/update default flat-fee rule
@@ -141,6 +143,13 @@ Successfully migrated the university management module from `next-auth` + custom
 - ✅ Uses `getDefaultFlatFeePricing` and `getFlatFeePricingOverrides` server actions
 - ✅ Fetches flat fee pricing data for program validation
 
+#### `src/components/admin/universities/degree-cost-override-row.tsx`
+
+- ✅ Removed `fetchWithAuth`, `useQueryClient` imports
+- ✅ Uses `upsertCPCPricingOverride` and `deleteCPCPricingOverride` server actions
+- ✅ Uses `useRouter` for refreshing data after mutations
+- ✅ Simplified create/update logic to single upsert call
+
 ### 4. **Files Removed**
 
 - ❌ `src/lib/api/university-service.ts` - No longer needed
@@ -192,15 +201,13 @@ Successfully migrated the university management module from `next-auth` + custom
 - `pricingRules` - Cost-per-credit pricing
 - `flatFeePricingRules` - Flat-fee pricing
 
-## ⚠️ Remaining Old API References (Non-Critical)
+## ✅ Migration Complete - Zero Old API References!
 
-Only **1 file** remains with old API references:
+The entire university management module has been **100% migrated** to Next.js 15 server actions!
 
-- `src/components/admin/universities/degree-cost-override-row.tsx` - Uses `fetchWithAuth` (CPC degree-specific overrides row component)
+**Remaining files:**
 
-**Note:** This is a nested component used for managing CPC pricing overrides by degree type. It can be migrated using the same approach if needed. The main university management flow is **fully migrated** and functional.
-
-**Ignored:** `src/app/admin/universities/page-old-backup.tsx` - Old backup file, can be deleted.
+- `src/app/admin/universities/page-old-backup.tsx` - Old backup file (can be safely deleted)
 
 ## ✨ Testing Checklist
 

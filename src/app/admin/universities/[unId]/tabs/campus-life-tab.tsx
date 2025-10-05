@@ -860,8 +860,9 @@ export default function CampusLifeTab({
                           <Label className="text-xs" htmlFor="athletic-div-num">
                             Division
                           </Label>
+
                           <Select
-                            value={String(newAthletic.division || 1)}
+                            value={newAthletic.division || "Division I"}
                             onValueChange={(value) =>
                               handleAthleticInputChange("division", value)
                             }
@@ -870,17 +871,17 @@ export default function CampusLifeTab({
                               className="text-xs h-8"
                               id="athletic-div-num"
                             >
-                              <SelectValue placeholder="Select division number" />
+                              <SelectValue placeholder="Select division" />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="Division 1">
-                                Division 1
+                              <SelectItem value="Division I">
+                                Division I
                               </SelectItem>
-                              <SelectItem value="Division 2">
-                                Division 2
+                              <SelectItem value="Division II">
+                                Division II
                               </SelectItem>
-                              <SelectItem value="Division 3">
-                                Division 3
+                              <SelectItem value="Division III">
+                                Division III
                               </SelectItem>
                               <SelectItem value="NAIA">NAIA</SelectItem>
                             </SelectContent>

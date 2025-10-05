@@ -104,7 +104,7 @@ export async function getUserAssignmentTable(): Promise<UserAssignment[]> {
         userId: schema.user.id,
         firstName: schema.user.firstName,
         lastName: schema.user.lastName,
-        assigned: count(),
+        assigned: sql<number>`COUNT(${schema.universities.id})`,
         in_review: sql<number>`SUM(CASE WHEN ${schema.universities.status} = ${UniversityStatus.PENDING_APPROVAL} THEN 1 ELSE 0 END)`,
         published: sql<number>`SUM(CASE WHEN ${schema.universities.status} = ${UniversityStatus.PUBLISHED} THEN 1 ELSE 0 END)`,
       })
@@ -122,7 +122,7 @@ export async function getUserAssignmentTable(): Promise<UserAssignment[]> {
         row.firstName && row.lastName
           ? `${row.firstName} ${row.lastName}`
           : "Unnamed User",
-      assigned: row.assigned,
+      assigned: Number(row.assigned) ?? 0,
       in_review: Number(row.in_review) ?? 0,
       published: Number(row.published) ?? 0,
     }));
@@ -310,31 +310,50 @@ export async function getDailyAverages(
 ): Promise<DailyAverages> {
   try {
     const today = new Date();
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - days);
-    startDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
 
-    // Single query for new universities
-    const [newResult] = await db
-      .select({ count: count() })
-      .from(schema.universities)
-      .where(gte(schema.universities.createdAt, startDate.toISOString()));
+    let newUniversityTotal = 0;
+    let publishedUniversityTotal = 0;
 
-    // Single query for published universities
-    const [publishedResult] = await db
-      .select({ count: count() })
-      .from(schema.universities)
-      .where(
-        and(
-          eq(schema.universities.status, UniversityStatus.PUBLISHED),
-          gte(schema.universities.updatedAt, startDate.toISOString())
-        )
-      );
+    // Iterate day by day to match Python backend logic
+    for (let i = 0; i < days; i++) {
+      const day = new Date(today);
+      day.setDate(today.getDate() - (days - i - 1));
+
+      const nextDay = new Date(day);
+      nextDay.setDate(day.getDate() + 1);
+
+      // Count new universities created on this specific day
+      const [newResult] = await db
+        .select({ count: count() })
+        .from(schema.universities)
+        .where(
+          and(
+            gte(schema.universities.createdAt, day.toISOString()),
+            lt(schema.universities.createdAt, nextDay.toISOString())
+          )
+        );
+
+      // Count universities published on this specific day
+      const [publishedResult] = await db
+        .select({ count: count() })
+        .from(schema.universities)
+        .where(
+          and(
+            eq(schema.universities.status, UniversityStatus.PUBLISHED),
+            gte(schema.universities.updatedAt, day.toISOString()),
+            lt(schema.universities.updatedAt, nextDay.toISOString())
+          )
+        );
+
+      newUniversityTotal += newResult?.count ?? 0;
+      publishedUniversityTotal += publishedResult?.count ?? 0;
+    }
 
     return {
-      new_university_daily_avg: Math.floor((newResult?.count ?? 0) / days),
+      new_university_daily_avg: Math.floor(newUniversityTotal / days),
       published_university_daily_avg: Math.floor(
-        (publishedResult?.count ?? 0) / days
+        publishedUniversityTotal / days
       ),
     };
   } catch (error) {
@@ -349,29 +368,45 @@ export async function getDailyAverages(
 export async function getPublishRate(days: number = 7): Promise<PublishRate> {
   try {
     const today = new Date();
-    const startDate = new Date(today);
-    startDate.setDate(today.getDate() - days);
-    startDate.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
 
-    // Single query for scraped universities
-    const [scrapedResult] = await db
-      .select({ count: count() })
-      .from(schema.universities)
-      .where(gte(schema.universities.createdAt, startDate.toISOString()));
+    let scrapedTotal = 0;
+    let publishedTotal = 0;
 
-    // Single query for published universities
-    const [publishedResult] = await db
-      .select({ count: count() })
-      .from(schema.universities)
-      .where(
-        and(
-          eq(schema.universities.status, UniversityStatus.PUBLISHED),
-          gte(schema.universities.updatedAt, startDate.toISOString())
-        )
-      );
+    // Iterate day by day to match Python backend logic
+    for (let i = 0; i < days; i++) {
+      const day = new Date(today);
+      day.setDate(today.getDate() - (days - i - 1));
 
-    const scrapedTotal = scrapedResult?.count ?? 0;
-    const publishedTotal = publishedResult?.count ?? 0;
+      const nextDay = new Date(day);
+      nextDay.setDate(day.getDate() + 1);
+
+      // Count universities scraped (created) on this specific day
+      const [scrapedResult] = await db
+        .select({ count: count() })
+        .from(schema.universities)
+        .where(
+          and(
+            gte(schema.universities.createdAt, day.toISOString()),
+            lt(schema.universities.createdAt, nextDay.toISOString())
+          )
+        );
+
+      // Count universities published on this specific day
+      const [publishedResult] = await db
+        .select({ count: count() })
+        .from(schema.universities)
+        .where(
+          and(
+            eq(schema.universities.status, UniversityStatus.PUBLISHED),
+            gte(schema.universities.updatedAt, day.toISOString()),
+            lt(schema.universities.updatedAt, nextDay.toISOString())
+          )
+        );
+
+      scrapedTotal += scrapedResult?.count ?? 0;
+      publishedTotal += publishedResult?.count ?? 0;
+    }
 
     const publishRate =
       scrapedTotal > 0 ? (publishedTotal / scrapedTotal) * 100 : 0;

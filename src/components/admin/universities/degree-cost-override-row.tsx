@@ -1,29 +1,39 @@
-"use client"
+"use client";
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { fetchWithAuth } from "@/lib/api"
-import type { University } from "@/types/admin-universtiy"
-import { useState, useEffect } from "react"
-import toast from "react-hot-toast"
-import { useQueryClient } from "@tanstack/react-query"
-import { DEGREE_TYPES, getApiValue, getDisplayName } from "@/constants/degree-types"
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import type { University } from "@/types/admin-universtiy";
+import { useState, useEffect } from "react";
+import toast from "react-hot-toast";
+import { DEGREE_TYPES, getApiValue } from "@/constants/degree-types";
+import type { DesignationType } from "@/types/pricing";
+import {
+  upsertCPCPricingOverride,
+  deleteCPCPricingOverride,
+} from "@/lib/actions/admin/pricing";
+import { useRouter } from "next/navigation";
 
 interface OverrideRow {
-  id: number
-  degreeType: string
-  inStateCost: number | null
-  outOfStateCost: number | null
-  isExisting?: boolean
+  id: number;
+  degreeType: string;
+  inStateCost: number | null;
+  outOfStateCost: number | null;
+  isExisting?: boolean;
 }
 
 interface DegreeCostOverrideRowProps {
-  university: University
-  row: OverrideRow
-  onUpdate: (updates: Partial<OverrideRow>) => void
-  onRemove: () => void
-  selectedDegrees?: string[] // List of already selected degrees from other rows
+  university: University;
+  row: OverrideRow;
+  onUpdate: (updates: Partial<OverrideRow>) => void;
+  onRemove: () => void;
+  selectedDegrees?: string[]; // List of already selected degrees from other rows
 }
 
 export default function DegreeCostOverrideRow({
@@ -33,174 +43,156 @@ export default function DegreeCostOverrideRow({
   selectedDegrees = [],
   university,
 }: DegreeCostOverrideRowProps) {
-  const queryClient = useQueryClient()
+  const router = useRouter();
 
   // Local state for editing
-  const [isEditing, setIsEditing] = useState(!row.degreeType) // Start in edit mode if no degree selected
-  const [localDegreeType, setLocalDegreeType] = useState(row.degreeType)
-  const [localInStateCost, setLocalInStateCost] = useState<string>(row.inStateCost?.toString() || "")
-  const [localOutOfStateCost, setLocalOutOfStateCost] = useState<string>(row.outOfStateCost?.toString() || "")
+  const [isEditing, setIsEditing] = useState(!row.degreeType); // Start in edit mode if no degree selected
+  const [localDegreeType, setLocalDegreeType] = useState(row.degreeType);
+  const [localInStateCost, setLocalInStateCost] = useState<string>(
+    row.inStateCost?.toString() || ""
+  );
+  const [localOutOfStateCost, setLocalOutOfStateCost] = useState<string>(
+    row.outOfStateCost?.toString() || ""
+  );
   const [errors, setErrors] = useState<{
-    degreeType?: string
-    inStateCost?: string
-    outOfStateCost?: string
-  }>({})
-  const [isLoading, setIsLoading] = useState(false)
+    degreeType?: string;
+    inStateCost?: string;
+    outOfStateCost?: string;
+  }>({});
+  const [isLoading, setIsLoading] = useState(false);
 
   // Update local state when row prop changes
   useEffect(() => {
-    setLocalDegreeType(row.degreeType)
-    setLocalInStateCost(row.inStateCost?.toString() || "")
-    setLocalOutOfStateCost(row.outOfStateCost?.toString() || "")
-  }, [row.degreeType, row.inStateCost, row.outOfStateCost])
+    setLocalDegreeType(row.degreeType);
+    setLocalInStateCost(row.inStateCost?.toString() || "");
+    setLocalOutOfStateCost(row.outOfStateCost?.toString() || "");
+  }, [row.degreeType, row.inStateCost, row.outOfStateCost]);
 
   const validateForm = () => {
-    const newErrors: typeof errors = {}
+    const newErrors: typeof errors = {};
 
     if (!localDegreeType) {
-      newErrors.degreeType = "Please select a degree type"
+      newErrors.degreeType = "Please select a degree type";
     }
 
-    const inStateCostNum = Number.parseFloat(localInStateCost)
+    const inStateCostNum = Number.parseFloat(localInStateCost);
     if (!localInStateCost || isNaN(inStateCostNum) || inStateCostNum < 0) {
-      newErrors.inStateCost = "Please enter a valid positive number"
+      newErrors.inStateCost = "Please enter a valid positive number";
     }
 
-    const outOfStateCostNum = Number.parseFloat(localOutOfStateCost)
-    if (!localOutOfStateCost || isNaN(outOfStateCostNum) || outOfStateCostNum < 0) {
-      newErrors.outOfStateCost = "Please enter a valid positive number"
+    const outOfStateCostNum = Number.parseFloat(localOutOfStateCost);
+    if (
+      !localOutOfStateCost ||
+      isNaN(outOfStateCostNum) ||
+      outOfStateCostNum < 0
+    ) {
+      newErrors.outOfStateCost = "Please enter a valid positive number";
     }
 
-    setErrors(newErrors)
-    return Object.keys(newErrors).length === 0
-  }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSave = async () => {
-    if (!validateForm()) return
+    if (!validateForm()) return;
 
-    setIsLoading(true)
+    setIsLoading(true);
     try {
-      let endpoint
-      let method
-      let body
+      // Use upsert server action (handles both create and update)
+      await upsertCPCPricingOverride(
+        university.id,
+        getApiValue(localDegreeType) as DesignationType,
+        Number.parseFloat(localInStateCost),
+        Number.parseFloat(localOutOfStateCost)
+      );
 
-      if (row.isExisting) {
-        endpoint = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides/${getApiValue(localDegreeType)}?university_id=${university.id}`
-        method = "PUT"
-        body = {
-          cost_per_credit_in_state: Number.parseFloat(localInStateCost),
-          cost_per_credit_out_of_state: Number.parseFloat(localOutOfStateCost),
-        }
-      } else {
-        endpoint = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides`
-        method = "POST"
-        body = {
-          university_id: university.id,
-          designation: getApiValue(localDegreeType), // Convert display name to API enum value
-          cost_per_credit_in_state: Number.parseFloat(localInStateCost),
-          cost_per_credit_out_of_state: Number.parseFloat(localOutOfStateCost),
-        }
-      }
-
-      const response = await fetchWithAuth(
-        endpoint, {
-        method,
-        body: JSON.stringify(body)
-      })
-
-      if (!response.ok) {
-        const errorBody = await response.json()
-        console.error("API Error Response:", response.status, errorBody)
-        toast.error(errorBody.detail ?? "Failed to save degree override")
-        throw new Error("Failed to save degree override")
-      }
-
-      const data = await response.json()
-      toast.success(`Degree override ${row.isExisting ? "updated" : "created"} successfully`)
-
-      queryClient.invalidateQueries({ queryKey: ["overrideCPC"] })
+      toast.success(
+        `Degree override ${row.isExisting ? "updated" : "created"} successfully`
+      );
 
       const updates: Partial<OverrideRow> = {
         degreeType: localDegreeType,
         inStateCost: Number.parseFloat(localInStateCost),
         outOfStateCost: Number.parseFloat(localOutOfStateCost),
         isExisting: true,
-      }
+      };
 
-      onUpdate(updates)
-      setIsEditing(false)
-      setErrors({})
+      onUpdate(updates);
+      setIsEditing(false);
+      setErrors({});
+
+      // Refresh data
+      router.refresh();
     } catch (error) {
-      console.error("Failed to save override:", error)
+      console.error("Failed to save override:", error);
+      toast.error("Failed to save degree override");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleDelete = async () => {
     if (!row.isExisting) {
       // For new rows, just remove from UI
-      onRemove()
-      return
+      onRemove();
+      return;
     }
 
-    setIsLoading(true)
+    setIsLoading(true);
     try {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides/${getApiValue(row.degreeType)}?university_id=${university.id}`,
-        {
-          method: "DELETE",
-        },
-      )
+      await deleteCPCPricingOverride(
+        university.id,
+        getApiValue(row.degreeType) as DesignationType
+      );
 
-      if (!response.ok) {
-        const errorBody = await response.json()
-        console.error("API Error Response:", response.status, errorBody)
-        toast.error(errorBody.detail ?? "Failed to delete degree override")
-        throw new Error("Failed to delete degree override")
-      }
+      toast.success("Degree override deleted successfully");
+      onRemove();
 
-      toast.success("Degree override deleted successfully")
-      queryClient.invalidateQueries({ queryKey: ["overrideCPC"] })
-      onRemove()
+      // Refresh data
+      router.refresh();
     } catch (error) {
-      console.error("Failed to delete override:", error)
+      console.error("Failed to delete override:", error);
+      toast.error("Failed to delete degree override");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleCancel = () => {
     // Reset to original values
-    setLocalDegreeType(row.degreeType)
-    setLocalInStateCost(row.inStateCost?.toString() || "")
-    setLocalOutOfStateCost(row.outOfStateCost?.toString() || "")
-    setErrors({})
+    setLocalDegreeType(row.degreeType);
+    setLocalInStateCost(row.inStateCost?.toString() || "");
+    setLocalOutOfStateCost(row.outOfStateCost?.toString() || "");
+    setErrors({});
 
     // If this was a new row (no degree type), remove it
     if (!row.degreeType) {
-      onRemove()
+      onRemove();
     } else {
-      setIsEditing(false)
+      setIsEditing(false);
     }
-  }
+  };
 
   const handleEdit = () => {
-    setIsEditing(true)
-    setErrors({})
-  }
+    setIsEditing(true);
+    setErrors({});
+  };
 
   // Filter out already selected degrees, but allow the current row's degree
   const availableDegrees = DEGREE_TYPES.filter(
-    (degree) => !selectedDegrees.includes(degree.display) || degree.display === row.degreeType,
-  )
+    (degree) =>
+      !selectedDegrees.includes(degree.display) ||
+      degree.display === row.degreeType
+  );
 
   if (isEditing) {
     return (
       <div className="flex items-start gap-4 border border-gray-200 rounded-lg p-3 bg-gray-50">
         <div className="flex-1 space-y-1">
           <Select value={localDegreeType} onValueChange={setLocalDegreeType}>
-            <SelectTrigger className={`w-full ${errors.degreeType ? "border-red-500" : ""}`}>
+            <SelectTrigger
+              className={`w-full ${errors.degreeType ? "border-red-500" : ""}`}
+            >
               <SelectValue placeholder="Select degree type" />
             </SelectTrigger>
             <SelectContent>
@@ -211,7 +203,9 @@ export default function DegreeCostOverrideRow({
               ))}
             </SelectContent>
           </Select>
-          {errors.degreeType && <p className="text-xs text-red-500">{errors.degreeType}</p>}
+          {errors.degreeType && (
+            <p className="text-xs text-red-500">{errors.degreeType}</p>
+          )}
         </div>
 
         <div className="flex-1 space-y-1">
@@ -224,7 +218,9 @@ export default function DegreeCostOverrideRow({
             onChange={(e) => setLocalInStateCost(e.target.value)}
             className={errors.inStateCost ? "border-red-500" : ""}
           />
-          {errors.inStateCost && <p className="text-xs text-red-500">{errors.inStateCost}</p>}
+          {errors.inStateCost && (
+            <p className="text-xs text-red-500">{errors.inStateCost}</p>
+          )}
         </div>
 
         <div className="flex-1 space-y-1">
@@ -237,28 +233,39 @@ export default function DegreeCostOverrideRow({
             onChange={(e) => setLocalOutOfStateCost(e.target.value)}
             className={errors.outOfStateCost ? "border-red-500" : ""}
           />
-          {errors.outOfStateCost && <p className="text-xs text-red-500">{errors.outOfStateCost}</p>}
+          {errors.outOfStateCost && (
+            <p className="text-xs text-red-500">{errors.outOfStateCost}</p>
+          )}
         </div>
 
         <div className="flex gap-2 shrink-0">
-          <Button onClick={handleSave} disabled={isLoading} size="sm" title="Save">
+          <Button
+            onClick={handleSave}
+            disabled={isLoading}
+            size="sm"
+            title="Save"
+          >
             {isLoading ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
                 Saving...
               </>
             ) : (
-              <>
-                Save
-              </>
+              <>Save</>
             )}
           </Button>
-          <Button variant="ghost" onClick={handleCancel} disabled={isLoading} size="sm" title="Cancel">
+          <Button
+            variant="ghost"
+            onClick={handleCancel}
+            disabled={isLoading}
+            size="sm"
+            title="Cancel"
+          >
             Close
           </Button>
         </div>
       </div>
-    )
+    );
   }
 
   // Display mode
@@ -269,11 +276,15 @@ export default function DegreeCostOverrideRow({
       </div>
 
       <div className="flex-1">
-        <span className="text-sm">${row.inStateCost?.toFixed(2) || "0.00"}</span>
+        <span className="text-sm">
+          ${row.inStateCost?.toFixed(2) || "0.00"}
+        </span>
       </div>
 
       <div className="flex-1">
-        <span className="text-sm">${row.outOfStateCost?.toFixed(2) || "0.00"}</span>
+        <span className="text-sm">
+          ${row.outOfStateCost?.toFixed(2) || "0.00"}
+        </span>
       </div>
 
       <div className="flex gap-2 shrink-0">
@@ -298,5 +309,5 @@ export default function DegreeCostOverrideRow({
         </Button>
       </div>
     </div>
-  )
+  );
 }

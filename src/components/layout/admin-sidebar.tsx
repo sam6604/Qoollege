@@ -108,7 +108,7 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        <SidebarGroup>
+        {/* <SidebarGroup>
           <SidebarGroupLabel className="uppercase">Tests</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
@@ -142,7 +142,7 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
-        </SidebarGroup>
+        </SidebarGroup> */}
       </SidebarContent>
       {/* <SidebarFooter>
         <SidebarMenu>

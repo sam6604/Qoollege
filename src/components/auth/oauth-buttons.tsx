@@ -9,7 +9,7 @@ export default function OAuthButtons() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: "/dashboard", // Redirect to dashboard after successful login
+        callbackURL: "/", // Redirect to dashboard after successful login
       });
     } catch (error) {
       console.error("Google login error:", error);

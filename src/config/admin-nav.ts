@@ -1,4 +1,18 @@
-import { Lock, List, LayoutDashboard, Building2, UserPlus, User, ChartBar, FileQuestion, ClipboardList, Tags, Sparkles, FileText, TestTube } from "lucide-react";
+import {
+  Lock,
+  List,
+  LayoutDashboard,
+  Building2,
+  UserPlus,
+  User,
+  ChartBar,
+  FileQuestion,
+  ClipboardList,
+  Tags,
+  Sparkles,
+  FileText,
+  TestTube,
+} from "lucide-react";
 import { NavItem } from "@/types/settings";
 
 // Main navigation items
@@ -13,31 +27,31 @@ export const adminNavigationItems: NavItem[] = [
     href: "/admin/universities",
     icon: Building2,
   },
-  {
-    title: "Users Dashboard",
-    href: "/admin/user-dashboard",
-    icon: User,
-  },
-  {
-    title: "All Recommendations",
-    href: "/admin/recommendations",
-    icon: Sparkles,
-  },
-  {
-    title: "Access Management",
-    href: "/admin/access-management",
-    icon: Lock,
-  },
-  {
-    title: "Interests Management",
-    href: "/admin/interests",
-    icon: Tags,
-  },
-  {
-    title: "PIQ Management",
-    href: "/admin/piqs",
-    icon: FileText,
-  },
+  // {
+  //   title: "Users Dashboard",
+  //   href: "/admin/user-dashboard",
+  //   icon: User,
+  // },
+  // {
+  //   title: "All Recommendations",
+  //   href: "/admin/recommendations",
+  //   icon: Sparkles,
+  // },
+  // {
+  //   title: "Access Management",
+  //   href: "/admin/access-management",
+  //   icon: Lock,
+  // },
+  // {
+  //   title: "Interests Management",
+  //   href: "/admin/interests",
+  //   icon: Tags,
+  // },
+  // {
+  //   title: "PIQ Management",
+  //   href: "/admin/piqs",
+  //   icon: FileText,
+  // },
   {
     title: "Recommendation Playground",
     href: "/admin/playground",
@@ -62,7 +76,7 @@ export const testsItems: NavItem[] = [
     href: "/admin/analytics-dashboard",
     icon: ClipboardList,
   },
-]
+];
 
 // University submenu items
 export const counsellorItems: NavItem[] = [
