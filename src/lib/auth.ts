@@ -17,17 +17,14 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
-  secret:
-    process.env.BETTER_AUTH_SECRET || "fallback-secret-for-development-only",
-  baseURL: process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-
+  secret: env.BETTER_AUTH_SECRET || "fallback-secret-for-development-only",
+  baseURL: env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000",
   // Custom UUID generation
   advanced: {
     database: {
       generateId: () => randomUUID(),
     },
   },
-
   // Custom user configuration with field mappings
   user: {
     additionalFields: {
@@ -90,7 +87,6 @@ export const auth = betterAuth({
       },
     },
   },
-
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
@@ -108,7 +104,6 @@ export const auth = betterAuth({
       });
     },
   },
-
   // emailVerification: {
   //   sendOnSignUp: true,
   //   sendVerificationEmail: async ({ user, url, token }) => {
@@ -122,7 +117,6 @@ export const auth = betterAuth({
   //     });
   //   },
   // },
-
   socialProviders: {
     google: {
       clientId: env.GOOGLE_CLIENT_ID,
