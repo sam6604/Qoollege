@@ -8,6 +8,8 @@ import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { revalidatePath } from "next/cache";
 import type { PreferencesData } from "@/types/preferences";
+import { env } from "@/env";
+import { Client } from "@upstash/qstash";
 
 export async function updateUserPreferences(preferences: PreferencesData) {
   const result = await tryCatch(
@@ -38,6 +40,7 @@ export async function updateUserPreferences(preferences: PreferencesData) {
       return {
         success: true,
         message: "Preferences updated successfully",
+        userId: session.user.id,
       };
     })()
   );
@@ -46,7 +49,38 @@ export async function updateUserPreferences(preferences: PreferencesData) {
     return { success: false, error: result.error.message };
   }
 
-  // TODO: To run the recommendation engine
+  // Trigger recommendation generation using QStash
+  // QStash handles retries and async processing
+  if (result.data?.userId) {
+    try {
+      const qstashClient = new Client({
+        token: env.QSTASH_TOKEN,
+      });
+
+      // Publish message to QStash - it will call our API endpoint
+      const res = await qstashClient.publishJSON({
+        url: `https://nine-weeks-dig.loca.lt/api/recommendations/generate`,
+        // url: `${env.NEXT_PUBLIC_API_URL}/api/recommendations/generate`,
+        body: {
+          userId: result.data.userId,
+        },
+        // Optional: Configure retries
+        retries: 3,
+        // Optional: Add delay if needed
+        // delay: 5, // seconds
+      });
+      console.log(res);
+
+      console.log(
+        "Recommendation generation queued successfully for user:",
+        result.data.userId
+      );
+    } catch (error) {
+      console.error("Failed to queue recommendation generation:", error);
+      // Don't throw - preference update already succeeded
+      // The user can manually trigger recommendations later
+    }
+  }
 
   // Revalidate the preferences page to show updated data
   revalidatePath("/preferences");

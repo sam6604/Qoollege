@@ -7,7 +7,7 @@
 // - "ERROR_RECOMMENDATION_ENGINE": Shows system error with team notification
 // - Other error states: Shows specific error handling with appropriate actions
 
-import { useState, Suspense, useEffect } from "react";
+import { useState, Suspense, useEffect, useCallback } from "react";
 import { UniversityList } from "@/components/dashboard/universities/universities-list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -20,15 +20,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { fetchWithAuth } from "@/lib/api";
-import { tryCatch } from "@/lib/try-catch";
 import type { RecommendationResponse } from "@/types/recommendation";
-import { useSession } from "next-auth/react";
-import { useQuery } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import animation from "../../../public/lottie/processing.json";
 import { motion, AnimatePresence } from "framer-motion";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
+import { getLatestRecommendations } from "@/lib/actions/recommendations/get-latest-recommendations";
 
 // Dynamically import Lottie to avoid SSR issues
 const Lottie = dynamic(() => import("lottie-react"), {
@@ -37,6 +34,16 @@ const Lottie = dynamic(() => import("lottie-react"), {
     <div className="w-full h-full bg-blue-100 rounded-lg animate-pulse" />
   ),
 });
+
+interface DashboardContentProps {
+  user: {
+    id: string;
+    firstName?: string | null;
+    lastName?: string | null;
+    email: string;
+    isActive: boolean;
+  };
+}
 
 // Processing screen component with rotating text
 function ProcessingScreen({
@@ -140,19 +147,8 @@ function ProcessingScreen({
   );
 }
 
-// Custom error class for subscription/access issues
-class AccessError extends Error {
-  constructor(
-    message: string,
-    public statusCode: number = 403
-  ) {
-    super(message);
-    this.name = "AccessError";
-  }
-}
-
 // Upgrade prompt UI component for non-active subscribers
-function UpgradePromptUI({ firstName }: { firstName?: string }) {
+function UpgradePromptUI({ firstName }: { firstName?: string | null }) {
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
 
   const handleUpgradeClick = () => {
@@ -302,172 +298,75 @@ function UpgradePromptUI({ firstName }: { firstName?: string }) {
   );
 }
 
-export function DashboardContent() {
+export function DashboardContent({ user }: DashboardContentProps) {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
-  const { data: session } = useSession();
+  const [recommendationsData, setRecommendationsData] =
+    useState<RecommendationResponse | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
-  // Fetch recommendations with react-query
-  const {
-    data: recommendationsData,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
-    queryKey: ["recommendations", session?.backendToken],
-    queryFn: async (): Promise<RecommendationResponse> => {
-      if (!session?.backendToken) {
-        throw new Error("No authentication token available");
-      }
-
-      const { data: response, error: fetchError } = await tryCatch(
-        fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/get-latest-recommendation`,
-          { method: "GET" },
-          session.backendToken
-        )
-      );
-
-      if (fetchError) {
-        throw new Error(
-          `Failed to fetch recommendations: ${fetchError.message}`
-        );
-      }
-
-      // Parse JSON once to avoid "body stream already read" error
-      const { data: jsonData, error: parseError } = await tryCatch(
-        response.json()
-      );
-
-      if (parseError) {
-        throw new Error(`Failed to parse response: ${parseError.message}`);
-      }
-
-      console.log(jsonData);
-
-      // Handle 403 errors specifically
-      if (response.status === 403) {
-        if (jsonData?.detail) {
-          throw new AccessError(jsonData.detail);
-        } else {
-          throw new AccessError(
-            "You don't have access to view recommendations. Please check your subscription status or contact support."
-          );
-        }
-      }
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch recommendations: ${response.status}`);
-      }
-
-      return jsonData;
-    },
-    enabled: !!session?.backendToken && session?.user?.isActive,
-    refetchOnWindowFocus: false,
-    refetchOnMount: "always",
-    staleTime: 5 * 60 * 1000, // 5 minutes
-    retry: (failureCount, error) => {
-      // Don't retry on access errors (403)
-      if (error instanceof AccessError) {
-        return false;
-      }
-      return failureCount < 3;
-    },
-  });
-
-  // Poll for updates when status is processing
-  const { data: polledData } = useQuery({
-    queryKey: ["recommendations-poll", session?.backendToken],
-    queryFn: async (): Promise<RecommendationResponse> => {
-      if (!session?.backendToken) {
-        throw new Error("No authentication token available");
-      }
-
-      const { data: response, error: fetchError } = await tryCatch(
-        fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/get-latest-recommendation`,
-          { method: "GET" },
-          session.backendToken
-        )
-      );
-
-      if (fetchError) {
-        throw fetchError;
-      }
-
-      // Parse JSON once to avoid "body stream already read" error
-      const { data: jsonData, error: parseError } = await tryCatch(
-        response.json()
-      );
-
-      if (parseError) {
-        throw parseError;
-      }
-
-      // Handle 403 errors specifically
-      if (response.status === 403) {
-        if (jsonData?.detail) {
-          throw new AccessError(jsonData.detail);
-        } else {
-          throw new AccessError(
-            "You don't have access to view recommendations. Please check your subscription status or contact support."
-          );
-        }
-      }
-
-      if (!response.ok) {
-        throw new Error(`Polling failed: ${response.status}`);
-      }
+  // Function to fetch recommendations
+  const fetchRecommendations = useCallback(async () => {
+    try {
+      const data = await getLatestRecommendations();
 
       // Check if status changed from processing to completed
       if (
-        (jsonData.status === "COMPLETED" ||
-          jsonData.status === "COMPLETED_WITH_ENRICHMENT") &&
+        (data.status === "COMPLETED" ||
+          data.status === "COMPLETED_WITH_ENRICHMENT") &&
         recommendationsData?.status === "PROCESSING"
       ) {
         setShowSuccessAlert(true);
       }
 
-      return jsonData;
-    },
-    enabled:
-      !!session?.backendToken &&
-      session?.user?.isActive &&
-      (recommendationsData?.status === "PROCESSING" ||
-        recommendationsData?.status === "COMPLETED" ||
-        ((recommendationsData?.status === "none" ||
-          recommendationsData?.status === "NONE") &&
-          recommendationsData?.metadata?.requires_user_action === false)),
-    refetchInterval:
-      recommendationsData?.status === "PROCESSING"
-        ? 8000
-        : recommendationsData?.status === "COMPLETED"
-          ? 15000
-          : (recommendationsData?.status === "none" ||
-                recommendationsData?.status === "NONE") &&
-              recommendationsData?.metadata?.requires_user_action === false
-            ? 5000
-            : undefined, // Poll every 8s for processing, 15s for completed, 5s for none status waiting for generation
-    refetchOnWindowFocus: false,
-    refetchOnMount: "always",
-    retry: (failureCount, error) => {
-      // Don't retry on access errors (403)
-      if (error instanceof AccessError) {
-        return false;
-      }
-      return failureCount < 3;
-    },
-  });
+      setRecommendationsData(data);
+      setError(null);
+    } catch (err) {
+      console.error("Error fetching recommendations:", err);
+      setError(err instanceof Error ? err : new Error("Unknown error"));
+    } finally {
+      setIsLoading(false);
+    }
+  }, [recommendationsData?.status]);
 
-  // Use polled data if available, otherwise use original data
-  const currentData = polledData || recommendationsData;
+  // Initial fetch
+  useEffect(() => {
+    fetchRecommendations();
+  }, []);
+
+  // Polling logic
+  useEffect(() => {
+    if (!recommendationsData) return;
+
+    const status = recommendationsData.status;
+    let pollInterval: NodeJS.Timeout | null = null;
+
+    // Determine polling interval based on status
+    if (status === "PROCESSING") {
+      pollInterval = setInterval(fetchRecommendations, 8000); // Poll every 8s for processing
+    } else if (status === "COMPLETED") {
+      pollInterval = setInterval(fetchRecommendations, 15000); // Poll every 15s for completed
+    } else if (
+      (status === "none" || status === "NONE") &&
+      recommendationsData.metadata?.requires_user_action === false
+    ) {
+      pollInterval = setInterval(fetchRecommendations, 5000); // Poll every 5s for none status waiting for generation
+    }
+
+    return () => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+      }
+    };
+  }, [recommendationsData, fetchRecommendations]);
 
   // Check subscription status early and show upgrade UI if not active
-  if (!session?.user?.isActive) {
-    return <UpgradePromptUI firstName={session?.user?.firstName} />;
+  if (!user.isActive) {
+    return <UpgradePromptUI firstName={user.firstName} />;
   }
 
-  // Loading state (including when session is loading)
-  if (!session || isLoading) {
+  // Loading state
+  if (isLoading) {
     return (
       <div className="mx-auto space-y-2 pt-8">
         <div className="flex items-center justify-between">
@@ -482,36 +381,14 @@ export function DashboardContent() {
     );
   }
 
-  // Access error state (403)
-  if (error instanceof AccessError) {
+  // Error state
+  if (error) {
     return (
       <div className="mx-auto space-y-4 pt-8">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-medium">
-              Welcome back, {session?.user?.firstName}!
-            </h1>
-          </div>
-        </div>
-        <Alert className="border-amber-200 bg-amber-50">
-          <AlertCircle className="h-4 w-4 text-amber-600" />
-          <AlertTitle className="text-amber-800">Access Required</AlertTitle>
-          <AlertDescription className="text-amber-700">
-            {error.message}
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
-  }
-
-  // General error state - but still show recommendations if available
-  if (error && !currentData) {
-    return (
-      <div className="mx-auto space-y-4 pt-8">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-medium">
-              Welcome back, {session?.user?.firstName}!
+              Welcome back, {user.firstName}!
             </h1>
           </div>
         </div>
@@ -519,7 +396,7 @@ export function DashboardContent() {
           <AlertCircle className="h-4 w-4" />
           <AlertTitle>Error</AlertTitle>
           <AlertDescription>
-            {error?.message ||
+            {error.message ||
               "We couldn't fetch your recommendations. Please try again later."}
           </AlertDescription>
         </Alert>
@@ -527,14 +404,12 @@ export function DashboardContent() {
     );
   }
 
+  if (!recommendationsData) {
+    return null;
+  }
+
   const { status, recommendations, status_details, is_error, metadata } =
-    currentData || {
-      status: null,
-      recommendations: [],
-      status_details: undefined,
-      is_error: false,
-      metadata: undefined,
-    };
+    recommendationsData;
 
   // Helper function to determine if status is a success state
   const isSuccessStatus = (status: string | null) => {
@@ -585,7 +460,7 @@ export function DashboardContent() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-medium">
-            Welcome back, {session?.user?.firstName}!
+            Welcome back, {user.firstName}!
           </h1>
         </div>
       </div>
@@ -844,7 +719,10 @@ export function DashboardContent() {
                     </div>
 
                     <div className="flex flex-wrap gap-3">
-                      <Button onClick={() => refetch()} variant="default">
+                      <Button
+                        onClick={() => fetchRecommendations()}
+                        variant="default"
+                      >
                         <RefreshCw className="w-4 h-4 mr-2" />
                         Try Again
                       </Button>
@@ -1251,7 +1129,10 @@ export function DashboardContent() {
                 </div>
 
                 <div className="flex flex-wrap gap-3">
-                  <Button onClick={() => refetch()} variant="default">
+                  <Button
+                    onClick={() => fetchRecommendations()}
+                    variant="default"
+                  >
                     <RefreshCw className="w-4 h-4 mr-2" />
                     Try Again
                   </Button>

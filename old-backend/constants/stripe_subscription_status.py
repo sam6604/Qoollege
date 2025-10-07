@@ -1,0 +1,2 @@
+class StripeSubscriptionStatus:
+    ACTIVE = "active"

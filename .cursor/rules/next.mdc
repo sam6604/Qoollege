@@ -6,6 +6,8 @@ alwaysApply: true
 
 # Framework: Next.js 15 - App router
 
+# Package Manager: pnpm
+
 # UI & CSS: Tailwind v4 with shadcn UI components as far as possible.
 
 # Error handling: Use try-catch implementation from [try-catch.ts](mdc:src/lib/try-catch.ts)
@@ -16,6 +18,6 @@ alwaysApply: true
 
 # API Calls:
 
-## Pages where data to be shown is known: Serverside DB calls from the server component and pass the relevant data to the client components. Pagination, filtering, searching should be preferred via serverside queries itself. Use Suspense with shadcn Avatars to stream the content to client, for optimal UX.
+## Pages where data to be shown is known: Serverside DB calls from the server component and pass the relevant data to the client components. Pagination, filtering, searching should be preferred via serverside queries itself. Use Suspense with shadcn skeletons to stream the content to client, for optimal UX.
 
 ## Clientside / User action API calls: Server actions inside src/lib/actions, and create files / folders as necessary.

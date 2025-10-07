@@ -46,6 +46,7 @@
     "@tanstack/react-query-devtools": "^5.64.1",
     "@tanstack/react-table": "^8.21.3",
     "@types/katex": "^0.16.7",
+    "@upstash/qstash": "^2.8.3",
     "ai": "^4.3.16",
     "axios": "^1.7.9",
     "axos": "^0.0.1",

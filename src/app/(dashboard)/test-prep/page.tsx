@@ -27,7 +27,7 @@ async function TestListServerComponent() {
     test_type: "SAT",
   });
 
-  const isPaid = userData?.isActive || false;
+  const isPaid = userData?.stripeSubscriptionStatus === "active" || false;
 
   return <TestListClient initialData={initialData} isPaid={isPaid} />;
 }

@@ -18,7 +18,7 @@ export const auth = betterAuth({
     },
   }),
   secret: env.BETTER_AUTH_SECRET || "fallback-secret-for-development-only",
-  baseURL: env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000",
+  baseURL: env.NEXT_PUBLIC_API_URL || "http://localhost:3000",
   // Custom UUID generation
   advanced: {
     database: {

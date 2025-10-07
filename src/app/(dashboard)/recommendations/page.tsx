@@ -1,12 +1,24 @@
 import { DashboardContent } from "../../../components/dashboard/dashboard-content";
-import { auth } from "@/old-next-auth";
+import getUserServer from "@/utils/get-user-server";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 
 export default async function HomePage() {
-  const session = await auth();
-  if (!session || !session.user.isActive) {
-    redirect("/");
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    redirect("/sign-in");
   }
 
-  return <DashboardContent />;
+  // Pass user data to client component
+  const user = {
+    id: userData.id,
+    firstName: userData.firstName,
+    lastName: userData.lastName,
+    email: userData.email,
+    isActive: userData.isActive,
+  };
+
+  return <DashboardContent user={user} />;
 }

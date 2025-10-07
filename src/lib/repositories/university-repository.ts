@@ -1,0 +1,257 @@
+/**
+ * University Repository
+ * Database queries for university matching using Drizzle ORM
+ */
+
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq, and, or, sql, inArray, gte, lte, isNotNull } from "drizzle-orm";
+import type {
+  UniversityMatch,
+  UniversitySearchCriteria,
+} from "@/types/recommendation-engine";
+
+export class UniversityRepository {
+  /**
+   * Find universities matching the search criteria
+   */
+  async findMatchingUniversities(
+    criteria: UniversitySearchCriteria
+  ): Promise<UniversityMatch[]> {
+    try {
+      // Build the SQL query with all the matching logic
+      const results = await db.execute(sql`
+        SELECT
+          DISTINCT
+          u.id,
+          u.s_card_id,
+          u.name,
+          u.state,
+          u.school_size,
+          u.campus_setting,
+          u.logo_url,
+          u.website,
+          u.ownership,
+          u.admission_rate,
+          u.graduation_rate,
+          u.sat_min,
+          u.sat_avg,
+          u.sat_perc25,
+          u.sat_perc50,
+          u.sat_perc75,
+          u.act_min,
+          u.act_avg,
+          u.act_perc25,
+          u.act_perc50,
+          u.act_perc75,
+          u.cgpa_min,
+          u.cgpa_avg,
+          u.cgpa_perc25,
+          u.cgpa_perc50,
+          u.cgpa_perc75,
+          u.early_action_deadline,
+          u.regular_deadline,
+          u.transfer_deadline,
+          u.common_app_url,
+          u.institution_url,
+          -- Major match using CIP pattern
+          (CASE 
+            WHEN ${criteria.cip_pattern} = '' THEN TRUE
+            ELSE (CAST(p.cip_code AS TEXT) SIMILAR TO ${criteria.cip_pattern})
+          END) AS major_match,
+          -- School size match
+          (CASE 
+            WHEN ${criteria.campus_size_param} = '' THEN TRUE
+            ELSE (u.school_size > ${criteria.campus_size_numeric})
+          END) AS campus_size_match,
+          -- Campus setting match
+          (CASE 
+            WHEN ${criteria.campus_setting_param} = '' THEN TRUE
+            ELSE (u.campus_setting = ${criteria.campus_setting_param})
+          END) AS campus_setting_match,
+          -- Location match
+          (CASE 
+            WHEN array_length(${criteria.preferred_states}::text[], 1) IS NULL THEN TRUE
+            ELSE (u.state = ANY(${criteria.preferred_states}::text[]))
+          END) AS location_match,
+          -- Course rigor match
+          (CASE 
+            WHEN ${criteria.course_rigor_enabled} = false THEN TRUE
+            ELSE (u.is_rigor = ${criteria.course_rigor_param})
+          END) AS course_rigor_match,
+          -- Academic requirements
+          (${criteria.student_sat} >= COALESCE(u.sat_min, u.sat_perc25)) AS sat_requirement_met,
+          (${criteria.student_act} >= COALESCE(u.act_min, u.act_perc25)) AS act_requirement_met,
+          (${criteria.student_gpa} >= COALESCE(u.cgpa_min, u.cgpa_perc25)) AS gpa_requirement_met,
+          -- Athletics match
+          (CASE 
+            WHEN array_length(${criteria.athletics_list}::text[], 1) IS NULL THEN TRUE
+            ELSE EXISTS (
+              SELECT 1 FROM athletics a2 
+              WHERE a2.university_id = u.id 
+              AND a2.title = ANY(${criteria.athletics_list}::text[])
+            )
+          END) AS athletics_match,
+          -- Extracurricular match
+          (CASE 
+            WHEN array_length(${criteria.extracurriculars_list}::text[], 1) IS NULL THEN TRUE
+            ELSE EXISTS (
+              SELECT 1 FROM extracurriculars e2 
+              WHERE e2.university_id = u.id 
+              AND e2.title = ANY(${criteria.extracurriculars_list}::text[])
+            )
+          END) AS extracurricular_match
+        FROM universities u
+        JOIN programs p ON u.id = p.university_id
+        WHERE p.cip_code IS NOT NULL
+          AND u.status = 'PUBLISHED'
+      `);
+
+      return results.rows as unknown as UniversityMatch[];
+    } catch (error) {
+      console.error("Error finding matching universities:", error);
+      throw new Error("Failed to find matching universities");
+    }
+  }
+
+  /**
+   * Get programs for multiple universities in a single query (batch operation)
+   */
+  async getProgramsForUniversities(
+    universityIds: string[],
+    cipPattern?: string
+  ): Promise<
+    Map<
+      string,
+      Array<{ id: string; title: string; cip_code: number; level: number }>
+    >
+  > {
+    if (universityIds.length === 0) {
+      return new Map();
+    }
+
+    try {
+      // Build conditions
+      const conditions = [
+        inArray(schema.programs.universityId, universityIds),
+        isNotNull(schema.programs.cipCode),
+      ];
+
+      // Add CIP pattern filter if provided
+      if (cipPattern && cipPattern !== "") {
+        conditions.push(
+          sql`CAST(${schema.programs.cipCode} AS TEXT) SIMILAR TO ${cipPattern}`
+        );
+      }
+
+      const results = await db
+        .select({
+          university_id: schema.programs.universityId,
+          id: schema.programs.id,
+          title: schema.programs.title,
+          cip_code: schema.programs.cipCode,
+          level: schema.programs.level,
+        })
+        .from(schema.programs)
+        .where(and(...conditions));
+
+      // Group by university_id
+      const programsMap = new Map<
+        string,
+        Array<{ id: string; title: string; cip_code: number; level: number }>
+      >();
+
+      for (const row of results) {
+        const universityId = row.university_id;
+        if (!programsMap.has(universityId)) {
+          programsMap.set(universityId, []);
+        }
+        programsMap.get(universityId)!.push({
+          id: row.id,
+          title: row.title,
+          cip_code: row.cip_code as number,
+          level: row.level,
+        });
+      }
+
+      return programsMap;
+    } catch (error) {
+      console.error("Error fetching programs for universities:", error);
+      return new Map();
+    }
+  }
+
+  /**
+   * Get athletics for multiple universities in a single query (batch operation)
+   */
+  async getAthleticsForUniversities(
+    universityIds: string[]
+  ): Promise<Map<string, string[]>> {
+    if (universityIds.length === 0) {
+      return new Map();
+    }
+
+    try {
+      const results = await db
+        .select({
+          university_id: schema.athletics.universityId,
+          title: schema.athletics.title,
+        })
+        .from(schema.athletics)
+        .where(inArray(schema.athletics.universityId, universityIds));
+
+      // Group by university_id
+      const athleticsMap = new Map<string, string[]>();
+
+      for (const row of results) {
+        const universityId = row.university_id;
+        if (!athleticsMap.has(universityId)) {
+          athleticsMap.set(universityId, []);
+        }
+        athleticsMap.get(universityId)!.push(row.title);
+      }
+
+      return athleticsMap;
+    } catch (error) {
+      console.error("Error fetching athletics for universities:", error);
+      return new Map();
+    }
+  }
+
+  /**
+   * Get extracurriculars for multiple universities in a single query (batch operation)
+   */
+  async getExtracurricularsForUniversities(
+    universityIds: string[]
+  ): Promise<Map<string, string[]>> {
+    if (universityIds.length === 0) {
+      return new Map();
+    }
+
+    try {
+      const results = await db
+        .select({
+          university_id: schema.extracurriculars.universityId,
+          title: schema.extracurriculars.title,
+        })
+        .from(schema.extracurriculars)
+        .where(inArray(schema.extracurriculars.universityId, universityIds));
+
+      // Group by university_id
+      const extracurricularsMap = new Map<string, string[]>();
+
+      for (const row of results) {
+        const universityId = row.university_id;
+        if (!extracurricularsMap.has(universityId)) {
+          extracurricularsMap.set(universityId, []);
+        }
+        extracurricularsMap.get(universityId)!.push(row.title);
+      }
+
+      return extracurricularsMap;
+    } catch (error) {
+      console.error("Error fetching extracurriculars for universities:", error);
+      return new Map();
+    }
+  }
+}
