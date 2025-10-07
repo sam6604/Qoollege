@@ -1,8 +1,20 @@
 /**
  * Recommendation Scoring Service
  * Calculates match scores for universities based on student profile
+ *
+ * PORTED FROM: old-backend/support/vectorized_operations.py
+ * Uses the exact same scoring algorithm as the Python implementation
  */
 
+import {
+  AcademicScoreWeights,
+  PreferenceScoreWeights,
+  ActivityScoreWeights,
+  FinalScoringWeights,
+  ScoreThresholds,
+  ClassificationType,
+  getZoneFromClassification,
+} from "@/constants/scoring";
 import type {
   UniversityMatch,
   ScoredUniversity,
@@ -12,12 +24,13 @@ import type {
 export class RecommendationScorer {
   /**
    * Calculate all scores for a university
+   * Matches Python's VectorizedScorer.calculate_all_scores()
    */
   calculateScores(
     university: UniversityMatch,
     academicProfile: AcademicProfile
   ): ScoredUniversity {
-    // Calculate component scores
+    // Calculate component scores using Python's exact algorithm
     const academic_score = this.calculateAcademicScore(
       university,
       academicProfile
@@ -25,15 +38,21 @@ export class RecommendationScorer {
     const preferences_score = this.calculatePreferencesScore(university);
     const activities_score = this.calculateActivitiesScore(university);
 
-    // Overall university score (weighted average)
+    // Overall university score (weighted average) - Python formula
+    // Python: academic * 0.40 + preferences * 0.30 + activities * 0.30
     const university_score =
-      academic_score * 0.5 + preferences_score * 0.3 + activities_score * 0.2;
+      academic_score * FinalScoringWeights.ACADEMIC +
+      preferences_score * FinalScoringWeights.PREFERENCES +
+      activities_score * FinalScoringWeights.ACTIVITIES;
 
-    // Classify the university
-    const classification = this.classifyUniversity(university, academicProfile);
+    // Classify the university using score thresholds (not percentiles)
+    const classification = this.classifyUniversity(
+      university,
+      university_score
+    );
 
-    // Determine zone
-    const zone = this.determineZone(classification);
+    // Determine zone from classification
+    const zone = getZoneFromClassification(classification);
 
     return {
       ...university,
@@ -51,176 +70,118 @@ export class RecommendationScorer {
   }
 
   /**
-   * Calculate academic score based on test scores and GPA
+   * Calculate academic score using Python's component-based algorithm
+   * Python: _calculate_academic_scores_vectorized()
+   *
+   * Formula:
+   * gpa_requirement_met * 50 +
+   * (sat_requirement_met | act_requirement_met) * 20 +
+   * major_match * 20 +
+   * course_rigor_match * 10
    */
   private calculateAcademicScore(
     university: UniversityMatch,
     academicProfile: AcademicProfile
   ): number {
-    let score = 0;
-    let components = 0;
+    const score =
+      (university.gpa_requirement_met ? 1 : 0) *
+        AcademicScoreWeights.GPA_REQUIREMENT +
+      (university.sat_requirement_met || university.act_requirement_met
+        ? 1
+        : 0) *
+        AcademicScoreWeights.TEST_SCORES +
+      (university.major_match ? 1 : 0) * AcademicScoreWeights.MAJOR_MATCH +
+      (university.course_rigor_match ? 1 : 0) *
+        AcademicScoreWeights.COURSE_RIGOR;
 
-    // SAT score component
-    if (academicProfile.sat_score && university.sat_avg) {
-      const satDiff = Math.abs(academicProfile.sat_score - university.sat_avg);
-      const satScore = Math.max(0, 100 - satDiff / 4); // Normalize to 0-100
-      score += satScore;
-      components++;
-    }
-
-    // ACT score component
-    if (academicProfile.act_score && university.act_avg) {
-      const actDiff = Math.abs(academicProfile.act_score - university.act_avg);
-      const actScore = Math.max(0, 100 - actDiff * 2.78); // Normalize to 0-100
-      score += actScore;
-      components++;
-    }
-
-    // GPA component
-    if (academicProfile.gpa && university.cgpa_avg) {
-      const gpaDiff = Math.abs(academicProfile.gpa - university.cgpa_avg);
-      const gpaScore = Math.max(0, 100 - gpaDiff * 25); // Normalize to 0-100
-      score += gpaScore;
-      components++;
-    }
-
-    // Requirement met bonuses
-    if (university.sat_requirement_met) {
-      score += 20;
-      components++;
-    }
-    if (university.act_requirement_met) {
-      score += 20;
-      components++;
-    }
-    if (university.gpa_requirement_met) {
-      score += 20;
-      components++;
-    }
-
-    return components > 0 ? score / components : 50; // Default to 50 if no components
+    return score;
   }
 
   /**
-   * Calculate preferences score based on location, campus, etc.
+   * Calculate preferences score using Python's component-based algorithm
+   * Python: _calculate_preferences_scores_vectorized()
+   *
+   * Formula:
+   * location_match * 50 +
+   * campus_size_match * 30 +
+   * campus_setting_match * 10 +
+   * school_type_match * 10
    */
   private calculatePreferencesScore(university: UniversityMatch): number {
-    let score = 0;
-    let maxScore = 0;
+    const score =
+      (university.location_match ? 1 : 0) *
+        PreferenceScoreWeights.LOCATION_MATCH +
+      (university.campus_size_match ? 1 : 0) *
+        PreferenceScoreWeights.CAMPUS_SIZE +
+      (university.campus_setting_match ? 1 : 0) *
+        PreferenceScoreWeights.CAMPUS_SETTING +
+      (university.school_type_match ? 1 : 0) *
+        PreferenceScoreWeights.SCHOOL_TYPE;
 
-    // Major match (most important)
-    maxScore += 40;
-    if (university.major_match) {
-      score += 40;
-    }
-
-    // Location match
-    maxScore += 20;
-    if (university.location_match) {
-      score += 20;
-    }
-
-    // Campus setting match
-    maxScore += 15;
-    if (university.campus_setting_match) {
-      score += 15;
-    }
-
-    // Campus size match
-    maxScore += 15;
-    if (university.campus_size_match) {
-      score += 15;
-    }
-
-    // Course rigor match
-    maxScore += 10;
-    if (university.course_rigor_match) {
-      score += 10;
-    }
-
-    return maxScore > 0 ? (score / maxScore) * 100 : 50;
+    return score;
   }
 
   /**
-   * Calculate activities score based on athletics and extracurriculars
+   * Calculate activities score using Python's component-based algorithm
+   * Python: _calculate_activities_scores_vectorized()
+   *
+   * Formula:
+   * athletics_match * 50 +
+   * extracurricular_match * 50
    */
   private calculateActivitiesScore(university: UniversityMatch): number {
-    let score = 0;
-    let maxScore = 0;
+    const score =
+      (university.athletics_match ? 1 : 0) * ActivityScoreWeights.ATHLETICS +
+      (university.extracurricular_match ? 1 : 0) *
+        ActivityScoreWeights.EXTRACURRICULARS;
 
-    // Athletics match
-    maxScore += 50;
-    if (university.athletics_match) {
-      score += 50;
-    }
-
-    // Extracurricular match
-    maxScore += 50;
-    if (university.extracurricular_match) {
-      score += 50;
-    }
-
-    return maxScore > 0 ? (score / maxScore) * 100 : 50;
+    return score;
   }
 
   /**
-   * Classify university into Safety, Target, or Reach
+   * Classify university using score thresholds (Python algorithm)
+   * Python: _calculate_classifications_vectorized()
+   *
+   * Logic:
+   * 1. Perfect Match: All 7 criteria matched (major, campus_size, campus_setting,
+   *    location, athletics, extracurricular, school_type)
+   * 2. Safety: score >= 80
+   * 3. Target: 50 <= score < 80
+   * 4. Reach: score < 50
    */
   private classifyUniversity(
     university: UniversityMatch,
-    academicProfile: AcademicProfile
-  ): string {
-    // Use SAT scores for classification
-    const studentSat = academicProfile.sat_score || 0;
-    const uniSat25 = university.sat_perc25 || 0;
-    const uniSat75 = university.sat_perc75 || 0;
+    universityScore: number
+  ): ClassificationType {
+    // Check for perfect match first (all 7 criteria)
+    const isPerfectMatch =
+      university.major_match &&
+      university.campus_size_match &&
+      university.campus_setting_match &&
+      university.location_match &&
+      university.athletics_match &&
+      university.extracurricular_match &&
+      university.school_type_match;
 
-    // If SAT not available, use ACT
-    let studentScore = studentSat;
-    let uni25 = uniSat25;
-    let uni75 = uniSat75;
-
-    if (!studentSat && academicProfile.act_score) {
-      // Convert ACT to SAT equivalent
-      studentScore = this.convertActToSat(academicProfile.act_score);
-      if (university.act_perc25) {
-        uni25 = this.convertActToSat(university.act_perc25);
-      }
-      if (university.act_perc75) {
-        uni75 = this.convertActToSat(university.act_perc75);
-      }
+    if (isPerfectMatch) {
+      return ClassificationType.MATCH;
     }
 
-    // Classify based on score ranges
-    if (studentScore >= uni75) {
-      return "Safety";
-    } else if (studentScore >= uni25) {
-      return "Target";
+    // Score-based classification
+    if (universityScore >= ScoreThresholds.SAFETY_SCHOOL_MIN) {
+      return ClassificationType.SAFETY;
+    } else if (universityScore >= ScoreThresholds.TARGET_SCHOOL_MIN) {
+      return ClassificationType.TARGET;
     } else {
-      return "Reach";
+      return ClassificationType.REACH;
     }
   }
 
   /**
-   * Determine zone based on classification
+   * Convert ACT score to SAT equivalent using concordance tables
+   * Python: AcademicProfile._convert_act_to_sat()
    */
-  private determineZone(classification: string): string {
-    switch (classification) {
-      case "Safety":
-        return "Safe";
-      case "Target":
-        return "Likely";
-      case "Reach":
-        return "Reach";
-      default:
-        return "Unknown";
-    }
-  }
-
-  /**
-   * Convert ACT score to SAT equivalent
-   */
-  private convertActToSat(actScore: number): number {
+  convertActToSat(actScore: number): number {
     const actToSatMap: Record<number, number> = {
       36: 1600,
       35: 1560,
@@ -265,13 +226,23 @@ export class RecommendationScorer {
 
   /**
    * Select top recommendations by classification
-   * Returns top 2 from each classification (Safety, Target, Reach)
+   * Python: RecommendationEngine._select_top_recommendations()
+   *
+   * Returns top 2 from each classification, sorted by:
+   * 1. classification (ascending)
+   * 2. school_size (descending - larger schools first)
+   * 3. university_score (descending - tiebreaker)
    */
   selectTopRecommendations(
     scoredUniversities: ScoredUniversity[]
   ): ScoredUniversity[] {
+    // Remove duplicates
+    const uniqueUniversities = Array.from(
+      new Map(scoredUniversities.map((uni) => [uni.id, uni])).values()
+    );
+
     // Group by classification
-    const grouped = scoredUniversities.reduce(
+    const grouped = uniqueUniversities.reduce(
       (acc, uni) => {
         if (!acc[uni.classification]) {
           acc[uni.classification] = [];
@@ -282,22 +253,38 @@ export class RecommendationScorer {
       {} as Record<string, ScoredUniversity[]>
     );
 
-    // Sort each group and take top 2
+    // Sort each group by classification, then school_size (desc), then university_score (desc)
     const topRecommendations: ScoredUniversity[] = [];
 
-    for (const classification of Object.keys(grouped)) {
-      const sorted = grouped[classification].sort((a, b) => {
-        // First sort by university_score
-        if (b.university_score !== a.university_score) {
-          return b.university_score - a.university_score;
+    // Define classification order for sorting
+    const classificationOrder = {
+      [ClassificationType.MATCH]: 0,
+      [ClassificationType.SAFETY]: 1,
+      [ClassificationType.TARGET]: 2,
+      [ClassificationType.REACH]: 3,
+    };
+
+    for (const [classification, universities] of Object.entries(grouped)) {
+      const sorted = universities.sort((a, b) => {
+        // First sort by school_size (descending - larger schools first)
+        const sizeDiff = (b.school_size || 0) - (a.school_size || 0);
+        if (sizeDiff !== 0) {
+          return sizeDiff;
         }
-        // Then by school_size (prefer larger schools)
-        return (b.school_size || 0) - (a.school_size || 0);
+        // Then by university_score (descending - higher scores first)
+        return b.university_score - a.university_score;
       });
 
       // Take top 2 from this classification
       topRecommendations.push(...sorted.slice(0, 2));
     }
+
+    // Final sort by classification order
+    topRecommendations.sort((a, b) => {
+      const orderA = classificationOrder[a.classification] ?? 999;
+      const orderB = classificationOrder[b.classification] ?? 999;
+      return orderA - orderB;
+    });
 
     return topRecommendations;
   }

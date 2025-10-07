@@ -64,6 +64,7 @@ export interface UniversityMatch {
   gpa_requirement_met: boolean;
   athletics_match: boolean;
   extracurricular_match: boolean;
+  school_type_match: boolean;
   // Additional fields from database
   logo_url?: string;
   website?: string;

@@ -19,6 +19,11 @@ export class UniversityRepository {
     criteria: UniversitySearchCriteria
   ): Promise<UniversityMatch[]> {
     try {
+      // Check if arrays are empty to handle SQL differently
+      const hasStates = criteria.preferred_states.length > 0;
+      const hasAthletics = criteria.athletics_list.length > 0;
+      const hasExtracurriculars = criteria.extracurriculars_list.length > 0;
+
       // Build the SQL query with all the matching logic
       const results = await db.execute(sql`
         SELECT
@@ -55,27 +60,28 @@ export class UniversityRepository {
           u.common_app_url,
           u.institution_url,
           -- Major match using CIP pattern
-          (CASE 
+          (CASE
             WHEN ${criteria.cip_pattern} = '' THEN TRUE
             ELSE (CAST(p.cip_code AS TEXT) SIMILAR TO ${criteria.cip_pattern})
           END) AS major_match,
           -- School size match
-          (CASE 
+          (CASE
             WHEN ${criteria.campus_size_param} = '' THEN TRUE
             ELSE (u.school_size > ${criteria.campus_size_numeric})
           END) AS campus_size_match,
           -- Campus setting match
-          (CASE 
+          (CASE
             WHEN ${criteria.campus_setting_param} = '' THEN TRUE
             ELSE (u.campus_setting = ${criteria.campus_setting_param})
           END) AS campus_setting_match,
           -- Location match
-          (CASE 
-            WHEN array_length(${criteria.preferred_states}::text[], 1) IS NULL THEN TRUE
-            ELSE (u.state = ANY(${criteria.preferred_states}::text[]))
-          END) AS location_match,
+          ${
+            hasStates
+              ? sql`(u.state = ANY(${criteria.preferred_states}::text[]))`
+              : sql`TRUE`
+          } AS location_match,
           -- Course rigor match
-          (CASE 
+          (CASE
             WHEN ${criteria.course_rigor_enabled} = false THEN TRUE
             ELSE (u.is_rigor = ${criteria.course_rigor_param})
           END) AS course_rigor_match,
@@ -84,23 +90,30 @@ export class UniversityRepository {
           (${criteria.student_act} >= COALESCE(u.act_min, u.act_perc25)) AS act_requirement_met,
           (${criteria.student_gpa} >= COALESCE(u.cgpa_min, u.cgpa_perc25)) AS gpa_requirement_met,
           -- Athletics match
-          (CASE 
-            WHEN array_length(${criteria.athletics_list}::text[], 1) IS NULL THEN TRUE
-            ELSE EXISTS (
-              SELECT 1 FROM athletics a2 
-              WHERE a2.university_id = u.id 
-              AND a2.title = ANY(${criteria.athletics_list}::text[])
-            )
-          END) AS athletics_match,
+          ${
+            hasAthletics
+              ? sql`EXISTS (
+                  SELECT 1 FROM athletics a2
+                  WHERE a2.university_id = u.id
+                  AND a2.title = ANY(${criteria.athletics_list}::text[])
+                )`
+              : sql`TRUE`
+          } AS athletics_match,
           -- Extracurricular match
-          (CASE 
-            WHEN array_length(${criteria.extracurriculars_list}::text[], 1) IS NULL THEN TRUE
-            ELSE EXISTS (
-              SELECT 1 FROM extracurriculars e2 
-              WHERE e2.university_id = u.id 
-              AND e2.title = ANY(${criteria.extracurriculars_list}::text[])
-            )
-          END) AS extracurricular_match
+          ${
+            hasExtracurriculars
+              ? sql`EXISTS (
+                  SELECT 1 FROM extracurriculars e2
+                  WHERE e2.university_id = u.id
+                  AND e2.title = ANY(${criteria.extracurriculars_list}::text[])
+                )`
+              : sql`TRUE`
+          } AS extracurricular_match,
+          -- School type match
+          (CASE
+            WHEN ${criteria.school_type_param} = '' THEN TRUE
+            ELSE (u.ownership = ${criteria.school_type_param})
+          END) AS school_type_match
         FROM universities u
         JOIN programs p ON u.id = p.university_id
         WHERE p.cip_code IS NOT NULL

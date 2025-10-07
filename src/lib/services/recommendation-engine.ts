@@ -1,6 +1,8 @@
 /**
  * Main Recommendation Engine
  * Orchestrates the entire recommendation generation process
+ *
+ * UPDATED: Now includes validation and sanitization from Python port
  */
 
 import { db } from "@/db/db";
@@ -9,6 +11,11 @@ import { eq } from "drizzle-orm";
 import { UniversityRepository } from "@/lib/repositories/university-repository";
 import { RecommendationScorer } from "./recommendation-scorer";
 import { RecommendationEnricher } from "./recommendation-enricher";
+import { academicProfileValidator } from "@/lib/validators/academic-profile-validator";
+import {
+  sanitizeForJson,
+  sanitizeUniversityRecommendations,
+} from "@/lib/utils/data-sanitization";
 import { themes } from "@/lib/actions/preferences/themes-data";
 import type {
   RecommendationRequest,
@@ -27,7 +34,7 @@ export class RecommendationEngine {
   constructor() {
     this.universityRepository = new UniversityRepository();
     this.scorer = new RecommendationScorer();
-    this.enricher = new RecommendationEnricher(1000); // 1 second rate limit
+    this.enricher = new RecommendationEnricher(); // Uses Python config defaults
   }
 
   /**
@@ -56,8 +63,44 @@ export class RecommendationEngine {
     try {
       console.log("Starting recommendation generation for user:", userId);
 
-      // Build request
-      const request = this.buildRequest(userId, preferences, academicData);
+      // Step 0: Validate and normalize academic profile
+      const validationResult = academicProfileValidator.validate({
+        gpa: academicData.gpa,
+        sat_score: academicData.sat ?? null,
+        act_score: academicData.act ?? null,
+        gpa_scale: 4.0, // Default to 4.0, can be passed in if needed
+      });
+
+      if (!validationResult.isValid) {
+        console.error(
+          "Academic profile validation failed:",
+          validationResult.errors
+        );
+        return {
+          status: "error",
+          recommendations: [],
+          error: `Invalid academic profile: ${validationResult.errors.join(", ")}`,
+          performance_metrics: {
+            ...performanceMetrics,
+            total_time: Date.now() - startTime,
+          },
+        };
+      }
+
+      // Log validation warnings
+      if (validationResult.warnings.length > 0) {
+        console.warn(
+          "Academic profile validation warnings:",
+          validationResult.warnings
+        );
+      }
+
+      // Build request with normalized academic profile
+      const request = this.buildRequest(
+        userId,
+        preferences,
+        validationResult.normalizedProfile
+      );
 
       // Step 1: Find matching universities
       const searchStart = Date.now();
@@ -186,24 +229,21 @@ export class RecommendationEngine {
 
   /**
    * Build recommendation request from user data
+   * Now accepts a normalized AcademicProfile from validator
    */
   private buildRequest(
     userId: string,
     preferences: PreferencesData,
-    academicData: {
+    academicProfile: {
       gpa: number;
-      sat?: number;
-      act?: number;
+      sat_score: number | null;
+      act_score: number | null;
+      gpa_scale?: number;
     }
   ): RecommendationRequest {
     return {
       user_id: userId,
-      academic_profile: {
-        gpa: academicData.gpa,
-        sat_score: academicData.sat || null,
-        act_score: academicData.act || null,
-        gpa_scale: 4.0,
-      },
+      academic_profile: academicProfile,
       preferences: {
         majors: preferences.academics?.major || [],
         preferred_states: preferences.geography?.state || [],
@@ -296,6 +336,7 @@ export class RecommendationEngine {
 
   /**
    * Persist recommendations to database
+   * Includes data sanitization to prevent serialization issues
    */
   private async persistRecommendations(
     userId: string,
@@ -303,6 +344,10 @@ export class RecommendationEngine {
     aiEnriched: boolean
   ): Promise<void> {
     try {
+      // Sanitize recommendations before persisting
+      const sanitizedRecommendations =
+        sanitizeUniversityRecommendations(recommendations);
+
       // Create recommendation record
       const [recommendation] = await db
         .insert(schema.recommendation)
@@ -314,8 +359,8 @@ export class RecommendationEngine {
         })
         .returning();
 
-      // Create recommended university records
-      const recommendedUniversities = recommendations.map((uni) => ({
+      // Create recommended university records with sanitized data
+      const recommendedUniversities = sanitizedRecommendations.map((uni) => ({
         id: crypto.randomUUID(),
         recommendationId: recommendation.id,
         universityId: uni.id,
@@ -325,7 +370,7 @@ export class RecommendationEngine {
         acceptanceRate: uni.acceptance_rate || null,
         classification: uni.classification,
         zone: uni.zone || null,
-        extraData: {
+        extraData: sanitizeForJson({
           name: uni.name,
           state: uni.state,
           programs: uni.programs,
@@ -339,6 +384,7 @@ export class RecommendationEngine {
           campus_size_match: uni.campus_size_match,
           athletics_match: uni.athletics_match,
           extracurricular_match: uni.extracurricular_match,
+          school_type_match: uni.school_type_match,
           academic_score: uni.academic_score,
           preferences_score: uni.preferences_score,
           activities_score: uni.activities_score,
@@ -350,7 +396,7 @@ export class RecommendationEngine {
           gpa_requirement_met: uni.gpa_requirement_met,
           course_rigor_match: uni.course_rigor_match,
           s_card_id: uni.s_card_id,
-        },
+        }),
       }));
 
       // Batch insert recommended universities
