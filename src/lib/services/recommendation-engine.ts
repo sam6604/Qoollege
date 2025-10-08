@@ -47,7 +47,9 @@ export class RecommendationEngine {
       gpa: number;
       sat?: number;
       act?: number;
-    }
+    },
+    extracurriculars?: string[],
+    recommendationId?: string
   ): Promise<RecommendationEngineResponse> {
     const startTime = Date.now();
     const performanceMetrics = {
@@ -99,7 +101,8 @@ export class RecommendationEngine {
       const request = this.buildRequest(
         userId,
         preferences,
-        validationResult.normalizedProfile
+        validationResult.normalizedProfile,
+        extracurriculars || []
       );
 
       // Step 1: Find matching universities
@@ -137,6 +140,15 @@ export class RecommendationEngine {
         this.scorer.selectTopRecommendations(scoredUniversities);
 
       console.log(`Selected ${topRecommendations.length} top recommendations`);
+
+      // Update status to COMPLETED after core recommendations are done
+      if (recommendationId) {
+        await this.updateRecommendationStatus(
+          recommendationId,
+          "COMPLETED"
+        );
+        console.log(`Updated recommendation ${recommendationId} to COMPLETED status`);
+      }
 
       // Step 4: Batch enrich with programs, athletics, and extracurriculars
       const enrichmentStart = Date.now();
@@ -196,7 +208,8 @@ export class RecommendationEngine {
       await this.persistRecommendations(
         userId,
         finalRecommendations,
-        aiEnrichmentSucceeded
+        aiEnrichmentSucceeded,
+        recommendationId
       );
       performanceMetrics.persistence_time = Date.now() - persistStart;
 
@@ -239,7 +252,8 @@ export class RecommendationEngine {
       sat_score?: number | null;
       act_score?: number | null;
       gpa_scale?: number;
-    }
+    },
+    extracurriculars: string[]
   ): RecommendationRequest {
     return {
       user_id: userId,
@@ -251,7 +265,7 @@ export class RecommendationEngine {
         campus_setting: preferences.geography?.campusSetting || null,
         course_rigor: preferences.is_rigor ? "true" : null,
         athletics: preferences.athletics?.collegiate || [],
-        extracurriculars: [],
+        extracurriculars: extracurriculars,
         school_type: preferences.geography?.schoolType || null,
       },
     };
@@ -335,34 +349,61 @@ export class RecommendationEngine {
   }
 
   /**
+   * Helper to update recommendation status
+   */
+  private async updateRecommendationStatus(
+    recommendationId: string,
+    status: string
+  ): Promise<void> {
+    await db
+      .update(schema.recommendation)
+      .set({ status })
+      .where(eq(schema.recommendation.id, recommendationId));
+  }
+
+  /**
    * Persist recommendations to database
    * Includes data sanitization to prevent serialization issues
    */
   private async persistRecommendations(
     userId: string,
     recommendations: EnrichedUniversity[],
-    aiEnriched: boolean
+    aiEnriched: boolean,
+    recommendationId?: string
   ): Promise<void> {
     try {
       // Sanitize recommendations before persisting
       const sanitizedRecommendations =
         sanitizeUniversityRecommendations(recommendations);
 
-      // Create recommendation record
-      const [recommendation] = await db
-        .insert(schema.recommendation)
-        .values({
-          id: crypto.randomUUID(),
-          userId: userId,
-          createdAt: new Date().toISOString(),
-          status: aiEnriched ? "COMPLETED_WITH_ENRICHMENT" : "COMPLETED",
-        })
-        .returning();
+      // Use existing recommendationId or create new one
+      let recId: string;
+      if (recommendationId) {
+        // Update existing recommendation with final status
+        await this.updateRecommendationStatus(
+          recommendationId,
+          aiEnriched ? "COMPLETED_WITH_ENRICHMENT" : "COMPLETED"
+        );
+        recId = recommendationId;
+        console.log(`Updated recommendation ${recommendationId} with final status`);
+      } else {
+        // Fallback: Create new recommendation record (shouldn't happen normally)
+        const [recommendation] = await db
+          .insert(schema.recommendation)
+          .values({
+            id: crypto.randomUUID(),
+            userId: userId,
+            createdAt: new Date().toISOString(),
+            status: aiEnriched ? "COMPLETED_WITH_ENRICHMENT" : "COMPLETED",
+          })
+          .returning();
+        recId = recommendation.id;
+      }
 
       // Create recommended university records with sanitized data
       const recommendedUniversities = sanitizedRecommendations.map((uni) => ({
         id: crypto.randomUUID(),
-        recommendationId: recommendation.id,
+        recommendationId: recId,
         universityId: uni.id,
         userScore: uni.user_score,
         minScore: uni.min_score || null,
