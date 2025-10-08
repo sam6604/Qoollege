@@ -42,7 +42,7 @@ interface DashboardContentProps {
     firstName?: string | null;
     lastName?: string | null;
     email: string;
-    isActive: boolean;
+    isPaid: boolean;
   };
 }
 
@@ -363,7 +363,7 @@ export function DashboardContent({ user }: DashboardContentProps) {
   }, [recommendationsData, fetchRecommendations]);
 
   // Check subscription status early and show upgrade UI if not active
-  if (!user.isActive) {
+  if (!user.isPaid) {
     return <UpgradePromptUI firstName={user.firstName} />;
   }
 
@@ -539,33 +539,42 @@ export function DashboardContent({ user }: DashboardContentProps) {
                 </p>
               </div>
 
-              <div className="grid md:grid-cols-3 gap-4 mb-6">
-                <div className="bg-white/70 rounded-lg p-4 text-center">
+              <div className="grid md:grid-cols-2 gap-4 mb-6">
+                <div className="bg-white/70 rounded-lg p-4">
+                  <div className="text-2xl mb-2">📚</div>
+                  <h3 className="font-semibold text-sm mb-1">
+                    Education Details
+                  </h3>
+                  <p className="text-xs text-gray-600 mb-3">
+                    Add your GPA, test scores, and academic background in
+                    Settings
+                  </p>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                  >
+                    <Link href="/settings">Go to Settings →</Link>
+                  </Button>
+                </div>
+                <div className="bg-white/70 rounded-lg p-4">
                   <div className="text-2xl mb-2">🎯</div>
                   <h3 className="font-semibold text-sm mb-1">
-                    Academic Interests
+                    College Preferences
                   </h3>
-                  <p className="text-xs text-gray-600">
-                    Tell us about your preferred majors and fields of study
+                  <p className="text-xs text-gray-600 mb-3">
+                    Set your majors, location, campus culture, and financial
+                    preferences
                   </p>
-                </div>
-                <div className="bg-white/70 rounded-lg p-4 text-center">
-                  <div className="text-2xl mb-2">📍</div>
-                  <h3 className="font-semibold text-sm mb-1">
-                    Location & Campus
-                  </h3>
-                  <p className="text-xs text-gray-600">
-                    Choose your ideal location and campus environment
-                  </p>
-                </div>
-                <div className="bg-white/70 rounded-lg p-4 text-center">
-                  <div className="text-2xl mb-2">💰</div>
-                  <h3 className="font-semibold text-sm mb-1">
-                    Budget & Financial Aid
-                  </h3>
-                  <p className="text-xs text-gray-600">
-                    Set your financial preferences and aid requirements
-                  </p>
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="sm"
+                    className="w-full"
+                  >
+                    <Link href="/preferences">Set Preferences →</Link>
+                  </Button>
                 </div>
               </div>
 
@@ -573,11 +582,12 @@ export function DashboardContent({ user }: DashboardContentProps) {
                 <Button asChild size="lg" className="px-8 py-3">
                   <Link href="/preferences">
                     <GraduationCap className="mr-2 h-5 w-5" />
-                    {status_details?.action || "Set Up My Preferences"}
+                    {status_details?.action || "Set Up My Profile"}
                   </Link>
                 </Button>
                 <p className="text-xs text-gray-500 mt-3">
-                  Takes just 3-5 minutes • Get instant recommendations
+                  Complete both sections above • Get personalized
+                  recommendations
                 </p>
               </div>
             </motion.div>
