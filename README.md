@@ -48,3 +48,4 @@ The chat system has been refactored to use Better Auth for authentication and Dr
 - Chat message encryption
 - Message threading and context management
 
+
