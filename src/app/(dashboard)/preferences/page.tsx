@@ -7,6 +7,9 @@ import { Suspense } from "react";
 import { getThemes } from "@/lib/actions/preferences/get-themes";
 import { getSportsByGender } from "@/lib/actions/preferences/get-sports";
 
+// Force dynamic rendering for authenticated pages
+export const dynamic = "force-dynamic";
+
 const fallbackData: PreferencesData = {
   geography: {
     state: [],
