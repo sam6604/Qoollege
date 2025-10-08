@@ -192,7 +192,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   }, []);
 
   // Check if user has active subscription
-  const hasActiveSubscription = session?.user?.isActive;
+  const hasActiveSubscription =
+    session?.user?.stripeSubscriptionStatus === "active";
+
+  console.log("session", session);
 
   // Derived count: user messages from the live messages array (lifetime)
   const chatContainerRef = useRef<HTMLDivElement>(null);
@@ -463,10 +466,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
       </div>
 
       {/* Upgrade Popup */}
-      {/* <UpgradePopup
+      <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
-      /> */}
+      />
     </div>
   );
 }

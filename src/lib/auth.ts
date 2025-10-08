@@ -85,6 +85,11 @@ export const auth = betterAuth({
         required: false,
         input: true,
       },
+      stripeSubscriptionStatus: {
+        type: "string",
+        required: false,
+        input: false,
+      },
     },
   },
   emailAndPassword: {

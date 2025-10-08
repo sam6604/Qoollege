@@ -108,19 +108,24 @@ export class UniversityRepository {
                   AND e2.title = ANY(${criteria.extracurriculars_list}::text[])
                 )`
               : sql`TRUE`
-          } AS extracurricular_match,
-          -- School type match
-          (CASE
-            WHEN ${criteria.school_type_param} = '' THEN TRUE
-            ELSE (u.ownership = ${criteria.school_type_param})
-          END) AS school_type_match
+          } AS extracurricular_match
+          -- NOTE: school_type_match is NOT in Python SQL query
+          -- It's added as FALSE by default in vectorized operations
+          -- This matches Python behavior where school_type doesn't affect scoring
         FROM universities u
         JOIN programs p ON u.id = p.university_id
         WHERE p.cip_code IS NOT NULL
           AND u.status = 'PUBLISHED'
       `);
 
-      return results.rows as unknown as UniversityMatch[];
+      // Add school_type_match as false to match Python behavior
+      // Python doesn't include this in SQL query, defaults to False
+      const universities = results.rows.map((row: any) => ({
+        ...row,
+        school_type_match: false,
+      })) as unknown as UniversityMatch[];
+
+      return universities;
     } catch (error) {
       console.error("Error finding matching universities:", error);
       throw new Error("Failed to find matching universities");

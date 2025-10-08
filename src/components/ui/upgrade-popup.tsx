@@ -751,7 +751,7 @@ export function UpgradePopup({
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="space-y-4 relative overflow-hidden"
+            className="space-y-6 relative overflow-hidden"
           >
             {/* Confetti Explosion */}
             {showConfetti && (
@@ -790,7 +790,7 @@ export function UpgradePopup({
             )}
 
             {/* Main Success Content */}
-            <div className="relative z-10 text-center space-y-4 p-4">
+            <div className="relative z-10 text-center space-y-6 p-6">
               {/* Success Icon with Pulse */}
               <motion.div
                 initial={{ scale: 0 }}
@@ -801,34 +801,34 @@ export function UpgradePopup({
                   stiffness: 200,
                   damping: 10,
                 }}
-                className="flex justify-center"
+                className="flex justify-center mb-2"
               >
                 <div className="relative">
                   <motion.div
                     animate={{
-                      scale: [1, 1.1, 1],
-                      rotate: [0, 5, -5, 0],
+                      scale: [1, 1.05, 1],
+                      rotate: [0, 3, -3, 0],
                     }}
                     transition={{
                       duration: 2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="w-16 h-16 bg-linear-to-br from-primary to-accent rounded-full flex items-center justify-center shadow-xl"
+                    className="w-20 h-20 bg-gradient-to-br from-[#057DCD] via-primary to-[#1D4ED8] rounded-full flex items-center justify-center shadow-2xl"
                   >
-                    <Crown className="w-8 h-8 text-white" />
+                    <Crown className="w-10 h-10 text-white" />
                   </motion.div>
                   <motion.div
                     animate={{
-                      scale: [1, 1.2, 1],
-                      opacity: [0.3, 0.6, 0.3],
+                      scale: [1, 1.3, 1],
+                      opacity: [0.5, 0.8, 0.5],
                     }}
                     transition={{
                       duration: 2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="absolute inset-0 w-16 h-16 bg-primary/20 rounded-full"
+                    className="absolute inset-0 w-20 h-20 bg-primary/40 rounded-full blur-xl"
                   />
                 </div>
               </motion.div>
@@ -838,19 +838,19 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="space-y-2"
+                className="space-y-3"
               >
-                <h3 className="text-2xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
+                <h3 className="text-3xl font-bold text-foreground">
                   🎉 Welcome to Premium!
                 </h3>
-                <p className="text-base text-foreground font-medium">
+                <p className="text-base text-muted-foreground">
                   You've unlocked your college success toolkit
                 </p>
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: "100%" }}
                   transition={{ delay: 0.6, duration: 0.8 }}
-                  className="h-1 bg-linear-to-r from-primary via-accent to-[hsl(var(--success))] rounded-full mx-auto max-w-40"
+                  className="h-1.5 bg-gradient-to-r from-[#057DCD] via-primary to-[#1D4ED8] rounded-full mx-auto max-w-48"
                 />
               </motion.div>
 
@@ -859,66 +859,63 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto"
+                className="grid grid-cols-2 gap-4 max-w-md mx-auto pt-2"
               >
                 {[
                   {
                     icon: Target,
                     title: "SAT Coach",
-                    desc: "For your practice!",
-                    color: "from-primary to-primary/80",
+                    desc: "Practice tests",
+                    gradient: "from-blue-500 to-blue-600",
                   },
                   {
                     icon: PenTool,
                     title: "Essay Genie",
-                    desc: "Perfect, authentic essays",
-                    color: "from-primary to-accent",
+                    desc: "Perfect essays",
+                    gradient: "from-purple-500 to-purple-600",
                   },
                   {
                     icon: MessageSquare,
                     title: "Unlimited Chat",
                     desc: "24/7 AI assistant",
-                    color: "from-primary to-[hsl(var(--success))]",
+                    gradient: "from-emerald-500 to-emerald-600",
                   },
                   {
                     icon: TrendingUp,
-                    title: "Curated Recommendations",
-                    desc: "Powered by AI",
-                    color: "from-primary to-accent",
+                    title: "Smart Recs",
+                    desc: "AI-powered",
+                    gradient: "from-amber-500 to-amber-600",
                   },
                 ].map((feature, index) => (
                   <motion.div
                     key={feature.title}
-                    initial={{ opacity: 0, scale: 0.8, rotate: -5 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
                     transition={{
                       delay: 1 + index * 0.1,
                       type: "spring",
                       stiffness: 150,
                     }}
                     whileHover={{
-                      scale: 1.03,
-                      y: -2,
+                      scale: 1.05,
+                      y: -4,
                       transition: { duration: 0.2 },
                     }}
-                    className="relative group cursor-pointer"
+                    className="relative group"
                   >
-                    <div className="bg-card/90 backdrop-blur-xs rounded-lg p-3 border border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="bg-card rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-all duration-300 hover:border-primary/30">
                       <div
-                        className={`w-8 h-8 bg-linear-to-br ${feature.color} rounded-lg flex items-center justify-center mb-2 mx-auto group-hover:rotate-6 transition-transform`}
+                        className={`w-10 h-10 bg-gradient-to-br ${feature.gradient} rounded-xl flex items-center justify-center mb-3 mx-auto shadow-lg`}
                       >
-                        <feature.icon className="w-4 h-4 text-white" />
+                        <feature.icon className="w-5 h-5 text-white" />
                       </div>
-                      <h4 className="font-semibold text-foreground text-xs mb-1">
+                      <h4 className="font-semibold text-foreground text-sm mb-1">
                         {feature.title}
                       </h4>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground/80">
                         {feature.desc}
                       </p>
                     </div>
-
-                    {/* Hover Glow Effect */}
-                    <div className="absolute inset-0 bg-linear-to-br from-primary/5 to-accent/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
                   </motion.div>
                 ))}
               </motion.div>
@@ -928,33 +925,23 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 1.5 }}
-                className="flex justify-center"
+                className="flex justify-center pt-2"
               >
-                <div className="relative">
-                  <motion.div
-                    animate={{
-                      rotate: [0, 3, -3, 0],
-                    }}
-                    transition={{
-                      duration: 3,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                    className="bg-linear-to-r from-primary to-accent text-primary-foreground px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
-                  >
+                <div className="relative inline-flex">
+                  <div className="bg-gradient-to-r from-[#057DCD] to-[#1D4ED8] text-white px-6 py-2 rounded-full text-sm font-bold shadow-lg">
                     ✨ Premium Member ✨
-                  </motion.div>
+                  </div>
                   <motion.div
                     animate={{
-                      scale: [1, 1.05, 1],
-                      opacity: [0.3, 0.6, 0.3],
+                      scale: [1, 1.1, 1],
+                      opacity: [0.4, 0.7, 0.4],
                     }}
                     transition={{
                       duration: 2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="absolute inset-0 bg-primary/20 rounded-full blur-md -z-10"
+                    className="absolute -inset-1 bg-gradient-to-r from-[#057DCD] to-[#1D4ED8] rounded-full blur-md -z-10"
                   />
                 </div>
               </motion.div>
@@ -969,18 +956,18 @@ export function UpgradePopup({
                 <Button
                   onClick={handleProceed}
                   disabled={isRevalidating}
-                  className="w-full bg-linear-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300 disabled:opacity-70 disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-[#057DCD] to-[#1D4ED8] hover:from-[#046BB8] hover:to-[#1a45c4] text-white font-semibold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   {isRevalidating ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
-                      Activating Premium...
-                    </>
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white/30 border-t-white"></div>
+                      <span>Activating Premium...</span>
+                    </div>
                   ) : (
-                    <>
-                      <Rocket className="w-4 h-4 mr-2" />
-                      Start Your Success Journey
-                    </>
+                    <div className="flex items-center justify-center gap-2">
+                      <Rocket className="w-4 h-4" />
+                      <span>Start Your Success Journey</span>
+                    </div>
                   )}
                 </Button>
               </motion.div>
@@ -990,7 +977,7 @@ export function UpgradePopup({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 2.5 }}
-                className="text-sm text-muted-foreground italic pb-2"
+                className="text-sm text-muted-foreground/70 pb-2"
               >
                 Thank you for investing in your future! 🚀
               </motion.p>

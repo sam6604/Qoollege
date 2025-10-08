@@ -226,20 +226,26 @@ export class RecommendationScorer {
 
   /**
    * Select top recommendations by classification
-   * Python: RecommendationEngine._select_top_recommendations()
+   * Python: OptimizedRecommendationEngine._vectorized_scoring()
    *
    * Returns top 2 from each classification, sorted by:
    * 1. classification (ascending)
-   * 2. school_size (descending - larger schools first)
-   * 3. university_score (descending - tiebreaker)
+   * 2. university_score (descending - HIGHEST SCORES FIRST) ← PRIMARY SORT
+   * 3. school_size (descending - tiebreaker for same scores) ← TIEBREAKER
+   *
+   * Python uses: ['classification', 'university_score', 'school_size']
    */
   selectTopRecommendations(
     scoredUniversities: ScoredUniversity[]
   ): ScoredUniversity[] {
+    console.log(`\n=== Selection Debug ===`);
+    console.log(`Total universities before dedup: ${scoredUniversities.length}`);
+
     // Remove duplicates
     const uniqueUniversities = Array.from(
       new Map(scoredUniversities.map((uni) => [uni.id, uni])).values()
     );
+    console.log(`Unique universities after dedup: ${uniqueUniversities.length}`);
 
     // Group by classification
     const grouped = uniqueUniversities.reduce(
@@ -253,7 +259,19 @@ export class RecommendationScorer {
       {} as Record<string, ScoredUniversity[]>
     );
 
-    // Sort each group by classification, then school_size (desc), then university_score (desc)
+    // Log classification distribution
+    console.log(`\nClassification distribution:`);
+    for (const [classification, universities] of Object.entries(grouped)) {
+      console.log(`  ${classification}: ${universities.length} universities`);
+      // Log top 3 by score in each classification
+      const top3 = universities
+        .sort((a, b) => b.university_score - a.university_score)
+        .slice(0, 3)
+        .map(u => `${u.name} (score: ${u.university_score.toFixed(2)}, size: ${u.school_size})`);
+      top3.forEach((info, idx) => console.log(`    ${idx + 1}. ${info}`));
+    }
+
+    // Sort each group by university_score FIRST, then school_size
     const topRecommendations: ScoredUniversity[] = [];
 
     // Define classification order for sorting
@@ -266,18 +284,26 @@ export class RecommendationScorer {
 
     for (const [classification, universities] of Object.entries(grouped)) {
       const sorted = universities.sort((a, b) => {
-        // First sort by school_size (descending - larger schools first)
-        const sizeDiff = (b.school_size || 0) - (a.school_size || 0);
-        if (sizeDiff !== 0) {
-          return sizeDiff;
+        // PRIMARY: Sort by university_score (descending - higher scores first)
+        const scoreDiff = b.university_score - a.university_score;
+        if (scoreDiff !== 0) {
+          return scoreDiff;
         }
-        // Then by university_score (descending - higher scores first)
-        return b.university_score - a.university_score;
+        // TIEBREAKER: Then by school_size (descending - larger schools for same score)
+        return (b.school_size || 0) - (a.school_size || 0);
       });
 
       // Take top 2 from this classification
-      topRecommendations.push(...sorted.slice(0, 2));
+      const selected = sorted.slice(0, 2);
+      console.log(`\nSelected from ${classification}:`);
+      selected.forEach((uni, idx) => {
+        console.log(`  ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, academic: ${uni.academic_score.toFixed(2)}, pref: ${uni.preferences_score.toFixed(2)}, activities: ${uni.activities_score.toFixed(2)})`);
+      });
+      topRecommendations.push(...selected);
     }
+
+    console.log(`\nTotal selected: ${topRecommendations.length}`);
+    console.log(`=== End Selection Debug ===\n`);
 
     // Final sort by classification order
     topRecommendations.sort((a, b) => {
