@@ -1,7 +1,7 @@
 import { tryCatch } from "@/lib/try-catch";
 import { fetchWithAuth } from "@/lib/api";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_PORTAL_URL;
 
 export interface Interest {
   id: string;

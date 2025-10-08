@@ -47,7 +47,7 @@ export default function AccountSettingsPage() {
       };
 
       const response = await fetchWithAuth(
-        process.env.NEXT_PUBLIC_API_URL + "/api/v1/users/me/password",
+        process.env.NEXT_PUBLIC_PORTAL_URL + "/api/v1/users/me/password",
         {
           method: "PATCH",
           body: JSON.stringify(requestBody),

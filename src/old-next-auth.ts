@@ -86,7 +86,7 @@
 //           });
 
 //           const response = await fetch(
-//             `${process.env.NEXT_PUBLIC_API_URL}/api/v1/login/access-token`,
+//             `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/login/access-token`,
 //             {
 //               method: "POST",
 //               headers: {
@@ -157,7 +157,7 @@
 
 //             // Use retry logic for the backend API call
 //             const response = await fetchWithRetry(
-//               `${process.env.NEXT_PUBLIC_API_URL}/api/v1/login/google?id_token=${account.id_token}`,
+//               `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/login/google?id_token=${account.id_token}`,
 //               {
 //                 method: "POST",
 //                 headers: {

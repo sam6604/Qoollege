@@ -40,7 +40,7 @@ export default function Interest({
         // Fetch interests data
         try {
           interestsResponse = await fetch(
-            process.env.NEXT_PUBLIC_API_URL + `/api/v1/interests/`
+            process.env.NEXT_PUBLIC_PORTAL_URL + `/api/v1/interests/`
           );
         } catch (fetchError) {
           console.error("Network error fetching interests:", fetchError);
@@ -132,7 +132,7 @@ export default function Interest({
         // Fetch user's selected interests
         try {
           selectedResponse = await fetchWithAuth(
-            process.env.NEXT_PUBLIC_API_URL + `/api/v1/user-interest/me`
+            process.env.NEXT_PUBLIC_PORTAL_URL + `/api/v1/user-interest/me`
           );
         } catch (fetchError) {
           console.error("Network error fetching user interests:", fetchError);
@@ -286,10 +286,13 @@ export default function Interest({
       let response;
 
       try {
-        response = await fetchWithAuth(process.env.NEXT_PUBLIC_API_URL + url, {
-          method,
-          body: JSON.stringify([tag.id]),
-        });
+        response = await fetchWithAuth(
+          process.env.NEXT_PUBLIC_PORTAL_URL + url,
+          {
+            method,
+            body: JSON.stringify([tag.id]),
+          }
+        );
       } catch (fetchError) {
         console.error(`Network error ${action}ing interest:`, fetchError);
         toast.error(
@@ -487,7 +490,7 @@ export default function Interest({
       // First create the new interest
       const response = await fetchWithAuth(
         `${
-          process.env.NEXT_PUBLIC_API_URL
+          process.env.NEXT_PUBLIC_PORTAL_URL
         }/api/v1/interests/?name=${encodeURIComponent(searchTag)}`,
         {
           method: "POST",
@@ -499,7 +502,7 @@ export default function Interest({
 
       // Then immediately select the newly created interest
       const selectResponse = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/user-interest/select`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/user-interest/select`,
         {
           method: "POST",
           body: JSON.stringify([newInterest.id]),

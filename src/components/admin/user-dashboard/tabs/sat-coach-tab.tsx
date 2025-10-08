@@ -14,7 +14,7 @@ export default function WIP() {
 //     const { data: SATCoachData, isLoading } = useQuery({
 //         queryKey: ["SATCoachData", userDetails.id],
 //         queryFn: async () => {
-//             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/detailed?user_id=${userDetails.id}`);
+//             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/sat-attempt/stats/detailed?user_id=${userDetails.id}`);
 
 //             if (!response.ok) {
 //                 throw new Error("SAT Coach data fetch failed");

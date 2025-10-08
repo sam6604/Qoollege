@@ -13,17 +13,17 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import * as React from "react"
+import * as React from "react";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  usePopoverClose
+  usePopoverClose,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
-import toast from 'react-hot-toast';
+import toast from "react-hot-toast";
 
 // Constants for dropdown options
 const STATES = [
@@ -138,7 +138,7 @@ export default function GeographyTab({
   //     queryKey: ["localAmenities"],
   //     queryFn: async () => {
   //       const response = await fetch(
-  //         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/localAmenities`
+  //         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/localAmenities`
   //       );
 
   //       if (!response.ok) {
@@ -146,7 +146,6 @@ export default function GeographyTab({
   //       }
 
   //       const amenities: string[] = await response.json();
-
 
   //       return amenities
   //         .map((amenity) => ({
@@ -158,18 +157,18 @@ export default function GeographyTab({
   //     // enabled: false,
   //   });
 
-  const [open, setOpen] = React.useState(false)
+  const [open, setOpen] = React.useState(false);
   const [commandValue, setCommandValue] = React.useState("");
 
   function StateCommandItem({
     state,
     selectedState,
   }: {
-    state: { value: string; label: string }
-    selectedState: string[]
+    state: { value: string; label: string };
+    selectedState: string[];
   }) {
     // Get the close function from our hook
-    const closePopover = usePopoverClose()
+    const closePopover = usePopoverClose();
 
     return (
       <CommandItem
@@ -182,7 +181,7 @@ export default function GeographyTab({
           const newStates = current.includes(state.value)
             ? current.filter((s) => s !== state.value)
             : [...current, state.value];
-          updatePreferences("geography", "state", newStates)
+          updatePreferences("geography", "state", newStates);
           // Close the popover after selection
           // closePopover()
         }}
@@ -192,15 +191,18 @@ export default function GeographyTab({
           <CheckIcon className="ml-auto h-4 w-4" />
         )}
       </CommandItem>
-    )
+    );
   }
-
 
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-xl font-semibold">Personal Preferences</h2>
-        <Button className="rounded-full" onClick={onSave} disabled={!hasChanges || isSaving}>
+        <Button
+          className="rounded-full"
+          onClick={onSave}
+          disabled={!hasChanges || isSaving}
+        >
           {isSaving ? (
             <span className="flex items-center gap-2">
               <Loader className="size-4" /> Saving...
@@ -220,13 +222,18 @@ export default function GeographyTab({
           </Label>
           <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
-              <Button variant="outline" role="combobox" className="w-full justify-between items-center text-sm h-10 rounded-md">
+              <Button
+                variant="outline"
+                role="combobox"
+                className="w-full justify-between items-center text-sm h-10 rounded-md"
+              >
                 <span className="truncate">
-                  {Array.isArray(preferences.state) && preferences.state.length > 0
+                  {Array.isArray(preferences.state) &&
+                  preferences.state.length > 0
                     ? preferences.state
-                      .map((code) => stateMap.get(code))
-                      .filter(Boolean)
-                      .join(", ")
+                        .map((code) => stateMap.get(code))
+                        .filter(Boolean)
+                        .join(", ")
                     : "Select states..."}
                 </span>
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -279,11 +286,7 @@ export default function GeographyTab({
                         value="clear"
                         className="text-sm text-red-600"
                         onSelect={() => {
-                          updatePreferences(
-                            "geography",
-                            "campusSetting",
-                            ""
-                          );
+                          updatePreferences("geography", "campusSetting", "");
                         }}
                       >
                         Clear selection
@@ -353,11 +356,7 @@ export default function GeographyTab({
                         value="clear"
                         className="text-sm text-red-600"
                         onSelect={() => {
-                          updatePreferences(
-                            "geography",
-                            "schoolSize",
-                            ""
-                          );
+                          updatePreferences("geography", "schoolSize", "");
                         }}
                       >
                         Clear selection
@@ -425,11 +424,7 @@ export default function GeographyTab({
                         value="clear"
                         className="text-sm text-red-600"
                         onSelect={() => {
-                          updatePreferences(
-                            "geography",
-                            "schoolType",
-                            ""
-                          );
+                          updatePreferences("geography", "schoolType", "");
                         }}
                       >
                         Clear selection

@@ -153,7 +153,7 @@ export default function WIP() {
 //     queryKey: ["allRecommendationsData", userDetails.id],
 //     queryFn: async () => {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/all-recommendations-per-user?user_id=${userDetails.id}`
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/all-recommendations-per-user?user_id=${userDetails.id}`
 //       );
 
 //       if (!response.ok) {
@@ -171,7 +171,7 @@ export default function WIP() {
 //       queryKey: ["educationData", userDetails.id],
 //       queryFn: async () => {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/admin/user/${userDetails.id}`
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/educations/admin/user/${userDetails.id}`
 //         );
 
 //         if (!response.ok) {
@@ -197,7 +197,7 @@ export default function WIP() {
 //     queryKey: ["preferencesData", userDetails.id],
 //     queryFn: async () => {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/admin/preferences/${userDetails.id}`
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/admin/preferences/${userDetails.id}`
 //       );
 
 //       if (!response.ok) {
@@ -326,7 +326,7 @@ export default function WIP() {
 //     setIsTriggeringRecommendation(true);
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/trigger?user_id=${userDetails.id}`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/trigger?user_id=${userDetails.id}`,
 //         {
 //           method: "POST",
 //           headers: {
@@ -418,7 +418,7 @@ export default function WIP() {
 //     setIsDeletingRecommendation(recommendationId);
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/delete/${recommendationId}`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/delete/${recommendationId}`,
 //         {
 //           method: "DELETE",
 //           headers: {
@@ -520,7 +520,7 @@ export default function WIP() {
 //     setIsDeleting(true);
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/${userDetails.id}`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/${userDetails.id}`,
 //         {
 //           method: "DELETE",
 //         }

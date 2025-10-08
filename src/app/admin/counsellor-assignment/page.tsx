@@ -11,7 +11,7 @@ export default function WIP() {
 // async function getUsers(backendToken: string) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=0&limit=999`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/grid?role=all&skip=0&limit=999`,
 //       {},
 //       backendToken
 //     );
@@ -39,7 +39,7 @@ export default function WIP() {
 // ) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/?skip=${skip}&limit=${limit}`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/?skip=${skip}&limit=${limit}`,
 //       {},
 //       backendToken
 //     );
@@ -68,7 +68,7 @@ export default function WIP() {
 // async function getAllAssignedStudentIds(backendToken: string) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/?skip=0&limit=9999`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/?skip=0&limit=9999`,
 //       {},
 //       backendToken
 //     );

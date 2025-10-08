@@ -137,7 +137,7 @@ export default function WIP() {
 //     queryFn: async () => {
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/university-groups`
 //         );
 //         if (!response.ok) {
 //           throw new Error("Failed to fetch university groups");
@@ -159,7 +159,7 @@ export default function WIP() {
 //     queryFn: async () => {
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/states`
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/states`
 //         );
 //         if (!response.ok) {
 //           throw new Error("Failed to fetch states");
@@ -212,7 +212,7 @@ export default function WIP() {
 
 //       try {
 //         const skip = pageIndex * pageSize;
-//         let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?skip=${skip}&limit=${pageSize}`;
+//         let url = `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/grid?skip=${skip}&limit=${pageSize}`;
 
 //         // Add search parameter if it exists
 //         if (search && search.trim()) {
@@ -387,7 +387,7 @@ export default function WIP() {
 //       setIsLoading(true);
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?skip=0&limit=100&role=STAFF`,
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/grid?skip=0&limit=100&role=STAFF`,
 //           {
 //             method: "GET",
 //           }
@@ -618,7 +618,7 @@ export default function WIP() {
 //     try {
 //       // Make the API call to approve the university
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/approve`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/approve`,
 //         {
 //           method: "POST",
 //           body: JSON.stringify([id]), // Send the ID as an array as required by the API

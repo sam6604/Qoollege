@@ -59,7 +59,7 @@
 //     const fetchEducations = async () => {
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/?skip=0&limit=100`,
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/educations/?skip=0&limit=100`,
 //           {
 //             method: "GET",
 //           }
@@ -99,7 +99,7 @@
 //     const fetchHighschools = async () => {
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/`,
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/high-schools/`,
 //           {
 //             method: "GET",
 //           }
@@ -182,7 +182,7 @@
 //     setIsCreatingSchool(true);
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/high-schools/?name=` +
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/high-schools/?name=` +
 //           schoolName,
 //         {
 //           method: "POST",
@@ -221,7 +221,7 @@
 //   const handleDelete = async (id: string) => {
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${id}`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/educations/${id}`,
 //         {
 //           method: "DELETE",
 //         }
@@ -293,7 +293,7 @@
 
 //       if (editingId) {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/${editingId}`,
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/educations/${editingId}`,
 //           {
 //             method: "PUT",
 //             body: JSON.stringify(educationData),
@@ -324,7 +324,7 @@
 //       } else {
 //         // Add new education
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/educations/`,
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/educations/`,
 //           {
 //             method: "POST",
 //             body: JSON.stringify(educationData),

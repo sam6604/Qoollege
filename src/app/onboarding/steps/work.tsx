@@ -76,7 +76,7 @@ export default function Work({
       setLoading(true);
       try {
         const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/?skip=0&limit=100`
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/works/?skip=0&limit=100`
         );
         const result = await response.json();
         if (!response.ok)
@@ -156,7 +156,7 @@ export default function Work({
     setLoading(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${id}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/works/${id}`,
         {
           method: "DELETE",
         }
@@ -194,8 +194,8 @@ export default function Work({
     setLoading(true);
     try {
       const url = editingId
-        ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/${editingId}`
-        : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/works/`;
+        ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/works/${editingId}`
+        : `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/works/`;
 
       const method = editingId ? "PUT" : "POST";
 

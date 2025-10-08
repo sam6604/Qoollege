@@ -74,7 +74,7 @@ const qstashClient = new Client({
 
 // Publish job to QStash - it will call our API endpoint
 await qstashClient.publishJSON({
-  url: `${env.NEXT_PUBLIC_API_URL}/api/recommendations/generate`,
+  url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
   body: {
     userId: session.user.id,
   },
@@ -212,7 +212,7 @@ QSTASH_URL=https://qstash.upstash.io
 QSTASH_TOKEN=your-token
 QSTASH_CURRENT_SIGNING_KEY=your-current-key
 QSTASH_NEXT_SIGNING_KEY=your-next-key
-NEXT_PUBLIC_API_URL=http://localhost:3000  # Or your ngrok URL
+NEXT_PUBLIC_PORTAL_URL=http://localhost:3000  # Or your ngrok URL
 ```
 
 3. Make your localhost publicly accessible (QStash needs to reach it):

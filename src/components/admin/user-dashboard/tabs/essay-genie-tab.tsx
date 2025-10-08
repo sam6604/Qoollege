@@ -84,7 +84,7 @@ export default function WIP() {
 //     const { data: essayGenieData, isLoading } = useQuery({
 //         queryKey: ["essayGenieDetailedData", userDetails.id],
 //         queryFn: async () => {
-//             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/detailed?user_id=${userDetails.id}`);
+//             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/essay-genie/detailed?user_id=${userDetails.id}`);
 
 //             if (!response.ok) {
 //                 throw new Error("Essay Genie data fetch failed");
@@ -98,7 +98,7 @@ export default function WIP() {
 //     const deletePIQMutation = useMutation({
 //         mutationFn: async (piqId: string) => {
 //             const response = await fetchWithAuth(
-//                 `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/piq/${piqId}`,
+//                 `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/essay-genie/piq/${piqId}`,
 //                 {
 //                     method: 'DELETE',
 //                 }

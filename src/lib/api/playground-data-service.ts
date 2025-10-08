@@ -19,24 +19,24 @@ export interface UniversityGroup {
   description?: string;
 }
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_PORTAL_URL;
 
 // Helper functions for university groups
 function formatGroupLabel(group: string): string {
   const labelMap: Record<string, string> = {
-    "R1": "R1 - Research Universities (Very High)",
-    "R2": "R2 - Research Universities (High)",
-    "R3": "R3 - Doctoral Universities",
-    "M1": "M1 - Master's Colleges (Larger)",
-    "M2": "M2 - Master's Colleges (Medium)",
-    "M3": "M3 - Master's Colleges (Smaller)",
-    "liberal_arts": "Liberal Arts Colleges",
-    "hbcu": "Historically Black Colleges",
-    "ivy_league": "Ivy League Schools",
-    "community": "Community Colleges",
-    "technical": "Technical Colleges",
-    "private": "Private Universities",
-    "public": "Public Universities"
+    R1: "R1 - Research Universities (Very High)",
+    R2: "R2 - Research Universities (High)",
+    R3: "R3 - Doctoral Universities",
+    M1: "M1 - Master's Colleges (Larger)",
+    M2: "M2 - Master's Colleges (Medium)",
+    M3: "M3 - Master's Colleges (Smaller)",
+    liberal_arts: "Liberal Arts Colleges",
+    hbcu: "Historically Black Colleges",
+    ivy_league: "Ivy League Schools",
+    community: "Community Colleges",
+    technical: "Technical Colleges",
+    private: "Private Universities",
+    public: "Public Universities",
   };
 
   return labelMap[group] || group;
@@ -44,19 +44,19 @@ function formatGroupLabel(group: string): string {
 
 function getGroupDescription(group: string): string {
   const descriptionMap: Record<string, string> = {
-    "R1": "Very high research activity doctoral universities",
-    "R2": "High research activity doctoral universities",
-    "R3": "Moderate research activity doctoral universities",
-    "M1": "Master's colleges and universities with larger programs",
-    "M2": "Master's colleges and universities with medium programs",
-    "M3": "Master's colleges and universities with smaller programs",
-    "liberal_arts": "Liberal arts colleges focused on undergraduate education",
-    "hbcu": "Historically Black Colleges and Universities",
-    "ivy_league": "Prestigious Ivy League institutions",
-    "community": "Community colleges offering associate degrees",
-    "technical": "Technical and vocational colleges",
-    "private": "Private universities and colleges",
-    "public": "Public universities and colleges"
+    R1: "Very high research activity doctoral universities",
+    R2: "High research activity doctoral universities",
+    R3: "Moderate research activity doctoral universities",
+    M1: "Master's colleges and universities with larger programs",
+    M2: "Master's colleges and universities with medium programs",
+    M3: "Master's colleges and universities with smaller programs",
+    liberal_arts: "Liberal arts colleges focused on undergraduate education",
+    hbcu: "Historically Black Colleges and Universities",
+    ivy_league: "Prestigious Ivy League institutions",
+    community: "Community colleges offering associate degrees",
+    technical: "Technical and vocational colleges",
+    private: "Private universities and colleges",
+    public: "Public universities and colleges",
   };
 
   return descriptionMap[group] || "";
@@ -67,48 +67,48 @@ function getFallbackUniversityGroups(): UniversityGroup[] {
     {
       value: "R1",
       label: "R1 - Research Universities (Very High)",
-      description: "Very high research activity doctoral universities"
+      description: "Very high research activity doctoral universities",
     },
     {
       value: "R2",
       label: "R2 - Research Universities (High)",
-      description: "High research activity doctoral universities"
+      description: "High research activity doctoral universities",
     },
     {
       value: "R3",
       label: "R3 - Doctoral Universities",
-      description: "Moderate research activity doctoral universities"
+      description: "Moderate research activity doctoral universities",
     },
     {
       value: "M1",
       label: "M1 - Master's Colleges (Larger)",
-      description: "Master's colleges and universities with larger programs"
+      description: "Master's colleges and universities with larger programs",
     },
     {
       value: "M2",
       label: "M2 - Master's Colleges (Medium)",
-      description: "Master's colleges and universities with medium programs"
+      description: "Master's colleges and universities with medium programs",
     },
     {
       value: "M3",
       label: "M3 - Master's Colleges (Smaller)",
-      description: "Master's colleges and universities with smaller programs"
+      description: "Master's colleges and universities with smaller programs",
     },
     {
       value: "liberal_arts",
       label: "Liberal Arts Colleges",
-      description: "Liberal arts colleges"
+      description: "Liberal arts colleges",
     },
     {
       value: "hbcu",
       label: "Historically Black Colleges",
-      description: "Historically Black Colleges and Universities"
+      description: "Historically Black Colleges and Universities",
     },
     {
       value: "ivy_league",
       label: "Ivy League Schools",
-      description: "Ivy League institutions"
-    }
+      description: "Ivy League institutions",
+    },
   ];
 }
 
@@ -187,7 +187,7 @@ export const playgroundDataService = {
       { value: "WA", label: "Washington" },
       { value: "WV", label: "West Virginia" },
       { value: "WI", label: "Wisconsin" },
-      { value: "WY", label: "Wyoming" }
+      { value: "WY", label: "Wyoming" },
     ];
   },
 
@@ -196,7 +196,9 @@ export const playgroundDataService = {
    */
   async getUniversityGroups(): Promise<UniversityGroup[]> {
     try {
-      const response = await fetchWithAuth(`${API_BASE_URL}/api/v1/university/university-groups`);
+      const response = await fetchWithAuth(
+        `${API_BASE_URL}/api/v1/university/university-groups`
+      );
 
       if (!response.ok) {
         console.warn("University groups API failed, using fallback data");
@@ -206,10 +208,10 @@ export const playgroundDataService = {
       const groups: string[] = await response.json();
 
       // Convert simple strings to UniversityGroup objects with labels
-      return groups.map(group => ({
+      return groups.map((group) => ({
         value: group,
         label: formatGroupLabel(group),
-        description: getGroupDescription(group)
+        description: getGroupDescription(group),
       }));
     } catch (error) {
       console.error("Error fetching university groups:", error);
@@ -237,7 +239,7 @@ export const playgroundDataService = {
       "Lacrosse",
       "Hockey",
       "Softball",
-      "Water Polo"
+      "Water Polo",
     ];
   },
 
@@ -248,7 +250,7 @@ export const playgroundDataService = {
     return [
       "Small", // < 5,000 students
       "Medium", // 5,000 - 15,000 students
-      "Large" // > 15,000 students
+      "Large", // > 15,000 students
     ];
   },
 
@@ -282,7 +284,7 @@ export const playgroundDataService = {
       "Yearbook",
       "Literary Magazine",
       "Academic Research",
-      "Internships"
+      "Internships",
     ];
-  }
+  },
 };

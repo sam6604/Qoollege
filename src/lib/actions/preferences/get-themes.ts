@@ -14,7 +14,7 @@ export async function getThemes() {
   // const result = await tryCatch(
   //   (async () => {
   //     const response = await fetch(
-  //       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/themes/new`,
+  //       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/themes/new`,
   //       {
   //         cache: "force-cache", // Cache themes data as it doesn't change often
   //         next: {

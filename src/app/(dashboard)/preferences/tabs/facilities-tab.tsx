@@ -36,7 +36,7 @@ export default function FacilitiesTab({
     queryKey: ["labFacilities"],
     queryFn: async () => {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/LabfacilitiesType`
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/LabfacilitiesType`
       );
 
       if (!response.ok) {

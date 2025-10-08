@@ -46,7 +46,6 @@ export default function UniversityProgramSelector({
   const [isLoadingUniversities, setIsLoadingUniversities] = useState(false);
   const session = useSession();
 
-
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
   const userId = session.data?.user.sub;
@@ -56,7 +55,7 @@ export default function UniversityProgramSelector({
       queryKey: ["recommendationData", userId],
       queryFn: async () => {
         const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/recommendation-per-user?user_id=${userId}`
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/recommendation-per-user?user_id=${userId}`
         );
 
         if (!response.ok) {
@@ -86,7 +85,7 @@ export default function UniversityProgramSelector({
   const fetchUniversities = async (search?: string) => {
     setIsLoadingUniversities(true);
 
-    let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/grid?has_programs=true&skip=0&limit=50`;
+    let url = `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/grid?has_programs=true&skip=0&limit=50`;
     if (search && search.trim()) {
       url += `&university_name=${encodeURIComponent(search.trim())}`;
     }
@@ -116,12 +115,10 @@ export default function UniversityProgramSelector({
     fetchUniversities(debouncedSearchQuery);
   }, [debouncedSearchQuery]);
 
-
   const handleUniversitySelect = (university: { id: string; name: string }) => {
     onUniversitySelect(university);
     setOpenUniversity(false);
   };
-
 
   const recommendedIds = useMemo(
     () => new Set(recommendedUniversities.map((r) => r.id)),
@@ -220,10 +217,7 @@ export default function UniversityProgramSelector({
             </Command>
           </PopoverContent>
         </Popover>
-        
-       
       </div>
-
     </div>
   );
 }

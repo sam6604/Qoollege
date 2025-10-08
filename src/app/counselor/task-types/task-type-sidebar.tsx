@@ -174,8 +174,8 @@ export function TaskTypeSidebar({
       };
 
       const url = isCreating
-        ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/`
-        : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/${taskType?.id}`;
+        ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-types/`
+        : `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-types/${taskType?.id}`;
       const method = isCreating ? "POST" : "PUT";
 
       const response = await fetchWithAuth(
@@ -222,7 +222,7 @@ export function TaskTypeSidebar({
 
     const promise = async () => {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/${taskType.id}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-types/${taskType.id}`,
         { method: "DELETE" },
         backendToken
       );
@@ -265,7 +265,7 @@ export function TaskTypeSidebar({
       };
 
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/`,
         { method: "POST", body: JSON.stringify(requestData) },
         backendToken
       );

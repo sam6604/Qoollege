@@ -33,7 +33,7 @@ export default function UniversityOnlyPIQPage() {
 
     const { data, error } = await tryCatch(
       fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/essay-genie/university/${uniId}/piqs`
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/essay-genie/university/${uniId}/piqs`
       )
     );
 
@@ -64,7 +64,6 @@ export default function UniversityOnlyPIQPage() {
   useEffect(() => {
     fetchUniversityOnlyPIQs();
   }, [uniId, fetchUniversityOnlyPIQs]);
-
 
   if (isLoading) {
     return (
@@ -141,14 +140,14 @@ export default function UniversityOnlyPIQPage() {
                 </p>
                 <div className="space-y-2">
                   <Button
-                    onClick={() => router.push('/essay-genie/standalone')}
+                    onClick={() => router.push("/essay-genie/standalone")}
                     variant="outline"
                     className="mr-2"
                   >
                     Try General Questions
                   </Button>
                   <Button
-                    onClick={() => router.push('/essay-genie')}
+                    onClick={() => router.push("/essay-genie")}
                     variant="outline"
                   >
                     Select Program-Specific Questions

@@ -38,7 +38,7 @@ import {
   formatScore,
   formatGPAScore,
   hasValidScoreData,
-  safeGet
+  safeGet,
 } from "@/lib/university-formatting";
 
 interface UniversityComparisonModalProps {
@@ -71,7 +71,7 @@ export function UniversityComparisonModal({
         const results = await Promise.all(
           universityIds.map(async (id) => {
             const response = await fetch(
-              `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${id}`
+              `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/${id}`
             );
 
             if (!response.ok) {
@@ -245,7 +245,6 @@ function UniversityComparisonCard({
   activeTab,
   onTabChange,
 }: UniversityComparisonCardProps) {
-
   // Get university name
   const universityName = university.name || "College";
 
@@ -288,9 +287,15 @@ function UniversityComparisonCard({
   // Get website URL
   const websiteUrl = ensureUrlProtocol(university.website);
 
-  const hasValidSAT = satScores && hasValidScoreData(satScores.perc25, satScores.perc50, satScores.perc75);
-  const hasValidACT = actScores && hasValidScoreData(actScores.perc25, actScores.perc50, actScores.perc75);
-  const hasValidCGPA = cgpaScores && hasValidScoreData(cgpaScores.perc25, cgpaScores.perc50, cgpaScores.perc75);
+  const hasValidSAT =
+    satScores &&
+    hasValidScoreData(satScores.perc25, satScores.perc50, satScores.perc75);
+  const hasValidACT =
+    actScores &&
+    hasValidScoreData(actScores.perc25, actScores.perc50, actScores.perc75);
+  const hasValidCGPA =
+    cgpaScores &&
+    hasValidScoreData(cgpaScores.perc25, cgpaScores.perc50, cgpaScores.perc75);
 
   const hasValidDeadline = (() => {
     const deadline = safeGet(() => university.academics?.deadline, null);
@@ -429,14 +434,20 @@ function UniversityComparisonCard({
                   />
                 )}
               </div>
-              
+
               <div>
                 <div className="flex justify-between mb-1">
                   <span className="text-sm text-muted-foreground">
                     School Size
                   </span>
                   <span className="text-sm font-medium">
-                    {safeGet(() => university.school_size, null) ? formatSchoolSize(typeof university.school_size === 'string' ? parseInt(university.school_size) || null : university.school_size) + " students" : "N/A"}
+                    {safeGet(() => university.school_size, null)
+                      ? formatSchoolSize(
+                          typeof university.school_size === "string"
+                            ? parseInt(university.school_size) || null
+                            : university.school_size
+                        ) + " students"
+                      : "N/A"}
                   </span>
                 </div>
               </div>
@@ -574,17 +585,32 @@ function UniversityComparisonCard({
             {satScores ? (
               <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
                 <div className="text-center">
-                  <h4 className="font-semibold text-sm text-blue-900 dark:text-blue-100 mb-2">SAT</h4>
+                  <h4 className="font-semibold text-sm text-blue-900 dark:text-blue-100 mb-2">
+                    SAT
+                  </h4>
                   <div className="text-xl font-bold text-blue-900 dark:text-blue-100">
-                    {formatScoreRange(satScores.min, satScores.avg, typeof satScores.perc50 === 'string' ? parseFloat(satScores.perc50) || null : satScores.perc50, typeof satScores.perc75 === 'string' ? parseFloat(satScores.perc75) || null : satScores.perc75)}
+                    {formatScoreRange(
+                      satScores.min,
+                      satScores.avg,
+                      typeof satScores.perc50 === "string"
+                        ? parseFloat(satScores.perc50) || null
+                        : satScores.perc50,
+                      typeof satScores.perc75 === "string"
+                        ? parseFloat(satScores.perc75) || null
+                        : satScores.perc75
+                    )}
                   </div>
                 </div>
               </div>
             ) : (
               <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
                 <div className="text-center">
-                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">SAT</h4>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">N/A</div>
+                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">
+                    SAT
+                  </h4>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    N/A
+                  </div>
                 </div>
               </div>
             )}
@@ -593,17 +619,32 @@ function UniversityComparisonCard({
             {actScores ? (
               <div className="bg-gradient-to-br from-purple-50 to-violet-100 dark:from-purple-950/50 dark:to-violet-900/50 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
                 <div className="text-center">
-                  <h4 className="font-semibold text-sm text-purple-900 dark:text-purple-100 mb-2">ACT</h4>
+                  <h4 className="font-semibold text-sm text-purple-900 dark:text-purple-100 mb-2">
+                    ACT
+                  </h4>
                   <div className="text-xl font-bold text-purple-900 dark:text-purple-100">
-                    {formatScoreRange(actScores.min, actScores.avg, typeof actScores.perc50 === 'string' ? parseFloat(actScores.perc50) || null : actScores.perc50, typeof actScores.perc75 === 'string' ? parseFloat(actScores.perc75) || null : actScores.perc75)}
+                    {formatScoreRange(
+                      actScores.min,
+                      actScores.avg,
+                      typeof actScores.perc50 === "string"
+                        ? parseFloat(actScores.perc50) || null
+                        : actScores.perc50,
+                      typeof actScores.perc75 === "string"
+                        ? parseFloat(actScores.perc75) || null
+                        : actScores.perc75
+                    )}
                   </div>
                 </div>
               </div>
             ) : (
               <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
                 <div className="text-center">
-                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">ACT</h4>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">N/A</div>
+                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">
+                    ACT
+                  </h4>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    N/A
+                  </div>
                 </div>
               </div>
             )}
@@ -612,17 +653,32 @@ function UniversityComparisonCard({
             {cgpaScores ? (
               <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-lg border border-emerald-200 dark:border-emerald-800">
                 <div className="text-center">
-                  <h4 className="font-semibold text-sm text-emerald-900 dark:text-emerald-100 mb-2">GPA</h4>
+                  <h4 className="font-semibold text-sm text-emerald-900 dark:text-emerald-100 mb-2">
+                    GPA
+                  </h4>
                   <div className="text-xl font-bold text-emerald-900 dark:text-emerald-100">
-                    {formatCGPARange(cgpaScores.min, cgpaScores.avg, typeof cgpaScores.perc50 === 'string' ? parseFloat(cgpaScores.perc50) || null : cgpaScores.perc50, typeof cgpaScores.perc75 === 'string' ? parseFloat(cgpaScores.perc75) || null : cgpaScores.perc75)}
+                    {formatCGPARange(
+                      cgpaScores.min,
+                      cgpaScores.avg,
+                      typeof cgpaScores.perc50 === "string"
+                        ? parseFloat(cgpaScores.perc50) || null
+                        : cgpaScores.perc50,
+                      typeof cgpaScores.perc75 === "string"
+                        ? parseFloat(cgpaScores.perc75) || null
+                        : cgpaScores.perc75
+                    )}
                   </div>
                 </div>
               </div>
             ) : (
               <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
                 <div className="text-center">
-                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">GPA</h4>
-                  <div className="text-sm text-gray-500 dark:text-gray-400">N/A</div>
+                  <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">
+                    GPA
+                  </h4>
+                  <div className="text-sm text-gray-500 dark:text-gray-400">
+                    N/A
+                  </div>
                 </div>
               </div>
             )}
@@ -633,12 +689,11 @@ function UniversityComparisonCard({
             <div className="text-center">
               <h4 className="font-medium mb-2">About Test Scores</h4>
               <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
-                {testOptional === true 
+                {testOptional === true
                   ? "This university is test-optional. You may choose whether to submit test scores as part of your application."
                   : testOptional === false
-                  ? "Test scores are required for admission to this university."
-                  : "Test score requirement information is not available."
-                }
+                    ? "Test scores are required for admission to this university."
+                    : "Test score requirement information is not available."}
               </p>
             </div>
           </div>
@@ -735,7 +790,6 @@ function UniversityComparisonCard({
             </div>
           </div>
         </TabsContent>
-
       </Tabs>
 
       <div className="mt-auto pt-4">

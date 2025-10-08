@@ -147,7 +147,7 @@ export default function AccessManagementLayout() {
     try {
       const skip = pageIndex * pageSize;
 
-      let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?role=all&skip=${skip}&limit=${pageSize}`;
+      let url = `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/grid?role=all&skip=${skip}&limit=${pageSize}`;
 
       // Add search parameter if it exists
       if (search && search.trim()) {

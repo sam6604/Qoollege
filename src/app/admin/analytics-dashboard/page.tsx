@@ -13,7 +13,7 @@ export default function WIP() {
 // import SATAnalyticsTable from "@/components/admin/sat-analytics/sat-analytics-table";
 
 // function buildApiUrl(params: SATAnalyticsFilters): string {
-//   const baseUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions/`;
+//   const baseUrl = `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/questions/`;
 
 //   const searchParams = new URLSearchParams();
 

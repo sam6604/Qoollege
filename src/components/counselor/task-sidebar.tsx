@@ -143,7 +143,7 @@ export function TaskSidebar({
     setIsLoadingCategories(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/?skip=0&limit=999`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/?skip=0&limit=999`,
         { method: "GET" },
         backendToken
       );
@@ -174,7 +174,7 @@ export function TaskSidebar({
 
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/?skip=0&limit=100`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-types/?skip=0&limit=100`,
         { method: "GET" },
         backendToken
       );
@@ -221,7 +221,7 @@ export function TaskSidebar({
 
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/assigned-students`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/assigned-students`,
         { method: "GET" },
         backendToken
       );
@@ -315,7 +315,7 @@ export function TaskSidebar({
       };
 
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/`,
         { method: "POST", body: JSON.stringify(requestData) },
         backendToken
       );
@@ -373,7 +373,7 @@ export function TaskSidebar({
       };
 
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-types/`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-types/`,
         { method: "POST", body: JSON.stringify(requestData) },
         backendToken
       );
@@ -440,8 +440,8 @@ export function TaskSidebar({
 
       const url =
         isEditMode && editTask
-          ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${editTask.id}`
-          : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`;
+          ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/tasks/${editTask.id}`
+          : `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/tasks/`;
 
       const method = isEditMode ? "PUT" : "POST";
 
