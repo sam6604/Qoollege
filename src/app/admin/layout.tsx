@@ -6,6 +6,9 @@ import getUserServer from "@/utils/get-user-server";
 
 import { AdminSidebar } from "@/components/layout/admin-sidebar";
 
+// Force dynamic rendering for all admin pages
+export const dynamic = "force-dynamic";
+
 export default async function RootLayout({
   children,
 }: {
