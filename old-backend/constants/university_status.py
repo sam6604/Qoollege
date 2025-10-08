@@ -1,0 +1,7 @@
+class UniversityStatus:
+    DRAFT = "DRAFT"
+    HOLD = "HOLD"
+    PENDING_APPROVAL = "PENDING_APPROVAL"
+    PUBLISHED = "PUBLISHED"
+    REJECTED = "REJECTED"
+    READY = "READY"

@@ -1,128 +1,15 @@
 import Loader from "@/components/ui/loader";
 import { Suspense } from "react";
 import UniversityList from "@/components/dashboard/universities/university-list";
-import { auth } from "@/auth";
-import { redirect } from "next/navigation";
 import type {
-  UniversityApiResponse,
   UniversityFilterParams,
+  UniversityApiResponse,
 } from "@/types/university";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-
-// Function to build the API URL with filter parameters
-function buildApiUrl(params: UniversityFilterParams): string {
-  const baseUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/filter`;
-
-  // Convert params object to URLSearchParams
-  const searchParams = new URLSearchParams();
-
-  // Define default values to avoid sending them to the API
-  const defaultValues = {
-    min_act_score: 0,
-    max_act_score: 36,
-    min_admission_rate: 0,
-    max_admission_rate: 1,
-    min_sat_score: 400,
-    max_sat_score: 1600,
-    min_graduation_rate: 0,
-    max_graduation_rate: 1,
-    min_cgpa_score: 0,
-    max_cgpa_score: 4.0,
-    ownership_type: "",
-    state: "",
-    limit: 10,
-    skip: 0,
-  };
-
-  // If name_search exists, only use that parameter and ignore all others
-  if (params.name_search && params.name_search.trim() !== "") {
-    searchParams.append("name_search", params.name_search);
-  } else {
-    // Add each parameter if it exists and is different from default
-    Object.entries(params).forEach(([key, value]) => {
-      if (
-        key !== "name_search" &&
-        value !== undefined &&
-        value !== null &&
-        value !== "" &&
-        value !== (defaultValues as any)[key] // Don't send default values
-      ) {
-        searchParams.append(key, value.toString());
-      }
-    });
-    
-    // Always send limit and skip for pagination
-    if (params.limit !== undefined && params.limit > 0) {
-      searchParams.append("limit", Math.min(params.limit, 100).toString()); // Cap at 100
-    }
-    if (params.skip !== undefined && params.skip >= 0) {
-      searchParams.append("skip", params.skip.toString());
-    }
-  }
-
-  return `${baseUrl}?${searchParams.toString()}`;
-}
-
-async function getUniversities(
-  params: UniversityFilterParams
-): Promise<{ data: UniversityApiResponse | null; error: string | null }> {
-  try {
-    const apiUrl = buildApiUrl(params);
-    const response = await fetch(apiUrl, { cache: "no-store" });
-
-    if (!response.ok) {
-      const status = response.status;
-
-      // Return user-friendly error messages based on status code
-      switch (status) {
-        case 404:
-          return {
-            data: null,
-            error:
-              "No universities found matching your search criteria. Please try different filters.",
-          };
-        case 500:
-          return {
-            data: null,
-            error:
-              "We're experiencing technical difficulties. Please try again in a few moments.",
-          };
-        case 429:
-          return {
-            data: null,
-            error:
-              "Too many requests. Please wait a moment before searching again.",
-          };
-        default:
-          return {
-            data: null,
-            error: "Unable to load universities. Please try again.",
-          };
-      }
-    }
-
-    const data: UniversityApiResponse = await response.json();
-
-    // Add client-side state properties (these will be managed on the client)
-    data.results = data.results.map((uni) => ({
-      ...uni,
-      isLiked: false,
-      isCompared: false,
-    }));
-
-    return { data, error: null };
-  } catch (error) {
-    console.error("Error fetching universities:", error);
-    return {
-      data: null,
-      error:
-        "Unable to connect to our servers. Please check your internet connection and try again.",
-    };
-  }
-}
+import { getFilteredUniversities } from "@/lib/actions/university/university-service";
 
 // Error display component
 function ErrorMessage({ message }: { message: string }) {
@@ -148,18 +35,13 @@ export default async function UniversitiesPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const session = await auth();
-  if (!session) {
-    redirect("/sign-in");
-  }
-
   // Await the searchParams promise
   const params = await searchParams;
 
   // Safely extract and validate search params
   const name_search =
-    typeof params.name_search === "string" && params.name_search.trim() 
-      ? params.name_search.trim() 
+    typeof params.name_search === "string" && params.name_search.trim()
+      ? params.name_search.trim()
       : undefined;
   const min_act_score = params.min_act_score
     ? Math.max(0, Math.min(36, Number(params.min_act_score) || 0))
@@ -201,12 +83,9 @@ export default async function UniversitiesPage({
     typeof params.ownership_type === "string"
       ? params.ownership_type
       : undefined;
-  const state =
-    typeof params.state === "string"
-      ? params.state
-      : undefined;
+  const state = typeof params.state === "string" ? params.state : undefined;
   const skip = params.skip ? Math.max(0, Number(params.skip) || 0) : 0;
-  const limit = params.limit ? Math.max(1, Math.min(100, Number(params.limit) || 10)) : 10;
+  const limit = 10; // Fixed limit of 10
 
   // Create filter params object
   const filterParams: UniversityFilterParams = {
@@ -229,14 +108,16 @@ export default async function UniversitiesPage({
     limit,
   };
 
-  // Get universities with error handling
-  const { data: universitiesData, error } = await getUniversities(filterParams);
-
+  // Get universities using Drizzle ORM
+  const { data: universitiesData, error } =
+    await getFilteredUniversities(filterParams);
   // Handle error state
   if (error || !universitiesData) {
+    const errorMessage =
+      error?.message || "Unable to load universities. Please try again.";
     return (
       <div className="mt-4">
-        <ErrorMessage message={error || "Unable to load universities. Please try again."} />
+        <ErrorMessage message={errorMessage} />
       </div>
     );
   }
@@ -252,15 +133,18 @@ export default async function UniversitiesPage({
         }
       >
         <UniversityList
-          universities={universitiesData.results}
+          universities={(universitiesData as UniversityApiResponse).results}
           pagination={{
-            currentPage: universitiesData.page,
-            totalPages: universitiesData.total_pages,
-            totalCount: universitiesData.total_count,
+            currentPage: (universitiesData as UniversityApiResponse).page,
+            totalPages: (universitiesData as UniversityApiResponse).total_pages,
+            totalCount: (universitiesData as UniversityApiResponse).total_count,
             skip,
             limit,
           }}
           currentFilters={filterParams}
+          hasStrictFilters={
+            (universitiesData as UniversityApiResponse).hasStrictFilters
+          }
         />
       </Suspense>
     </div>

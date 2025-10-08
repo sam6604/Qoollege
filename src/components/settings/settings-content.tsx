@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { SettingsTabs } from "./settings-tabs";
 import { PersonalInfoForm } from "@/components/settings/personal-info-form";
-import ResumeUpload from "@/components/settings/resume-uploader";
+import EducationDetails from "@/components/settings/education-details";
 import AccountSettingsPage from "@/components/settings/account-details";
 import { PersonalInfo } from "@/types/settings";
 
@@ -48,7 +48,7 @@ export default function SettingsContent({ userData }: SettingsContentProps) {
           <PersonalInfoForm initialData={userData} onSubmit={handleSubmit} />
         )}
         {activeTab === "education-details" && (
-          <ResumeUpload userData={userData} />
+          <EducationDetails userData={userData} />
         )}
         {activeTab === "account-details" && <AccountSettingsPage />}
       </div>

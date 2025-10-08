@@ -28,7 +28,7 @@ export const navigationItems: NavItem[] = [
 
   {
     title: "Ollie",
-    href: "/chatbot",
+    href: "/ollie",
     icon: MessageSquare,
   },
   {
@@ -92,14 +92,4 @@ export const accountItems: NavItem[] = [
       },
     ],
   },
-  {
-    title: "Linked Accounts",
-    href: "/linked-accounts",
-    icon: Link2,
-  },
-  // {
-  //   title: "Notifications",
-  //   href: "/notifications",
-  //   icon: Bell,
-  // },
 ];

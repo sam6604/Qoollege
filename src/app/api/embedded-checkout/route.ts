@@ -1,16 +1,29 @@
 import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 export async function POST(request: Request) {
   try {
-    const {
-      priceId,
-      email,
-      promotekitReferral,
-      paymentMode,
-      grade,
-      returnPath,
-    } = await request.json();
+    // Get the current session using Better Auth
+    const headersList = await headers();
+    const authSession = await auth.api.getSession({
+      headers: headersList,
+    });
+
+    // Check if user is authenticated
+    if (!authSession || !authSession.user) {
+      return NextResponse.json(
+        { message: "Unauthorized - Please sign in again" },
+        { status: 401 }
+      );
+    }
+
+    const { priceId, promotekitReferral, paymentMode, grade, returnPath } =
+      await request.json();
+
+    // Use email from the authenticated session
+    const email = authSession.user.email;
 
     // Determine the mode based on paymentMode parameter
     const mode = paymentMode === "payment" ? "payment" : "subscription";

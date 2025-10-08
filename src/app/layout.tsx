@@ -8,8 +8,9 @@ import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
-import { auth } from "@/auth";
+import { auth } from "@/lib/auth";
 import ThemeToggle from "@/components/ui/theme-toggle";
+import { authClient } from "@/lib/auth-client";
 
 const figtree = Inter({
   subsets: ["latin"],
@@ -31,22 +32,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await auth();
+  const session = await authClient.getSession();
   return (
     <html lang="en" suppressHydrationWarning>
       <CSPostHogProvider>
         <body className={figtree.className}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
-          <SessionProvider
-            session={session}
-            refetchOnWindowFocus={true}
-            refetchInterval={300}
-            refetchWhenOffline={false}
-          >
-            <PostHogIdentifySession />
-            <Toaster />
-            <QueryProvider>{children}</QueryProvider>
-          </SessionProvider>
+
+          {/* <PostHogIdentifySession /> */}
+          <Toaster />
+          <QueryProvider>{children}</QueryProvider>
           <ThemeToggle />
           <Script
             async

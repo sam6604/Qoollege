@@ -15,7 +15,7 @@ export type BasicInfoData = {
   lastName: string;
   gender: string;
   dateOfBirth: string;
-  phoneNumber: string;
+  phoneNumber?: string;
   email: string;
   parentEmail?: string;
   aboutMe?: string;
@@ -27,14 +27,21 @@ export const basicInfoSchema = z
     lastName: z.string().min(1, "Last name is required"),
     gender: z.string().min(1, "Gender is required"),
     dateOfBirth: z.string().min(1, "Date of birth is required"),
-    phoneNumber: z.string().min(10, "Phone number must be at least 10 digits"),
+    phoneNumber: z
+      .string()
+      .min(10, "Phone number must be at least 10 digits")
+      .optional()
+      .or(z.literal("")),
     email: z.string().email("Invalid email address"),
     parentEmail: z.string().optional(),
     aboutMe: z.string().optional(),
-    currentGrade: z.string().refine(
-      (val) => val === "" || ["9", "10", "11", "12"].includes(val),
-      "Please select a valid grade option"
-    ).optional(),
+    currentGrade: z
+      .string()
+      .refine(
+        (val) => val === "" || ["9", "10", "11", "12"].includes(val),
+        "Please select a valid grade option"
+      )
+      .optional(),
   })
   .refine(
     (data) => {

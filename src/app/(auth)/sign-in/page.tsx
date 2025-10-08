@@ -1,10 +1,8 @@
 import { AuthSlider } from "@/components/auth/slider";
 import { LoginForm } from "@/components/auth/login-form";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
 
-export default function LoginPage() {
+export default async function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <AuthSlider />

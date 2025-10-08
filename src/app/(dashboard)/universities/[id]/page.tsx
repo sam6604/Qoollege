@@ -2,31 +2,10 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import Loader from "@/components/ui/loader";
 import UniversityProfile from "@/components/dashboard/universities/university-profile";
-import type { University } from "@/types/university";
-
-// Function to fetch university data by ID
-async function getUniversity(id: string): Promise<University | null> {
-  try {
-    const apiUrl = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/${id}`;
-
-    const response = await fetch(apiUrl, {
-      cache: "no-store",
-      next: { tags: [`university-${id}`] },
-    });
-
-    if (!response.ok) {
-      console.error(
-        `Failed to fetch university with ID: ${id}. Status: ${response.status}`
-      );
-      return null;
-    }
-
-    return await response.json();
-  } catch (error) {
-    console.error("Error fetching university:", error);
-    return null;
-  }
-}
+import {
+  getUniversityById,
+  type UniversityWithPricing,
+} from "@/lib/actions/university/university-service";
 
 export default async function UniversityPage({
   params,
@@ -35,7 +14,14 @@ export default async function UniversityPage({
 }) {
   const { id } = await params;
 
-  const university = await getUniversity(id);
+  // Get university using Drizzle ORM
+  const { data: university, error } = await getUniversityById(id);
+
+  // Handle error or not found
+  if (error) {
+    console.error("Error fetching university:", error);
+    return notFound();
+  }
 
   if (!university) {
     return notFound();
@@ -49,7 +35,7 @@ export default async function UniversityPage({
         </div>
       }
     >
-      <UniversityProfile university={university} />
+      <UniversityProfile university={university as UniversityWithPricing} />
     </Suspense>
   );
 }

@@ -1,26 +1,27 @@
 import RoleSelection from "@/components/parent-linking/role-selection";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import getUserServer from "@/utils/get-user-server";
 import RoleSelectionHeader from "./role-selection-header";
+import { headers } from "next/headers";
 
 export default async function RoleSelectionPage() {
-  const session = await auth();
+  const userData = await getUserServer(await headers());
 
-  if (!session?.user?.email) {
+  if (!userData?.email) {
     redirect("/sign-in");
   }
 
-  if (
-    session.user.roles.includes("PARENT") ||
-    session.user.roles.includes("STUDENT")
-  ) {
-    redirect("/");
-  }
+  // Handle roles - convert single role object to array if needed
+  const roles = userData.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles
+      : [userData.roles]
+    : [];
 
   return (
     <div className="min-h-screen w-full bg-background">
       {/* Header */}
-      <RoleSelectionHeader user={session.user} />
+      <RoleSelectionHeader user={userData} roles={roles} />
 
       {/* Main Content */}
       <main className="pt-10 w-full flex justify-center items-center bg-muted/30">

@@ -1,0 +1,842 @@
+{
+  "task_categories": [
+    {
+      "name": "Academic Planning",
+      "description": "Tasks related to academic preparation, course selection, and GPA management",
+      "config": {
+        "priority": "high",
+        "timeline": "ongoing",
+        "color": "blue",
+        "default_statuses": ["pending", "in_progress", "completed", "on_hold"],
+        "completion_weight": 0.25
+      }
+    },
+    {
+      "name": "Standardized Testing",
+      "description": "Test preparation and registration for SAT, ACT, and other standardized tests",
+      "config": {
+        "priority": "high",
+        "timeline": "varies",
+        "color": "purple",
+        "default_statuses": ["pending", "in_progress", "completed", "registered"],
+        "completion_weight": 0.2
+      }
+    },
+    {
+      "name": "College Research",
+      "description": "Exploring colleges, programs, and campus visits",
+      "config": {
+        "priority": "medium",
+        "timeline": "ongoing",
+        "color": "green",
+        "default_statuses": ["pending", "in_progress", "completed", "scheduled"],
+        "completion_weight": 0.15
+      }
+    },
+    {
+      "name": "Application Process",
+      "description": "College applications, essays, and submission requirements",
+      "config": {
+        "priority": "critical",
+        "timeline": "senior year",
+        "color": "red",
+        "default_statuses": ["pending", "in_progress", "completed", "submitted"],
+        "completion_weight": 0.25
+      }
+    },
+    {
+      "name": "Financial Planning",
+      "description": "Financial aid, scholarships, and college funding",
+      "config": {
+        "priority": "high",
+        "timeline": "junior-senior year",
+        "color": "orange",
+        "default_statuses": ["pending", "in_progress", "completed", "submitted", "approved"],
+        "completion_weight": 0.15
+      }
+    },
+    {
+      "name": "Athletic Development",
+      "description": "Athletic skill development, recruitment, and eligibility",
+      "config": {
+        "priority": "high",
+        "timeline": "ongoing",
+        "color": "teal",
+        "default_statuses": ["pending", "in_progress", "completed", "ongoing"],
+        "completion_weight": 0.2
+      }
+    },
+    {
+      "name": "Extracurricular Activities",
+      "description": "Leadership, community service, and activity involvement",
+      "config": {
+        "priority": "medium",
+        "timeline": "ongoing",
+        "color": "indigo",
+        "default_statuses": ["pending", "in_progress", "completed", "ongoing"],
+        "completion_weight": 0.1
+      }
+    },
+    {
+      "name": "Career Exploration",
+      "description": "Major selection, career research, and professional development",
+      "config": {
+        "priority": "medium",
+        "timeline": "ongoing",
+        "color": "pink",
+        "default_statuses": ["pending", "in_progress", "completed", "researching"],
+        "completion_weight": 0.1
+      }
+    },
+    {
+      "name": "Documentation",
+      "description": "Resume building, portfolios, and record keeping",
+      "config": {
+        "priority": "medium",
+        "timeline": "ongoing",
+        "color": "yellow",
+        "default_statuses": ["pending", "in_progress", "completed", "updated"],
+        "completion_weight": 0.1
+      }
+    },
+    {
+      "name": "Regular Check-ins",
+      "description": "Counselor meetings, progress reviews, and milestone tracking",
+      "config": {
+        "priority": "medium",
+        "timeline": "recurring",
+        "color": "gray",
+        "default_statuses": ["pending", "scheduled", "completed"],
+        "completion_weight": 0.05
+      }
+    }
+  ],
+  "task_types": [
+    {
+      "category_name": "Academic Planning",
+      "name": "Course Selection",
+      "description": "Select and plan appropriate courses",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 5,
+        "allowed_statuses": ["pending", "in_progress", "completed"],
+        "requires_approval": true,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Academic Planning",
+      "name": "GPA Management",
+      "description": "Track and improve academic performance",
+      "config": {
+        "difficulty": "high",
+        "estimated_hours": 0,
+        "allowed_statuses": ["pending", "in_progress", "completed", "ongoing"],
+        "requires_approval": false,
+        "deadline_type": "ongoing"
+      }
+    },
+    {
+      "category_name": "Academic Planning",
+      "name": "Study Planning",
+      "description": "Create and maintain study schedules",
+      "config": {
+        "difficulty": "low",
+        "estimated_hours": 3,
+        "allowed_statuses": ["pending", "in_progress", "completed"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Standardized Testing",
+      "name": "Test Preparation",
+      "description": "Prepare for standardized tests",
+      "config": {
+        "difficulty": "high",
+        "estimated_hours": 60,
+        "allowed_statuses": ["pending", "in_progress", "completed"],
+        "requires_approval": false,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Standardized Testing",
+      "name": "Test Registration",
+      "description": "Register for official test dates",
+      "config": {
+        "difficulty": "low",
+        "estimated_hours": 1,
+        "allowed_statuses": ["pending", "in_progress", "completed", "registered"],
+        "requires_approval": false,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "College Research",
+      "name": "College Exploration",
+      "description": "Research colleges and programs",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 20,
+        "allowed_statuses": ["pending", "in_progress", "completed", "researching"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "College Research",
+      "name": "Campus Visits",
+      "description": "Visit college campuses",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 30,
+        "allowed_statuses": ["pending", "scheduled", "completed"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Application Process",
+      "name": "Essay Writing",
+      "description": "Write application essays",
+      "config": {
+        "difficulty": "high",
+        "estimated_hours": 30,
+        "allowed_statuses": ["pending", "in_progress", "completed", "submitted"],
+        "requires_approval": true,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Application Process",
+      "name": "Application Submission",
+      "description": "Complete and submit applications",
+      "config": {
+        "difficulty": "high",
+        "estimated_hours": 40,
+        "allowed_statuses": ["pending", "in_progress", "completed", "submitted"],
+        "requires_approval": true,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Application Process",
+      "name": "Recommendations",
+      "description": "Request and manage recommendation letters",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 5,
+        "allowed_statuses": ["pending", "requested", "completed", "submitted"],
+        "requires_approval": false,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Financial Planning",
+      "name": "Financial Aid Applications",
+      "description": "Complete FAFSA and other aid applications",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 10,
+        "allowed_statuses": ["pending", "in_progress", "completed", "submitted", "approved"],
+        "requires_approval": true,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Financial Planning",
+      "name": "Scholarship Search",
+      "description": "Research and apply for scholarships",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 25,
+        "allowed_statuses": ["pending", "in_progress", "completed", "submitted"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Athletic Development",
+      "name": "Skill Training",
+      "description": "Develop athletic skills and performance",
+      "config": {
+        "difficulty": "high",
+        "estimated_hours": 0,
+        "allowed_statuses": ["pending", "in_progress", "completed", "ongoing"],
+        "requires_approval": false,
+        "deadline_type": "ongoing"
+      }
+    },
+    {
+      "category_name": "Athletic Development",
+      "name": "Athletic Recruitment",
+      "description": "College athletic recruitment activities",
+      "config": {
+        "difficulty": "high",
+        "estimated_hours": 50,
+        "allowed_statuses": ["pending", "in_progress", "completed", "committed"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Athletic Development",
+      "name": "Eligibility Requirements",
+      "description": "Meet NCAA/NAIA eligibility standards",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 10,
+        "allowed_statuses": ["pending", "in_progress", "completed", "registered"],
+        "requires_approval": true,
+        "deadline_type": "fixed"
+      }
+    },
+    {
+      "category_name": "Extracurricular Activities",
+      "name": "Community Service",
+      "description": "Volunteer and community involvement",
+      "config": {
+        "difficulty": "low",
+        "estimated_hours": 20,
+        "allowed_statuses": ["pending", "in_progress", "completed", "ongoing"],
+        "requires_approval": false,
+        "deadline_type": "ongoing"
+      }
+    },
+    {
+      "category_name": "Extracurricular Activities",
+      "name": "Leadership Activities",
+      "description": "Leadership roles and responsibilities",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 0,
+        "allowed_statuses": ["pending", "in_progress", "completed", "ongoing"],
+        "requires_approval": false,
+        "deadline_type": "ongoing"
+      }
+    },
+    {
+      "category_name": "Career Exploration",
+      "name": "Career Research",
+      "description": "Explore career paths and requirements",
+      "config": {
+        "difficulty": "low",
+        "estimated_hours": 10,
+        "allowed_statuses": ["pending", "in_progress", "completed", "researching"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Career Exploration",
+      "name": "Major Selection",
+      "description": "Research and select college majors",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 15,
+        "allowed_statuses": ["pending", "in_progress", "completed"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Documentation",
+      "name": "Resume Building",
+      "description": "Create and update resumes",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 8,
+        "allowed_statuses": ["pending", "in_progress", "completed", "updated"],
+        "requires_approval": false,
+        "deadline_type": "flexible"
+      }
+    },
+    {
+      "category_name": "Documentation",
+      "name": "Portfolio Development",
+      "description": "Build athletic or academic portfolios",
+      "config": {
+        "difficulty": "medium",
+        "estimated_hours": 20,
+        "allowed_statuses": ["pending", "in_progress", "completed", "updated"],
+        "requires_approval": false,
+        "deadline_type": "ongoing"
+      }
+    },
+    {
+      "category_name": "Regular Check-ins",
+      "name": "Counselor Meetings",
+      "description": "Regular meetings with counselors",
+      "config": {
+        "difficulty": "low",
+        "estimated_hours": 1,
+        "allowed_statuses": ["pending", "scheduled", "completed"],
+        "requires_approval": false,
+        "deadline_type": "recurring"
+      }
+    },
+    {
+      "category_name": "Regular Check-ins",
+      "name": "Progress Review",
+      "description": "Review progress and milestones",
+      "config": {
+        "difficulty": "low",
+        "estimated_hours": 2,
+        "allowed_statuses": ["pending", "in_progress", "completed"],
+        "requires_approval": false,
+        "deadline_type": "recurring"
+      }
+    }
+  ],
+  "default_tasks_by_grade": {
+    "grade_9": [
+      {
+        "title": "Explore Career Interests",
+        "description": "Use the platform to research different career paths and college majors",
+        "task_type_name": "Career Research",
+        "status": "pending"
+      },
+      {
+        "title": "Create Study Schedule",
+        "description": "Develop a consistent schedule for homework and studying",
+        "task_type_name": "Study Planning",
+        "status": "pending"
+      },
+      {
+        "title": "Set Academic Goals",
+        "description": "Set specific GPA goals and identify subjects for improvement",
+        "task_type_name": "GPA Management",
+        "status": "pending"
+      },
+      {
+        "title": "Plan High School Courses",
+        "description": "Meet with counselor to plan 9th-12th grade course trajectory",
+        "task_type_name": "Course Selection",
+        "status": "pending"
+      },
+      {
+        "title": "Join Extracurricular Activities",
+        "description": "Join at least one club or activity related to your interests",
+        "task_type_name": "Leadership Activities",
+        "status": "pending"
+      },
+      {
+        "title": "Read College Recruiting Article",
+        "description": "Read the 'Introduction to College Recruiting' article in the platform's library",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Create Athletic Skill Development Plan",
+        "description": "Create a plan to improve a specific athletic skill with your coach",
+        "task_type_name": "Skill Training",
+        "status": "pending"
+      },
+      {
+        "title": "Begin Highlight Reel Collection",
+        "description": "Begin collecting video clips of your athletic performances",
+        "task_type_name": "Portfolio Development",
+        "status": "pending"
+      },
+      {
+        "title": "Research Athletic College Programs",
+        "description": "Create a list of 5-10 colleges with athletic programs that interest you",
+        "task_type_name": "College Exploration",
+        "status": "pending"
+      },
+      {
+        "title": "Introduce Yourself to Athletic Director",
+        "description": "Introduce yourself to your high school's athletic director and coaches",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Review Qoollege College Matches",
+        "description": "Review the list of six colleges Qoollege matched you with",
+        "task_type_name": "College Exploration",
+        "status": "pending"
+      },
+      {
+        "title": "Pick Top College Favorites",
+        "description": "Pick your top two favorites from the Qoollege matched list",
+        "task_type_name": "College Exploration",
+        "status": "pending"
+      },
+      {
+        "title": "Watch College Virtual Tours",
+        "description": "Watch a short video or virtual tour for each of your top two college picks",
+        "task_type_name": "Campus Visits",
+        "status": "pending"
+      },
+      {
+        "title": "Watch PSAT/SAT/ACT Intro Video",
+        "description": "Watch the 'Intro to PSAT/SAT/ACT' video in the platform's library",
+        "task_type_name": "Test Preparation",
+        "status": "pending"
+      },
+      {
+        "title": "Complete First Practice Test",
+        "description": "Complete your first practice test using the Qoollege practice module to get a baseline score",
+        "task_type_name": "Test Preparation",
+        "status": "pending"
+      },
+      {
+        "title": "Set PSAT Target Score with Ollie",
+        "description": "Work with Ollie, your AI assistant, to set a target score for the PSAT based on your practice test results",
+        "task_type_name": "Test Preparation",
+        "status": "pending"
+      },
+      {
+        "title": "Brainstorm Essay Ideas with Essay Genie",
+        "description": "Use the Essay Genie to brainstorm ideas for a future college essay",
+        "task_type_name": "Essay Writing",
+        "status": "pending"
+      },
+      {
+        "title": "Add Academic Deadlines to Calendar",
+        "description": "Add key dates for school events or academic competitions to your calendar",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      }
+    ],
+    "grade_10": [
+      {
+        "title": "Research PSAT and SAT/ACT",
+        "description": "Research the PSAT and SAT/ACT. Create a study plan",
+        "task_type_name": "Test Preparation",
+        "status": "pending"
+      },
+      {
+        "title": "Discuss AP/IB Courses for Junior Year",
+        "description": "Discuss potential advanced courses for junior year with your counselor",
+        "task_type_name": "Course Selection",
+        "status": "pending"
+      },
+      {
+        "title": "Log 20 Hours of Community Service",
+        "description": "Log 20 hours of volunteer work",
+        "task_type_name": "Community Service",
+        "status": "pending"
+      },
+      {
+        "title": "Build Academic and Extracurricular Resume",
+        "description": "Start a draft of your academic and extracurricular resume",
+        "task_type_name": "Resume Building",
+        "status": "pending"
+      },
+      {
+        "title": "Create Detailed Athletic Resume",
+        "description": "Create a detailed athletic resume with your stats and accomplishments",
+        "task_type_name": "Resume Building",
+        "status": "pending"
+      },
+      {
+        "title": "Draft Coach Introduction Emails",
+        "description": "Draft and send introductory emails to college coaches from your research list",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Update Highlight Reel with New Footage",
+        "description": "Update your highlight reel with new footage from the season",
+        "task_type_name": "Portfolio Development",
+        "status": "pending"
+      },
+      {
+        "title": "Attend Showcases and Camps",
+        "description": "Research and register for one or two showcases or camps",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Review NCAA/NAIA Eligibility Requirements",
+        "description": "Review the eligibility center requirements for your sport",
+        "task_type_name": "Eligibility Requirements",
+        "status": "pending"
+      },
+      {
+        "title": "Research Athletic Programs at Matched Colleges",
+        "description": "Research the specific athletic program at each of the six matched colleges",
+        "task_type_name": "College Exploration",
+        "status": "pending"
+      },
+      {
+        "title": "Identify Coaches to Contact",
+        "description": "Identify at least one coach you could contact at each school",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Draft Personalized Coach Email",
+        "description": "Draft a personalized email to one of the coaches on your list, introducing yourself and your interest in their program",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Complete Practice Tests with Ollie",
+        "description": "Complete two more practice tests from the Qoollege test module. Have Ollie analyze your results to identify areas for improvement",
+        "task_type_name": "Test Preparation",
+        "status": "pending"
+      },
+      {
+        "title": "Draft Personal Statement with Essay Genie",
+        "description": "Use the Essay Genie to draft a personal statement or supplemental essay. Share it with a parent or counselor for feedback",
+        "task_type_name": "Essay Writing",
+        "status": "pending"
+      }
+    ],
+    "grade_11": [
+      {
+        "title": "Take Official SAT or ACT",
+        "description": "Take the official SAT or ACT",
+        "task_type_name": "Test Registration",
+        "status": "pending"
+      },
+      {
+        "title": "Finalize College List of 10-15 Schools",
+        "description": "Finalize a list of 10-15 colleges (reach, target, and safety schools)",
+        "task_type_name": "College Exploration",
+        "status": "pending"
+      },
+      {
+        "title": "Schedule and Complete Campus Tours",
+        "description": "Schedule and complete visits to at least three college campuses",
+        "task_type_name": "Campus Visits",
+        "status": "pending"
+      },
+      {
+        "title": "Ask Teachers for Recommendation Letters",
+        "description": "Ask two teachers and your school counselor for letters of recommendation",
+        "task_type_name": "Recommendations",
+        "status": "pending"
+      },
+      {
+        "title": "Begin Scholarship Research and Applications",
+        "description": "Begin researching and applying for scholarships",
+        "task_type_name": "Scholarship Search",
+        "status": "pending"
+      },
+      {
+        "title": "Complete Official NCAA/NAIA Registration",
+        "description": "Complete your official registration with the NCAA or NAIA Eligibility Center",
+        "task_type_name": "Eligibility Requirements",
+        "status": "pending"
+      },
+      {
+        "title": "Schedule Official College Visits",
+        "description": "Schedule official visits with interested college programs",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Create Coach Communication Log",
+        "description": "Create a log to track all communication with college coaches",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Publish Final Highlight Reel for Season",
+        "description": "Publish a final highlight reel for the season",
+        "task_type_name": "Portfolio Development",
+        "status": "pending"
+      },
+      {
+        "title": "Make Verbal Commitment (If Applicable)",
+        "description": "(If applicable) Make your verbal commitment to a college",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Create Coach Communication Plan",
+        "description": "Create a plan to communicate with coaches from the six matched colleges",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Receive Coach Response",
+        "description": "Receive a response from a coach or a recruiter",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Schedule Coach Call",
+        "description": "Schedule a time to have a quick call with a coach to learn more about the program and their recruiting process",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Log Coach Communications in Platform",
+        "description": "Log your communications with athletic coaches and recruiters within the platform",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Check Application Deadline Calendar",
+        "description": "Check the application deadline calendar and add key dates to your personal calendar",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      },
+      {
+        "title": "Register for Official SAT or ACT",
+        "description": "Register for the official SAT or ACT exam. Add the date to your taskboard and calendar",
+        "task_type_name": "Test Registration",
+        "status": "pending"
+      }
+    ],
+    "grade_12": [
+      {
+        "title": "Complete and Submit College Applications",
+        "description": "Complete and submit all college applications by their deadlines",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      },
+      {
+        "title": "Submit the FAFSA",
+        "description": "Submit the FAFSA and CSS Profile",
+        "task_type_name": "Financial Aid Applications",
+        "status": "pending"
+      },
+      {
+        "title": "Submit CSS Profile",
+        "description": "Submit CSS Profile for additional financial aid",
+        "task_type_name": "Financial Aid Applications",
+        "status": "pending"
+      },
+      {
+        "title": "Review College Acceptance Letters",
+        "description": "Review college acceptance letters and make your final decision",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      },
+      {
+        "title": "Send Thank-You Notes to Teachers",
+        "description": "Send thank-you notes to teachers who wrote your letters of recommendation",
+        "task_type_name": "Recommendations",
+        "status": "pending"
+      },
+      {
+        "title": "Sign National Letter of Intent",
+        "description": "Sign your National Letter of Intent (if applicable)",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Send Final High School Transcripts",
+        "description": "Send your final high school transcripts to your committed college",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      },
+      {
+        "title": "Check-In with Future College Coach",
+        "description": "Stay in regular contact with your future college coach",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Discuss Academic Plan for Freshman Year",
+        "description": "Discuss your academic plan for your freshman year with your college advisor or coach",
+        "task_type_name": "Course Selection",
+        "status": "pending"
+      },
+      {
+        "title": "Celebrate Your Accomplishments",
+        "description": "Take a moment to celebrate all your hard work and accomplishments!",
+        "task_type_name": "Progress Review",
+        "status": "pending"
+      },
+      {
+        "title": "Re-evaluate Top Three Colleges",
+        "description": "Re-evaluate your top three colleges from the list provided by Qoollege",
+        "task_type_name": "College Exploration",
+        "status": "pending"
+      },
+      {
+        "title": "Make Final Decision and Commit",
+        "description": "Make your final decision and commit to a college",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      },
+      {
+        "title": "Accept Offer of Admission",
+        "description": "Officially sign your National Letter of Intent (if applicable) or accept your offer of admission",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Finalize Essays with Essay Genie",
+        "description": "Use the Essay Genie to polish your final college essay draft",
+        "task_type_name": "Essay Writing",
+        "status": "pending"
+      },
+      {
+        "title": "Cross-Reference Application Deadlines",
+        "description": "Cross-reference all your application deadlines and test dates using the built-in calendar",
+        "task_type_name": "Application Submission",
+        "status": "pending"
+      },
+      {
+        "title": "Send Final Coach Updates",
+        "description": "Use the coach communication tracker to send a final update to your top college coaches",
+        "task_type_name": "Athletic Recruitment",
+        "status": "pending"
+      },
+      {
+        "title": "Share Highlight Reel and Game Schedule",
+        "description": "Submit your highlight reel and game schedule to coaches who have requested them",
+        "task_type_name": "Portfolio Development",
+        "status": "pending"
+      },
+      {
+        "title": "Review College Requirements with Ollie",
+        "description": "Review your college's freshman year academic requirements with Ollie",
+        "task_type_name": "Course Selection",
+        "status": "pending"
+      }
+    ]
+  },
+  "recurring_tasks": [
+    {
+      "title": "Daily SAT/ACT Practice",
+      "description": "Complete 10-15 minute daily practice session",
+      "task_type_name": "Test Preparation",
+      "status": "pending",
+      "frequency": "daily"
+    },
+    {
+      "title": "Update GPA Quarterly",
+      "description": "Track and update GPA at end of each quarter",
+      "task_type_name": "GPA Management",
+      "status": "pending",
+      "frequency": "quarterly"
+    },
+    {
+      "title": "Monthly Counselor Meeting",
+      "description": "Schedule monthly check-in with Qoollege counselor",
+      "task_type_name": "Counselor Meetings",
+      "status": "pending",
+      "frequency": "monthly"
+    },
+    {
+      "title": "Complete Monthly Milestones",
+      "description": "Finish at least two assigned milestones each month",
+      "task_type_name": "Progress Review",
+      "status": "pending",
+      "frequency": "monthly"
+    },
+    {
+      "title": "Update Athletic Schedules",
+      "description": "Submit game and tournament schedules to profile",
+      "task_type_name": "Portfolio Development",
+      "status": "pending",
+      "frequency": "seasonal"
+    },
+    {
+      "title": "Practice with Friends",
+      "description": "Invite a friend for practice test sessions",
+      "task_type_name": "Test Preparation",
+      "status": "pending",
+      "frequency": "weekly"
+    }
+  ]
+}

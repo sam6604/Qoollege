@@ -30,8 +30,8 @@ export default function OllieLoader({
   }, [speed]);
 
   const imagePath = variation === 'genie' 
-    ? `/assets/loader-genie/ollie_${currentFrame.toString().padStart(2, '0')}.webp`
-    : `/assets/loader/ollie_${currentFrame.toString().padStart(2, '0')}.webp`;
+    ? `/assets/loader-genie/ollie_${currentFrame.toString().padStart(3, '0')}.webp`
+    : `/assets/loader/ollie_${currentFrame.toString().padStart(3, '0')}.webp`;
 
   return (
     <div className={`inline-block ${showBorder ? 'border-2 border-gray-400  p-0' : ''} ${className}`}>

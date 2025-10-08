@@ -1,9 +1,8 @@
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
 import OnboardingClient from "./onboarding-client";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { fetchWithAuth } from "@/lib/api";
-import { User } from "@/types/user";
+import getUserServer from "@/utils/get-user-server";
+import { headers } from "next/headers";
 
 // Error page component for user-friendly error display
 function OnboardingErrorPage({
@@ -51,165 +50,59 @@ function OnboardingErrorPage({
 }
 
 export default async function OnboardingPage() {
-  const session = await auth();
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
 
-  if (!session) {
+  // Check if user is authenticated
+  if (!userData) {
     redirect("/sign-in");
   }
 
-  let response;
-  try {
-    // Only the fetch operation is in this try block
-    response = await fetchWithAuth(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-      {
-        method: "GET",
-      },
-      session.backendToken
-    );
-  } catch (fetchError) {
-    // This catch block ONLY handles network errors (not HTTP status errors)
-    console.error("Network error during fetch:", fetchError);
-    return (
-      <OnboardingErrorPage
-        title="Connection Problem"
-        message="We're having trouble connecting to our servers. Please check your internet connection and try again."
-        actionText="Try Again"
-        actionHref="/onboarding"
-      />
-    );
-  }
+  // Handle roles - convert single role object to array if needed
+  const roles = userData.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles.map((role: { role: string }) => role.role)
+      : [(userData.roles as { role: string }).role]
+    : [];
 
-  // Handle HTTP status errors (separate from network errors)
-  if (!response.ok) {
-    const status = response.status;
-    console.error(`HTTP error: ${status}`);
-
-    switch (status) {
-      case 401:
-        // Unauthorized - token expired or invalid
-        redirect("/sign-in");
-        break;
-
-      case 403:
-        // Forbidden - user doesn't have permission
-        return (
-          <OnboardingErrorPage
-            title="Access Denied"
-            message="You don't have permission to access the onboarding process. Please contact support if you believe this is an error."
-            actionText="Back to Sign In"
-            actionHref="/sign-in"
-          />
-        );
-
-      case 404:
-        // User not found
-        return (
-          <OnboardingErrorPage
-            title="Account Not Found"
-            message="We couldn't find your account information. Please try signing in again or contact support for assistance."
-            actionText="Sign In Again"
-            actionHref="/sign-in"
-          />
-        );
-
-      case 429:
-        // Rate limited
-        return (
-          <OnboardingErrorPage
-            title="Too Many Requests"
-            message="We're experiencing high traffic right now. Please wait a moment and try again."
-            actionText="Try Again"
-            actionHref="/onboarding"
-          />
-        );
-
-      case 500:
-        return (
-          <OnboardingErrorPage
-            title="Server Error"
-            message="Our server encountered an error while processing your request. Our team has been notified and is working to resolve this issue."
-            actionText="Try Again"
-            actionHref="/onboarding"
-          />
-        );
-
-      case 502:
-      case 503:
-      case 504:
-        // Other server errors
-        return (
-          <OnboardingErrorPage
-            title="Service Temporarily Unavailable"
-            message="We're experiencing technical difficulties. Our team has been notified and is working to resolve this issue. Please try again in a few minutes."
-            actionText="Try Again"
-            actionHref="/onboarding"
-          />
-        );
-
-      default:
-        // Generic error for other status codes
-        return (
-          <OnboardingErrorPage
-            title="Something Went Wrong"
-            message="We encountered an unexpected issue while loading your onboarding information. Please try again or contact support if the problem persists."
-            actionText="Try Again"
-            actionHref="/onboarding"
-          />
-        );
-    }
-  }
-
-  // Parse JSON response
-  let basicDetails;
-  try {
-    basicDetails = await response.json();
-  } catch (parseError) {
-    console.error("Failed to parse response JSON:", parseError);
-    return (
-      <OnboardingErrorPage
-        title="Data Processing Error"
-        message="We received your information but encountered an issue processing it. Please try refreshing the page or contact support if the problem continues."
-        actionText="Try Again"
-        actionHref="/onboarding"
-      />
-    );
-  }
-
-  // Validate that we received the expected data structure
-  if (!basicDetails || typeof basicDetails !== "object") {
-    return (
-      <OnboardingErrorPage
-        title="Invalid Response"
-        message="We received an unexpected response from our servers. Please try again or contact support if this issue persists."
-        actionText="Try Again"
-        actionHref="/onboarding"
-      />
-    );
-  }
-
+  // Check if user has completed onboarding or has restricted roles
   if (
-    basicDetails.state === "completed" ||
-    session.user.roles.includes("PARENT")
-    // basicDetails.is_superuser ||
-    // session.user.roles.includes("STAFF")
+    userData.state === "completed" ||
+    roles.includes("PARENT") ||
+    roles.includes("STAFF") ||
+    roles.includes("SUPERUSER") ||
+    roles.includes("COUNSELOR")
   ) {
     redirect("/");
   }
 
+  // Check if user doesn't have STUDENT role (should have been assigned during role selection)
+  if (!roles.includes("STUDENT")) {
+    redirect("/role-selection");
+  }
+
+  // Transform user data to match the expected format for OnboardingClient
+  const userForClient = {
+    id: userData.id,
+    sub: userData.id, // Use id as sub for compatibility
+    email: userData.email,
+    name:
+      userData.name ||
+      `${userData.firstName || ""} ${userData.lastName || ""}`.trim() ||
+      userData.email,
+    firstName: userData.firstName || "",
+    lastName: userData.lastName || "",
+    roles: roles,
+    scid: userData.stripeCustomerId || "",
+    isActive: userData.isActive,
+    stripeSubscriptionStatus: userData.stripeSubscriptionStatus,
+  };
+
+  console.log(userData);
+
   return (
     <SidebarProvider sidebarWidth="20rem" className="p-0">
-      {/* <OnboardingClient user={{
-        access_token: "test",
-        firstName: "John", 
-        lastName: "Doe",
-        email: "john.doe@example.com",
-        sub: "1234567890",
-        id: "1234567890",
-        name: "John Doe",
-      token_type: "Bearer",
-      }} /> */}
-      <OnboardingClient user={session.user} basicDetails={basicDetails} />
+      <OnboardingClient user={userForClient} basicDetails={userData} />
     </SidebarProvider>
   );
 }

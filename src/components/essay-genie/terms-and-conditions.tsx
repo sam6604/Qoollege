@@ -7,6 +7,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 
 // Terms version - increment this when terms are updated
 const TERMS_VERSION = "1.0";
@@ -74,10 +75,12 @@ export default function TermsAndConditions() {
       <div className="w-1/3 p-4 flex flex-col justify-center items-center">
         <div className="text-center max-w-sm">
           <div className="mb-4">
-            <img
+            <Image
               src="/assets/images/terms-ollie_q60.webp"
               alt="Ollie presenting Terms & Conditions"
-              className="mx-auto w-80 h-80 object-contain"
+              width={320}
+              height={320}
+              className="mx-auto object-contain"
             />
           </div>
           <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-3">

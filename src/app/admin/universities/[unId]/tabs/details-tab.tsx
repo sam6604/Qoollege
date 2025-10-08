@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   University,
   UniversityFieldSource,
@@ -13,6 +14,7 @@ import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import Image from "next/image";
+import { UniversityImage } from "@/components/ui/university-image";
 import { useEffect, useState } from "react";
 import React from "react";
 import { cn, ensureUrlProtocol } from "@/lib/utils";
@@ -24,14 +26,13 @@ import {
   SelectContent,
 } from "@/components/ui/select";
 import CreatableSelect from "react-select/creatable";
-import { useQuery } from "@tanstack/react-query";
-import { fetchWithAuth } from "@/lib/api";
+import { getUniversityGroups } from "@/lib/actions/admin/universities";
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
   updateUniversityData: (
     section: keyof University,
-    value: string | number | null
+    value: string | number | boolean | null
   ) => void;
   onSave: () => Promise<void>;
   hasChanges: boolean;
@@ -57,49 +58,39 @@ export default function DetailsTab({
     Partial<Record<keyof University, string>>
   >({});
 
-  // Add state to track failed image loads
-  const [failedImages, setFailedImages] = useState<Set<string>>(new Set());
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
-  const [groups, setGroups] = useState<Group[]>([])
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [isGroupsLoading, setIsGroupsLoading] = useState(true);
 
-  const { data: groupsData, isLoading: isGroupsLoading } = useQuery({
-    queryKey: ["groupsData"],
-    queryFn: async () => {
+  // Fetch university groups using server action
+  useEffect(() => {
+    const fetchGroups = async () => {
+      setIsGroupsLoading(true);
       try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/university/university-groups`
-        );
-        if (!response.ok) {
-          throw new Error("Failed to fetch university groups");
-        }
-        const data = await response.json();
-
-        return data.map((name: string, index: number) => ({
+        const groupNames = await getUniversityGroups();
+        const groupsData = groupNames.map((name: string) => ({
           id: name,
           name,
         }));
-
+        setGroups(groupsData);
       } catch (error) {
         console.error("Error fetching university groups:", error);
-        throw new Error("Failed to fetch university groups");
+      } finally {
+        setIsGroupsLoading(false);
       }
-    }
-  })
+    };
 
-  useEffect(() => {
-    if (groupsData) {
-      setGroups(groupsData);
-    }
-  }, [groupsData]);
+    fetchGroups();
+  }, []);
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
     numericValue = numericValue.slice(0, 10);
     return numericValue.length === 10
       ? numericValue.replace(
-        /(\d{3})(\d{3})(\d{4})/,
-        (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
-      )
+          /(\d{3})(\d{3})(\d{4})/,
+          (match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
+        )
       : numericValue;
   };
 
@@ -124,31 +115,15 @@ export default function DetailsTab({
     }
   }, [university.name, university.contact_phone, university.contact_email]);
 
-  // Reset failed images when URLs change
-  useEffect(() => {
-    setFailedImages(new Set());
-  }, [university.logo_url, university.banner_image_url]);
-
   const websiteUrl = ensureUrlProtocol(university.website || "");
   const bannerImageUrl = ensureUrlProtocol(university.banner_image_url || "");
   const logoUrl = ensureUrlProtocol(university.logo_url || "");
 
-  // Helper function to check if image URL is valid and not failed
-  const isValidImageUrl = (url: string | null): boolean => {
-    if (!url || url.trim() === "" || url === "http://" || url === "https://")
-      return false;
-    return !failedImages.has(url);
-  };
-
-  const handleImageError = (url: string) => {
-    setFailedImages((prev) => new Set(prev).add(url));
-  };
-
   const handleCreateGroup = (inputValue: string) => {
     // Handle creating a new university group
-    const newGroup = { id: inputValue, name: inputValue };  // Example, adjust as needed
-    setGroups((prev) => [...prev, newGroup]);  // Assuming `groups` is a mutable list, adjust based on your data structure
-    updateUniversityData("university_group", newGroup.name);  // Set the new group
+    const newGroup = { id: inputValue, name: inputValue }; // Example, adjust as needed
+    setGroups((prev) => [...prev, newGroup]); // Assuming `groups` is a mutable list, adjust based on your data structure
+    updateUniversityData("university_group", newGroup.name); // Set the new group
   };
 
   const groupOptions = groups.map((group) => ({
@@ -400,7 +375,7 @@ export default function DetailsTab({
                   id="university_group"
                   instanceId="university_group"
                   isClearable
-                  isDisabled={isCreatingGroup}  // Control this flag to disable while creating a new group
+                  isDisabled={isCreatingGroup} // Control this flag to disable while creating a new group
                   placeholder={
                     isCreatingGroup
                       ? "Creating new group..."
@@ -412,8 +387,12 @@ export default function DetailsTab({
                     const selectedGroup = newValue ? newValue.name : null; // Pass only the 'value' (the ID)
                     updateUniversityData("university_group", selectedGroup); // Pass the selected group ID
                   }}
-                  onCreateOption={handleCreateGroup}  // Function to handle new group creation
-                  value={groupOptions.find(o => o.name === university.university_group) || null}
+                  onCreateOption={handleCreateGroup} // Function to handle new group creation
+                  value={
+                    groupOptions.find(
+                      (o) => o.name === university.university_group
+                    ) || null
+                  }
                   unstyled
                   classNames={{
                     control: ({ isFocused }) =>
@@ -422,7 +401,8 @@ export default function DetailsTab({
                         "placeholder:text-muted-foreground focus-visible:outline-hidden",
                         "disabled:cursor-not-allowed disabled:opacity-50",
                         isFocused && "ring-1 ring-ring",
-                        errors.university_group && "border-destructive ring-destructive"
+                        errors.university_group &&
+                          "border-destructive ring-destructive"
                       ),
                     placeholder: () => "text-muted-foreground",
                     input: () => "text-sm",
@@ -434,11 +414,11 @@ export default function DetailsTab({
                         "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
                         isSelected && "bg-primary text-primary-foreground",
                         isFocused &&
-                        !isSelected &&
-                        "bg-accent text-accent-foreground",
+                          !isSelected &&
+                          "bg-accent text-accent-foreground",
                         !isFocused &&
-                        !isSelected &&
-                        "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                          !isSelected &&
+                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
                       ),
                     singleValue: () => "text-foreground",
                     valueContainer: () => "gap-1 flex flex-wrap items-center",
@@ -447,8 +427,7 @@ export default function DetailsTab({
                     dropdownIndicator: () =>
                       "p-1 text-muted-foreground hover:text-foreground",
                     indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
-                    noOptionsMessage: () =>
-                      "text-muted-foreground p-2 text-sm",
+                    noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
                     loadingIndicator: () => "text-muted-foreground",
                     loadingMessage: () => "text-muted-foreground p-2 text-sm",
                   }}
@@ -463,6 +442,30 @@ export default function DetailsTab({
                     {errors.university_group}
                   </p>
                 )}
+              </div>
+
+              <div className="grid w-full gap-2">
+                <Label className="text-xs" htmlFor="is_rigor">
+                  Academic Rigor
+                </Label>
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="is_rigor"
+                    checked={university.is_rigor || false}
+                    onCheckedChange={(checked) => {
+                      updateUniversityData("is_rigor", checked === true);
+                    }}
+                  />
+                  <Label htmlFor="is_rigor" className="text-sm">
+                    This university belongs to a rigorous academic program
+                  </Label>
+                </div>
+                <div className="flex justify-end">
+                  <SourcesPopover
+                    field="is_rigor"
+                    sources={boundGetSources("is_rigor")}
+                  />
+                </div>
               </div>
             </div>
           </CardContent>
@@ -490,20 +493,14 @@ export default function DetailsTab({
                     placeholder="Enter logo URL"
                   />
                 </div>
-                {isValidImageUrl(logoUrl) ? (
-                  <Image
-                    width={100}
-                    height={50}
-                    src={logoUrl!}
-                    alt="College Logo"
-                    className="object-contain"
-                    onError={() => handleImageError(logoUrl!)}
-                  />
-                ) : (
-                  <div className="w-[100px] h-[50px] flex items-center justify-center text-xs text-gray-500 border border-gray-200 rounded">
-                    {university.logo_url ? "Invalid URL" : "No logo"}
-                  </div>
-                )}
+                <UniversityImage
+                  src={logoUrl}
+                  alt="College Logo"
+                  width={100}
+                  height={50}
+                  className="object-contain"
+                  fallbackText={university.logo_url ? "Invalid URL" : "No logo"}
+                />
               </div>
               <div className="flex justify-end">
                 <SourcesPopover
@@ -535,23 +532,16 @@ export default function DetailsTab({
                 </div>
               </div>
 
-              {university.banner_image_url &&
-                isValidImageUrl(university.banner_image_url) ? (
-                <Image
-                  src={university.banner_image_url as string}
+              {university.banner_image_url && (
+                <UniversityImage
+                  src={bannerImageUrl}
                   alt="College Banner"
-                  className="mt-4 w-full object-contain"
                   width={400}
                   height={200}
-                  onError={() =>
-                    handleImageError(university.banner_image_url as string)
-                  }
+                  className="mt-4 w-full object-contain"
+                  fallbackText="Invalid banner image URL"
                 />
-              ) : university.banner_image_url ? (
-                <div className="mt-4 w-full h-[200px] flex items-center justify-center text-sm text-gray-500 border border-gray-200 rounded">
-                  Invalid banner image URL
-                </div>
-              ) : null}
+              )}
             </div>
           </CardContent>
         </Card>

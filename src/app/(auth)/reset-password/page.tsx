@@ -1,4 +1,4 @@
-import { ResetPasswordForm } from "@/components/auth/reset-password-form";
+import ResetPasswordForm from "@/components/auth/reset-password-form";
 
 export default function Page() {
   return (
@@ -7,5 +7,5 @@ export default function Page() {
         <ResetPasswordForm />
       </div>
     </div>
-  )
+  );
 }

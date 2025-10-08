@@ -1,0 +1,43 @@
+export interface CreateTaskSuccessResult {
+  success: true;
+  task: {
+    id: string;
+    title: string;
+    description: string | null;
+    typeId: string;
+    status: string;
+    assignedBy: string;
+    assignedTo: string | null;
+    universityId: string | null;
+    createdAt: string;
+    updatedAt: string;
+  };
+  message: string;
+}
+
+export interface CreateTaskErrorResult {
+  success: false;
+  error: string;
+}
+
+export type CreateTaskResult = CreateTaskSuccessResult | CreateTaskErrorResult;
+
+export interface CreateDefaultTasksSuccessResult {
+  success: true;
+  message: string;
+  created_categories_count: number;
+  created_task_types_count: number;
+  created_tasks_count: number;
+  skipped_tasks_count: number;
+  grade: number;
+  user_id: string;
+}
+
+export interface CreateDefaultTasksErrorResult {
+  success: false;
+  error: string;
+}
+
+export type CreateDefaultTasksResult =
+  | CreateDefaultTasksSuccessResult
+  | CreateDefaultTasksErrorResult;

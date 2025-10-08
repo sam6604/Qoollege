@@ -33,11 +33,11 @@ import {
   Mountain,
   ShieldCheck,
 } from "lucide-react";
-import type { UniversityRecommendation } from "@/types/recommendation";
+import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import toast from "react-hot-toast";
 
 interface RecomUniversityCardProps {
-  university: UniversityRecommendation;
+  university: RecommendedUniversityResponse & { isCompared?: boolean };
   onToggleCompare: (id: string) => void;
   compareCount: number;
   isEnrichmentPending?: boolean; // Add prop to indicate if enrichment is still being processed
@@ -84,7 +84,7 @@ export function RecomUniversityCard({
   const formatPercentage = (value: number) => {
     // Value is now already a percentage (0-100), not decimal (0-1)
     const clampedValue = Math.min(Math.max(value, 0), 100);
-    
+
     return `${clampedValue.toFixed(1)}%`;
   };
 
@@ -162,10 +162,7 @@ export function RecomUniversityCard({
 
   // Generate unique ID for comparison (use university_id as primary for uniqueness)
   const uniqueId =
-    university.university_id ||
-    university.recommendation_id ||
-    university.id ||
-    "";
+    university.university_id || university.recommendation_id || "";
 
   // Handle compare toggle with limit check
   const handleCompareToggle = (e: React.MouseEvent) => {

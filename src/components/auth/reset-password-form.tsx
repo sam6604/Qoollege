@@ -1,22 +1,22 @@
-'use client'
+"use client";
 
-import { useState } from "react"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useMutation } from "@tanstack/react-query"
-import Link from "next/link"
-import { useSearchParams } from "next/navigation"
-import { AlertCircle, Eye, EyeOff, CircleCheck } from "lucide-react"
-import { cn } from "@/lib/utils"
-import { Button } from "@/components/ui/button"
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { AlertCircle, Eye, EyeOff, CircleCheck } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import {
   Form,
   FormControl,
@@ -24,22 +24,20 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form"
-import { Logo } from "@/components/logo"
-import Loader from "@/components/ui/loader"
-import { resetPasswordSchema, ResetPasswordFormData } from "@/types/auth"
-import { Suspense } from 'react'
-import toast from "react-hot-toast"
-
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL + "/api/v1"
+} from "@/components/ui/form";
+import { Logo } from "@/components/logo";
+import Loader from "@/components/ui/loader";
+import { resetPasswordSchema, ResetPasswordFormData } from "@/types/auth";
+import { Suspense } from "react";
+import toast from "react-hot-toast";
+import { authClient } from "@/lib/auth-client";
 
 function ResetPassword() {
-  const [isSuccess, setIsSuccess] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
-  const searchParams = useSearchParams()
-  const token2 = searchParams.get("token")
+  const [isSuccess, setIsSuccess] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const searchParams = useSearchParams();
+  const token = searchParams.get("token");
 
   const form = useForm<ResetPasswordFormData>({
     resolver: zodResolver(resetPasswordSchema),
@@ -47,65 +45,59 @@ function ResetPassword() {
       password: "",
       confirmPassword: "",
     },
-  })
+  });
 
   const mutation = useMutation({
     mutationFn: async (data: ResetPasswordFormData) => {
-      const payload = {
-        token: token2?.replace(/^"|"$/g, ""),
-        new_password: data.password,
-      };
-    
-      
-    
-      const response = await fetch(`${API_BASE_URL}/reset-password/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-    
-      
-    
-      if (!response.ok) {
-        const errorData = await response.json();
-        
-        throw new Error(errorData.message || "Failed to reset password.");
+      if (!token) {
+        throw new Error("Invalid or missing reset token.");
       }
-    
-      return response.json();
+
+      const result = await authClient.resetPassword({
+        newPassword: data.password,
+        token: token,
+      });
+
+      if (result.error) {
+        throw new Error(result.error.message || "Failed to reset password.");
+      }
+
+      return result.data;
     },
-    
+
     onSuccess: () => {
-      setIsSuccess(true)
-      toast.success("Your password has been reset successfully.")
+      setIsSuccess(true);
+      toast.success("Your password has been reset successfully.");
     },
     onError: (error: any) => {
-      toast.error(error.message || "Failed to reset password.")
+      toast.error(error.message || "Failed to reset password.");
     },
-  })
+  });
 
   const onSubmit = (data: ResetPasswordFormData) => {
-    mutation.mutate(data)
-  }
+    mutation.mutate(data);
+  };
 
-  if (!token2) {
+  if (!token) {
     return (
       <Card className="mx-auto w-full max-w-md">
         <CardContent className="pt-6">
           <div className="flex flex-col items-center gap-4 text-center">
             <AlertCircle className="h-10 w-10 text-red-500" />
-            <p className="text-lg font-semibold">Invalid or missing reset link</p>
-            <p>Please provide a valid reset link or request a new one.</p>
-            <Link href="/forgot-password">
-              <Button variant="link">Go to Forgot Password</Button>
+            <p className="text-lg font-semibold">
+              Invalid or missing reset link
+            </p>
+            <p className="text-sm text-muted-foreground">
+              The password reset link is invalid or has expired. Please request
+              a new one.
+            </p>
+            <Link href="/forgot-password" className="mt-4">
+              <Button className="w-full">Request New Reset Link</Button>
             </Link>
           </div>
         </CardContent>
       </Card>
-    )
+    );
   }
 
   return (
@@ -113,9 +105,10 @@ function ResetPassword() {
       <Card>
         <CardHeader className="text-center">
           <Logo />
-          {!isSuccess && <CardTitle className="text-2xl">Reset Password</CardTitle>}
-          {!isSuccess && <CardDescription>Enter your new password below.</CardDescription>}
+          <CardTitle className="text-2xl">Reset Password</CardTitle>
+          <CardDescription>Enter your new password below.</CardDescription>
         </CardHeader>
+
         <CardContent>
           {isSuccess ? (
             <div className="flex flex-col items-center gap-4 text-center">
@@ -127,7 +120,10 @@ function ResetPassword() {
             </div>
           ) : (
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+              <form
+                onSubmit={form.handleSubmit(onSubmit)}
+                className="space-y-4"
+              >
                 <FormField
                   control={form.control}
                   name="password"
@@ -148,7 +144,11 @@ function ResetPassword() {
                             className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                             onClick={() => setShowPassword(!showPassword)}
                           >
-                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            {showPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
                           </Button>
                         </div>
                       </FormControl>
@@ -174,9 +174,15 @@ function ResetPassword() {
                             variant="ghost"
                             size="sm"
                             className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
-                            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                            onClick={() =>
+                              setShowConfirmPassword(!showConfirmPassword)
+                            }
                           >
-                            {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            {showConfirmPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
                           </Button>
                         </div>
                       </FormControl>
@@ -184,11 +190,17 @@ function ResetPassword() {
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={mutation.isPending}>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={mutation.isPending}
+                >
                   {mutation.isPending ? <Loader /> : "Reset Password"}
                 </Button>
                 <Link href="/sign-in" className="block w-full">
-                  <Button variant="outline" className="w-full">Back to Sign In</Button>
+                  <Button variant="outline" className="w-full">
+                    Back to Sign In
+                  </Button>
                 </Link>
               </form>
             </Form>
@@ -196,13 +208,13 @@ function ResetPassword() {
         </CardContent>
       </Card>
     </div>
-  )
+  );
 }
 
-export function ResetPasswordForm() {
+export default function ResetPasswordForm() {
   return (
     <Suspense fallback={<Loader />}>
       <ResetPassword />
     </Suspense>
-  )
+  );
 }

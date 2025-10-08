@@ -24,15 +24,20 @@ import {
   Lightbulb,
   CheckCircle,
 } from "lucide-react";
-import type { UniversityRecommendation } from "@/types/recommendation";
+import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
-import { formatPercentage, formatCurrency, formatScoreRange, formatCGPARange } from "@/lib/university-formatting";
+import {
+  formatPercentage,
+  formatCurrency,
+  formatScoreRange,
+  formatCGPARange,
+} from "@/lib/university-formatting";
 
 interface RecommendationComparisonModalProps {
-  recommendations: UniversityRecommendation[];
+  recommendations: RecommendedUniversityResponse[];
   isOpen: boolean;
   onClose: () => void;
 }
@@ -169,7 +174,7 @@ export function RecommendationComparisonModal({
 }
 
 interface RecommendationComparisonCardProps {
-  recommendation: UniversityRecommendation;
+  recommendation: RecommendedUniversityResponse;
   isMobile: boolean;
   index?: number;
   total?: number;
@@ -196,7 +201,6 @@ function RecommendationComparisonCard({
       return fallback;
     }
   };
-
 
   // Calculate match percentage based on university score (to match the progress bar value)
   const matchPercentage = Math.min(
@@ -249,9 +253,15 @@ function RecommendationComparisonCard({
     if (!CGPA) return false;
 
     return (
-      (CGPA.perc25 !== null && CGPA.perc25 !== 0 && CGPA.perc25 !== undefined) ||
-      (CGPA.perc50 !== null && CGPA.perc50 !== 0 && CGPA.perc50 !== undefined) ||
-      (CGPA.perc75 !== null && CGPA.perc75 !== 0 && CGPA.perc75 !== undefined) ||
+      (CGPA.perc25 !== null &&
+        CGPA.perc25 !== 0 &&
+        CGPA.perc25 !== undefined) ||
+      (CGPA.perc50 !== null &&
+        CGPA.perc50 !== 0 &&
+        CGPA.perc50 !== undefined) ||
+      (CGPA.perc75 !== null &&
+        CGPA.perc75 !== 0 &&
+        CGPA.perc75 !== undefined) ||
       (CGPA.min !== null && CGPA.min !== 0 && CGPA.min !== undefined) ||
       (CGPA.avg !== null && CGPA.avg !== 0 && CGPA.avg !== undefined)
     );
@@ -259,14 +269,14 @@ function RecommendationComparisonCard({
 
   // Special CGPA formatting for recommendations data (handles scaled values)
   const formatRecommendationCGPA = (
-    min: number | null, 
-    avg: number | null, 
-    perc50: number | null, 
+    min: number | null,
+    avg: number | null,
+    perc50: number | null,
     perc75: number | null
   ): string => {
     // Check if values are scaled (> 10 suggests scaled values)
     const isScaled = (val: number | null) => val !== null && val > 10;
-    
+
     // Convert scaled values to 4.0 scale if needed
     const convertValue = (val: number | null) => {
       if (val === null || val === undefined) return null;
@@ -283,7 +293,12 @@ function RecommendationComparisonCard({
     const convertedPerc50 = convertValue(perc50);
     const convertedPerc75 = convertValue(perc75);
 
-    return formatCGPARange(convertedMin, convertedAvg, convertedPerc50, convertedPerc75);
+    return formatCGPARange(
+      convertedMin,
+      convertedAvg,
+      convertedPerc50,
+      convertedPerc75
+    );
   };
 
   const hasValidDeadline = (() => {
@@ -315,9 +330,9 @@ function RecommendationComparisonCard({
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
         <div className="h-12 w-12 relative rounded-xl overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
-          {!logoError && university.logo_url ? (
+          {!logoError ? (
             <Image
-              src={university.logo_url}
+              src={`/api/university-logo/${recommendation.university_id}`}
               alt={`${university.name} logo`}
               fill
               className="object-contain p-1"
@@ -390,20 +405,17 @@ function RecommendationComparisonCard({
             <div className="bg-muted/30 p-3 rounded-lg">
               <p className="text-xs text-muted-foreground">School Size</p>
               <p className="font-medium">
-                {recommendation.extra_data.school_size ? 
-                  `${recommendation.extra_data.school_size.toLocaleString()} students` : 
-                  university.academics.school_size ? 
-                    `${university.academics.school_size.toLocaleString()} students` : 
-                    "N/A"
-                }
+                {recommendation.extra_data.school_size
+                  ? `${recommendation.extra_data.school_size.toLocaleString()} students`
+                  : university.academics.school_size
+                    ? `${university.academics.school_size.toLocaleString()} students`
+                    : "N/A"}
               </p>
             </div>
           </div>
 
           <div className="space-y-3">
-            <SectionHeader
-              title="Key Statistics"
-            />
+            <SectionHeader title="Key Statistics" />
 
             <div className="space-y-4">
               <div>
@@ -444,7 +456,6 @@ function RecommendationComparisonCard({
                   />
                 )}
               </div>
-
             </div>
           </div>
         </TabsContent>
@@ -452,14 +463,14 @@ function RecommendationComparisonCard({
         {/* Academics Tab */}
         <TabsContent value="academics" className="space-y-4">
           <div className="space-y-3">
-            <SectionHeader
-              title="Test Scores"
-            />
+            <SectionHeader title="Test Scores" />
 
             <div className="grid grid-cols-3 gap-2">
               {hasValidSAT ? (
                 <div className="bg-muted/30 p-2 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">SAT Range</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    SAT Range
+                  </p>
                   <p className="text-sm font-semibold text-primary">
                     {formatScoreRange(
                       safeGet(() => university.admissions.SAT.min, null),
@@ -471,14 +482,20 @@ function RecommendationComparisonCard({
                 </div>
               ) : (
                 <div className="bg-muted/30 p-2 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">SAT Range</p>
-                  <p className="text-sm font-medium text-muted-foreground">N/A</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    SAT Range
+                  </p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    N/A
+                  </p>
                 </div>
               )}
-              
+
               {hasValidACT ? (
                 <div className="bg-muted/30 p-2 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">ACT Range</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    ACT Range
+                  </p>
                   <p className="text-sm font-semibold text-primary">
                     {formatScoreRange(
                       safeGet(() => university.admissions.ACT.min, null),
@@ -490,14 +507,20 @@ function RecommendationComparisonCard({
                 </div>
               ) : (
                 <div className="bg-muted/30 p-2 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">ACT Range</p>
-                  <p className="text-sm font-medium text-muted-foreground">N/A</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    ACT Range
+                  </p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    N/A
+                  </p>
                 </div>
               )}
-              
+
               {hasValidCGPA ? (
                 <div className="bg-muted/30 p-2 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">GPA Range</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    GPA Range
+                  </p>
                   <p className="text-sm font-semibold text-primary">
                     {formatRecommendationCGPA(
                       safeGet(() => university.admissions.CGPA.min, null),
@@ -509,17 +532,19 @@ function RecommendationComparisonCard({
                 </div>
               ) : (
                 <div className="bg-muted/30 p-2 rounded-lg">
-                  <p className="text-xs text-muted-foreground mb-1">GPA Range</p>
-                  <p className="text-sm font-medium text-muted-foreground">N/A</p>
+                  <p className="text-xs text-muted-foreground mb-1">
+                    GPA Range
+                  </p>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    N/A
+                  </p>
                 </div>
               )}
             </div>
           </div>
 
           <div className="space-y-3">
-            <SectionHeader
-              title="Application"
-            />
+            <SectionHeader title="Application" />
 
             <div className="space-y-2">
               <div className="flex justify-between">
@@ -538,7 +563,10 @@ function RecommendationComparisonCard({
               <div className="space-y-2 mt-3">
                 <p className="text-sm font-medium">Deadlines</p>
 
-                {safeGet(() => university.academics.deadline.early_action, null) ? (
+                {safeGet(
+                  () => university.academics.deadline.early_action,
+                  null
+                ) ? (
                   <div className="flex justify-between">
                     <span className="text-sm text-muted-foreground">
                       Early Action
@@ -573,7 +601,8 @@ function RecommendationComparisonCard({
 
                 {!hasValidDeadline && (
                   <p className="text-sm text-muted-foreground">
-                    No specific deadlines - Rolling admissions or open enrollment
+                    No specific deadlines - Rolling admissions or open
+                    enrollment
                   </p>
                 )}
               </div>
@@ -584,39 +613,48 @@ function RecommendationComparisonCard({
         {/* Programs Tab */}
         <TabsContent value="programs" className="space-y-4">
           <div className="space-y-3">
-            <SectionHeader
-              title="Academic Programs"
-            />
+            <SectionHeader title="Academic Programs" />
 
-            {recommendation.extra_data.programs && recommendation.extra_data.programs.length > 0 ? (
+            {recommendation.extra_data.programs &&
+            recommendation.extra_data.programs.length > 0 ? (
               <div className="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto">
-                {recommendation.extra_data.programs.map((program, index) => (
-                  <div key={index} className="bg-muted/30 p-3 rounded-lg border-l-2 border-primary/30">
-                    <h4 className="font-medium text-sm mb-1">{program.name || program.title || program}</h4>
-                    {program.description && (
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {program.description}
-                      </p>
-                    )}
-                    {program.department && (
-                      <p className="text-xs text-primary mt-1">
-                        Department: {program.department}
-                      </p>
-                    )}
-                    {program.degree_type && (
-                      <p className="text-xs text-muted-foreground">
-                        {program.degree_type}
-                      </p>
-                    )}
-                  </div>
-                ))}
+                {recommendation.extra_data.programs.map(
+                  (program: any, index: number) => (
+                    <div
+                      key={index}
+                      className="bg-muted/30 p-3 rounded-lg border-l-2 border-primary/30"
+                    >
+                      <h4 className="font-medium text-sm mb-1">
+                        {program.name || program.title || program}
+                      </h4>
+                      {program.description && (
+                        <p className="text-xs text-muted-foreground line-clamp-2">
+                          {program.description}
+                        </p>
+                      )}
+                      {program.department && (
+                        <p className="text-xs text-primary mt-1">
+                          Department: {program.department}
+                        </p>
+                      )}
+                      {program.degree_type && (
+                        <p className="text-xs text-muted-foreground">
+                          {program.degree_type}
+                        </p>
+                      )}
+                    </div>
+                  )
+                )}
               </div>
             ) : (
               <div className="text-center py-8 text-muted-foreground">
                 <BookOpen className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                <p className="text-sm font-medium mb-1">No Program Information</p>
+                <p className="text-sm font-medium mb-1">
+                  No Program Information
+                </p>
                 <p className="text-xs">
-                  Program details are not available for this university in our recommendations.
+                  Program details are not available for this university in our
+                  recommendations.
                 </p>
               </div>
             )}
@@ -626,9 +664,7 @@ function RecommendationComparisonCard({
         {/* Match Tab */}
         <TabsContent value="match" className="space-y-4">
           <div className="space-y-3">
-            <SectionHeader
-              title="Why This College Matches Your Profile"
-            />
+            <SectionHeader title="Why This College Matches Your Profile" />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
               {safeGet(
@@ -637,7 +673,7 @@ function RecommendationComparisonCard({
               ) ? (
                 <ul className="list-disc pl-5 space-y-2">
                   {safeGet(() => recommendation.extra_data.reason, []).map(
-                    (reason, index) => (
+                    (reason: string, index: number) => (
                       <li key={index} className="text-sm">
                         {reason}
                       </li>
@@ -653,9 +689,7 @@ function RecommendationComparisonCard({
           </div>
 
           <div className="space-y-3">
-            <SectionHeader
-              title="Recommendations for You"
-            />
+            <SectionHeader title="Recommendations for You" />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
               {safeGet(
@@ -664,7 +698,7 @@ function RecommendationComparisonCard({
               ) ? (
                 <ul className="list-disc pl-5 space-y-2">
                   {safeGet(() => recommendation.extra_data.suggest, []).map(
-                    (suggestion, index) => (
+                    (suggestion: string, index: number) => (
                       <li key={index} className="text-sm">
                         {suggestion}
                       </li>
@@ -680,9 +714,7 @@ function RecommendationComparisonCard({
           </div>
 
           <div className="space-y-3">
-            <SectionHeader
-              title="Match Indicators"
-            />
+            <SectionHeader title="Match Indicators" />
 
             <div className="grid grid-cols-2 gap-3">
               <div
@@ -757,7 +789,5 @@ function RecommendationComparisonCard({
 
 // Helper component for section headers
 function SectionHeader({ title }: { title: string }) {
-  return (
-    <h4 className="text-sm font-medium mb-2">{title}</h4>
-  );
+  return <h4 className="text-sm font-medium mb-2">{title}</h4>;
 }

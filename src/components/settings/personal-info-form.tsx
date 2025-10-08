@@ -2,7 +2,7 @@
 
 import React from "react";
 import { PersonalInfoSchema, PersonalInfo } from "@/types/settings";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useTransition } from "react";
 import { Info } from "lucide-react";
 import { format, getYear, differenceInYears } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -24,12 +24,11 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { DatePicker } from "../ui/date-picker";
 import toast from "react-hot-toast";
-import { fetchWithAuth } from "@/lib/api";
 import Loader from "../ui/loader";
-import { useQueryClient } from "@tanstack/react-query";
+import { updateUserInfo } from "@/lib/actions/user/update-user";
 
 interface PersonalInfoFormProps {
-  initialData?: PersonalInfo;
+  initialData?: any; // User data from server
   onSubmit: (data: PersonalInfo) => void;
 }
 
@@ -38,18 +37,17 @@ export function PersonalInfoForm({
   onSubmit,
 }: PersonalInfoFormProps) {
   const [data, setData] = useState<PersonalInfo>({
-    first_name: initialData?.first_name || "",
-    last_name: initialData?.last_name || "",
-    phone_number: initialData?.phone_number || "",
-    date_of_birth: initialData?.date_of_birth || "",
+    first_name: initialData?.firstName || "",
+    last_name: initialData?.lastName || "",
+    phone_number: initialData?.phoneNumber || "",
+    date_of_birth: initialData?.dateOfBirth || "",
     gender: initialData?.gender || "",
     about: initialData?.about || "",
-    profilePicture: initialData?.profilePicture || "",
-    parent_email: initialData?.parent_email || "",
+    profilePicture: initialData?.image || "",
+    parent_email: initialData?.parentEmail || "",
   });
 
-  const queryClient = useQueryClient();
-
+  const [isPending, startTransition] = useTransition();
   const [errors, setErrors] = useState<
     Partial<Record<keyof PersonalInfo, string>>
   >({});
@@ -80,26 +78,26 @@ export function PersonalInfoForm({
     const fetchUserData = async () => {
       try {
         const formattedData: PersonalInfo = {
-          first_name: initialData?.first_name || "",
-          last_name: initialData?.last_name || "",
-          phone_number: formatPhoneNumber(initialData?.phone_number || ""),
-          date_of_birth: initialData?.date_of_birth || "",
+          first_name: initialData?.firstName || "",
+          last_name: initialData?.lastName || "",
+          phone_number: formatPhoneNumber(initialData?.phoneNumber || ""),
+          date_of_birth: initialData?.dateOfBirth || "",
           gender: initialData?.gender || "",
           about: initialData?.about || "",
-          profilePicture: initialData?.profilePicture || "",
-          parent_email: initialData?.parent_email || "",
+          profilePicture: initialData?.image || "",
+          parent_email: initialData?.parentEmail || "",
         };
 
         setData(formattedData);
         setCheckData(formattedData);
 
         // Check initial age
-        if (initialData?.date_of_birth) {
-          const age = calculateAge(initialData.date_of_birth);
+        if (initialData?.dateOfBirth) {
+          const age = calculateAge(initialData.dateOfBirth);
           setUserIs18Plus(age >= 18);
         }
       } catch (error) {
-        console.error("Error fetching user data:", error);
+        console.error("Error processing user data:", error);
         toast.error("An unexpected error occurred.");
       } finally {
         setIsLoading(false);
@@ -123,8 +121,8 @@ export function PersonalInfoForm({
 
     // Show parent email field if it already exists in the data and user is not 18+
     if (
-      initialData?.parent_email &&
-      initialData.parent_email.trim() !== "" &&
+      initialData?.parentEmail &&
+      initialData.parentEmail.trim() !== "" &&
       !userIs18Plus
     ) {
       setShowParentEmail(true);
@@ -137,7 +135,7 @@ export function PersonalInfoForm({
         setShowParentEmail(true);
       }
     }
-  }, [initialData?.parent_email, data.date_of_birth, userIs18Plus]);
+  }, [initialData?.parentEmail, data.date_of_birth, userIs18Plus]);
 
   const validateForm = () => {
     // Check if parent email is required but not provided
@@ -180,57 +178,40 @@ export function PersonalInfoForm({
       first_name: data.first_name || "",
       last_name: data.last_name || "",
       date_of_birth: data.date_of_birth || "",
-      gender: data.gender || "",
+      gender: (data.gender as "male" | "female" | "other") || undefined,
       phone_number: data.phone_number.replace(/\D/g, "") || "",
       about: data.about || "",
-      parent_email: showParentEmail ? data.parent_email || "" : null,
+      parent_email: showParentEmail ? data.parent_email || "" : undefined,
     };
 
-    try {
-      setIsLoading(true);
-
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-        {
-          method: "PATCH",
-          body: JSON.stringify(requestData),
-        }
-      );
-
-      let responseBody;
+    startTransition(async () => {
       try {
-        responseBody = await response.json(); // Read response **once**
-        console.log("Response Body:", responseBody);
+        const result = await updateUserInfo(requestData);
+
+        if (!result.success) {
+          toast.error(
+            "error" in result
+              ? result.error
+              : "Failed to update user information."
+          );
+          return;
+        }
+
+        toast.success("User information updated successfully!");
+        setCheckData(data); // Update the check data to reflect saved state
+        setIsModified(false);
+        onSubmit(data);
       } catch (error) {
-        console.error("Failed to parse response JSON.");
-        responseBody = null;
+        console.error("Error updating user information:", error);
+        toast.error("An unexpected error occurred. Please try again.");
       }
-
-      if (!response.ok) {
-        console.error("Server returned an error:", responseBody);
-        toast.error(
-          responseBody?.message || "Failed to update user information."
-        );
-        return;
-      }
-
-      toast.success("User information updated successfully!");
-      // Invalidate the query to refetch preferences
-      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
-
-      setIsLoading(false);
-      setIsModified(false);
-      onSubmit(data);
-    } catch (error) {
-      console.error("Error updating user information:", error);
-      toast.error("An unexpected error occurred. Please try again.");
-    }
+    });
   };
 
   const renderSkeletonOrContent = (content: React.ReactNode) => {
     return isLoading ? <Skeleton className="h-10 w-full" /> : content;
   };
+
   return (
     <>
       {isLoading ? (
@@ -559,7 +540,7 @@ export function PersonalInfoForm({
             <div className="mt-6 flex items-center justify-end gap-2">
               <Button
                 className="rounded-full"
-                disabled={!isModified || isLoading}
+                disabled={!isModified || isPending}
                 type="button"
                 variant="ghost"
                 onClick={() => setData(checkData)}
@@ -570,14 +551,14 @@ export function PersonalInfoForm({
                 type="submit"
                 variant="default"
                 className={
-                  isModified && !isLoading
+                  isModified && !isPending
                     ? ""
                     : "bg-muted text-muted-foreground cursor-not-allowed"
                 }
-                disabled={!isModified || isLoading}
+                disabled={!isModified || isPending}
               >
                 Save
-                {isLoading ? <Loader /> : ""}
+                {isPending ? <Loader /> : ""}
               </Button>
             </div>
           </form>

@@ -3,10 +3,8 @@
 import { useState, useEffect } from "react";
 import { Tabs, TabsContent } from "@radix-ui/react-tabs";
 import { toast } from "react-hot-toast";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { universityService } from "@/lib/api/university-service";
 import type {
   University,
   UniversityFieldSource,
@@ -18,8 +16,18 @@ import CampusLifeTab from "./tabs/campus-life-tab";
 import DetailsTab from "./tabs/details-tab";
 import ProgramsTab from "./tabs/programs-tab";
 import CostPerCreditTab from "./tabs/cost-per-credit-tab";
-import { fetchWithAuth } from "@/lib/api";
+import FlatFeePricingTabWrapper from "./tabs/flat-fee-pricing-tab";
 import { PricingOverride } from "@/types/admin-universtiy";
+import { HelpSidebar } from "@/components/admin/universities/help/HelpSidebar";
+import { HelpButton } from "@/components/admin/universities/help/HelpButton";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import type { HelpTabKey } from "@/lib/help-content";
+import {
+  getDefaultCPCPricing,
+  getCPCPricingOverrides,
+  getDefaultFlatFeePricing,
+  getFlatFeePricingOverrides,
+} from "@/lib/actions/admin/pricing";
 
 const isEqual = (obj1: any, obj2: any): boolean => {
   if (obj1 === obj2) return true;
@@ -75,7 +83,6 @@ export default function UniversityForm({
   onSaveUniversity,
   isSaving: externalIsSaving,
 }: UniversityFormProps) {
-  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState("details");
   const [internalIsSaving, setInternalIsSaving] = useState(false);
   const [university, setUniversity] = useState<University>({
@@ -125,8 +132,10 @@ export default function UniversityForm({
     campus_setting: universityData.campus_setting || "",
     school_size: universityData.school_size || null,
     cost_per_credit_in_state: universityData.cost_per_credit_in_state || null,
-    cost_per_credit_out_of_state: universityData.cost_per_credit_out_of_state || null,
-    university_group: universityData.university_group
+    cost_per_credit_out_of_state:
+      universityData.cost_per_credit_out_of_state || null,
+    university_group: universityData.university_group,
+    is_rigor: universityData.is_rigor || false,
   });
 
   // Track the original state to detect changes
@@ -137,39 +146,9 @@ export default function UniversityForm({
   const [lastSavedUniversity, setLastSavedUniversity] =
     useState<University>(university);
 
-  // Set up React Query mutation
-  const updateUniversityMutation = useMutation({
-    mutationFn: (data: University) =>
-      universityService.updateUniversity(data.id, data),
-    onSuccess: (data) => {
-      // Update the cache with the new data
-      queryClient.setQueryData(["university", university.id], data);
-
-      // Update the last saved state to the current state
-      setLastSavedUniversity({ ...university });
-
-      toast.success("College data saved successfully!");
-
-      // Find the current tab index and move to the next tab
-      const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
-      if (currentTabIndex < tabs.length - 1) {
-        // Move to the next tab if not on the last tab
-        setActiveTab(tabs[currentTabIndex + 1].value);
-      }
-    },
-    onError: (error) => {
-      console.error("Error saving college data:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to save college data"
-      );
-    },
-  });
-
   // Determine if we're saving based on external or internal state
   const isSaving =
-    externalIsSaving !== undefined
-      ? externalIsSaving
-      : internalIsSaving || updateUniversityMutation.isPending;
+    externalIsSaving !== undefined ? externalIsSaving : internalIsSaving;
 
   // Function to check if current university data differs from last saved state
   const hasChanges = (section?: keyof University): boolean => {
@@ -181,7 +160,7 @@ export default function UniversityForm({
 
   const updateUniversityData = (
     section: keyof University,
-    value: string | number | null
+    value: string | number | boolean | null
   ) => {
     setUniversity((prev) => {
       const updated = { ...prev, [section]: value };
@@ -239,17 +218,11 @@ export default function UniversityForm({
         }
         return;
       }
-
-      // Otherwise use internal mutation
-      setInternalIsSaving(true);
-      await updateUniversityMutation.mutateAsync(university);
     } catch (error) {
       console.error("Error saving college data:", error);
       toast.error(
         error instanceof Error ? error.message : "Failed to save college data"
       );
-    } finally {
-      setInternalIsSaving(false);
     }
   };
 
@@ -261,195 +234,249 @@ export default function UniversityForm({
     { value: "programs", title: "Programs" },
     { value: "campus-life", title: "Campus Life" },
     { value: "cost-per-credit", title: "Cost Per Credit" },
+    { value: "flat-fee-pricing", title: "Flat Fee Pricing" },
   ];
 
   // Calculate progress percentage based on current tab
   const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
   const progressPercentage = ((currentTabIndex + 1) / tabs.length) * 100;
 
-  const [inStateCostPerCredit, setInStateCostPerCredit] = useState<number | null>(null);
-  const [outOfStateCostPerCredit, setOutOfStateCostPerCredit] = useState<number | null>(null);
+  const [inStateCostPerCredit, setInStateCostPerCredit] = useState<
+    number | null
+  >(null);
+  const [outOfStateCostPerCredit, setOutOfStateCostPerCredit] = useState<
+    number | null
+  >(null);
+  const [defaultPricing, setDefaultPricing] = useState<CPCPricingRules | null>(
+    null
+  );
+  const [overridePricingData, setOverridePricingData] = useState<
+    PricingOverride[] | null
+  >(null);
 
-  // Fetch default pricing
-  const {
-    data: defaultPricing
-  } = useQuery<CPCPricingRules | null>({
-    queryKey: ["defaultPricing", university.id],
-    queryFn: async () => {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/default?university_id=${university.id}`
-      );
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error("Failed to fetch default pricing rules");
-      return await response.json();
-    },
-    enabled: !!university.id,
-  });
-
-  // Initialize form values when default pricing is loaded
+  // Fetch default pricing using server action
   useEffect(() => {
-    if (defaultPricing) {
-      setInStateCostPerCredit(defaultPricing.cost_per_credit_in_state || null);
-      setOutOfStateCostPerCredit(defaultPricing.cost_per_credit_out_of_state || null);
+    if (university.id) {
+      getDefaultCPCPricing(university.id).then((pricing) => {
+        setDefaultPricing(pricing);
+        if (pricing) {
+          setInStateCostPerCredit(pricing.cost_per_credit_in_state || null);
+          setOutOfStateCostPerCredit(
+            pricing.cost_per_credit_out_of_state || null
+          );
+        }
+      });
     }
-  }, [defaultPricing]);
+  }, [university.id]);
 
-  const [overridePricingData, setOverridePricingData] = useState<PricingOverride[] | null>(null); // State to hold override data
-
-  // Fetch override pricing
-  const {
-    data: overrideCPC
-  } = useQuery<{ results: PricingOverride[]; total: number } | null>({
-    queryKey: ["overrideCPC", university.id],
-    queryFn: async () => {
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/pricing_rules/overrides?university_id=${university.id}`
-      );
-      if (response.status === 404) return null;
-      if (!response.ok) throw new Error("Failed to fetch overrides pricing rules");
-      return await response.json();
-    },
-    enabled: !!university.id,
-  });
-
-  // Update the local state when fetched data changes
+  // Fetch override pricing using server action
   useEffect(() => {
-    if (overrideCPC) {
-      setOverridePricingData(overrideCPC.results);
+    if (university.id) {
+      getCPCPricingOverrides(university.id).then((overrides) => {
+        if (overrides) {
+          setOverridePricingData(overrides.results);
+        }
+      });
     }
-  }, [overrideCPC]);
+  }, [university.id]);
 
-  // Pass the state and setter functions to CostPerCreditTab
+  // Help system state
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
+  const [helpPanelWidth, setHelpPanelWidth] = useState(0);
+
+  // Map tab names to help content keys
+  const getHelpTabKey = (tabName: string): HelpTabKey => {
+    switch (tabName) {
+      case "programs":
+        return "programs";
+      case "cost-per-credit":
+        return "costPerCredit";
+      case "flat-fee-pricing":
+        return "flatFeePricing";
+      default:
+        return "programs"; // fallback
+    }
+  };
+
+  // Handle help button click - toggle or just ensure it's open
+  const handleHelpClick = () => {
+    setIsHelpOpen(true);
+  };
 
   return (
-    <div className="w-full">
-      <Card className="border-0 shadow-xs">
-        <CardContent className="pt-6">
-          {/* Progress Bar */}
-          {/* <ProgressBar percentage={progressPercentage} /> */}
+    <TooltipProvider>
+      <div className="flex w-full">
+        {/* Main Content Area */}
+        <div
+          className="flex-1 transition-all duration-300"
+          style={{
+            marginRight: isHelpOpen ? `${helpPanelWidth}px` : "0px",
+          }}
+        >
+          <Card className="border-0 shadow-none">
+            <CardContent className="p-6">
+              {/* Header with Help Button */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex-1">
+                  <PreferencesTabs
+                    tabs={tabs}
+                    activeTab={activeTab}
+                    onTabChange={setActiveTab}
+                  />
+                </div>
+                {(activeTab === "programs" ||
+                  activeTab === "cost-per-credit" ||
+                  activeTab === "flat-fee-pricing") && (
+                  <div className="ml-4">
+                    <HelpButton variant="header" onClick={handleHelpClick} />
+                  </div>
+                )}
+              </div>
 
-          <PreferencesTabs
-            tabs={tabs}
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-          />
+              <div className="mt-6">
+                <Tabs value={activeTab}>
+                  <TabsContent value="details" className="space-y-6 pt-4">
+                    <DetailsTab
+                      university={university}
+                      updateUniversityData={updateUniversityData}
+                      universitySourceData={universitySourceData}
+                      onSave={saveCurrentTab}
+                      hasChanges={
+                        hasChanges("name") ||
+                        hasChanges("website") ||
+                        hasChanges("contact_phone") ||
+                        hasChanges("contact_email") ||
+                        hasChanges("logo_url") ||
+                        hasChanges("banner_image_url") ||
+                        hasChanges("school_size") ||
+                        hasChanges("campus_setting") ||
+                        hasChanges("university_group") ||
+                        hasChanges("is_rigor")
+                      }
+                      isSaving={isSaving}
+                    />
+                  </TabsContent>
 
-          <div className="mt-6">
-            <Tabs value={activeTab}>
-              <TabsContent value="details" className="space-y-4 pt-2">
-                <DetailsTab
-                  university={university}
-                  updateUniversityData={updateUniversityData}
-                  universitySourceData={universitySourceData}
-                  onSave={saveCurrentTab}
-                  hasChanges={
-                    hasChanges("name") ||
-                    hasChanges("website") ||
-                    hasChanges("contact_phone") ||
-                    hasChanges("contact_email") ||
-                    hasChanges("logo_url") ||
-                    hasChanges("banner_image_url") ||
-                    hasChanges("school_size") ||
-                    hasChanges("campus_setting") ||
-                    hasChanges("university_group")
-                  }
-                  isSaving={isSaving}
-                />
-              </TabsContent>
+                  <TabsContent value="academics" className="space-y-6 pt-4">
+                    <AcademicsTab
+                      university={university}
+                      updateUniversityData={updateUniversityData}
+                      universitySourceData={universitySourceData}
+                      onSave={saveCurrentTab}
+                      hasChanges={
+                        hasChanges("ownership") ||
+                        hasChanges("common_app_url") ||
+                        hasChanges("institution_url") ||
+                        hasChanges("early_action_deadline") ||
+                        hasChanges("regular_deadline") ||
+                        hasChanges("transfer_deadline") ||
+                        hasChanges("admission_rate") ||
+                        hasChanges("graduation_rate") ||
+                        hasChanges("cost_per_credit_in_state") ||
+                        hasChanges("cost_per_credit_out_of_state")
+                      }
+                      isSaving={isSaving}
+                    />
+                  </TabsContent>
 
-              <TabsContent value="academics" className="space-y-4 pt-2">
-                <AcademicsTab
-                  university={university}
-                  updateUniversityData={updateUniversityData}
-                  universitySourceData={universitySourceData}
-                  onSave={saveCurrentTab}
-                  hasChanges={
-                    hasChanges("ownership") ||
-                    hasChanges("common_app_url") ||
-                    hasChanges("institution_url") ||
-                    hasChanges("early_action_deadline") ||
-                    hasChanges("regular_deadline") ||
-                    hasChanges("transfer_deadline") ||
-                    hasChanges("admission_rate") ||
-                    hasChanges("graduation_rate") ||
-                    hasChanges("cost_per_credit_in_state") ||
-                    hasChanges("cost_per_credit_out_of_state")
-                  }
-                  isSaving={isSaving}
-                />
-              </TabsContent>
+                  <TabsContent
+                    value="cost-per-credit"
+                    className="space-y-6 pt-4"
+                  >
+                    <CostPerCreditTab
+                      university={university}
+                      onSave={saveCurrentTab}
+                      inStateCostPerCredit={inStateCostPerCredit}
+                      outOfStateCostPerCredit={outOfStateCostPerCredit}
+                      setInStateCostPerCredit={setInStateCostPerCredit}
+                      setOutStateCostPerCredit={setOutOfStateCostPerCredit}
+                      overridePricingData={overridePricingData} // Pass the override data
+                      defaultPricing={defaultPricing}
+                      onHelpClick={handleHelpClick}
+                    />
+                  </TabsContent>
 
-              <TabsContent value="cost-per-credit" className="space-y-4 pt-2">
-                <CostPerCreditTab
-                  university={university}
-                  onSave={saveCurrentTab}
-                  inStateCostPerCredit={inStateCostPerCredit}
-                  outOfStateCostPerCredit={outOfStateCostPerCredit}
-                  setInStateCostPerCredit={setInStateCostPerCredit}
-                  setOutStateCostPerCredit={setOutOfStateCostPerCredit}
-                  overridePricingData={overridePricingData} // Pass the override data
-                  defaultPricing={defaultPricing}
-                />
-              </TabsContent>
+                  <TabsContent
+                    value="flat-fee-pricing"
+                    className="space-y-6 pt-4"
+                  >
+                    <FlatFeePricingTabWrapper
+                      university={university}
+                      onSave={saveCurrentTab}
+                      isSaving={isSaving}
+                      onHelpClick={handleHelpClick}
+                    />
+                  </TabsContent>
 
-              <TabsContent value="admissions" className="space-y-4 pt-2">
-                <AdmissionsTab
-                  university={university}
-                  updateUniversityData={updateUniversityData}
-                  universitySourceData={universitySourceData}
-                  onSave={saveCurrentTab}
-                  hasChanges={
-                    hasChanges("sat_optional") ||
-                    hasChanges("sat_min") ||
-                    hasChanges("sat_avg") ||
-                    hasChanges("sat_perc25") ||
-                    hasChanges("sat_perc50") ||
-                    hasChanges("sat_perc75") ||
-                    hasChanges("act_min") ||
-                    hasChanges("act_avg") ||
-                    hasChanges("act_perc25") ||
-                    hasChanges("act_perc50") ||
-                    hasChanges("act_perc75") ||
-                    hasChanges("cgpa_min") ||
-                    hasChanges("cgpa_avg") ||
-                    hasChanges("cgpa_perc25") ||
-                    hasChanges("cgpa_perc50") ||
-                    hasChanges("cgpa_perc75")
-                  }
-                  isSaving={isSaving}
-                />
-              </TabsContent>
+                  <TabsContent value="admissions" className="space-y-6 pt-4">
+                    <AdmissionsTab
+                      university={university}
+                      updateUniversityData={updateUniversityData}
+                      universitySourceData={universitySourceData}
+                      onSave={saveCurrentTab}
+                      hasChanges={
+                        hasChanges("sat_optional") ||
+                        hasChanges("sat_min") ||
+                        hasChanges("sat_avg") ||
+                        hasChanges("sat_perc25") ||
+                        hasChanges("sat_perc50") ||
+                        hasChanges("sat_perc75") ||
+                        hasChanges("act_min") ||
+                        hasChanges("act_avg") ||
+                        hasChanges("act_perc25") ||
+                        hasChanges("act_perc50") ||
+                        hasChanges("act_perc75") ||
+                        hasChanges("cgpa_min") ||
+                        hasChanges("cgpa_avg") ||
+                        hasChanges("cgpa_perc25") ||
+                        hasChanges("cgpa_perc50") ||
+                        hasChanges("cgpa_perc75")
+                      }
+                      isSaving={isSaving}
+                    />
+                  </TabsContent>
 
-              <TabsContent value="programs" className="space-y-4 pt-2">
-                <ProgramsTab
-                  university={university}
-                  universitySourceData={universitySourceData}
-                  updateUniversityArrayData={updateUniversityArrayData}
-                  onSave={saveCurrentTab}
-                  hasChanges={hasChanges("programs")}
-                  isSaving={isSaving}
-                  inStateCostPerCredit={inStateCostPerCredit}
-                  outOfStateCostPerCredit={outOfStateCostPerCredit}
-                  overridePricingData={overridePricingData}
-                />
-              </TabsContent>
+                  <TabsContent value="programs" className="space-y-6 pt-4">
+                    <ProgramsTab
+                      university={university}
+                      updateUniversityArrayData={updateUniversityArrayData}
+                      onSave={saveCurrentTab}
+                      hasChanges={hasChanges("programs")}
+                      isSaving={isSaving}
+                      inStateCostPerCredit={inStateCostPerCredit}
+                      outOfStateCostPerCredit={outOfStateCostPerCredit}
+                      overridePricingData={overridePricingData}
+                      onHelpClick={handleHelpClick}
+                    />
+                  </TabsContent>
 
-              <TabsContent value="campus-life" className="space-y-4 pt-2">
-                <CampusLifeTab
-                  university={university}
-                  universitySourceData={universitySourceData}
-                  updateUniversityArrayData={updateUniversityArrayData}
-                  onSave={saveCurrentTab}
-                  hasChanges={
-                    hasChanges("athletics") || hasChanges("extracurriculars")
-                  }
-                  isSaving={isSaving}
-                />
-              </TabsContent>
-            </Tabs>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+                  <TabsContent value="campus-life" className="space-y-6 pt-4">
+                    <CampusLifeTab
+                      university={university}
+                      universitySourceData={universitySourceData}
+                      updateUniversityArrayData={updateUniversityArrayData}
+                      onSave={saveCurrentTab}
+                      hasChanges={
+                        hasChanges("athletics") ||
+                        hasChanges("extracurriculars")
+                      }
+                      isSaving={isSaving}
+                    />
+                  </TabsContent>
+                </Tabs>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Help Sidebar */}
+        <HelpSidebar
+          isOpen={isHelpOpen}
+          onClose={() => setIsHelpOpen(false)}
+          currentTab={getHelpTabKey(activeTab)}
+          onWidthChange={setHelpPanelWidth}
+        />
+      </div>
+    </TooltipProvider>
   );
 }

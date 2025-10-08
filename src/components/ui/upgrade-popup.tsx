@@ -18,11 +18,7 @@ import {
   Rocket,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -37,13 +33,13 @@ import {
   EmbeddedCheckoutProvider,
   EmbeddedCheckout,
 } from "@stripe/react-stripe-js";
-import { useSession } from "next-auth/react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { stripeConfig, PLANS, BUNDLES } from "@/config/stripe";
-import { fetchWithAuth } from "@/lib/api";
-import type { User } from "@/types/user";
 import toast from "react-hot-toast";
 import ConfettiExplosion from "react-confetti-explosion";
+import { getUserInfo } from "@/lib/actions/user/get-user-info";
+import { updateUserInfo } from "@/lib/actions/user/update-user";
+import { revalidateSubscription } from "@/lib/actions/user/revalidate-subscription";
 
 // Initialize Stripe
 const stripePromise = loadStripe(stripeConfig.publishableKey);
@@ -122,8 +118,7 @@ export function UpgradePopup({
   onClose,
   onSuccess,
 }: UpgradePopupProps) {
-  // Session
-  const { data: session, update } = useSession();
+  // Router and pathname
   const router = useRouter();
   const pathname = usePathname();
 
@@ -161,6 +156,7 @@ export function UpgradePopup({
   >("idle");
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [isRevalidating, setIsRevalidating] = useState(false);
 
   // Confetti lifecycle when payment succeeds
   useEffect(() => {
@@ -175,21 +171,14 @@ export function UpgradePopup({
   // Fetch user data to get grade
   useEffect(() => {
     const fetchUserData = async () => {
-      if (session?.backendToken && isOpen) {
+      if (isOpen) {
         try {
-          const response = await fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
-            { method: "GET" },
-            session.backendToken
-          );
-          if (response.ok) {
-            const userData: User = await response.json();
-            if (userData.current_grade) {
-              const grade = String(userData.current_grade);
-              setSelectedGrade(grade);
-              if (grade === "12") {
-                setPaymentOption("bundle");
-              }
+          const result = await getUserInfo();
+          if (result.success && "data" in result && result.data?.currentGrade) {
+            const grade = String(result.data.currentGrade);
+            setSelectedGrade(grade);
+            if (grade === "12") {
+              setPaymentOption("bundle");
             }
           }
         } catch (error) {
@@ -198,77 +187,55 @@ export function UpgradePopup({
       }
     };
     fetchUserData();
-  }, [session, isOpen]);
+  }, [isOpen]);
 
   // Payment completion checker - polls for payment status when we have a session_id
-  const checkPaymentCompletion = useCallback(
-    async (sessionId: string) => {
-      // Prevent duplicate processing of the same session ID
-      if (processedSessionIds.current.has(sessionId)) {
-        console.log(`Session ${sessionId} already processed, skipping...`);
-        return;
-      }
+  const checkPaymentCompletion = useCallback(async (sessionId: string) => {
+    // Prevent duplicate processing of the same session ID
+    if (processedSessionIds.current.has(sessionId)) {
+      console.log(`Session ${sessionId} already processed, skipping...`);
+      return;
+    }
 
-      // Mark this session as being processed
-      processedSessionIds.current.add(sessionId);
+    // Mark this session as being processed
+    processedSessionIds.current.add(sessionId);
 
-      try {
-        setIsProcessing(true);
-        setLockState({ isLocked: true });
-        setDialogOpen(true); // Ensure dialog is visible
-        setCurrentView("payment"); // Switch to payment view to show status
-        setPaymentStatus("processing");
+    try {
+      setIsProcessing(true);
+      setLockState({ isLocked: true });
+      setDialogOpen(true); // Ensure dialog is visible
+      setCurrentView("payment"); // Switch to payment view to show status
+      setPaymentStatus("processing");
 
-        // Verify the payment status
-        const response = await fetch(
-          `/api/verify-payment?session_id=${sessionId}`
-        );
-        const data = await response.json();
+      // Verify the payment status
+      const response = await fetch(
+        `/api/verify-payment?session_id=${sessionId}`
+      );
+      const data = await response.json();
 
-        setIsProcessing(false);
+      setIsProcessing(false);
 
-        if (data.status === "complete") {
-          setPaymentStatus("success");
-          toast.success("Payment successful! Welcome to Premium!");
+      if (data.status === "complete") {
+        setPaymentStatus("success");
+        toast.success("Payment successful! Welcome to Premium!");
 
-          // Update the session with subscription information
-          try {
-            // Fallback: if customer is null, re-fetch session directly from Stripe verify route again
-            const customerId = data.customer || null;
-            console.log("Updating session with customer:", customerId);
-
-            const updateResult = await update({
-              scidUpdate: customerId || "",
-              isActiveUpdate: true,
-            });
-
-            console.log("Session update result:", updateResult);
-
-            // Keep dialog open to show success screen; defer URL cleanup until Proceed
-          } catch (error) {
-            console.error("Failed to update session:", error);
-            setPaymentStatus("error");
-            setPaymentError(
-              "Payment was successful, but we couldn't update your account. Please contact support."
-            );
-          }
-        } else {
-          setPaymentStatus("error");
-          setPaymentError(
-            data.message || "Payment could not be completed. Please try again."
-          );
-        }
-      } catch (err) {
-        console.error("Payment verification error:", err);
-        setIsProcessing(false);
+        // The webhook will handle updating the user's subscription status in the database
+        // Keep dialog open to show success screen; defer URL cleanup until Proceed
+      } else {
         setPaymentStatus("error");
         setPaymentError(
-          "Failed to verify payment status. Please contact support."
+          data.message || "Payment could not be completed. Please try again."
         );
       }
-    },
-    [update]
-  );
+    } catch (err) {
+      console.error("Payment verification error:", err);
+      setIsProcessing(false);
+      setPaymentStatus("error");
+      setPaymentError(
+        "Failed to verify payment status. Please contact support."
+      );
+    }
+  }, []);
 
   // Handle return from Stripe checkout – verify payment regardless of the
   // current dialog state. If successful, open the dialog, show success UI, and
@@ -289,26 +256,19 @@ export function UpgradePopup({
       setPaymentOption("bundle");
     }
 
-    if (session?.backendToken) {
-      try {
-        const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me/grade`,
-          {
-            method: "PATCH",
-            body: JSON.stringify({ current_grade: newGrade }),
-          },
-          session.backendToken
-        );
+    try {
+      const result = await updateUserInfo({
+        current_grade: parseInt(newGrade),
+      });
 
-        if (response.ok) {
-          toast.success("Grade updated successfully");
-        } else {
-          toast.error("Failed to update grade");
-        }
-      } catch (error) {
-        console.error("Error updating grade:", error);
-        toast.error("Error updating grade");
+      if (result.success) {
+        toast.success("Grade updated successfully");
+      } else {
+        toast.error("Failed to update grade");
       }
+    } catch (error) {
+      console.error("Error updating grade:", error);
+      toast.error("Error updating grade");
     }
   };
 
@@ -333,7 +293,7 @@ export function UpgradePopup({
             currentPaymentOption === "subscription"
               ? PLANS.YEARLY.id
               : getBundleId(selectedGrade),
-          email: session?.user?.email,
+          // Email will be fetched from the session on the server side
           // Pass PromoteKit referral if available (parity with onboarding finalize)
           promotekitReferral:
             typeof window !== "undefined" && (window as any).promotekit_referral
@@ -390,23 +350,45 @@ export function UpgradePopup({
   };
 
   // Proceed handler after successful payments – unlock & close
-  const handleProceed = () => {
-    setLockState({ isLocked: false });
-    setCurrentView("pricing");
-    setPaymentStatus("idle");
-    setPaymentError(null);
-    setClientSecret(null);
-    // Clean up URL now that user has seen success state
+  const handleProceed = async () => {
+    setIsRevalidating(true);
+
     try {
-      const url = new URL(window.location.href);
-      url.searchParams.delete("session_id");
-      router.replace(url.pathname + url.search, { scroll: false });
-    } catch {}
-    // Refresh session/UI after closing to reflect premium
-    setDialogOpen(false);
-    onClose();
-    if (onSuccess) onSuccess();
-    router.refresh();
+      // Clean up URL now that user has seen success state
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("session_id");
+        router.replace(url.pathname + url.search, { scroll: false });
+      } catch {}
+
+      // Revalidate subscription status in layout and current path for smoother UX
+      // This updates the sidebar without a full page refresh
+      await revalidateSubscription([pathname]);
+
+      // Small delay to ensure revalidation propagates
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // Reset state and close dialog
+      setLockState({ isLocked: false });
+      setCurrentView("pricing");
+      setPaymentStatus("idle");
+      setPaymentError(null);
+      setClientSecret(null);
+      setDialogOpen(false);
+
+      // Trigger success callback
+      onClose();
+      if (onSuccess) onSuccess();
+
+      toast.success("Your premium features are now active!");
+    } catch (error) {
+      console.error("Error during post-payment cleanup:", error);
+      toast.error(
+        "Premium activated! Please refresh if features don't appear."
+      );
+    } finally {
+      setIsRevalidating(false);
+    }
   };
 
   const handleBackTopricing = () => {
@@ -769,7 +751,7 @@ export function UpgradePopup({
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, ease: "easeOut" }}
-            className="space-y-4 relative overflow-hidden"
+            className="space-y-6 relative overflow-hidden"
           >
             {/* Confetti Explosion */}
             {showConfetti && (
@@ -808,7 +790,7 @@ export function UpgradePopup({
             )}
 
             {/* Main Success Content */}
-            <div className="relative z-10 text-center space-y-4 p-4">
+            <div className="relative z-10 text-center space-y-6 p-6">
               {/* Success Icon with Pulse */}
               <motion.div
                 initial={{ scale: 0 }}
@@ -819,34 +801,34 @@ export function UpgradePopup({
                   stiffness: 200,
                   damping: 10,
                 }}
-                className="flex justify-center"
+                className="flex justify-center mb-2"
               >
                 <div className="relative">
                   <motion.div
                     animate={{
-                      scale: [1, 1.1, 1],
-                      rotate: [0, 5, -5, 0],
+                      scale: [1, 1.05, 1],
+                      rotate: [0, 3, -3, 0],
                     }}
                     transition={{
                       duration: 2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="w-16 h-16 bg-linear-to-br from-primary to-accent rounded-full flex items-center justify-center shadow-xl"
+                    className="w-20 h-20 bg-gradient-to-br from-[#057DCD] via-primary to-[#1D4ED8] rounded-full flex items-center justify-center shadow-2xl"
                   >
-                    <Crown className="w-8 h-8 text-white" />
+                    <Crown className="w-10 h-10 text-white" />
                   </motion.div>
                   <motion.div
                     animate={{
-                      scale: [1, 1.2, 1],
-                      opacity: [0.3, 0.6, 0.3],
+                      scale: [1, 1.3, 1],
+                      opacity: [0.5, 0.8, 0.5],
                     }}
                     transition={{
                       duration: 2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="absolute inset-0 w-16 h-16 bg-primary/20 rounded-full"
+                    className="absolute inset-0 w-20 h-20 bg-primary/40 rounded-full blur-xl"
                   />
                 </div>
               </motion.div>
@@ -856,19 +838,19 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="space-y-2"
+                className="space-y-3"
               >
-                <h3 className="text-2xl font-bold bg-linear-to-r from-primary to-accent bg-clip-text text-transparent">
+                <h3 className="text-3xl font-bold text-foreground">
                   🎉 Welcome to Premium!
                 </h3>
-                <p className="text-base text-foreground font-medium">
+                <p className="text-base text-muted-foreground">
                   You've unlocked your college success toolkit
                 </p>
                 <motion.div
                   initial={{ width: 0 }}
                   animate={{ width: "100%" }}
                   transition={{ delay: 0.6, duration: 0.8 }}
-                  className="h-1 bg-linear-to-r from-primary via-accent to-[hsl(var(--success))] rounded-full mx-auto max-w-40"
+                  className="h-1.5 bg-gradient-to-r from-[#057DCD] via-primary to-[#1D4ED8] rounded-full mx-auto max-w-48"
                 />
               </motion.div>
 
@@ -877,66 +859,63 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8 }}
-                className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-sm mx-auto"
+                className="grid grid-cols-2 gap-4 max-w-md mx-auto pt-2"
               >
                 {[
                   {
                     icon: Target,
                     title: "SAT Coach",
-                    desc: "For your practice!",
-                    color: "from-primary to-primary/80",
+                    desc: "Practice tests",
+                    gradient: "from-blue-500 to-blue-600",
                   },
                   {
                     icon: PenTool,
                     title: "Essay Genie",
-                    desc: "Perfect, authentic essays",
-                    color: "from-primary to-accent",
+                    desc: "Perfect essays",
+                    gradient: "from-purple-500 to-purple-600",
                   },
                   {
                     icon: MessageSquare,
                     title: "Unlimited Chat",
                     desc: "24/7 AI assistant",
-                    color: "from-primary to-[hsl(var(--success))]",
+                    gradient: "from-emerald-500 to-emerald-600",
                   },
                   {
                     icon: TrendingUp,
-                    title: "Curated Recommendations",
-                    desc: "Powered by AI",
-                    color: "from-primary to-accent",
+                    title: "Smart Recs",
+                    desc: "AI-powered",
+                    gradient: "from-amber-500 to-amber-600",
                   },
                 ].map((feature, index) => (
                   <motion.div
                     key={feature.title}
-                    initial={{ opacity: 0, scale: 0.8, rotate: -5 }}
-                    animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
                     transition={{
                       delay: 1 + index * 0.1,
                       type: "spring",
                       stiffness: 150,
                     }}
                     whileHover={{
-                      scale: 1.03,
-                      y: -2,
+                      scale: 1.05,
+                      y: -4,
                       transition: { duration: 0.2 },
                     }}
-                    className="relative group cursor-pointer"
+                    className="relative group"
                   >
-                    <div className="bg-card/90 backdrop-blur-xs rounded-lg p-3 border border-border/50 shadow-md hover:shadow-lg transition-all duration-300">
+                    <div className="bg-card rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-all duration-300 hover:border-primary/30">
                       <div
-                        className={`w-8 h-8 bg-linear-to-br ${feature.color} rounded-lg flex items-center justify-center mb-2 mx-auto group-hover:rotate-6 transition-transform`}
+                        className={`w-10 h-10 bg-gradient-to-br ${feature.gradient} rounded-xl flex items-center justify-center mb-3 mx-auto shadow-lg`}
                       >
-                        <feature.icon className="w-4 h-4 text-white" />
+                        <feature.icon className="w-5 h-5 text-white" />
                       </div>
-                      <h4 className="font-semibold text-foreground text-xs mb-1">
+                      <h4 className="font-semibold text-foreground text-sm mb-1">
                         {feature.title}
                       </h4>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-xs text-muted-foreground/80">
                         {feature.desc}
                       </p>
                     </div>
-
-                    {/* Hover Glow Effect */}
-                    <div className="absolute inset-0 bg-linear-to-br from-primary/5 to-accent/5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-lg" />
                   </motion.div>
                 ))}
               </motion.div>
@@ -946,33 +925,23 @@ export function UpgradePopup({
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 1.5 }}
-                className="flex justify-center"
+                className="flex justify-center pt-2"
               >
-                <div className="relative">
-                  <motion.div
-                    animate={{
-                      rotate: [0, 3, -3, 0],
-                    }}
-                    transition={{
-                      duration: 3,
-                      repeat: Infinity,
-                      ease: "easeInOut",
-                    }}
-                    className="bg-linear-to-r from-primary to-accent text-primary-foreground px-4 py-1.5 rounded-full text-sm font-bold shadow-lg"
-                  >
+                <div className="relative inline-flex">
+                  <div className="bg-gradient-to-r from-[#057DCD] to-[#1D4ED8] text-white px-6 py-2 rounded-full text-sm font-bold shadow-lg">
                     ✨ Premium Member ✨
-                  </motion.div>
+                  </div>
                   <motion.div
                     animate={{
-                      scale: [1, 1.05, 1],
-                      opacity: [0.3, 0.6, 0.3],
+                      scale: [1, 1.1, 1],
+                      opacity: [0.4, 0.7, 0.4],
                     }}
                     transition={{
                       duration: 2,
                       repeat: Infinity,
                       ease: "easeInOut",
                     }}
-                    className="absolute inset-0 bg-primary/20 rounded-full blur-md -z-10"
+                    className="absolute -inset-1 bg-gradient-to-r from-[#057DCD] to-[#1D4ED8] rounded-full blur-md -z-10"
                   />
                 </div>
               </motion.div>
@@ -986,10 +955,20 @@ export function UpgradePopup({
               >
                 <Button
                   onClick={handleProceed}
-                  className="w-full bg-linear-to-r from-primary to-accent hover:from-primary/90 hover:to-accent/90 text-primary-foreground font-bold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transform hover:scale-[1.02] transition-all duration-300"
+                  disabled={isRevalidating}
+                  className="w-full bg-gradient-to-r from-[#057DCD] to-[#1D4ED8] hover:from-[#046BB8] hover:to-[#1a45c4] text-white font-semibold py-3 px-6 rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  <Rocket className="w-4 h-4 mr-2" />
-                  Start Your Success Journey
+                  {isRevalidating ? (
+                    <div className="flex items-center justify-center gap-2">
+                      <div className="animate-spin rounded-full h-4 w-4 border-2 border-white/30 border-t-white"></div>
+                      <span>Activating Premium...</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center gap-2">
+                      <Rocket className="w-4 h-4" />
+                      <span>Start Your Success Journey</span>
+                    </div>
+                  )}
                 </Button>
               </motion.div>
 
@@ -998,7 +977,7 @@ export function UpgradePopup({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 2.5 }}
-                className="text-sm text-muted-foreground italic pb-2"
+                className="text-sm text-muted-foreground/70 pb-2"
               >
                 Thank you for investing in your future! 🚀
               </motion.p>

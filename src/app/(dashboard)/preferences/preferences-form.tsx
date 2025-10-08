@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import toast from "react-hot-toast";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
-import { fetchWithAuth } from "@/lib/api";
 import type { PreferencesData, PreferencesState } from "@/types/preferences";
+import type { Theme } from "@/lib/actions/preferences/get-themes";
 import GeographyTab from "./tabs/geography-tab";
 import AcademicsTab from "./tabs/academics-tab";
 import FinancialTab from "./tabs/financial-tab";
@@ -15,14 +16,13 @@ import AthleticsTab from "./tabs/athletics-tab";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
 import {
   Dialog,
-  DialogTrigger,
   DialogContent,
   DialogHeader,
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useQueryClient } from "@tanstack/react-query";
+import { updateUserPreferences } from "@/lib/actions/user/update-preferences";
 
 // Add a function to check for deep equality between objects
 const isEqual = (obj1: any, obj2: any): boolean => {
@@ -66,12 +66,24 @@ const isEqual = (obj1: any, obj2: any): boolean => {
 // Add originalPreferences state and hasChanges function
 interface PreferencesFormProps {
   initialPreferences: PreferencesData;
+  userGender?: string;
+  themes: Theme[];
+  sports: string[];
 }
 
 export default function PreferencesForm({
   initialPreferences,
+  userGender = "male",
+  themes,
+  sports,
 }: PreferencesFormProps) {
-  const [activeTab, setActiveTab] = useState("geography");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Get active tab from URL params, default to 'geography'
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get("tab") || "geography"
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
@@ -82,6 +94,9 @@ export default function PreferencesForm({
       urbanRural: "",
       localAmenities: [],
       campusSize: "",
+      campusSetting: "",
+      schoolSize: "",
+      schoolType: "",
     },
     academics: initialPreferences?.academics || {
       major: [],
@@ -106,8 +121,6 @@ export default function PreferencesForm({
     },
     is_rigor: initialPreferences?.is_rigor || false,
   });
-
-  const queryClient = useQueryClient();
 
   // Track the original state to detect changes
   const [originalPreferences, setOriginalPreferences] =
@@ -150,6 +163,7 @@ export default function PreferencesForm({
       setShowConfirmDialog(true);
     } else {
       setActiveTab(newTab);
+      router.push(`/preferences?tab=${newTab}`);
     }
   };
 
@@ -161,6 +175,7 @@ export default function PreferencesForm({
           originalPreferences[activeTab as keyof PreferencesState],
       }));
       setActiveTab(pendingTab);
+      router.push(`/preferences?tab=${pendingTab}`);
       setPendingTab(null);
       setShowConfirmDialog(false);
     }
@@ -172,6 +187,7 @@ export default function PreferencesForm({
 
     if (pendingTab) {
       setActiveTab(pendingTab);
+      router.push(`/preferences?tab=${pendingTab}`);
       setPendingTab(null);
       setShowConfirmDialog(false);
     }
@@ -189,27 +205,23 @@ export default function PreferencesForm({
 
       // Format the data for submission
       const formattedData: PreferencesData = {
-        ...preferences,
-        // Ensure demographic is capitalized to match the expected format
-        Demographic: preferences.demographic,
+        geography: preferences.geography,
+        academics: preferences.academics,
+        financialData: preferences.financialData,
+        campusFacilities: preferences.campusFacilities,
+        demographic: preferences.demographic,
+        athletics: preferences.athletics,
+        is_rigor: preferences.is_rigor,
       };
 
-      // Remove the lowercase demographic key
-      if (formattedData.demographic) {
-        delete formattedData.demographic;
-      }
+      // Send the data to the server using server action
+      const result = await updateUserPreferences(formattedData);
 
-      // Send the data to the server
-      const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
-        {
-          method: "POST",
-          body: JSON.stringify(JSON.stringify(formattedData)),
-        }
-      );
-
-      if (!response.ok) {
-        toast.error("Failed to save preferences");
+      if (!result?.success) {
+        const errorMessage =
+          "error" in result ? result.error : "Failed to save preferences";
+        toast.error(errorMessage);
+        return;
       }
 
       // Update the original preferences to match current state after successful save
@@ -217,15 +229,13 @@ export default function PreferencesForm({
 
       toast.success("Preferences saved successfully!");
 
-      // Invalidate the query to refetch preferences
-      queryClient.invalidateQueries({ queryKey: ["recommendations"] });
-      queryClient.invalidateQueries({ queryKey: ["recommendations-poll"] });
-
       // Find the current tab index and move to the next tab
       const currentTabIndex = tabs.findIndex((tab) => tab.value === activeTab);
       if (currentTabIndex < tabs.length - 1) {
         // Move to the next tab if not on the last tab
-        setActiveTab(tabs[currentTabIndex + 1].value);
+        const nextTab = tabs[currentTabIndex + 1].value;
+        setActiveTab(nextTab);
+        router.push(`/preferences?tab=${nextTab}`);
       }
     } catch (error) {
       console.error("Error saving preferences:", error);
@@ -239,7 +249,7 @@ export default function PreferencesForm({
 
   // Update the TabsContent sections to pass hasChanges to each tab
   const tabs = [
-    { value: "geography", title: "Location" },
+    { value: "geography", title: "Personal Preferences" },
     { value: "academics", title: "Academics" },
     { value: "financialData", title: "Financial" },
     // { value: "facilities", title: "Facilities" },
@@ -290,6 +300,7 @@ export default function PreferencesForm({
                   onRigorChange={(value) =>
                     setPreferences((prev) => ({ ...prev, is_rigor: value }))
                   }
+                  themes={themes}
                 />
               </TabsContent>
 
@@ -330,6 +341,8 @@ export default function PreferencesForm({
                   onSave={saveCurrentTab}
                   hasChanges={checkChanges("athletics")}
                   isSaving={isSaving}
+                  userGender={userGender}
+                  sports={sports}
                 />
               </TabsContent>
             </Tabs>

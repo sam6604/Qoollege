@@ -2,18 +2,17 @@
 
 import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { getTestSession, getQuestion, submitAnswer, submitTest } from "./api";
+import { getQuestion, submitAnswer, submitTest } from "@/lib/actions/test-prep";
 import type {
   SingleQuestionResponse,
   TestSessionResponse,
 } from "@/types/test-prep";
-import { useTestPrepStore } from "@/store/testPrepStore";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ConfirmationDialog } from "@/components/ui/confirmation-dialog";
 import { LaTeXRenderer } from "@/components/latex-renderer";
@@ -31,36 +30,81 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useSidebar } from "@/components/ui/sidebar";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertTriangle } from "lucide-react";
 
 function useTestTimer(remainingSeconds: number | null, onExpire: () => void) {
   const [timeLeft, setTimeLeft] = useState<number | null>(remainingSeconds);
+
   useEffect(() => {
-    setTimeLeft(remainingSeconds);
-    if (remainingSeconds == null) return;
+    if (remainingSeconds == null) {
+      setTimeLeft(null);
+      return;
+    }
+
     if (remainingSeconds <= 0) {
+      setTimeLeft(0);
       onExpire();
       return;
     }
+
+    // Record the start time when timer begins
+    const startTime = Date.now();
+    const initialTimeLeft = remainingSeconds;
+
+    setTimeLeft(initialTimeLeft);
+
+    const updateTimer = () => {
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const newTimeLeft = Math.max(0, initialTimeLeft - elapsed);
+      setTimeLeft(newTimeLeft);
+
+      if (newTimeLeft <= 0) {
+        onExpire();
+        return false; // Stop timer
+      }
+      return true; // Continue timer
+    };
+
     const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev == null) return prev;
-        if (prev <= 1) {
-          clearInterval(timer);
-          onExpire();
-          return 0;
-        }
-        return prev - 1;
-      });
+      if (!updateTimer()) {
+        clearInterval(timer);
+      }
     }, 1000);
-    return () => clearInterval(timer);
+
+    // Handle visibility change to recalculate time when tab becomes visible
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        updateTimer();
+      }
+    };
+
+    // Handle focus event as additional safeguard
+    const handleFocus = () => {
+      updateTimer();
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("focus", handleFocus);
+
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("focus", handleFocus);
+    };
   }, [remainingSeconds, onExpire]);
 
   return timeLeft;
 }
 
-export default function TestInterface({ testId }: { testId: string }) {
+export default function TestInterface({
+  testId,
+  initialSessionData,
+}: {
+  testId: string;
+  initialSessionData: TestSessionResponse;
+}) {
   const router = useRouter();
-  const queryClient = useQueryClient();
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
 
   // Local state for test responses - single source of truth
@@ -81,27 +125,26 @@ export default function TestInterface({ testId }: { testId: string }) {
     }
   }, [isMobile, setOpen, setOpenMobile]); // Include all dependencies
 
-  // Get test session
-  const { data: session } = useQuery<TestSessionResponse>({
-    queryKey: ["test-session", testId],
-    queryFn: () => getTestSession(testId),
-    refetchOnWindowFocus: false,
-    refetchOnMount: "always",
-    refetchInterval: (query) => {
-      const data = query.state.data as TestSessionResponse | undefined;
-      if (!data) return 30000;
-      if (data.test_info.current_status === "completed") return false;
-      return 30000;
-    },
-    refetchIntervalInBackground: true,
-  });
+  // Use initial session data
+  const [session, setSession] =
+    useState<TestSessionResponse>(initialSessionData);
 
-  // Redirect to results if test already completed
+  // Initialize responses from session data if available
   useEffect(() => {
-    if (session?.test_info.current_status === "completed") {
-      router.replace(`/test-prep/${testId}/results`);
+    if (session?.answered_questions_data) {
+      // Initialize responses for answered questions from session data
+      const initialResponses: Record<string, number[]> = {};
+      for (const [questionId, responseData] of Object.entries(
+        session.answered_questions_data
+      )) {
+        initialResponses[questionId] = responseData.ans;
+      }
+      setResponses(initialResponses);
     }
-  }, [session?.test_info.current_status, router, testId]);
+  }, [session]);
+
+  // Note: Redirect for completed/expired tests is handled server-side in page.tsx
+  // Only client-side redirects needed are for real-time timer expiry
 
   // Get all question IDs in order
   const allQuestionIds = useMemo(() => {
@@ -116,12 +159,28 @@ export default function TestInterface({ testId }: { testId: string }) {
   const currentQuestionId = allQuestionIds[currentQuestionIndex];
 
   // Get current question data
-  const { data: currentQ, isLoading: loadingQ } =
-    useQuery<SingleQuestionResponse>({
-      queryKey: ["question", testId, currentQuestionId],
-      queryFn: () => getQuestion(testId, currentQuestionId),
-      enabled: Boolean(currentQuestionId),
-    });
+  const [currentQ, setCurrentQ] = useState<SingleQuestionResponse | null>(null);
+  const [loadingQ, setLoadingQ] = useState(false);
+
+  // Load current question when question ID changes
+  useEffect(() => {
+    if (!currentQuestionId) return;
+
+    const loadQuestion = async () => {
+      setLoadingQ(true);
+      try {
+        const questionData = await getQuestion(testId, currentQuestionId);
+        setCurrentQ(questionData);
+      } catch (error) {
+        console.error("Failed to load question:", error);
+        setCurrentQ(null);
+      } finally {
+        setLoadingQ(false);
+      }
+    };
+
+    loadQuestion();
+  }, [testId, currentQuestionId]);
 
   // Initialize responses from server data when question loads
   useEffect(() => {
@@ -149,15 +208,19 @@ export default function TestInterface({ testId }: { testId: string }) {
   // Submit test handler
   const handleSubmitTest = useCallback(async () => {
     const res = await submitTest(testId);
-    queryClient.invalidateQueries({ queryKey: ["test-session", testId] });
     router.push(`/test-prep/${testId}/results`);
     return res;
-  }, [queryClient, router, testId]);
+  }, [router, testId]);
 
   // Timer handler
   const handleTimerExpire = useCallback(() => {
-    void handleSubmitTest();
-  }, [handleSubmitTest]);
+    // When timer expires, submit test and redirect to results
+    handleSubmitTest().catch((error) => {
+      console.error("Failed to submit test on timer expiry:", error);
+      // Even if submission fails, redirect to results page
+      router.replace(`/test-prep/${testId}/results`);
+    });
+  }, [handleSubmitTest, router, testId]);
 
   // Calculate remaining time
   const baseRemaining = useMemo(() => {
@@ -176,21 +239,42 @@ export default function TestInterface({ testId }: { testId: string }) {
 
   const timeLeft = useTestTimer(baseRemaining, handleTimerExpire);
   const lowTime = timeLeft != null && timeLeft <= 5 * 60; // 5 minutes
+  const criticalTime = timeLeft != null && timeLeft <= 2 * 60; // 2 minutes
 
-  // Answer submission mutation
-  const { mutateAsync: saveAnswer, isPending: saving } = useMutation({
-    mutationFn: async (payload: {
+  // Redirect immediately if time has run out
+  useEffect(() => {
+    if (timeLeft === 0 && session?.test_info.current_status === "in_progress") {
+      router.replace(`/test-prep/${testId}/results`);
+    }
+  }, [timeLeft, session?.test_info.current_status, router, testId]);
+
+  // Answer submission state
+  const [saving, setSaving] = useState(false);
+
+  const saveAnswer = useCallback(
+    async (payload: {
       qid: string;
       answer: number[];
       qType: "mcq" | "paragraph_mcq";
     }) => {
-      return submitAnswer(testId, payload.qid, payload.answer, payload.qType);
+      setSaving(true);
+      try {
+        const result = await submitAnswer(
+          testId,
+          payload.qid,
+          payload.answer,
+          payload.qType
+        );
+        return result;
+      } catch (error) {
+        console.error("Save answer error:", error);
+        throw error; // Re-throw to be handled by the caller
+      } finally {
+        setSaving(false);
+      }
     },
-    onSuccess: () => {
-      // Only invalidate test session to update server state
-      queryClient.invalidateQueries({ queryKey: ["test-session", testId] });
-    },
-  });
+    [testId]
+  );
 
   // Handle option selection
   const handleSelectOption = useCallback(
@@ -222,7 +306,32 @@ export default function TestInterface({ testId }: { testId: string }) {
           vt === "paragraph_mcq"
             ? ("paragraph_mcq" as const)
             : ("mcq" as const);
-        await saveAnswer({ qid, answer: [...newAnswer], qType: normalized });
+        try {
+          await saveAnswer({ qid, answer: [...newAnswer], qType: normalized });
+        } catch (error: any) {
+          console.error("Failed to save answer:", error);
+
+          // Check if test has expired (handle both Error objects and string messages)
+          const errorMessage =
+            error?.message || error?.toString() || String(error);
+          if (errorMessage.toLowerCase().includes("expired")) {
+            console.log("Test expired, redirecting to results");
+            toast.error("Test time has expired. Redirecting to results...");
+            setTimeout(() => {
+              router.replace(`/test-prep/${testId}/results`);
+            }, 1500);
+            return;
+          }
+
+          // Revert the local state on error for other errors
+          setResponses((prev) => ({
+            ...prev,
+            [qid]: currentResponse,
+          }));
+
+          // Show user-friendly error message
+          toast.error("Failed to save your answer. Please try again.");
+        }
       }
     },
     [currentQ, responses, saveAnswer]
@@ -503,6 +612,17 @@ export default function TestInterface({ testId }: { testId: string }) {
           </div>
         </div>
 
+        {/* Critical Time Warning */}
+        {criticalTime && timeLeft !== null && timeLeft > 0 && (
+          <Alert className="border-amber-200 bg-amber-50 text-amber-800">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Warning:</strong> Less than 2 minutes remaining! The test
+              will auto-submit with your current answers when time runs out.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Card>
           <CardContent className="pt-6 print:hidden">
             {loadingQ || !currentQ ? (
@@ -775,7 +895,7 @@ export default function TestInterface({ testId }: { testId: string }) {
                         ? "bg-yellow-100 border-yellow-300"
                         : "",
                       isFlagged && isAnswered
-                        ? "outline outline-1 outline-yellow-400"
+                        ? "outline-1 outline-yellow-400"
                         : ""
                     )}
                     onClick={() => setCurrentQuestionIndex(idx)}

@@ -29,10 +29,7 @@ export const interestsService = {
     const { data, error } = await tryCatch(
       fetchWithAuth(`${API_BASE_URL}/api/v1/interests/`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: `name=${encodeURIComponent(name)}`,
+        body: JSON.stringify({ name }),
       })
     );
     const parsed: Interest = data ? await data.json() : null;
@@ -49,10 +46,7 @@ export const interestsService = {
     const { data, error } = await tryCatch(
       fetchWithAuth(`${API_BASE_URL}/api/v1/interests/${id}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: `name=${encodeURIComponent(name)}`,
+        body: JSON.stringify({ name }),
       })
     );
     const parsed: Interest = data ? await data.json() : null;
