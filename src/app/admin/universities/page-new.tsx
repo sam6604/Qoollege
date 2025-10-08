@@ -29,9 +29,8 @@ export default async function UniversitiesPage() {
     value: state.abb,
     label: state.state,
     checked: false,
-    ...(state.published !== undefined
-      ? { published: state.published, ready: state.ready }
-      : {}),
+    published: state.published ?? 0,
+    ready: state.ready ?? 0,
   }));
 
   // Transform groups data

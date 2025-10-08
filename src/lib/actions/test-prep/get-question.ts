@@ -10,6 +10,8 @@ import type {
   SingleQuestionResponse,
   QuestionWithResponse,
   UserTestStatus,
+  QuestionContent,
+  Difficulty,
 } from "@/types/test-prep";
 
 export async function getQuestion(testId: string, questionId: string) {
@@ -165,7 +167,9 @@ export async function getQuestion(testId: string, questionId: string) {
       }
 
       // 10. Filter sensitive fields for active tests
-      let questionContent = question.content ? { ...question.content } : {};
+      const questionContent = question.content
+        ? { ...(question.content as Record<string, any>) }
+        : {};
 
       // Remove sensitive fields if test is still active
       if (userTest.status !== "COMPLETED" && userTest.status !== "EXPIRED") {
@@ -185,10 +189,10 @@ export async function getQuestion(testId: string, questionId: string) {
         question_id: question.id,
         question_number: questionNumber,
         total_questions: totalQuestions,
-        content: questionContent,
+        content: questionContent as QuestionContent,
         visual_type: questionContent.visual_type || "mcq",
         subject: question.subject.toLowerCase(),
-        difficulty: question.difficulty?.toLowerCase() || null,
+        difficulty: (question.difficulty?.toLowerCase() as Difficulty) || null,
         user_response: userResponse
           ? {
               qType: (userResponse.response as any)?.qType || "mcq",
@@ -207,8 +211,9 @@ export async function getQuestion(testId: string, questionId: string) {
           questionResponseData.is_correct = userResponse.isCorrect;
         }
         // Add correct answer from question content
-        if (question.content && "correctAnswer" in question.content) {
-          questionResponseData.correct_answer = question.content.correctAnswer;
+        const contentObj = question.content as Record<string, any>;
+        if (contentObj && "correctAnswer" in contentObj) {
+          questionResponseData.correct_answer = contentObj.correctAnswer;
         }
       }
 

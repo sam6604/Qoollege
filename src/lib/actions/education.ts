@@ -8,6 +8,8 @@ import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
+import { env } from "@/env";
+import { Client } from "@upstash/qstash";
 
 interface UpdateEducationData {
   currentGrade?: number;
@@ -206,12 +208,43 @@ export async function updateEducation(data: EducationRecord) {
       return {
         success: true,
         message: "Education record updated successfully",
+        userId: session.user.id,
       };
     })()
   );
 
   if (result.error) {
     return { success: false, error: result.error.message };
+  }
+
+  // Trigger recommendation generation using QStash
+  // QStash handles retries and async processing
+  if (result.data?.userId) {
+    try {
+      const qstashClient = new Client({
+        token: env.QSTASH_TOKEN,
+      });
+
+      // Publish message to QStash - it will call our API endpoint
+      const res = await qstashClient.publishJSON({
+        url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
+        body: {
+          userId: result.data.userId,
+        },
+        // Optional: Configure retries
+        retries: 3,
+      });
+      console.log(res);
+
+      console.log(
+        "Recommendation generation queued successfully for user:",
+        result.data.userId
+      );
+    } catch (error) {
+      console.error("Failed to queue recommendation generation:", error);
+      // Don't throw - education update already succeeded
+      // The user can manually trigger recommendations later
+    }
   }
 
   // Revalidate the settings page to show updated data

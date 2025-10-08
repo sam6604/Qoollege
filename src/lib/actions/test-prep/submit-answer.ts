@@ -77,7 +77,7 @@ export async function submitAnswer(
       const question = questionData[0];
 
       // 5. Get or create user test session
-      let userTestData = await db
+      const userTestData = await db
         .select()
         .from(schema.userTests)
         .where(

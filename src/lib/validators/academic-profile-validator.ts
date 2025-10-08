@@ -23,12 +23,42 @@ export interface ValidationResult {
  * ACT to SAT conversion table based on College Board concordance
  */
 const ACT_TO_SAT_MAP: Record<number, number> = {
-  36: 1600, 35: 1560, 34: 1520, 33: 1480, 32: 1440, 31: 1400,
-  30: 1370, 29: 1330, 28: 1300, 27: 1260, 26: 1220, 25: 1190,
-  24: 1160, 23: 1130, 22: 1100, 21: 1060, 20: 1030, 19: 1000,
-  18: 970, 17: 930, 16: 890, 15: 850, 14: 800, 13: 760,
-  12: 710, 11: 670, 10: 630, 9: 590, 8: 550, 7: 510,
-  6: 470, 5: 430, 4: 400, 3: 400, 2: 400, 1: 400,
+  36: 1600,
+  35: 1560,
+  34: 1520,
+  33: 1480,
+  32: 1440,
+  31: 1400,
+  30: 1370,
+  29: 1330,
+  28: 1300,
+  27: 1260,
+  26: 1220,
+  25: 1190,
+  24: 1160,
+  23: 1130,
+  22: 1100,
+  21: 1060,
+  20: 1030,
+  19: 1000,
+  18: 970,
+  17: 930,
+  16: 890,
+  15: 850,
+  14: 800,
+  13: 760,
+  12: 710,
+  11: 670,
+  10: 630,
+  9: 590,
+  8: 550,
+  7: 510,
+  6: 470,
+  5: 430,
+  4: 400,
+  3: 400,
+  2: 400,
+  1: 400,
 };
 
 /**
@@ -227,11 +257,7 @@ export class AcademicProfileValidator {
    * Check if a value is a valid number (not NaN, not Infinity)
    */
   private isValidNumber(value: any): value is number {
-    return (
-      typeof value === "number" &&
-      !isNaN(value) &&
-      isFinite(value)
-    );
+    return typeof value === "number" && !isNaN(value) && isFinite(value);
   }
 
   /**
@@ -266,17 +292,12 @@ export class AcademicProfileValidator {
     const result = this.validate(profile);
 
     if (!result.isValid) {
-      throw new Error(
-        `Invalid academic profile: ${result.errors.join(", ")}`
-      );
+      throw new Error(`Invalid academic profile: ${result.errors.join(", ")}`);
     }
 
     // Log warnings if any
     if (result.warnings.length > 0) {
-      console.warn(
-        "Academic profile validation warnings:",
-        result.warnings
-      );
+      console.warn("Academic profile validation warnings:", result.warnings);
     }
 
     return result.normalizedProfile;

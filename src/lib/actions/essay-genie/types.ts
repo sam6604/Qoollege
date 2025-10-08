@@ -60,8 +60,13 @@ export interface SubmissionStatus {
   submission_id: string;
   question: string;
   word_limit?: number;
-  status: 'not_started' | 'ucqs_generated' | 'in_progress' | 'ready_for_draft' | 'completed';
-  generation_status?: 'processing' | 'complete' | 'error';
+  status:
+    | "not_started"
+    | "ucqs_generated"
+    | "in_progress"
+    | "ready_for_draft"
+    | "completed";
+  generation_status?: "processing" | "complete" | "error";
   ucqs: UCQObject[];
   drafts: DraftObject[];
   stats: {
@@ -89,11 +94,11 @@ export interface DashboardOverview {
   total_ucqs_answered: number;
 }
 
-export interface PIQSubmissionStatus {
-  NOT_STARTED = "NOT_STARTED";
-  PROCESSING = "PROCESSING";
-  COMPLETE = "COMPLETE";
-  ERROR = "ERROR";
+export enum PIQSubmissionStatus {
+  NOT_STARTED = "NOT_STARTED",
+  PROCESSING = "PROCESSING",
+  COMPLETE = "COMPLETE",
+  ERROR = "ERROR",
 }
 
 export interface UserEducation {

@@ -11,12 +11,12 @@ export interface Program {
   id: string;
   title: string;
   level: number;
-  duration?: string;
-  credits?: number;
-  cipCode?: number;
+  duration: string | null;
+  credits: number | null;
+  cipCode: number | null;
   pricingType: string;
-  flatFeeInState?: number;
-  flatFeeOutOfState?: number;
+  flatFeeInState: number | null;
+  flatFeeOutOfState: number | null;
   universityId: string;
 }
 
@@ -77,9 +77,7 @@ export async function getProgramsAction(data: unknown) {
 
     // Search by title if query provided
     if (query?.trim()) {
-      conditions.push(
-        like(schema.programs.title, `%${query.trim()}%`)
-      );
+      conditions.push(like(schema.programs.title, `%${query.trim()}%`));
     }
 
     // Filter by level if provided
@@ -88,10 +86,12 @@ export async function getProgramsAction(data: unknown) {
     }
 
     // 5. Build sorting
-    const orderByField = schema.programs[sortBy as keyof typeof schema.programs];
-    const orderBy = sortOrder === "desc"
-      ? sql`${orderByField} DESC NULLS LAST`
-      : sql`${orderByField} ASC NULLS LAST`;
+    const orderByField =
+      schema.programs[sortBy as keyof typeof schema.programs];
+    const orderBy =
+      sortOrder === "desc"
+        ? sql`${orderByField} DESC NULLS LAST`
+        : sql`${orderByField} ASC NULLS LAST`;
 
     // 6. Get programs
     const programsQuery = db
@@ -131,7 +131,10 @@ export async function getProgramsAction(data: unknown) {
   });
 }
 
-export async function searchProgramsAction(universityId: string, query: string) {
+export async function searchProgramsAction(
+  universityId: string,
+  query: string
+) {
   return await withErrorHandling(async (): Promise<Program[]> => {
     // 1. Authenticate user
     const headersList = await headers();
@@ -172,4 +175,3 @@ export async function searchProgramsAction(universityId: string, query: string) 
     return programs;
   });
 }
-

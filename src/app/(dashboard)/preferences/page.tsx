@@ -115,7 +115,10 @@ async function PreferencesContent() {
         <PreferencesForm
           initialPreferences={preferences}
           userGender={userGender}
-          themes={themes}
+          themes={themes.map(({ cip_codes, ...rest }) => ({
+            ...rest,
+            cip_codes: cip_codes.map(String),
+          }))}
           sports={sports}
         />
       </div>

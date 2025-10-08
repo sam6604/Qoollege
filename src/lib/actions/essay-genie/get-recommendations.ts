@@ -43,107 +43,112 @@ export interface GetRecommendationsResponse {
 }
 
 export async function getRecommendationsAction() {
-  return await withErrorHandling(async (): Promise<GetRecommendationsResponse> => {
-    // 1. Authenticate user
-    const headersList = await headers();
-    const session = await auth.api.getSession({ headers: headersList });
+  return await withErrorHandling(
+    async (): Promise<GetRecommendationsResponse> => {
+      // 1. Authenticate user
+      const headersList = await headers();
+      const session = await auth.api.getSession({ headers: headersList });
 
-    if (!session) {
-      throw new Error("Unauthorized - Please sign in again");
-    }
+      if (!session) {
+        throw new Error("Unauthorized - Please sign in again");
+      }
 
-    const currentUser = session.user;
+      const currentUser = session.user;
 
-    // 2. Get user's latest recommendation
-    const userRecommendations = await db
-      .select({
-        id: schema.recommendation.id,
-        userId: schema.recommendation.userId,
-        createdAt: schema.recommendation.createdAt,
-        status: schema.recommendation.status,
-      })
-      .from(schema.recommendation)
-      .where(eq(schema.recommendation.userId, currentUser.id))
-      .orderBy(desc(schema.recommendation.createdAt))
-      .limit(1);
+      // 2. Get user's latest recommendation
+      const userRecommendations = await db
+        .select({
+          id: schema.recommendation.id,
+          userId: schema.recommendation.userId,
+          createdAt: schema.recommendation.createdAt,
+          status: schema.recommendation.status,
+        })
+        .from(schema.recommendation)
+        .where(eq(schema.recommendation.userId, currentUser.id))
+        .orderBy(desc(schema.recommendation.createdAt))
+        .limit(1);
 
-    if (!userRecommendations.length) {
+      if (!userRecommendations.length) {
+        return {
+          recommendation: null,
+          hasRecommendations: false,
+        };
+      }
+
+      const recommendation = userRecommendations[0];
+
+      // 3. Get recommended universities with full university data
+      const recommendedUniversitiesQuery = await db
+        .select({
+          // University fields
+          universityId: schema.universities.id,
+          universityName: schema.universities.name,
+          universityState: schema.universities.state,
+          universityCity: schema.universities.city,
+          universityLogoUrl: schema.universities.logoUrl,
+          universityAdmissionRate: schema.universities.admissionRate,
+          universitySatPerc50: schema.universities.satPerc50,
+          universityActPerc50: schema.universities.actPerc50,
+          universityCgpaAvg: schema.universities.cgpaAvg,
+          universityCommonAppUrl: schema.universities.commonAppUrl,
+          universityInstitutionUrl: schema.universities.institutionUrl,
+          // Recommendation fields
+          userScore: schema.recommendeduniversity.userScore,
+          minScore: schema.recommendeduniversity.minScore,
+          maxScore: schema.recommendeduniversity.maxScore,
+          acceptanceRate: schema.recommendeduniversity.acceptanceRate,
+          classification: schema.recommendeduniversity.classification,
+          zone: schema.recommendeduniversity.zone,
+          extraData: schema.recommendeduniversity.extraData,
+        })
+        .from(schema.recommendeduniversity)
+        .innerJoin(
+          schema.universities,
+          eq(schema.recommendeduniversity.universityId, schema.universities.id)
+        )
+        .where(
+          eq(schema.recommendeduniversity.recommendationId, recommendation.id)
+        )
+        .orderBy(desc(schema.recommendeduniversity.userScore));
+
+      // 4. Format the recommended universities
+      const universities: RecommendedUniversity[] =
+        recommendedUniversitiesQuery.map((row) => ({
+          id: row.universityId,
+          name: row.universityName,
+          state: row.universityState ?? undefined,
+          city: row.universityCity ?? undefined,
+          logoUrl: row.universityLogoUrl ?? undefined,
+          admissionRate: row.universityAdmissionRate ?? undefined,
+          satPerc50: row.universitySatPerc50 ?? undefined,
+          actPerc50: row.universityActPerc50 ?? undefined,
+          cgpaAvg: row.universityCgpaAvg ?? undefined,
+          commonAppUrl: row.universityCommonAppUrl ?? undefined,
+          institutionUrl: row.universityInstitutionUrl ?? undefined,
+          userScore: row.userScore,
+          minScore: row.minScore ?? undefined,
+          maxScore: row.maxScore ?? undefined,
+          acceptanceRate: row.acceptanceRate ?? undefined,
+          classification: row.classification ?? undefined,
+          zone: row.zone ?? undefined,
+          extraData: row.extraData,
+        }));
+
+      // 5. Build final recommendation object
+      const finalRecommendation: UserRecommendation = {
+        id: recommendation.id,
+        userId: recommendation.userId,
+        createdAt: recommendation.createdAt,
+        status: recommendation.status,
+        universities,
+      };
+
       return {
-        recommendation: null,
-        hasRecommendations: false,
+        recommendation: finalRecommendation,
+        hasRecommendations: universities.length > 0,
       };
     }
-
-    const recommendation = userRecommendations[0];
-
-    // 3. Get recommended universities with full university data
-    const recommendedUniversitiesQuery = await db
-      .select({
-        // University fields
-        universityId: schema.universities.id,
-        universityName: schema.universities.name,
-        universityState: schema.universities.state,
-        universityCity: schema.universities.city,
-        universityLogoUrl: schema.universities.logoUrl,
-        universityAdmissionRate: schema.universities.admissionRate,
-        universitySatPerc50: schema.universities.satPerc50,
-        universityActPerc50: schema.universities.actPerc50,
-        universityCgpaAvg: schema.universities.cgpaAvg,
-        universityCommonAppUrl: schema.universities.commonAppUrl,
-        universityInstitutionUrl: schema.universities.institutionUrl,
-        // Recommendation fields
-        userScore: schema.recommendeduniversity.userScore,
-        minScore: schema.recommendeduniversity.minScore,
-        maxScore: schema.recommendeduniversity.maxScore,
-        acceptanceRate: schema.recommendeduniversity.acceptanceRate,
-        classification: schema.recommendeduniversity.classification,
-        zone: schema.recommendeduniversity.zone,
-        extraData: schema.recommendeduniversity.extraData,
-      })
-      .from(schema.recommendeduniversity)
-      .innerJoin(
-        schema.universities,
-        eq(schema.recommendeduniversity.universityId, schema.universities.id)
-      )
-      .where(eq(schema.recommendeduniversity.recommendationId, recommendation.id))
-      .orderBy(desc(schema.recommendeduniversity.userScore));
-
-    // 4. Format the recommended universities
-    const universities: RecommendedUniversity[] = recommendedUniversitiesQuery.map(row => ({
-      id: row.universityId,
-      name: row.universityName,
-      state: row.universityState,
-      city: row.universityCity,
-      logoUrl: row.universityLogoUrl,
-      admissionRate: row.universityAdmissionRate,
-      satPerc50: row.universitySatPerc50,
-      actPerc50: row.universityActPerc50,
-      cgpaAvg: row.universityCgpaAvg,
-      commonAppUrl: row.universityCommonAppUrl,
-      institutionUrl: row.universityInstitutionUrl,
-      userScore: row.userScore,
-      minScore: row.minScore,
-      maxScore: row.maxScore,
-      acceptanceRate: row.acceptanceRate,
-      classification: row.classification,
-      zone: row.zone,
-      extraData: row.extraData,
-    }));
-
-    // 5. Build final recommendation object
-    const finalRecommendation: UserRecommendation = {
-      id: recommendation.id,
-      userId: recommendation.userId,
-      createdAt: recommendation.createdAt,
-      status: recommendation.status,
-      universities,
-    };
-
-    return {
-      recommendation: finalRecommendation,
-      hasRecommendations: universities.length > 0,
-    };
-  });
+  );
 }
 
 export async function getRecommendedUniversityIdsAction() {
@@ -176,9 +181,10 @@ export async function getRecommendedUniversityIdsAction() {
     const recommendedUniversities = await db
       .select({ universityId: schema.recommendeduniversity.universityId })
       .from(schema.recommendeduniversity)
-      .where(eq(schema.recommendeduniversity.recommendationId, recommendationId));
+      .where(
+        eq(schema.recommendeduniversity.recommendationId, recommendationId)
+      );
 
-    return recommendedUniversities.map(ru => ru.universityId);
+    return recommendedUniversities.map((ru) => ru.universityId);
   });
 }
-

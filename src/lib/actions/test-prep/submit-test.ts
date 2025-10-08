@@ -62,7 +62,7 @@ export async function submitTest(testId: string) {
         throw new Error("Test session not found. Please start the test first.");
       }
 
-      let userTest = userTestData[0];
+      const userTest = userTestData[0];
 
       // 4. Check if test is already completed
       if (userTest.status === "COMPLETED") {

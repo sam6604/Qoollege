@@ -239,13 +239,17 @@ export class RecommendationScorer {
     scoredUniversities: ScoredUniversity[]
   ): ScoredUniversity[] {
     console.log(`\n=== Selection Debug ===`);
-    console.log(`Total universities before dedup: ${scoredUniversities.length}`);
+    console.log(
+      `Total universities before dedup: ${scoredUniversities.length}`
+    );
 
     // Remove duplicates
     const uniqueUniversities = Array.from(
       new Map(scoredUniversities.map((uni) => [uni.id, uni])).values()
     );
-    console.log(`Unique universities after dedup: ${uniqueUniversities.length}`);
+    console.log(
+      `Unique universities after dedup: ${uniqueUniversities.length}`
+    );
 
     // Group by classification
     const grouped = uniqueUniversities.reduce(
@@ -267,7 +271,10 @@ export class RecommendationScorer {
       const top3 = universities
         .sort((a, b) => b.university_score - a.university_score)
         .slice(0, 3)
-        .map(u => `${u.name} (score: ${u.university_score.toFixed(2)}, size: ${u.school_size})`);
+        .map(
+          (u) =>
+            `${u.name} (score: ${u.university_score.toFixed(2)}, size: ${u.school_size})`
+        );
       top3.forEach((info, idx) => console.log(`    ${idx + 1}. ${info}`));
     }
 
@@ -297,7 +304,9 @@ export class RecommendationScorer {
       const selected = sorted.slice(0, 2);
       console.log(`\nSelected from ${classification}:`);
       selected.forEach((uni, idx) => {
-        console.log(`  ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, academic: ${uni.academic_score.toFixed(2)}, pref: ${uni.preferences_score.toFixed(2)}, activities: ${uni.activities_score.toFixed(2)})`);
+        console.log(
+          `  ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, academic: ${uni.academic_score.toFixed(2)}, pref: ${uni.preferences_score.toFixed(2)}, activities: ${uni.activities_score.toFixed(2)})`
+        );
       });
       topRecommendations.push(...selected);
     }
@@ -307,8 +316,10 @@ export class RecommendationScorer {
 
     // Final sort by classification order
     topRecommendations.sort((a, b) => {
-      const orderA = classificationOrder[a.classification] ?? 999;
-      const orderB = classificationOrder[b.classification] ?? 999;
+      const orderA =
+        classificationOrder[a.classification as ClassificationType] ?? 999;
+      const orderB =
+        classificationOrder[b.classification as ClassificationType] ?? 999;
       return orderA - orderB;
     });
 

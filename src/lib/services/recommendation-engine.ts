@@ -236,8 +236,8 @@ export class RecommendationEngine {
     preferences: PreferencesData,
     academicProfile: {
       gpa: number;
-      sat_score: number | null;
-      act_score: number | null;
+      sat_score?: number | null;
+      act_score?: number | null;
       gpa_scale?: number;
     }
   ): RecommendationRequest {

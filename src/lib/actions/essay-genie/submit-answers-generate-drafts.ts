@@ -5,12 +5,16 @@ import { headers } from "next/headers";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { generateText } from 'ai';
-import { geminiModel, draftGenerationConfig } from './ai-config';
-import { validateUCQAnswersRequest } from './validation';
-import { withErrorHandling, getUserRoles } from './server-utils';
-import { hasRequiredPermissions, generateId, getCurrentTimestamp } from './utils';
-import { UCQAnswersRequest, SubmitAnswersResponse } from './types';
+import { generateText } from "ai";
+import { geminiModel, draftGenerationConfig } from "./ai-config";
+import { validateUCQAnswersRequest } from "./validation";
+import { withErrorHandling, getUserRoles } from "./server-utils";
+import {
+  hasRequiredPermissions,
+  generateId,
+  getCurrentTimestamp,
+} from "./utils";
+import { UCQAnswersRequest, SubmitAnswersResponse } from "./types";
 
 export async function submitAnswersGenerateDraftsAction(data: unknown) {
   return await withErrorHandling(async (): Promise<SubmitAnswersResponse> => {
@@ -28,7 +32,9 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
     const currentUser = session.user;
 
     // 3. Validate submission and user access
-    const submission = await db.select().from(schema.piqSubmissions)
+    const submission = await db
+      .select()
+      .from(schema.piqSubmissions)
       .leftJoin(schema.piqs, eq(schema.piqSubmissions.piqId, schema.piqs.id))
       .where(eq(schema.piqSubmissions.id, validatedData.submission_id))
       .limit(1);
@@ -41,9 +47,13 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
     const piqSubmission = submissionData.piq_submissions;
     const piqData = submissionData.piqs;
 
+    if (!piqData) {
+      throw new Error("PIQ data not found");
+    }
+
     // Check user permissions
     const userRoles = await getUserRoles(currentUser.id);
-    const isSuperUser = hasRequiredPermissions(userRoles, ['SUPERUSER']);
+    const isSuperUser = hasRequiredPermissions(userRoles, ["SUPERUSER"]);
 
     if (piqSubmission.userId !== currentUser.id && !isSuperUser) {
       throw new Error("Not authorized to access this submission");
@@ -54,11 +64,18 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
     // 4. Update all answers
     try {
       for (const answerItem of validatedData.answers) {
-        const qna = await db.select().from(schema.userContextQnas)
-          .where(and(
-            eq(schema.userContextQnas.id, answerItem.question_id),
-            eq(schema.userContextQnas.piqSubmissionId, validatedData.submission_id)
-          ))
+        const qna = await db
+          .select()
+          .from(schema.userContextQnas)
+          .where(
+            and(
+              eq(schema.userContextQnas.id, answerItem.question_id),
+              eq(
+                schema.userContextQnas.piqSubmissionId,
+                validatedData.submission_id
+              )
+            )
+          )
           .limit(1);
 
         if (!qna.length) {
@@ -70,7 +87,8 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
         // Only update if answer is actually different
         if (existingQna.answer !== answerItem.answer) {
           answersChanged = true;
-          await db.update(schema.userContextQnas)
+          await db
+            .update(schema.userContextQnas)
             .set({
               answer: answerItem.answer,
               updatedAt: getCurrentTimestamp(),
@@ -83,8 +101,12 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
     }
 
     // 5. Fetch all context QNAs for draft generation
-    const contextQnas = await db.select().from(schema.userContextQnas)
-      .where(eq(schema.userContextQnas.piqSubmissionId, validatedData.submission_id));
+    const contextQnas = await db
+      .select()
+      .from(schema.userContextQnas)
+      .where(
+        eq(schema.userContextQnas.piqSubmissionId, validatedData.submission_id)
+      );
 
     // Validate all answers are provided
     for (const qna of contextQnas) {
@@ -94,29 +116,36 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
     }
 
     // 6. Handle existing drafts
-    const existingDrafts = await db.select().from(schema.piqDrafts)
+    const existingDrafts = await db
+      .select()
+      .from(schema.piqDrafts)
       .where(eq(schema.piqDrafts.submissionId, validatedData.submission_id));
 
     // Return existing drafts if no answers were changed
     if (existingDrafts.length > 0 && !answersChanged) {
       return {
-        message: "Answers submitted. Existing drafts returned (no changes detected).",
-        drafts: existingDrafts.map(d => d.content),
+        message:
+          "Answers submitted. Existing drafts returned (no changes detected).",
+        drafts: existingDrafts.map((d) => d.content),
       };
     }
 
     // Delete old drafts if answers changed
     if (answersChanged && existingDrafts.length > 0) {
       for (const draft of existingDrafts) {
-        await db.delete(schema.piqDrafts)
+        await db
+          .delete(schema.piqDrafts)
           .where(eq(schema.piqDrafts.id, draft.id));
       }
     }
 
     // 7. Prepare context text for prompt
     const contextText = contextQnas
-      .map((qna, index) => `Q${index + 1}: ${qna.question}\nA${index + 1}: ${qna.answer}`)
-      .join('\n\n');
+      .map(
+        (qna, index) =>
+          `Q${index + 1}: ${qna.question}\nA${index + 1}: ${qna.answer}`
+      )
+      .join("\n\n");
 
     // 8. Get university and program data
     let universityName = "General Application";
@@ -124,10 +153,14 @@ export async function submitAnswersGenerateDraftsAction(data: unknown) {
 
     if (piqData.universityId && piqData.programId) {
       const [university, program] = await Promise.all([
-        db.select().from(schema.universities)
+        db
+          .select()
+          .from(schema.universities)
           .where(eq(schema.universities.id, piqData.universityId))
           .limit(1),
-        db.select().from(schema.programs)
+        db
+          .select()
+          .from(schema.programs)
           .where(eq(schema.programs.id, piqData.programId))
           .limit(1),
       ]);
@@ -191,14 +224,15 @@ Write all 3 drafts now:`;
 
         generatedText = response.text;
         break; // Success, exit retry loop
-
       } catch (error) {
         console.warn(`Draft generation attempt ${attempt + 1} failed:`, error);
         if (attempt === maxRetries - 1) {
-          throw new Error(`Draft generation failed after ${maxRetries} attempts: ${error}`);
+          throw new Error(
+            `Draft generation failed after ${maxRetries} attempts: ${error}`
+          );
         }
         // Wait briefly before retry
-        await new Promise(resolve => setTimeout(resolve, 1000));
+        await new Promise((resolve) => setTimeout(resolve, 1000));
       }
     }
 
@@ -216,24 +250,30 @@ Write all 3 drafts now:`;
         // Fallback: split by "---" or try paragraph-based splitting
         const fallbackSections = generatedText.split(/---+/);
         if (fallbackSections.length >= 3) {
-          drafts = fallbackSections.slice(0, 3).map(section => section.trim());
+          drafts = fallbackSections
+            .slice(0, 3)
+            .map((section) => section.trim());
         } else {
           // Last resort: create multiple versions by tweaking the single response
           const baseContent = generatedText.trim();
           drafts = [
             baseContent,
-            baseContent.replace(/\b(I|My|Me)\b/g, match => match.toLowerCase() === 'i' ? 'I' : match),
-            baseContent.replace(/\bThis\b/g, 'That').replace(/\bthese\b/g, 'those')
+            baseContent.replace(/\b(I|My|Me)\b/g, (match) =>
+              match.toLowerCase() === "i" ? "I" : match
+            ),
+            baseContent
+              .replace(/\bThis\b/g, "That")
+              .replace(/\bthese\b/g, "those"),
           ];
         }
       } else {
-        drafts = processedDrafts.slice(0, 3).map(section => {
+        drafts = processedDrafts.slice(0, 3).map((section) => {
           // Clean up the section and add a title if missing
           const cleaned = section.trim();
-          if (!cleaned.startsWith('#')) {
+          if (!cleaned.startsWith("#")) {
             const titleMatch = cleaned.match(/^([^\n]+)/);
             const title = titleMatch ? titleMatch[1] : "Personal Essay";
-            const content = cleaned.replace(/^[^\n]+\n?/, '');
+            const content = cleaned.replace(/^[^\n]+\n?/, "");
             return `## ${title}\n\n${content}`;
           }
           return `##${cleaned}`;
@@ -252,9 +292,8 @@ Write all 3 drafts now:`;
         }
         return draft.trim();
       });
-
     } catch (parseError) {
-      console.error('Failed to parse drafts:', parseError);
+      console.error("Failed to parse drafts:", parseError);
       throw new Error(`Failed to parse generated drafts: ${parseError}`);
     }
 
@@ -272,14 +311,15 @@ Write all 3 drafts now:`;
       }
 
       // Update submission status
-      await db.update(schema.piqSubmissions)
-        .set({ generationStatus: 'complete' })
+      await db
+        .update(schema.piqSubmissions)
+        .set({ generationStatus: "complete" })
         .where(eq(schema.piqSubmissions.id, validatedData.submission_id));
-
     } catch (error) {
       // Update submission status to error
-      await db.update(schema.piqSubmissions)
-        .set({ generationStatus: 'error' })
+      await db
+        .update(schema.piqSubmissions)
+        .set({ generationStatus: "error" })
         .where(eq(schema.piqSubmissions.id, validatedData.submission_id));
 
       throw new Error(`Database error while saving drafts: ${error}`);

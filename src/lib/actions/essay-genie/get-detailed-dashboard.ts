@@ -5,9 +5,9 @@ import { headers } from "next/headers";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import { withErrorHandling, getUserRoles } from './server-utils';
-import { hasRequiredPermissions } from './utils';
-import { DashboardGroup } from './types';
+import { withErrorHandling, getUserRoles } from "./server-utils";
+import { hasRequiredPermissions } from "./utils";
+import { DashboardGroup } from "./types";
 
 export async function getDetailedDashboardAction(user_id?: string) {
   return await withErrorHandling(async (): Promise<DashboardGroup[]> => {
@@ -25,7 +25,10 @@ export async function getDetailedDashboardAction(user_id?: string) {
     // 2. Check if user can access other user's data
     if (user_id && user_id !== currentUser.id) {
       const userRoles = await getUserRoles(currentUser.id);
-      const hasPermission = hasRequiredPermissions(userRoles, ['SUPERUSER', 'STAFF']);
+      const hasPermission = hasRequiredPermissions(userRoles, [
+        "SUPERUSER",
+        "STAFF",
+      ]);
 
       if (!hasPermission) {
         throw new Error("Not authorized to access other users' data");
@@ -43,7 +46,10 @@ export async function getDetailedDashboardAction(user_id?: string) {
       })
       .from(schema.piqSubmissions)
       .innerJoin(schema.piqs, eq(schema.piqSubmissions.piqId, schema.piqs.id))
-      .leftJoin(schema.universities, eq(schema.piqs.universityId, schema.universities.id))
+      .leftJoin(
+        schema.universities,
+        eq(schema.piqs.universityId, schema.universities.id)
+      )
       .leftJoin(schema.programs, eq(schema.piqs.programId, schema.programs.id))
       .where(eq(schema.piqSubmissions.userId, targetUserId));
 
@@ -56,10 +62,10 @@ export async function getDetailedDashboardAction(user_id?: string) {
 
     for (const { submission, piq, university, program } of submissions) {
       // Handle standalone PIQs (no university/program)
-      let universityId = university?.id || "standalone";
-      let universityName = university?.name || "General PIQs";
-      let programId = program?.id || "standalone";
-      let programName = program?.title || "Standalone Questions";
+      const universityId = university?.id || "standalone";
+      const universityName = university?.name || "General PIQs";
+      const programId = program?.id || "standalone";
+      const programName = program?.title || "Standalone Questions";
 
       const key = `${universityId}_${programId}`;
 
@@ -74,29 +80,40 @@ export async function getDetailedDashboardAction(user_id?: string) {
       }
 
       // 5. Get UCQs for this submission
-      const ucqs = await db.select().from(schema.userContextQnas)
+      const ucqs = await db
+        .select()
+        .from(schema.userContextQnas)
         .where(eq(schema.userContextQnas.piqSubmissionId, submission.id))
         .orderBy(schema.userContextQnas.createdAt);
 
       // 6. Get drafts for this submission
-      const drafts = await db.select().from(schema.piqDrafts)
+      const drafts = await db
+        .select()
+        .from(schema.piqDrafts)
         .where(eq(schema.piqDrafts.submissionId, submission.id))
         .orderBy(schema.piqDrafts.createdAt);
 
       // 7. Determine status
-      let status: 'not_started' | 'ucqs_generated' | 'in_progress' | 'ready_for_draft' | 'completed' = 'not_started';
+      let status:
+        | "not_started"
+        | "ucqs_generated"
+        | "in_progress"
+        | "ready_for_draft"
+        | "completed" = "not_started";
 
       if (ucqs.length > 0) {
-        const answeredUcqs = ucqs.filter(ucq => ucq.answer && ucq.answer.trim()).length;
+        const answeredUcqs = ucqs.filter(
+          (ucq) => ucq.answer && ucq.answer.trim()
+        ).length;
 
         if (drafts.length > 0) {
-          status = 'completed';
+          status = "completed";
         } else if (answeredUcqs === ucqs.length && answeredUcqs > 0) {
-          status = 'ready_for_draft';
+          status = "ready_for_draft";
         } else if (answeredUcqs > 0) {
-          status = 'in_progress';
+          status = "in_progress";
         } else {
-          status = 'ucqs_generated';
+          status = "ucqs_generated";
         }
       }
 
@@ -107,8 +124,12 @@ export async function getDetailedDashboardAction(user_id?: string) {
         question: piq.question,
         word_limit: piq.wordLimit || undefined,
         status,
-        generation_status: submission.generationStatus as 'processing' | 'complete' | 'error' | undefined,
-        ucqs: ucqs.map(ucq => ({
+        generation_status: submission.generationStatus as
+          | "processing"
+          | "complete"
+          | "error"
+          | undefined,
+        ucqs: ucqs.map((ucq) => ({
           id: ucq.id,
           question: ucq.question,
           answer: ucq.answer || undefined,
@@ -116,7 +137,7 @@ export async function getDetailedDashboardAction(user_id?: string) {
           created_at: ucq.createdAt,
           updated_at: ucq.updatedAt || undefined,
         })),
-        drafts: drafts.map(draft => ({
+        drafts: drafts.map((draft) => ({
           id: draft.id,
           content: draft.content,
           created_at: draft.createdAt,
@@ -124,7 +145,8 @@ export async function getDetailedDashboardAction(user_id?: string) {
         })),
         stats: {
           total_ucqs: ucqs.length,
-          answered_ucqs: ucqs.filter(ucq => ucq.answer && ucq.answer.trim()).length,
+          answered_ucqs: ucqs.filter((ucq) => ucq.answer && ucq.answer.trim())
+            .length,
           total_drafts: drafts.length,
         },
       };

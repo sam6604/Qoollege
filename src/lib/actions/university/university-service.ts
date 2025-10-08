@@ -240,8 +240,13 @@ export async function getUniversityById(id: string) {
           title: program.title || "",
           cip_code: program.cipCode || 0,
           level: program.level || 0,
-          duration: program.duration || "",
-          credits: program.credits || 0,
+          duration: program.duration,
+          credits: program.credits,
+          pricing_type:
+            (program.pricingType as "CREDIT_BASED" | "FLAT_FEE" | "UNKNOWN") ||
+            "UNKNOWN",
+          flat_fee_in_state: program.flatFeeInState,
+          flat_fee_out_of_state: program.flatFeeOutOfState,
           cost_per_credit: {
             in_state: program.flatFeeInState || 0,
             out_of_state: program.flatFeeOutOfState || 0,

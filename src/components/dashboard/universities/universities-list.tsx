@@ -2,10 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { RecomUniversityCard } from "./recom-university-card";
-import type { UniversityRecommendation } from "@/types/recommendation";
+import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import { Button } from "@/components/ui/button";
 import { MoveUpRight } from "lucide-react";
 import { RecommendationComparisonModal } from "./recommendation-comparison-modal";
+
+type UniversityRecommendation = RecommendedUniversityResponse & {
+  isCompared?: boolean;
+  id?: string;
+};
 
 const sortUniversitiesByClassification = (
   universities: UniversityRecommendation[]
