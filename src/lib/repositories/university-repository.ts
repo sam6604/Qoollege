@@ -77,7 +77,7 @@ export class UniversityRepository {
           -- Location match
           ${
             hasStates
-              ? sql`(u.state = ANY(${criteria.preferred_states}::text[]))`
+              ? sql`(u.state = ANY(ARRAY[${sql.join(criteria.preferred_states.map(s => sql`${s}`), sql`, `)}]))`
               : sql`TRUE`
           } AS location_match,
           -- Course rigor match
@@ -95,7 +95,7 @@ export class UniversityRepository {
               ? sql`EXISTS (
                   SELECT 1 FROM athletics a2
                   WHERE a2.university_id = u.id
-                  AND a2.title = ANY(${criteria.athletics_list}::text[])
+                  AND a2.title = ANY(ARRAY[${sql.join(criteria.athletics_list.map(s => sql`${s}`), sql`, `)}])
                 )`
               : sql`TRUE`
           } AS athletics_match,
@@ -105,7 +105,7 @@ export class UniversityRepository {
               ? sql`EXISTS (
                   SELECT 1 FROM extracurriculars e2
                   WHERE e2.university_id = u.id
-                  AND e2.title = ANY(${criteria.extracurriculars_list}::text[])
+                  AND e2.title = ANY(ARRAY[${sql.join(criteria.extracurriculars_list.map(s => sql`${s}`), sql`, `)}])
                 )`
               : sql`TRUE`
           } AS extracurricular_match

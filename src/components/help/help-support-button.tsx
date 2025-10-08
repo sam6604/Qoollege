@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MessageCircleQuestion, Send, X } from "lucide-react";
+import { MessageCircleQuestion, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,11 +20,8 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { useMutation } from "@tanstack/react-query";
-import { tryCatch } from "@/lib/try-catch";
 import toast from "react-hot-toast";
-import { fetchWithAuth } from "@/lib/api";
-import { getSession } from "next-auth/react";
+import { submitSupportRequest } from "@/lib/actions/help-support/submit-support-request";
 
 const REQUEST_TYPES = [
   { value: "bug", label: "🐛 Bug Report" },
@@ -47,51 +44,6 @@ interface HelpSupportDialogProps {
   onOpenChange: (open: boolean) => void;
 }
 
-// API function for submitting help requests
-const submitHelpRequest = async (formData: FormData) => {
-  const session = await getSession();
-  const { data: response, error } = await tryCatch(
-    fetchWithAuth("/api/help-support", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        data: formData,
-        name: session?.user?.firstName,
-        email: session?.user?.email,
-      }),
-    })
-  );
-
-  if (error) {
-    throw new Error(`Network error: ${error.message}`);
-  }
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    let errorMessage = "Failed to submit support request";
-
-    try {
-      const errorData = JSON.parse(errorText);
-      errorMessage = errorData.error || errorMessage;
-    } catch {
-      // If JSON parsing fails, use the raw text or a default message
-      errorMessage = errorText || errorMessage;
-    }
-
-    throw new Error(errorMessage);
-  }
-
-  const { data: result, error: jsonError } = await tryCatch(response.json());
-
-  if (jsonError) {
-    throw new Error(`Failed to parse response: ${jsonError.message}`);
-  }
-
-  return result;
-};
-
 export function HelpSupportDialog({
   open,
   onOpenChange,
@@ -101,30 +53,7 @@ export function HelpSupportDialog({
     subject: "",
     description: "",
   });
-
-  // React Query mutation for submitting help requests
-  const submitMutation = useMutation({
-    mutationFn: submitHelpRequest,
-    onSuccess: () => {
-      toast.success("Support request submitted successfully!");
-
-      // Reset form
-      setFormData({
-        type: "",
-        subject: "",
-        description: "",
-      });
-
-      // Close dialog
-      onOpenChange(false);
-    },
-    onError: (error: Error) => {
-      console.error("Error submitting support request:", error);
-      toast.error(
-        error.message || "Failed to submit support request. Please try again."
-      );
-    },
-  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +63,36 @@ export function HelpSupportDialog({
       return;
     }
 
-    submitMutation.mutate(formData);
+    setIsSubmitting(true);
+
+    try {
+      const result = await submitSupportRequest(formData);
+
+      if (result.success) {
+        toast.success("Support request submitted successfully!");
+
+        // Reset form
+        setFormData({
+          type: "",
+          subject: "",
+          description: "",
+        });
+
+        // Close dialog
+        onOpenChange(false);
+      } else {
+        toast.error(
+          "error" in result
+            ? result.error
+            : "Failed to submit support request. Please try again."
+        );
+      }
+    } catch (error) {
+      console.error("Error submitting support request:", error);
+      toast.error("Failed to submit support request. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleInputChange = (field: keyof FormData, value: string) => {
@@ -143,8 +101,6 @@ export function HelpSupportDialog({
       [field]: value,
     }));
   };
-
-  const isSubmitting = submitMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

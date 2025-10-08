@@ -8,11 +8,27 @@
 import { google } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
+import { env } from "@/env";
 import { APIConfig } from "@/constants/scoring";
 import type {
   EnrichedUniversity,
   AIEnrichmentOutput,
 } from "@/types/recommendation-engine";
+
+// Ensure API key is available
+if (!env.GEMINI_API_KEY) {
+  throw new Error(
+    "GEMINI_API_KEY or GOOGLE_GENERATIVE_AI_API_KEY environment variable is not set"
+  );
+}
+
+// Set the environment variable that @ai-sdk/google expects by default
+if (
+  typeof process !== "undefined" &&
+  !process.env.GOOGLE_GENERATIVE_AI_API_KEY
+) {
+  process.env.GOOGLE_GENERATIVE_AI_API_KEY = env.GEMINI_API_KEY;
+}
 
 // Schema for AI response
 const enrichmentSchema = z.object({
@@ -251,8 +267,7 @@ export class RecommendationEnricher {
    */
   private calculateIntelligentDelay(batchSize: number): number {
     const minDelay = APIConfig.MIN_DELAY_BETWEEN_CALLS * 1000; // Convert to ms
-    const calculatedDelay =
-      batchSize * APIConfig.DELAY_PER_UNIVERSITY * 1000; // Convert to ms
+    const calculatedDelay = batchSize * APIConfig.DELAY_PER_UNIVERSITY * 1000; // Convert to ms
 
     return Math.max(minDelay, calculatedDelay);
   }

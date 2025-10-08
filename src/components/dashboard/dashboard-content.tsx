@@ -26,6 +26,7 @@ import animation from "../../../public/lottie/processing.json";
 import { motion, AnimatePresence } from "framer-motion";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import { getLatestRecommendations } from "@/lib/actions/recommendations/get-latest-recommendations";
+import { HelpSupportDialog } from "@/components/help/help-support-button";
 
 // Dynamically import Lottie to avoid SSR issues
 const Lottie = dynamic(() => import("lottie-react"), {
@@ -304,6 +305,7 @@ export function DashboardContent({ user }: DashboardContentProps) {
     useState<RecommendationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
+  const [isHelpSupportOpen, setIsHelpSupportOpen] = useState(false);
 
   // Function to fetch recommendations
   const fetchRecommendations = useCallback(async () => {
@@ -726,16 +728,22 @@ export function DashboardContent({ user }: DashboardContentProps) {
                         <RefreshCw className="w-4 h-4 mr-2" />
                         Try Again
                       </Button>
-                      {metadata?.requires_user_action && (
-                        <Button asChild>
-                          <Link href="/preferences">
-                            <CheckCircle className="mr-2 h-4 w-4" />
-                            {status_details?.action || "Review Preferences"}
-                          </Link>
-                        </Button>
-                      )}
-                      <Button variant="outline" asChild>
-                        <Link href="/help">Contact Support</Link>
+
+                      {/* {metadata?.requires_user_action &&
+                        status_details.action !==
+                          "Contact support if this persists" && (
+                          <Button asChild>
+                            <Link href="/preferences">
+                              <CheckCircle className="mr-2 h-4 w-4" />
+                              {status_details?.action || "Review Preferences"}
+                            </Link>
+                          </Button>
+                        )} */}
+                      <Button
+                        variant="outline"
+                        onClick={() => setIsHelpSupportOpen(true)}
+                      >
+                        Contact Support
                       </Button>
                     </div>
                   </div>
@@ -1175,6 +1183,12 @@ export function DashboardContent({ user }: DashboardContentProps) {
             )}
           </motion.div>
         )}
+
+      {/* Help & Support Modal */}
+      <HelpSupportDialog
+        open={isHelpSupportOpen}
+        onOpenChange={setIsHelpSupportOpen}
+      />
     </div>
   );
 }

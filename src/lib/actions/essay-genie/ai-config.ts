@@ -15,8 +15,16 @@ if (!geminiConfig.apiKey) {
   );
 }
 
+// Set the environment variable that @ai-sdk/google expects by default
+if (
+  typeof process !== "undefined" &&
+  !process.env.GOOGLE_GENERATIVE_AI_API_KEY
+) {
+  process.env.GOOGLE_GENERATIVE_AI_API_KEY = env.GEMINI_API_KEY;
+}
+
 // Configure the Google AI model
-// API key is read from GOOGLE_GENERATIVE_AI_API_KEY environment variable
+// API key is read from GOOGLE_GENERATIVE_AI_API_KEY environment variable (set above)
 export const geminiModel = google("gemini-2.0-flash");
 
 export const geminiProModel = google("gemini-2.5-pro");
