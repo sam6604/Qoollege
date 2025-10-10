@@ -78,8 +78,8 @@ export function TaskCategorySidebar({
       };
 
       const url = isCreating
-        ? `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/`
-        : `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/${category?.id}`;
+        ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/`
+        : `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/${category?.id}`;
       const method = isCreating ? "POST" : "PUT";
 
       const response = await fetchWithAuth(
@@ -126,7 +126,7 @@ export function TaskCategorySidebar({
 
     const promise = async () => {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/${category.id}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/${category.id}`,
         { method: "DELETE" },
         backendToken
       );

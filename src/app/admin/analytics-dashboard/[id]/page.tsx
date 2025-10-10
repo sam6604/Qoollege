@@ -12,7 +12,7 @@ export default function WIP() {
 
 //   try {
 //     const response = await fetch(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/questions/${id}`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/questions/${id}`,
 //       {
 //         method: "GET",
 //         headers: {

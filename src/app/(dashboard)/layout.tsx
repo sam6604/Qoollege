@@ -4,6 +4,9 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import getUserServer from "@/utils/get-user-server";
 
+// Force dynamic rendering for all dashboard pages
+export const dynamic = "force-dynamic";
+
 // Helper function to determine user access permissions
 function getUserAccess(roles: string[]) {
   const isStaff = roles.includes("STAFF");

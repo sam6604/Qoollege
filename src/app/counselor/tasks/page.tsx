@@ -31,12 +31,12 @@ export default function WIP() {
 
 //     if (assignedTo) {
 //       const urlObj = new URL(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/`
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/tasks/`
 //       );
 //       urlObj.searchParams.append("assigned_to", assignedTo);
 //       url = urlObj.toString();
 //     } else {
-//       url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/counselor/my-students-tasks`;
+//       url = `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/tasks/counselor/my-students-tasks`;
 //     }
 
 //     const response = await fetchWithAuth(url.toString(), {}, backendToken);
@@ -60,7 +60,7 @@ export default function WIP() {
 // async function getAssignedStudents(backendToken: string) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/assigned-students`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/assigned-students`,
 //       {},
 //       backendToken
 //     );

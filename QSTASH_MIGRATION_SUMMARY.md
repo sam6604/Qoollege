@@ -76,7 +76,7 @@ const qstashClient = new Client({
 });
 
 await qstashClient.publishJSON({
-  url: `${env.NEXT_PUBLIC_API_URL}/api/recommendations/generate`,
+  url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
   body: { userId: result.data.userId },
   retries: 3, // Automatic retries
 });
@@ -250,7 +250,7 @@ pnpm dev
 # Terminal 2: Expose localhost
 ngrok http 3000
 
-# Update NEXT_PUBLIC_API_URL to ngrok URL
+# Update NEXT_PUBLIC_PORTAL_URL to ngrok URL
 ```
 
 2. **Option 2: Bypass verification** (development only)

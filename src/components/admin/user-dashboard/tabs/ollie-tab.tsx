@@ -33,7 +33,7 @@ export default function WIP() {
 //     queryKey: ["ollieChatData", userDetails.id],
 //     queryFn: async () => {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/chat-messages/?user_id=${userDetails.id}`
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/chat-messages/?user_id=${userDetails.id}`
 //       );
 
 //       if (!response.ok) {
@@ -48,7 +48,7 @@ export default function WIP() {
 //   const clearChatMutation = useMutation({
 //     mutationFn: async () => {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/chat-messages/?user_id=${userDetails.id}`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/chat-messages/?user_id=${userDetails.id}`,
 //         {
 //           method: 'DELETE',
 //         }

@@ -27,7 +27,7 @@ export const env = createEnv({
    */
 
   client: {
-    NEXT_PUBLIC_API_URL: z.string().url(),
+    NEXT_PUBLIC_PORTAL_URL: z.string().url(),
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: z.string().min(1),
     NEXT_PUBLIC_POSTHOG_KEY: z.string().min(1),
     NEXT_PUBLIC_POSTHOG_HOST: z.string().url(),
@@ -38,7 +38,6 @@ export const env = createEnv({
     NEXT_PUBLIC_STRIPE_BUNDLE_GRADE_10_ID: z.string().min(1),
     NEXT_PUBLIC_STRIPE_BUNDLE_GRADE_11_ID: z.string().min(1),
     NEXT_PUBLIC_STRIPE_BUNDLE_GRADE_12_ID: z.string().min(1),
-    NEXT_PUBLIC_PORTAL_URL: z.string().url(),
   },
 
   /**
@@ -54,13 +53,14 @@ export const env = createEnv({
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     AUTH_SECRET: process.env.AUTH_SECRET,
-    GEMINI_API_KEY: process.env.GEMINI_API_KEY,
+    GEMINI_API_KEY:
+      process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     NODE_ENV: process.env.NODE_ENV,
-    NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL,
+    NEXT_PUBLIC_PORTAL_URL: process.env.NEXT_PUBLIC_PORTAL_URL,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:
       process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY,
     NEXT_PUBLIC_POSTHOG_KEY: process.env.NEXT_PUBLIC_POSTHOG_KEY,
@@ -78,7 +78,6 @@ export const env = createEnv({
       process.env.NEXT_PUBLIC_STRIPE_BUNDLE_GRADE_11_ID,
     NEXT_PUBLIC_STRIPE_BUNDLE_GRADE_12_ID:
       process.env.NEXT_PUBLIC_STRIPE_BUNDLE_GRADE_12_ID,
-    NEXT_PUBLIC_PORTAL_URL: process.env.NEXT_PUBLIC_PORTAL_URL,
   },
 
   /**

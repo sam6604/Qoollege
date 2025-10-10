@@ -83,7 +83,7 @@ export default function WIP() {
 //         queryKey: ["users", effectiveSearchTerm, currentPage, pageSize],
 //         queryFn: async () => {
 //             const skip = (currentPage - 1) * pageSize
-//             let url = `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/grid?limit=${pageSize}&skip=${skip}`
+//             let url = `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/grid?limit=${pageSize}&skip=${skip}`
 
 //             if (effectiveSearchTerm) {
 //                 url += `&name=${encodeURIComponent(effectiveSearchTerm.trim())}`

@@ -149,7 +149,7 @@ export function CounsellorAssignmentClient({
     setIsLoading(true);
     try {
       await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -174,7 +174,7 @@ export function CounsellorAssignmentClient({
     setIsLoading(true);
     try {
       await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/${assignmentId}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/${assignmentId}`,
         { method: "DELETE" }
       );
       toast.success("Assignment removed successfully.");
@@ -205,7 +205,7 @@ export function CounsellorAssignmentClient({
     setIsLoading(true);
     try {
       await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/counselor-students/${assignmentToReassign.id}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/${assignmentToReassign.id}`,
         {
           method: "PUT",
           body: JSON.stringify({ counselor_id: newCounsellorId }),

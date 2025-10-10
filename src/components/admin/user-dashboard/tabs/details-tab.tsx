@@ -64,7 +64,7 @@ export default function WIP() {
 //     setIsDeleting(true);
 //     try {
 //       const response = await fetchWithAuth(
-//         `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/${userDetails.id}`,
+//         `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/${userDetails.id}`,
 //         {
 //           method: "DELETE",
 //         }

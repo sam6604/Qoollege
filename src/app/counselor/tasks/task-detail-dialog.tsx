@@ -106,14 +106,13 @@ export function TaskDetailDialog({
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [isTaskSidebarOpen, setIsTaskSidebarOpen] = useState(false);
 
-
   const fetchComments = useCallback(async () => {
     if (!task) return;
 
     setIsLoadingComments(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/comments/task/${task.id}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/comments/task/${task.id}`,
         {},
         backendToken
       );
@@ -146,7 +145,7 @@ export function TaskDetailDialog({
     setIsPostingComment(true);
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/comments/`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/comments/`,
         {
           method: "POST",
           body: JSON.stringify({
@@ -229,7 +228,7 @@ export function TaskDetailDialog({
   const handleCompleteClick = async () => {
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${task.id}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/tasks/${task.id}`,
         {
           method: "PUT",
           body: JSON.stringify({ status: "Completed" }),
@@ -252,7 +251,7 @@ export function TaskDetailDialog({
   const handleDelete = async (taskToDelete: string) => {
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/tasks/${taskToDelete}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/tasks/${taskToDelete}`,
         {
           method: "DELETE",
         },
@@ -291,9 +290,13 @@ export function TaskDetailDialog({
               </div>
 
               {/* Right side: Completed Button */}
-             
-                <div className="flex space-x-2 mr-5">
-                <Button onClick={() => setIsTaskSidebarOpen(true)} size="sm" variant="outline">
+
+              <div className="flex space-x-2 mr-5">
+                <Button
+                  onClick={() => setIsTaskSidebarOpen(true)}
+                  size="sm"
+                  variant="outline"
+                >
                   <Edit className="h-4 w-4" /> Edit
                 </Button>
                 <Button
@@ -301,10 +304,9 @@ export function TaskDetailDialog({
                   size="sm"
                   variant="destructive"
                 >
-                 <Trash2 className="h-4 w-4" /> Delete
+                  <Trash2 className="h-4 w-4" /> Delete
                 </Button>
               </div>
-           
             </div>
             <DialogDescription className="text-left">
               {task.description}
@@ -519,8 +521,8 @@ export function TaskDetailDialog({
         onClose={() => setIsTaskSidebarOpen(false)}
         backendToken={backendToken}
         onSuccess={() => {
-          setIsTaskSidebarOpen(false)
-          window.location.reload()
+          setIsTaskSidebarOpen(false);
+          window.location.reload();
         }}
         currentUser={currentUserId}
         universityId={task?.university_id || null}

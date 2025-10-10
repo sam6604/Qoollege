@@ -5,22 +5,27 @@ import type {
   CreateFlatFeePricingRuleRequest,
   UpdateFlatFeePricingRuleRequest,
   FlatFeePricingRulesResponse,
-  DesignationType
+  DesignationType,
 } from "@/types/pricing";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+const API_BASE_URL = process.env.NEXT_PUBLIC_PORTAL_URL;
 
 export const flatFeePricingService = {
   // Upsert (create or update) default flat fee pricing rule
-  async upsertDefaultRule(data: CreateFlatFeePricingRuleRequest): Promise<FlatFeePricingRule> {
+  async upsertDefaultRule(
+    data: CreateFlatFeePricingRuleRequest
+  ): Promise<FlatFeePricingRule> {
     const { data: response, error } = await tryCatch(
-      fetchWithAuth(`${API_BASE_URL}/api/v1/flat_fee_pricing_rules/default/upsert`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      })
+      fetchWithAuth(
+        `${API_BASE_URL}/api/v1/flat_fee_pricing_rules/default/upsert`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        }
+      )
     );
 
     if (error || !response?.ok) {
@@ -32,11 +37,16 @@ export const flatFeePricingService = {
   },
 
   // Get default flat fee pricing rule
-  async getDefaultRule(universityId: string): Promise<FlatFeePricingRule | null> {
+  async getDefaultRule(
+    universityId: string
+  ): Promise<FlatFeePricingRule | null> {
     const { data: response, error } = await tryCatch(
-      fetchWithAuth(`${API_BASE_URL}/api/v1/flat_fee_pricing_rules/default?university_id=${universityId}`, {
-        method: "GET",
-      })
+      fetchWithAuth(
+        `${API_BASE_URL}/api/v1/flat_fee_pricing_rules/default?university_id=${universityId}`,
+        {
+          method: "GET",
+        }
+      )
     );
 
     if (error) {
@@ -53,7 +63,10 @@ export const flatFeePricingService = {
     }
 
     if (!response.ok) {
-      console.error("Error fetching default flat fee pricing rule:", response.status);
+      console.error(
+        "Error fetching default flat fee pricing rule:",
+        response.status
+      );
       throw new Error("Failed to fetch default flat fee pricing rule");
     }
 
@@ -67,13 +80,16 @@ export const flatFeePricingService = {
     data: UpdateFlatFeePricingRuleRequest
   ): Promise<FlatFeePricingRule> {
     const { data: response, error } = await tryCatch(
-      fetchWithAuth(`${API_BASE_URL}/api/v1/flat_fee_pricing_rules/overrides/${designation}/upsert?university_id=${universityId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(data),
-      })
+      fetchWithAuth(
+        `${API_BASE_URL}/api/v1/flat_fee_pricing_rules/overrides/${designation}/upsert?university_id=${universityId}`,
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(data),
+        }
+      )
     );
 
     if (error || !response?.ok) {
@@ -85,11 +101,16 @@ export const flatFeePricingService = {
   },
 
   // Get all degree-specific overrides
-  async getOverrides(universityId: string): Promise<FlatFeePricingRulesResponse> {
+  async getOverrides(
+    universityId: string
+  ): Promise<FlatFeePricingRulesResponse> {
     const { data: response, error } = await tryCatch(
-      fetchWithAuth(`${API_BASE_URL}/api/v1/flat_fee_pricing_rules/overrides?university_id=${universityId}`, {
-        method: "GET",
-      })
+      fetchWithAuth(
+        `${API_BASE_URL}/api/v1/flat_fee_pricing_rules/overrides?university_id=${universityId}`,
+        {
+          method: "GET",
+        }
+      )
     );
 
     if (error || !response?.ok) {
@@ -101,11 +122,17 @@ export const flatFeePricingService = {
   },
 
   // Delete degree-specific override
-  async deleteOverride(universityId: string, designation: DesignationType): Promise<void> {
+  async deleteOverride(
+    universityId: string,
+    designation: DesignationType
+  ): Promise<void> {
     const { data: response, error } = await tryCatch(
-      fetchWithAuth(`${API_BASE_URL}/api/v1/flat_fee_pricing_rules/overrides/${designation}?university_id=${universityId}`, {
-        method: "DELETE",
-      })
+      fetchWithAuth(
+        `${API_BASE_URL}/api/v1/flat_fee_pricing_rules/overrides/${designation}?university_id=${universityId}`,
+        {
+          method: "DELETE",
+        }
+      )
     );
 
     if (error || !response?.ok) {

@@ -15,16 +15,77 @@ import {
   RecommendationStatus,
   IN_PROGRESS_STATUSES,
 } from "@/constants/recommendation-status";
+import { Resend } from "resend";
 
 // Set max duration to 300 seconds for this route
 export const maxDuration = 300;
+
+// Initialize Resend for error notifications
+const resend = new Resend(env.RESEND_API_KEY);
 
 interface RequestBody {
   userId?: string; // Required - user ID to generate recommendations for
 }
 
 /**
- * Helper function to save an error recommendation to the database
+ * Send internal notification email for recommendation engine failures
+ */
+async function sendFailureNotification(
+  userId: string,
+  errorStatus: string,
+  errorMessage: string,
+  additionalContext?: Record<string, any>
+): Promise<void> {
+  // Only send if internal notification email is configured
+
+  try {
+    await resend.emails.send({
+      from: "Qoollege Alerts <alerts@qoollege.com>",
+      to: ["meet.vyas@vedteq.com", "roshan.soni@vedteq.com"],
+      subject: `[Qoollege] Recommendation Engine Failure - ${errorStatus}`,
+      html: `
+        <h2>Recommendation Engine Failure</h2>
+        <p><strong>User ID:</strong> ${userId}</p>
+        <p><strong>Error Status:</strong> ${errorStatus}</p>
+        <p><strong>Error Message:</strong> ${errorMessage}</p>
+        <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+        ${additionalContext ? `<h3>Additional Context:</h3><pre>${JSON.stringify(additionalContext, null, 2)}</pre>` : ""}
+      `,
+    });
+    console.log(`Sent failure notification email for user ${userId}`);
+  } catch (emailError) {
+    console.error("Failed to send failure notification email:", emailError);
+    // Don't throw - we don't want email failures to break the error handling flow
+  }
+}
+
+/**
+ * Helper function to update an existing recommendation with error status
+ */
+async function updateRecommendationStatus(
+  recommendationId: string,
+  status: string,
+  errorMessage?: string
+): Promise<void> {
+  try {
+    await db
+      .update(schema.recommendation)
+      .set({ status })
+      .where(eq(schema.recommendation.id, recommendationId));
+
+    console.log(
+      `Updated recommendation ${recommendationId} with status ${status}${errorMessage ? `: ${errorMessage}` : ""}`
+    );
+  } catch (error) {
+    console.error(
+      `Failed to update recommendation ${recommendationId}:`,
+      error
+    );
+  }
+}
+
+/**
+ * Helper function to save an error recommendation to the database (fallback)
  */
 async function saveErrorRecommendation(
   userId: string,
@@ -110,10 +171,38 @@ async function handler(request: NextRequest) {
       );
     }
 
-    // Note: We don't create a NEW recommendation record here.
-    // The RecommendationEngine will create the final recommendation record
-    // with the appropriate status (COMPLETED or COMPLETED_WITH_ENRICHMENT)
-    // when it successfully persists recommendations.
+    // Step 2: Create a new recommendation record with PROCESSING status
+    let recommendationId: string;
+    try {
+      const [newRec] = await db
+        .insert(schema.recommendation)
+        .values({
+          id: crypto.randomUUID(),
+          userId,
+          status: RecommendationStatus.PROCESSING,
+          createdAt: new Date().toISOString(),
+        })
+        .returning({ id: schema.recommendation.id });
+
+      recommendationId = newRec.id;
+      console.log(
+        `Created recommendation record ${recommendationId} with PROCESSING status`
+      );
+    } catch (error) {
+      console.error("Error creating recommendation record:", error);
+      await saveErrorRecommendation(
+        userId,
+        RecommendationStatus.ERROR_DATABASE_CONNECTION,
+        "Failed to create recommendation record"
+      );
+      return NextResponse.json(
+        {
+          status: "error",
+          message: "Database connection error",
+        },
+        { status: 200 }
+      );
+    }
 
     // Step 3: Verify user exists and get their data
     const [user] = await db
@@ -124,8 +213,8 @@ async function handler(request: NextRequest) {
 
     if (!user) {
       console.error(`User ${userId} not found`);
-      await saveErrorRecommendation(
-        userId,
+      await updateRecommendationStatus(
+        recommendationId,
         RecommendationStatus.ERROR_PREFERENCES_INVALID,
         "User not found"
       );
@@ -142,8 +231,8 @@ async function handler(request: NextRequest) {
         preferences = JSON.parse(user.preference);
       } catch (error) {
         console.error("Error parsing user preferences:", error);
-        await saveErrorRecommendation(
-          userId,
+        await updateRecommendationStatus(
+          recommendationId,
           RecommendationStatus.ERROR_PREFERENCES_INVALID,
           "Invalid JSON in preferences"
         );
@@ -154,14 +243,30 @@ async function handler(request: NextRequest) {
       }
     }
 
+    // Step 4.5: Fetch user's extracurricular interests from user_interest table
+    const userInterests = await db
+      .select({
+        interestName: schema.interest.name,
+      })
+      .from(schema.userInterest)
+      .innerJoin(
+        schema.interest,
+        eq(schema.userInterest.interestId, schema.interest.id)
+      )
+      .where(eq(schema.userInterest.userId, userId));
+
+    const extracurriculars = userInterests
+      .map((row) => row.interestName)
+      .filter((name): name is string => name !== null && name !== undefined);
+
     // Validate that user has major preference
     if (
       !preferences.academics?.major ||
       preferences.academics.major.length === 0
     ) {
       console.log(`No major specified for user ${userId}`);
-      await saveErrorRecommendation(
-        userId,
+      await updateRecommendationStatus(
+        recommendationId,
         RecommendationStatus.ERROR_MAJOR_NOT_FOUND,
         "No major specified"
       );
@@ -180,8 +285,8 @@ async function handler(request: NextRequest) {
 
     if (!education) {
       console.log(`No education record found for user ${userId}`);
-      await saveErrorRecommendation(
-        userId,
+      await updateRecommendationStatus(
+        recommendationId,
         RecommendationStatus.ERROR_EDUCATION_NOT_FOUND,
         "No education record found"
       );
@@ -194,8 +299,8 @@ async function handler(request: NextRequest) {
     // Validate GPA
     if (!education.cgpa || education.cgpa <= 0) {
       console.log(`CGPA not found for user ${userId}`);
-      await saveErrorRecommendation(
-        userId,
+      await updateRecommendationStatus(
+        recommendationId,
         RecommendationStatus.ERROR_CGPA_NOT_FOUND,
         "CGPA not found or invalid"
       );
@@ -218,10 +323,11 @@ async function handler(request: NextRequest) {
       majors: preferences.academics?.major,
       states: preferences.geography?.state,
       campus_setting: preferences.geography?.campusSetting,
+      athletics: preferences.athletics?.collegiate,
+      extracurriculars: extracurriculars,
     });
 
     // Step 4: Initialize recommendation engine and generate
-    // Note: The engine will create its own recommendation record with proper status
     const engine = new RecommendationEngine();
 
     let result;
@@ -229,15 +335,35 @@ async function handler(request: NextRequest) {
       result = await engine.generateRecommendations(
         userId,
         preferences,
-        academicData
+        academicData,
+        extracurriculars,
+        recommendationId
       );
     } catch (error) {
       console.error("Error calling recommendation engine:", error);
-      await saveErrorRecommendation(
+      const errorMessage =
+        error instanceof Error ? error.message : "Unknown error";
+      await updateRecommendationStatus(
+        recommendationId,
+        RecommendationStatus.ERROR_RECOMMENDATION_ENGINE,
+        errorMessage
+      );
+
+      // Send failure notification email
+      await sendFailureNotification(
         userId,
         RecommendationStatus.ERROR_RECOMMENDATION_ENGINE,
-        error instanceof Error ? error.message : "Unknown error"
+        errorMessage,
+        {
+          academicData,
+          preferences: {
+            majors: preferences.academics?.major,
+            states: preferences.geography?.state,
+          },
+          stack: error instanceof Error ? error.stack : undefined,
+        }
       );
+
       return NextResponse.json(
         { status: "error", message: "Recommendation engine error" },
         { status: 200 }
@@ -250,11 +376,27 @@ async function handler(request: NextRequest) {
         `Recommendation engine returned error for user ${userId}:`,
         result.error
       );
-      await saveErrorRecommendation(
+      const errorMessage = result.error || "Engine returned error";
+      await updateRecommendationStatus(
+        recommendationId,
+        RecommendationStatus.ERROR_RECOMMENDATION_ENGINE,
+        errorMessage
+      );
+
+      // Send failure notification email
+      await sendFailureNotification(
         userId,
         RecommendationStatus.ERROR_RECOMMENDATION_ENGINE,
-        result.error || "Engine returned error"
+        errorMessage,
+        {
+          academicData,
+          preferences: {
+            majors: preferences.academics?.major,
+            states: preferences.geography?.state,
+          },
+        }
       );
+
       return NextResponse.json(
         {
           status: "error",
@@ -266,8 +408,8 @@ async function handler(request: NextRequest) {
 
     if (result.status === "no_matches") {
       console.log(`No matching universities found for user ${userId}`);
-      await saveErrorRecommendation(
-        userId,
+      await updateRecommendationStatus(
+        recommendationId,
         RecommendationStatus.ERROR_NO_MATCHING_UNIVERSITIES,
         "No matching universities found"
       );

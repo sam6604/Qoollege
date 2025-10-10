@@ -17,7 +17,7 @@ export default async function HomePage() {
     firstName: userData.firstName,
     lastName: userData.lastName,
     email: userData.email,
-    isActive: userData.isActive,
+    isPaid: userData.stripeSubscriptionStatus === "active",
   };
 
   return <DashboardContent user={user} />;

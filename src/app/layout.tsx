@@ -3,14 +3,11 @@ import { Geist, Inter, Karla } from "next/font/google";
 import "./globals.css";
 import { QueryProvider } from "@/lib/QueryProvider";
 import { CSPostHogProvider } from "@/lib/PHProvider";
-import { SessionProvider } from "next-auth/react";
 import { Toaster } from "react-hot-toast";
 import NextTopLoader from "nextjs-toploader";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
-import { auth } from "@/lib/auth";
 import ThemeToggle from "@/components/ui/theme-toggle";
-import { authClient } from "@/lib/auth-client";
 
 const figtree = Inter({
   subsets: ["latin"],
@@ -27,12 +24,11 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const session = await authClient.getSession();
   return (
     <html lang="en" suppressHydrationWarning>
       <CSPostHogProvider>

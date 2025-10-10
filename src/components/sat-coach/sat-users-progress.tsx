@@ -79,7 +79,7 @@ export default function SATUsersProgressDashboard({
       queryFn: async () => {
         const { data, error } = await tryCatch(
           fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/stats/detailed?grade=${selectedGrade}`,
+            `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/sat-attempt/stats/detailed?grade=${selectedGrade}`,
             {
               method: "GET",
             }

@@ -158,7 +158,7 @@ export default function WIP() {
 //       if (session?.backendToken) {
 //         try {
 //           const response = await fetchWithAuth(
-//             `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me`,
+//             `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/me`,
 //             { method: "GET" },
 //             session.backendToken
 //           );
@@ -194,7 +194,7 @@ export default function WIP() {
 //     if (session?.backendToken) {
 //       try {
 //         const response = await fetchWithAuth(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/me/grade`,
+//           `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/me/grade`,
 //           {
 //             method: "PATCH",
 //             body: JSON.stringify({ current_grade: newGrade }),

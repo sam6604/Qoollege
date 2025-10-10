@@ -15,7 +15,7 @@ export default function WIP() {
 // ) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/?skip=${skip}&limit=${limit}`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/?skip=${skip}&limit=${limit}`,
 //       {},
 //       backendToken
 //     );

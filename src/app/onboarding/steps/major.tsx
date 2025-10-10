@@ -68,7 +68,7 @@ export default function Major({
 
       try {
         response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preferences`
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/users/preferences`
         );
       } catch (fetchError) {
         console.error("Network error fetching user preferences:", fetchError);
@@ -146,7 +146,7 @@ export default function Major({
 
       try {
         response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/themes/new`
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/themes/new`
         );
       } catch (fetchError) {
         console.error("Network error fetching themes:", fetchError);
@@ -241,7 +241,7 @@ export default function Major({
 
       const { data: response, error } = await tryCatch(
         fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/users/users/preference`,
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/users/users/preference`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },

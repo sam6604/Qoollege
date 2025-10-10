@@ -43,7 +43,7 @@ export default function SATCoachQnASection({
     queryFn: async () => {
       const { data: response, error: fetchError } = await tryCatch(
         fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat_question/next/?grade=${selectedGrade}`,
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/sat_question/next/?grade=${selectedGrade}`,
           { method: "GET" }
         )
       );
@@ -90,7 +90,7 @@ export default function SATCoachQnASection({
       mutationFn: async ({ timeSpent }: { timeSpent: number | null }) => {
         const { data: response, error: fetchError } = await tryCatch(
           fetchWithAuth(
-            `${process.env.NEXT_PUBLIC_API_URL}/api/v1/sat-attempt/`,
+            `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/sat-attempt/`,
             {
               method: "POST",
               body: JSON.stringify({
@@ -342,9 +342,7 @@ export default function SATCoachQnASection({
                 <span className="flex-1 text-sm sm:text-base leading-relaxed">
                   <Markdown remarkPlugins={[remarkGfm]}>{option}</Markdown>
                 </span>
-                <div className="ml-2 shrink-0">
-                  {getOptionIcon(option)}
-                </div>
+                <div className="ml-2 shrink-0">{getOptionIcon(option)}</div>
               </label>
             );
           })}

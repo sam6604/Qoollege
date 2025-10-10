@@ -59,7 +59,7 @@ export async function updateUserPreferences(preferences: PreferencesData) {
 
       // Publish message to QStash - it will call our API endpoint
       const res = await qstashClient.publishJSON({
-        // url: `https://nine-weeks-dig.loca.lt/api/recommendations/generate`,
+        // url: `https://tricky-areas-wish.loca.lt/api/recommendations/generate`,
         url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
         body: {
           userId: result.data.userId,

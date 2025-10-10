@@ -66,11 +66,11 @@ export default function PIQManagementPage() {
   const [loading, setLoading] = useState(true);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingPiq, setEditingPiq] = useState<PIQ | null>(null);
-  
+
   // Bulk creation mode
   const [isBulkMode, setIsBulkMode] = useState(false);
   const [bulkQuestions, setBulkQuestions] = useState("");
-  
+
   // Form state
   const [formData, setFormData] = useState<CreatePIQRequest>({
     question: "",
@@ -78,7 +78,7 @@ export default function PIQManagementPage() {
     is_active: true,
     extra_data: {},
   });
-  
+
   // Key-value pairs for extra_data
   const [keyValuePairs, setKeyValuePairs] = useState<KeyValuePair[]>([]);
 
@@ -86,12 +86,14 @@ export default function PIQManagementPage() {
   const fetchPiqs = async () => {
     try {
       setLoading(true);
-      const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"}/api/v1/api/admin/piqs/standalone`);
-      
+      const response = await fetchWithAuth(
+        `${process.env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:8000"}/api/v1/api/admin/piqs/standalone`
+      );
+
       if (!response.ok) {
         throw new Error("Failed to fetch PIQs");
       }
-      
+
       const data = await response.json();
       setPiqs(data);
       setFilteredPiqs(data);
@@ -128,19 +130,21 @@ export default function PIQManagementPage() {
 
     try {
       const questionsText = filteredPiqs
-        .map(piq => piq.question)
-        .join('\n\n'); // Double newline separator
-      
+        .map((piq) => piq.question)
+        .join("\n\n"); // Double newline separator
+
       await navigator.clipboard.writeText(questionsText);
       toast.success(`Copied ${filteredPiqs.length} PIQ questions to clipboard`);
     } catch (error) {
-      console.error('Failed to copy to clipboard:', error);
-      toast.error('Failed to copy to clipboard');
+      console.error("Failed to copy to clipboard:", error);
+      toast.error("Failed to copy to clipboard");
     }
   };
 
   // Convert extra_data to key-value pairs
-  const extraDataToKeyValuePairs = (extraData: Record<string, any>): KeyValuePair[] => {
+  const extraDataToKeyValuePairs = (
+    extraData: Record<string, any>
+  ): KeyValuePair[] => {
     return Object.entries(extraData).map(([key, value]) => ({
       key,
       value: String(value),
@@ -148,9 +152,11 @@ export default function PIQManagementPage() {
   };
 
   // Convert key-value pairs to extra_data
-  const keyValuePairsToExtraData = (pairs: KeyValuePair[]): Record<string, any> => {
+  const keyValuePairsToExtraData = (
+    pairs: KeyValuePair[]
+  ): Record<string, any> => {
     const result: Record<string, any> = {};
-    pairs.forEach(pair => {
+    pairs.forEach((pair) => {
       if (pair.key.trim() && pair.value.trim()) {
         // Try to parse as JSON, otherwise store as string
         try {
@@ -172,24 +178,35 @@ export default function PIQManagementPage() {
   const removeKeyValuePair = (index: number) => {
     const newPairs = keyValuePairs.filter((_, i) => i !== index);
     setKeyValuePairs(newPairs);
-    setFormData({ ...formData, extra_data: keyValuePairsToExtraData(newPairs) });
+    setFormData({
+      ...formData,
+      extra_data: keyValuePairsToExtraData(newPairs),
+    });
   };
 
   // Update key-value pair
-  const updateKeyValuePair = (index: number, field: 'key' | 'value', value: string) => {
+  const updateKeyValuePair = (
+    index: number,
+    field: "key" | "value",
+    value: string
+  ) => {
     const newPairs = [...keyValuePairs];
     newPairs[index][field] = value;
     setKeyValuePairs(newPairs);
-    setFormData({ ...formData, extra_data: keyValuePairsToExtraData(newPairs) });
+    setFormData({
+      ...formData,
+      extra_data: keyValuePairsToExtraData(newPairs),
+    });
   };
 
   // Handle form submission for create/edit
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      
+      const baseUrl =
+        process.env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:8000";
+
       if (editingPiq) {
         // Edit mode - single PIQ update
         const url = `${baseUrl}/api/v1/api/admin/piqs/${editingPiq.id}`;
@@ -209,10 +226,10 @@ export default function PIQManagementPage() {
       } else if (isBulkMode) {
         // Bulk creation mode - filter out empty lines, whitespace-only entries, and very short questions
         const questions = bulkQuestions
-          .split('\n')
-          .map(q => q.trim())
-          .filter(q => q.length > 3); // At least 4 characters for a meaningful question
-        
+          .split("\n")
+          .map((q) => q.trim())
+          .filter((q) => q.length > 3); // At least 4 characters for a meaningful question
+
         if (questions.length === 0) {
           toast.error("Please enter at least one valid question");
           return;
@@ -220,9 +237,9 @@ export default function PIQManagementPage() {
 
         let successCount = 0;
         let failureCount = 0;
-        
+
         const url = `${baseUrl}/api/v1/api/admin/piqs`;
-        
+
         for (const question of questions) {
           try {
             const response = await fetchWithAuth(url, {
@@ -246,10 +263,14 @@ export default function PIQManagementPage() {
         }
 
         if (successCount > 0) {
-          toast.success(`Successfully created ${successCount} PIQ${successCount !== 1 ? 's' : ''}`);
+          toast.success(
+            `Successfully created ${successCount} PIQ${successCount !== 1 ? "s" : ""}`
+          );
         }
         if (failureCount > 0) {
-          toast.error(`Failed to create ${failureCount} PIQ${failureCount !== 1 ? 's' : ''}`);
+          toast.error(
+            `Failed to create ${failureCount} PIQ${failureCount !== 1 ? "s" : ""}`
+          );
         }
       } else {
         // Single creation mode
@@ -268,10 +289,10 @@ export default function PIQManagementPage() {
 
         toast.success("PIQ created successfully");
       }
-      
+
       // Reset form and close dialog
       handleDialogClose();
-      
+
       // Refresh list
       fetchPiqs();
     } catch (error) {
@@ -283,10 +304,14 @@ export default function PIQManagementPage() {
   // Handle delete
   const handleDelete = async (piqId: string) => {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-      const response = await fetchWithAuth(`${baseUrl}/api/v1/api/admin/piqs/${piqId}`, {
-        method: "DELETE",
-      });
+      const baseUrl =
+        process.env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:8000";
+      const response = await fetchWithAuth(
+        `${baseUrl}/api/v1/api/admin/piqs/${piqId}`,
+        {
+          method: "DELETE",
+        }
+      );
 
       if (!response.ok) {
         throw new Error("Failed to delete PIQ");
@@ -318,7 +343,7 @@ export default function PIQManagementPage() {
   const handleDialogClose = () => {
     // Close dialog
     setIsAddDialogOpen(false);
-    
+
     // Reset all form states
     setEditingPiq(null);
     setIsBulkMode(false);
@@ -338,40 +363,52 @@ export default function PIQManagementPage() {
         <div>
           <h1 className="text-3xl font-bold">PIQ Management</h1>
           <p className="text-muted-foreground">
-            Manage standalone Personal Insight Questions (non-university specific)
+            Manage standalone Personal Insight Questions (non-university
+            specific)
           </p>
         </div>
-        
-        <Dialog open={isAddDialogOpen} onOpenChange={(open) => {
-          if (!open) {
-            handleDialogClose();
-          } else {
-            setIsAddDialogOpen(open);
-          }
-        }}>
+
+        <Dialog
+          open={isAddDialogOpen}
+          onOpenChange={(open) => {
+            if (!open) {
+              handleDialogClose();
+            } else {
+              setIsAddDialogOpen(open);
+            }
+          }}
+        >
           <DialogTrigger asChild>
-            <Button onClick={() => {
-              // Ensure clean state when opening new dialog
-              setEditingPiq(null);
-              setIsBulkMode(false);
-              setBulkQuestions("");
-              setFormData({
-                question: "",
-                word_limit: 250,
-                is_active: true,
-                extra_data: {},
-              });
-              setKeyValuePairs([]);
-              setIsAddDialogOpen(true);
-            }}>
+            <Button
+              onClick={() => {
+                // Ensure clean state when opening new dialog
+                setEditingPiq(null);
+                setIsBulkMode(false);
+                setBulkQuestions("");
+                setFormData({
+                  question: "",
+                  word_limit: 250,
+                  is_active: true,
+                  extra_data: {},
+                });
+                setKeyValuePairs([]);
+                setIsAddDialogOpen(true);
+              }}
+            >
               <Plus className="h-4 w-4 mr-2" />
               Add PIQ
             </Button>
           </DialogTrigger>
-          <DialogContent className={isBulkMode ? "sm:max-w-[800px]" : "sm:max-w-[600px]"}>
+          <DialogContent
+            className={isBulkMode ? "sm:max-w-[800px]" : "sm:max-w-[600px]"}
+          >
             <DialogHeader>
               <DialogTitle>
-                {editingPiq ? "Edit PIQ" : isBulkMode ? "Bulk Add PIQs" : "Add New PIQ"}
+                {editingPiq
+                  ? "Edit PIQ"
+                  : isBulkMode
+                    ? "Bulk Add PIQs"
+                    : "Add New PIQ"}
               </DialogTitle>
               {!editingPiq && (
                 <div className="flex items-center space-x-2 pt-2">
@@ -389,7 +426,9 @@ export default function PIQManagementPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {isBulkMode && !editingPiq ? (
                 <div className="space-y-2">
-                  <Label htmlFor="bulk_questions">Questions (one per line)</Label>
+                  <Label htmlFor="bulk_questions">
+                    Questions (one per line)
+                  </Label>
                   <Textarea
                     id="bulk_questions"
                     value={bulkQuestions}
@@ -405,10 +444,17 @@ What are your career aspirations and how will this program help you achieve them
                     className="font-mono text-sm"
                   />
                   <p className="text-xs text-muted-foreground">
-                    Each line will create a separate PIQ with the same configuration below. 
+                    Each line will create a separate PIQ with the same
+                    configuration below.
                     {bulkQuestions && (
                       <span className="font-medium">
-                        {bulkQuestions.split('\n').map(q => q.trim()).filter(q => q.length > 3).length} valid questions detected.
+                        {
+                          bulkQuestions
+                            .split("\n")
+                            .map((q) => q.trim())
+                            .filter((q) => q.length > 3).length
+                        }{" "}
+                        valid questions detected.
                       </span>
                     )}
                   </p>
@@ -428,7 +474,7 @@ What are your career aspirations and how will this program help you achieve them
                   />
                 </div>
               )}
-              
+
               <div className="space-y-2">
                 <Label htmlFor="word_limit">Word Limit</Label>
                 <Input
@@ -438,14 +484,16 @@ What are your career aspirations and how will this program help you achieve them
                   onChange={(e) =>
                     setFormData({
                       ...formData,
-                      word_limit: e.target.value ? parseInt(e.target.value) : null,
+                      word_limit: e.target.value
+                        ? parseInt(e.target.value)
+                        : null,
                     })
                   }
                   placeholder="Enter word limit (optional)"
                   min={1}
                 />
               </div>
-              
+
               <div className="flex items-center space-x-2">
                 <Switch
                   id="is_active"
@@ -471,9 +519,11 @@ What are your career aspirations and how will this program help you achieve them
                     Add Field
                   </Button>
                 </div>
-                
+
                 {keyValuePairs.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No extra data fields</p>
+                  <p className="text-sm text-muted-foreground">
+                    No extra data fields
+                  </p>
                 ) : (
                   <div className="space-y-2 max-h-32 overflow-y-auto">
                     {keyValuePairs.map((pair, index) => (
@@ -482,7 +532,7 @@ What are your career aspirations and how will this program help you achieve them
                           placeholder="Key"
                           value={pair.key}
                           onChange={(e) =>
-                            updateKeyValuePair(index, 'key', e.target.value)
+                            updateKeyValuePair(index, "key", e.target.value)
                           }
                           className="flex-1"
                         />
@@ -490,7 +540,7 @@ What are your career aspirations and how will this program help you achieve them
                           placeholder="Value"
                           value={pair.value}
                           onChange={(e) =>
-                            updateKeyValuePair(index, 'value', e.target.value)
+                            updateKeyValuePair(index, "value", e.target.value)
                           }
                           className="flex-1"
                         />
@@ -508,20 +558,25 @@ What are your career aspirations and how will this program help you achieve them
                   </div>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Values are stored as JSON. Use quotes for strings: "text" or numbers: 123
+                  Values are stored as JSON. Use quotes for strings: "text" or
+                  numbers: 123
                 </p>
               </div>
-              
+
               <div className="flex justify-end space-x-2">
-                <Button type="button" variant="outline" onClick={handleDialogClose}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleDialogClose}
+                >
                   Cancel
                 </Button>
                 <Button type="submit">
-                  {editingPiq 
-                    ? "Update PIQ" 
-                    : isBulkMode 
-                    ? "Create PIQs" 
-                    : "Create PIQ"}
+                  {editingPiq
+                    ? "Update PIQ"
+                    : isBulkMode
+                      ? "Create PIQs"
+                      : "Create PIQ"}
                 </Button>
               </div>
             </form>
@@ -584,18 +639,28 @@ What are your career aspirations and how will this program help you achieve them
                         </div>
                       </TableCell>
                       <TableCell>
-                        {piq.word_limit ? `${piq.word_limit} words` : "No limit"}
+                        {piq.word_limit
+                          ? `${piq.word_limit} words`
+                          : "No limit"}
                       </TableCell>
                       <TableCell>
-                        <Badge variant={piq.is_active ? "default" : "secondary"}>
+                        <Badge
+                          variant={piq.is_active ? "default" : "secondary"}
+                        >
                           {piq.is_active ? "Active" : "Inactive"}
                         </Badge>
                       </TableCell>
                       <TableCell className="max-w-xs">
                         {Object.keys(piq.extra_data || {}).length > 0 ? (
                           <div className="text-xs">
-                            {Object.keys(piq.extra_data).length} field{Object.keys(piq.extra_data).length !== 1 ? 's' : ''}
-                            <div className="text-muted-foreground truncate" title={JSON.stringify(piq.extra_data, null, 2)}>
+                            {Object.keys(piq.extra_data).length} field
+                            {Object.keys(piq.extra_data).length !== 1
+                              ? "s"
+                              : ""}
+                            <div
+                              className="text-muted-foreground truncate"
+                              title={JSON.stringify(piq.extra_data, null, 2)}
+                            >
                               {Object.keys(piq.extra_data).join(", ")}
                             </div>
                           </div>
@@ -625,7 +690,10 @@ What are your career aspirations and how will this program help you achieve them
                               <AlertDialogHeader>
                                 <AlertDialogTitle>Delete PIQ</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                  Are you sure you want to delete this PIQ? This will also delete all related submissions, drafts, and context questions. This action cannot be undone.
+                                  Are you sure you want to delete this PIQ? This
+                                  will also delete all related submissions,
+                                  drafts, and context questions. This action
+                                  cannot be undone.
                                 </AlertDialogDescription>
                               </AlertDialogHeader>
                               <AlertDialogFooter>

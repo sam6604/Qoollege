@@ -159,7 +159,7 @@ QSTASH_CURRENT_SIGNING_KEY=your-current-signing-key
 QSTASH_NEXT_SIGNING_KEY=your-next-signing-key
 
 # Required for API URL (where QStash will call)
-NEXT_PUBLIC_API_URL=http://localhost:3000  # or production URL (https://yourdomain.com)
+NEXT_PUBLIC_PORTAL_URL=http://localhost:3000  # or production URL (https://yourdomain.com)
 ```
 
 **Get QStash credentials from [Upstash Console](https://console.upstash.com/qstash)**
@@ -183,7 +183,7 @@ const qstashClient = new Client({
 });
 
 await qstashClient.publishJSON({
-  url: `${env.NEXT_PUBLIC_API_URL}/api/recommendations/generate`,
+  url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
   body: {
     userId: "user-uuid",
   },

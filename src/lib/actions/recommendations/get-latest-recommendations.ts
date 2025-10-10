@@ -298,7 +298,7 @@ export async function getLatestRecommendations(): Promise<RecommendationResponse
     const currentUser = session.user;
 
     // Validate user access - check if user is active
-    if (!currentUser.isActive) {
+    if (currentUser.stripeSubscriptionStatus !== "active") {
       throw new Error(
         "You need to have an active subscription or purchase to access recommendations."
       );
@@ -323,16 +323,17 @@ export async function getLatestRecommendations(): Promise<RecommendationResponse
       return {
         status: "none",
         status_details: {
-          title: "No Recommendations Yet",
-          message: "You don't have any recommendations yet.",
-          action: "Please wait while we generate your recommendations.",
+          title: "Complete Your Profile to Get Recommendations",
+          message:
+            "To receive personalized college recommendations, please complete your preferences and education details. This helps us match you with colleges that fit your goals and academic profile.",
+          action: "Set Up My Profile",
         },
         is_error: false,
         recommendations: [],
         metadata: {
           created_at: null,
           recommendation_count: 0,
-          requires_user_action: false,
+          requires_user_action: true,
         },
       };
     }

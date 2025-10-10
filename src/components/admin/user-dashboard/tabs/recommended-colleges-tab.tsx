@@ -15,7 +15,7 @@ export default function WIP() {
 //     const { data: recommendationData, isLoading } = useQuery<RecommendationResponse>({
 //         queryKey: ["recommendationData", userDetails.id],
 //         queryFn: async () => {
-//             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/recommendation-per-user?user_id=${userDetails.id}`);
+//             const response = await fetchWithAuth(`${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/recommendation-per-user?user_id=${userDetails.id}`);
 
 //             if (!response.ok) {
 //                 throw new Error("Essay Genie data fetch failed");

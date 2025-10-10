@@ -11,7 +11,7 @@ export default function WIP() {
 // async function getTaskCategories(backendToken: string) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/?skip=0&limit=999`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/?skip=0&limit=999`,
 //       {},
 //       backendToken
 //     );
@@ -35,7 +35,7 @@ export default function WIP() {
 // async function getTaskCategory(backendToken: string, categoryId: string) {
 //   try {
 //     const response = await fetchWithAuth(
-//       `${process.env.NEXT_PUBLIC_API_URL}/api/v1/task-categories/${categoryId}`,
+//       `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/task-categories/${categoryId}`,
 //       {},
 //       backendToken
 //     );

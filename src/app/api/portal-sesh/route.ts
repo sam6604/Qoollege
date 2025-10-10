@@ -17,7 +17,8 @@ export async function POST(request: NextRequest) {
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: token.scid as string,
       return_url: `${
-        process.env.NEXT_PUBLIC_MARKETING_URL || process.env.NEXT_PUBLIC_API_URL
+        process.env.NEXT_PUBLIC_MARKETING_URL ||
+        process.env.NEXT_PUBLIC_PORTAL_URL
       }/dashboard`,
     });
 

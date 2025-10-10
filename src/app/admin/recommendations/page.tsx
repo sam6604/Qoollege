@@ -8,7 +8,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import toast from "react-hot-toast";
-import { Loader2, Search, RefreshCw, User, Calendar, Hash, BookOpen, AlertCircle, CheckCircle, Clock, ChevronDown, Trash2, RotateCcw, Eraser } from "lucide-react";
+import {
+  Loader2,
+  Search,
+  RefreshCw,
+  User,
+  Calendar,
+  Hash,
+  BookOpen,
+  AlertCircle,
+  CheckCircle,
+  Clock,
+  ChevronDown,
+  Trash2,
+  RotateCcw,
+  Eraser,
+} from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { fetchWithAuth } from "@/lib/api";
 import {
@@ -80,11 +95,16 @@ const getStatusIcon = (statusDetails: StatusDetails) => {
 
 const getClassificationColor = (classification: string) => {
   switch (classification.toLowerCase()) {
-    case "safety": return "bg-green-100 text-green-800 border-green-200";
-    case "target": return "bg-blue-100 text-blue-800 border-blue-200";
-    case "reach": return "bg-orange-100 text-orange-800 border-orange-200";
-    case "match": return "bg-purple-100 text-purple-800 border-purple-200";
-    default: return "bg-gray-100 text-gray-800 border-gray-200";
+    case "safety":
+      return "bg-green-100 text-green-800 border-green-200";
+    case "target":
+      return "bg-blue-100 text-blue-800 border-blue-200";
+    case "reach":
+      return "bg-orange-100 text-orange-800 border-orange-200";
+    case "match":
+      return "bg-purple-100 text-purple-800 border-purple-200";
+    default:
+      return "bg-gray-100 text-gray-800 border-gray-200";
   }
 };
 
@@ -113,12 +133,15 @@ export default function AdminRecommendationsPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [retriggeringId, setRetriggeringId] = useState<string | null>(null);
   const [isCleaningUp, setIsCleaningUp] = useState(false);
-  const [cleanupProgress, setCleanupProgress] = useState({ current: 0, total: 0 });
+  const [cleanupProgress, setCleanupProgress] = useState({
+    current: 0,
+    total: 0,
+  });
 
   const fetchStatusStats = useCallback(async () => {
     try {
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/status-stats?hours=24`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/status-stats?hours=24`,
         {
           method: "GET",
         }
@@ -135,19 +158,29 @@ export default function AdminRecommendationsPage() {
   }, []);
 
   const canDeleteRecommendation = (recommendation: Recommendation) => {
-    const protectedStatuses = ["Recommendations Ready", "Enhanced Recommendations Ready", "Starting Recommendations", "Processing", "Retrying"];
+    const protectedStatuses = [
+      "Recommendations Ready",
+      "Enhanced Recommendations Ready",
+      "Starting Recommendations",
+      "Processing",
+      "Retrying",
+    ];
     return !protectedStatuses.includes(recommendation.status_details.title);
   };
 
   const handleDeleteRecommendation = async (recommendationId: string) => {
-    if (!confirm("Are you sure you want to delete this recommendation? This action cannot be undone.")) {
+    if (
+      !confirm(
+        "Are you sure you want to delete this recommendation? This action cannot be undone."
+      )
+    ) {
       return;
     }
 
     try {
       setDeletingId(recommendationId);
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/delete/${recommendationId}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/delete/${recommendationId}`,
         {
           method: "DELETE",
         }
@@ -168,15 +201,22 @@ export default function AdminRecommendationsPage() {
     }
   };
 
-  const handleRetriggerRecommendation = async (userId: string, userName: string) => {
-    if (!confirm(`Re-trigger recommendations for ${userName}? This will create a new recommendation request.`)) {
+  const handleRetriggerRecommendation = async (
+    userId: string,
+    userName: string
+  ) => {
+    if (
+      !confirm(
+        `Re-trigger recommendations for ${userName}? This will create a new recommendation request.`
+      )
+    ) {
       return;
     }
 
     try {
       setRetriggeringId(userId);
       const response = await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/trigger?user_id=${userId}`,
+        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/trigger?user_id=${userId}`,
         {
           method: "POST",
         }
@@ -202,8 +242,10 @@ export default function AdminRecommendationsPage() {
 
   const handleBulkCleanup = async () => {
     // Get list of deletable recommendations from current loaded data
-    const deletableRecommendations = recommendations.filter(rec => canDeleteRecommendation(rec));
-    
+    const deletableRecommendations = recommendations.filter((rec) =>
+      canDeleteRecommendation(rec)
+    );
+
     if (deletableRecommendations.length === 0) {
       toast.error("No recommendations eligible for cleanup on current page");
       return;
@@ -222,11 +264,14 @@ export default function AdminRecommendationsPage() {
 
     for (let i = 0; i < deletableRecommendations.length; i++) {
       const recommendation = deletableRecommendations[i];
-      setCleanupProgress({ current: i + 1, total: deletableRecommendations.length });
+      setCleanupProgress({
+        current: i + 1,
+        total: deletableRecommendations.length,
+      });
 
       try {
         const response = await fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/delete/${recommendation.recommendation_id}`,
+          `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/delete/${recommendation.recommendation_id}`,
           {
             method: "DELETE",
           }
@@ -235,17 +280,22 @@ export default function AdminRecommendationsPage() {
         if (response.ok) {
           successCount++;
         } else {
-          console.error(`Failed to delete recommendation ${recommendation.recommendation_id}`);
+          console.error(
+            `Failed to delete recommendation ${recommendation.recommendation_id}`
+          );
           failureCount++;
         }
       } catch (error) {
-        console.error(`Error deleting recommendation ${recommendation.recommendation_id}:`, error);
+        console.error(
+          `Error deleting recommendation ${recommendation.recommendation_id}:`,
+          error
+        );
         failureCount++;
       }
 
       // Small delay between requests to avoid overwhelming the server
       if (i < deletableRecommendations.length - 1) {
-        await new Promise(resolve => setTimeout(resolve, 100));
+        await new Promise((resolve) => setTimeout(resolve, 100));
       }
     }
 
@@ -254,7 +304,9 @@ export default function AdminRecommendationsPage() {
 
     // Show results
     if (successCount > 0) {
-      toast.success(`Cleanup completed: ${successCount} recommendations deleted${failureCount > 0 ? `, ${failureCount} failed` : ''}`);
+      toast.success(
+        `Cleanup completed: ${successCount} recommendations deleted${failureCount > 0 ? `, ${failureCount} failed` : ""}`
+      );
     } else {
       toast.error(`Cleanup failed: Unable to delete any recommendations`);
     }
@@ -263,48 +315,57 @@ export default function AdminRecommendationsPage() {
     fetchRecommendations(currentPage, searchTerm);
   };
 
-  const fetchRecommendations = useCallback(async (page = 1, search = "") => {
-    try {
-      setIsLoading(true);
-      const offset = (page - 1) * limit;
-      
-      // Build the URL with search parameter
-      const searchParam = search.trim() ? `&search=${encodeURIComponent(search.trim())}` : '';
-      
-      // Fetch recommendations and status stats in parallel
-      const [recommendationsResponse] = await Promise.all([
-        fetchWithAuth(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/v1/recommendations/admin/all-recommendations?limit=${limit}&offset=${offset}${searchParam}`,
-          {
-            method: "GET",
+  const fetchRecommendations = useCallback(
+    async (page = 1, search = "") => {
+      try {
+        setIsLoading(true);
+        const offset = (page - 1) * limit;
+
+        // Build the URL with search parameter
+        const searchParam = search.trim()
+          ? `&search=${encodeURIComponent(search.trim())}`
+          : "";
+
+        // Fetch recommendations and status stats in parallel
+        const [recommendationsResponse] = await Promise.all([
+          fetchWithAuth(
+            `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/recommendations/admin/all-recommendations?limit=${limit}&offset=${offset}${searchParam}`,
+            {
+              method: "GET",
+            }
+          ),
+          fetchStatusStats(), // Fetch comprehensive status stats
+        ]);
+
+        if (!recommendationsResponse.ok) {
+          if (recommendationsResponse.status === 403) {
+            toast.error(
+              "You don't have permission to view all recommendations"
+            );
+          } else {
+            toast.error("Failed to fetch recommendations");
           }
-        ),
-        fetchStatusStats() // Fetch comprehensive status stats
-      ]);
-
-      if (!recommendationsResponse.ok) {
-        if (recommendationsResponse.status === 403) {
-          toast.error("You don't have permission to view all recommendations");
-        } else {
-          toast.error("Failed to fetch recommendations");
+          return;
         }
-        return;
-      }
 
-      const data: ApiResponse = await recommendationsResponse.json();
-      
-      setRecommendations(data.recommendations);
-      setTotalRecommendations(data.total_recommendations);
-      setFilteredTotal(data.total_recommendations); // Backend handles filtering, so this is the filtered total
-      
-      toast.success(`Loaded ${data.returned_count} recommendations${search.trim() ? ` (filtered)` : ''}`);
-    } catch (error) {
-      console.error("Error fetching recommendations:", error);
-      toast.error("Failed to fetch recommendations");
-    } finally {
-      setIsLoading(false);
-    }
-  }, [limit, fetchStatusStats]);
+        const data: ApiResponse = await recommendationsResponse.json();
+
+        setRecommendations(data.recommendations);
+        setTotalRecommendations(data.total_recommendations);
+        setFilteredTotal(data.total_recommendations); // Backend handles filtering, so this is the filtered total
+
+        toast.success(
+          `Loaded ${data.returned_count} recommendations${search.trim() ? ` (filtered)` : ""}`
+        );
+      } catch (error) {
+        console.error("Error fetching recommendations:", error);
+        toast.error("Failed to fetch recommendations");
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [limit, fetchStatusStats]
+  );
 
   useEffect(() => {
     fetchRecommendations(currentPage, searchTerm);
@@ -329,21 +390,29 @@ export default function AdminRecommendationsPage() {
     <div className="container mx-auto p-4 space-y-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">All Recommendations</h1>
+          <h1 className="text-2xl font-bold tracking-tight">
+            All Recommendations
+          </h1>
           <p className="text-sm text-muted-foreground">
             {searchTerm.trim() ? (
-              <>Search: "{searchTerm}" • {totalRecommendations} found • Page {currentPage} of {totalPages}</>
+              <>
+                Search: "{searchTerm}" • {totalRecommendations} found • Page{" "}
+                {currentPage} of {totalPages}
+              </>
             ) : (
-              <>System-wide view • {totalRecommendations} total • Page {currentPage} of {totalPages}</>
+              <>
+                System-wide view • {totalRecommendations} total • Page{" "}
+                {currentPage} of {totalPages}
+              </>
             )}
           </p>
         </div>
-        
+
         <div className="flex items-center gap-2">
-          <Button 
-            onClick={handleBulkCleanup} 
-            variant="destructive" 
-            size="sm" 
+          <Button
+            onClick={handleBulkCleanup}
+            variant="destructive"
+            size="sm"
             disabled={isLoading || isCleaningUp}
           >
             {isCleaningUp ? (
@@ -351,16 +420,20 @@ export default function AdminRecommendationsPage() {
             ) : (
               <Eraser className="h-4 w-4 mr-2" />
             )}
-            {isCleaningUp ? `Cleaning ${cleanupProgress.current}/${cleanupProgress.total}` : 'Cleanup'}
+            {isCleaningUp
+              ? `Cleaning ${cleanupProgress.current}/${cleanupProgress.total}`
+              : "Cleanup"}
           </Button>
-          
-          <Button 
-            onClick={handleRefresh} 
-            variant="outline" 
-            size="sm" 
+
+          <Button
+            onClick={handleRefresh}
+            variant="outline"
+            size="sm"
             disabled={isLoading || isCleaningUp}
           >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
+            <RefreshCw
+              className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`}
+            />
             Refresh
           </Button>
         </div>
@@ -372,7 +445,7 @@ export default function AdminRecommendationsPage() {
           placeholder="Search users, statuses, universities..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+          onKeyPress={(e) => e.key === "Enter" && handleSearch()}
           className="flex-1"
         />
         <Button onClick={handleSearch} size="sm" disabled={isLoading}>
@@ -384,18 +457,22 @@ export default function AdminRecommendationsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <Card className="p-3">
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium text-muted-foreground">All-Time Status Counts</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">
+              All-Time Status Counts
+            </h3>
             <div className="flex flex-wrap gap-1">
               {Object.entries(statusCountsAll).length > 0 ? (
                 Object.entries(statusCountsAll)
-                  .sort(([,a], [,b]) => b - a) // Sort by count descending
+                  .sort(([, a], [, b]) => b - a) // Sort by count descending
                   .map(([status, count]) => (
                     <Badge key={status} variant="outline" className="text-xs">
                       {status}: {count}
                     </Badge>
                   ))
               ) : (
-                <p className="text-xs text-muted-foreground">No recommendations yet</p>
+                <p className="text-xs text-muted-foreground">
+                  No recommendations yet
+                </p>
               )}
             </div>
           </div>
@@ -403,18 +480,22 @@ export default function AdminRecommendationsPage() {
 
         <Card className="p-3">
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium text-muted-foreground">Last 24 Hours</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Last 24 Hours
+            </h3>
             <div className="flex flex-wrap gap-1">
               {Object.entries(statusCounts24h).length > 0 ? (
                 Object.entries(statusCounts24h)
-                  .sort(([,a], [,b]) => b - a) // Sort by count descending
+                  .sort(([, a], [, b]) => b - a) // Sort by count descending
                   .map(([status, count]) => (
                     <Badge key={status} variant="secondary" className="text-xs">
                       {status}: {count}
                     </Badge>
                   ))
               ) : (
-                <p className="text-xs text-muted-foreground">No recent recommendations</p>
+                <p className="text-xs text-muted-foreground">
+                  No recent recommendations
+                </p>
               )}
             </div>
           </div>
@@ -422,12 +503,19 @@ export default function AdminRecommendationsPage() {
 
         <Card className="p-3">
           <div className="flex flex-col gap-2">
-            <h3 className="text-sm font-medium text-muted-foreground">Current Page Cleanup</h3>
+            <h3 className="text-sm font-medium text-muted-foreground">
+              Current Page Cleanup
+            </h3>
             <div className="flex items-center gap-2">
               {!isLoading ? (
                 <>
                   <Badge variant="destructive" className="text-xs">
-                    {recommendations.filter(rec => canDeleteRecommendation(rec)).length} eligible for cleanup
+                    {
+                      recommendations.filter((rec) =>
+                        canDeleteRecommendation(rec)
+                      ).length
+                    }{" "}
+                    eligible for cleanup
                   </Badge>
                   <p className="text-xs text-muted-foreground">
                     of {recommendations.length} shown
@@ -446,17 +534,20 @@ export default function AdminRecommendationsPage() {
         <Card className="p-4">
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-medium">Cleaning up recommendations...</h3>
+              <h3 className="text-sm font-medium">
+                Cleaning up recommendations...
+              </h3>
               <Badge variant="secondary" className="text-xs">
                 {cleanupProgress.current} of {cleanupProgress.total}
               </Badge>
             </div>
-            <Progress 
-              value={(cleanupProgress.current / cleanupProgress.total) * 100} 
+            <Progress
+              value={(cleanupProgress.current / cleanupProgress.total) * 100}
               className="w-full h-2"
             />
             <p className="text-xs text-muted-foreground">
-              Deleting recommendation {cleanupProgress.current} of {cleanupProgress.total}. Please wait...
+              Deleting recommendation {cleanupProgress.current} of{" "}
+              {cleanupProgress.total}. Please wait...
             </p>
           </div>
         </Card>
@@ -479,7 +570,9 @@ export default function AdminRecommendationsPage() {
                 <AlertCircle className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
                 <p className="font-medium">No recommendations found</p>
                 <p className="text-sm text-muted-foreground">
-                  {searchTerm ? "Try adjusting your search criteria" : "No recommendations exist in the system yet"}
+                  {searchTerm
+                    ? "Try adjusting your search criteria"
+                    : "No recommendations exist in the system yet"}
                 </p>
               </div>
             </Card>
@@ -497,17 +590,26 @@ export default function AdminRecommendationsPage() {
                         <User className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                         <div>
                           <p className="font-medium">
-                            {recommendation.user.first_name} {recommendation.user.last_name}
+                            {recommendation.user.first_name}{" "}
+                            {recommendation.user.last_name}
                           </p>
                           <p className="text-xs text-muted-foreground">
-                            {recommendation.user.email} • {formatDistanceToNow(new Date(recommendation.created_at), { addSuffix: true })}
+                            {recommendation.user.email} •{" "}
+                            {formatDistanceToNow(
+                              new Date(recommendation.created_at),
+                              { addSuffix: true }
+                            )}
                           </p>
                         </div>
                       </div>
-                      
+
                       <div className="flex items-center gap-2 flex-shrink-0">
-                        <Badge 
-                          variant={getStatusBadgeVariant(recommendation.status_details) as any}
+                        <Badge
+                          variant={
+                            getStatusBadgeVariant(
+                              recommendation.status_details
+                            ) as any
+                          }
                           className="flex items-center gap-1 text-xs"
                         >
                           {getStatusIcon(recommendation.status_details)}
@@ -519,16 +621,18 @@ export default function AdminRecommendationsPage() {
                       </div>
                     </div>
                   </AccordionTrigger>
-                  
+
                   <AccordionContent className="pt-2 pb-3">
                     <div className="space-y-3">
                       {/* Action Buttons */}
                       <div className="flex items-center gap-1 p-2 bg-muted/30 rounded">
                         <Button
-                          onClick={() => handleRetriggerRecommendation(
-                            recommendation.user.id, 
-                            `${recommendation.user.first_name} ${recommendation.user.last_name}`
-                          )}
+                          onClick={() =>
+                            handleRetriggerRecommendation(
+                              recommendation.user.id,
+                              `${recommendation.user.first_name} ${recommendation.user.last_name}`
+                            )
+                          }
                           disabled={retriggeringId === recommendation.user.id}
                           size="sm"
                           variant="outline"
@@ -541,11 +645,17 @@ export default function AdminRecommendationsPage() {
                           )}
                           Re-trigger
                         </Button>
-                        
+
                         {canDeleteRecommendation(recommendation) && (
                           <Button
-                            onClick={() => handleDeleteRecommendation(recommendation.recommendation_id)}
-                            disabled={deletingId === recommendation.recommendation_id}
+                            onClick={() =>
+                              handleDeleteRecommendation(
+                                recommendation.recommendation_id
+                              )
+                            }
+                            disabled={
+                              deletingId === recommendation.recommendation_id
+                            }
                             size="sm"
                             variant="destructive"
                             className="text-xs h-6 px-2 py-1"
@@ -558,39 +668,53 @@ export default function AdminRecommendationsPage() {
                             Delete
                           </Button>
                         )}
-                        
+
                         {!canDeleteRecommendation(recommendation) && (
                           <p className="text-xs text-muted-foreground italic">
-                            Cannot delete {recommendation.status_details.is_success ? 'completed' : 'processing'} recommendations
+                            Cannot delete{" "}
+                            {recommendation.status_details.is_success
+                              ? "completed"
+                              : "processing"}{" "}
+                            recommendations
                           </p>
                         )}
                       </div>
 
                       {/* User Details */}
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-2 p-2 bg-muted/30 rounded text-xs">
-                        <div>👤 <strong>User ID:</strong> {recommendation.user.id}</div>
-                        <div>📝 <strong>Rec ID:</strong> {recommendation.recommendation_id.slice(-8)}</div>
+                        <div>
+                          👤 <strong>User ID:</strong> {recommendation.user.id}
+                        </div>
+                        <div>
+                          📝 <strong>Rec ID:</strong>{" "}
+                          {recommendation.recommendation_id.slice(-8)}
+                        </div>
                       </div>
-                      
+
                       {/* Status Message */}
                       {recommendation.status_details.message && (
                         <p className="text-sm text-muted-foreground italic">
                           {recommendation.status_details.message}
                         </p>
                       )}
-                      
+
                       {/* Universities */}
                       {recommendation.universities.length > 0 && (
                         <div>
-                          <h4 className="font-medium mb-2 text-sm">Universities ({recommendation.universities.length}):</h4>
+                          <h4 className="font-medium mb-2 text-sm">
+                            Universities ({recommendation.universities.length}):
+                          </h4>
                           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                             {recommendation.universities.map((uni, index) => (
-                              <div key={index} className="p-2 border rounded space-y-1 text-xs">
+                              <div
+                                key={index}
+                                className="p-2 border rounded space-y-1 text-xs"
+                              >
                                 <div className="flex justify-between items-start">
                                   <p className="font-medium leading-tight text-sm">
                                     {uni.university.name}
                                   </p>
-                                  <Badge 
+                                  <Badge
                                     className={`text-xs ${getClassificationColor(uni.classification)}`}
                                     variant="outline"
                                   >
@@ -599,7 +723,9 @@ export default function AdminRecommendationsPage() {
                                 </div>
                                 <div className="flex justify-between items-center text-xs text-muted-foreground">
                                   <span>{uni.university.state || "—"}</span>
-                                  <span className="font-medium">{uni.user_score.toFixed(1)}%</span>
+                                  <span className="font-medium">
+                                    {uni.user_score.toFixed(1)}%
+                                  </span>
                                 </div>
                               </div>
                             ))}
@@ -626,7 +752,7 @@ export default function AdminRecommendationsPage() {
           >
             Previous
           </Button>
-          
+
           <div className="flex items-center gap-1">
             {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
               let pageNumber;
@@ -653,7 +779,7 @@ export default function AdminRecommendationsPage() {
               );
             })}
           </div>
-          
+
           <Button
             variant="outline"
             size="sm"
