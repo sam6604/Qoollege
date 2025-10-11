@@ -484,6 +484,7 @@ export async function POST(request: NextRequest) {
               .describe("Specific feature to get information about (e.g., 'test_prep', 'essay_genie', 'taskboard', 'recommendations', 'settings', 'preferences', 'upgrade_subscription', 'support', 'ollie_chat', 'explore_colleges'). If not specified, returns overview of all features."),
             query: z
               .string()
+              .optional()
               .describe("The specific question or information needed about the platform or feature (e.g., 'how to use essay genie', 'what features are premium', 'how to navigate to test prep')"),
           }),
           execute: async ({ feature, query }) => {
@@ -494,13 +495,13 @@ export async function POST(request: NextRequest) {
                 return {
                   feature: feature,
                   information: featureData,
-                  query_context: query,
+                  query_context: query || `Information about ${feature}`,
                   available_features: Object.keys(platformDocs),
                 };
               }
 
               // If no specific feature, return overview based on query content
-              const queryLower = query.toLowerCase();
+              const queryLower = (query || "").toLowerCase();
               const relevantFeatures: string[] = [];
 
               // Smart feature detection based on query keywords
@@ -536,7 +537,7 @@ export async function POST(request: NextRequest) {
                 return {
                   relevant_features: relevantFeatures,
                   information: relevantData,
-                  query_context: query,
+                  query_context: query || "Platform feature information",
                   total_features_available: Object.keys(platformDocs).length,
                 };
               }
@@ -552,14 +553,14 @@ export async function POST(request: NextRequest) {
               return {
                 type: "platform_overview",
                 features_overview: featuresOverview,
-                query_context: query,
+                query_context: query || "Platform overview",
                 message: "Here's an overview of all Qoollege platform features. Ask about specific features for detailed information.",
               };
             } catch (error) {
               console.error("Error accessing platform documentation:", error);
               return {
                 error: "Unable to access platform documentation at this time.",
-                query_context: query,
+                query_context: query || "Platform information request",
               };
             }
           },
