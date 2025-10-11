@@ -1,3 +1,4 @@
+
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool, convertToCoreMessages, APICallError } from "ai";
 import { z } from "zod";
@@ -10,6 +11,7 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq, desc, ilike, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import platformDocs from "@/data/platform-docs.json";
 
 export const maxDuration = 60;
 
@@ -331,9 +333,9 @@ export async function POST(request: NextRequest) {
               summary,
               profileSummary: formattedUserData
                 ? {
-                    name: (formattedUserData as any).basicInfo?.name,
-                    interests: (formattedUserData as any).interests,
-                  }
+                  name: (formattedUserData as any).basicInfo?.name,
+                  interests: (formattedUserData as any).interests,
+                }
                 : null,
             };
           },
@@ -469,6 +471,97 @@ export async function POST(request: NextRequest) {
               },
               satOptional: university.satOptional,
             };
+          },
+        }),
+
+        getPlatformInfo: tool({
+          description:
+            "Get detailed information about Qoollege platform features, how to use specific tools, navigation paths, and functionality explanations.",
+          parameters: z.object({
+            feature: z
+              .string()
+              .optional()
+              .describe("Specific feature to get information about (e.g., 'test_prep', 'essay_genie', 'taskboard', 'recommendations', 'settings', 'preferences', 'upgrade_subscription', 'support', 'ollie_chat', 'explore_colleges'). If not specified, returns overview of all features."),
+            query: z
+              .string()
+              .describe("The specific question or information needed about the platform or feature (e.g., 'how to use essay genie', 'what features are premium', 'how to navigate to test prep')"),
+          }),
+          execute: async ({ feature, query }) => {
+            try {
+              // If specific feature is requested, return detailed info for that feature
+              if (feature && platformDocs[feature as keyof typeof platformDocs]) {
+                const featureData = platformDocs[feature as keyof typeof platformDocs];
+                return {
+                  feature: feature,
+                  information: featureData,
+                  query_context: query,
+                  available_features: Object.keys(platformDocs),
+                };
+              }
+
+              // If no specific feature, return overview based on query content
+              const queryLower = query.toLowerCase();
+              const relevantFeatures: string[] = [];
+
+              // Smart feature detection based on query keywords
+              const featureKeywords = {
+                test_prep: ['test', 'sat', 'practice', 'exam', 'score', 'prep'],
+                essay_genie: ['essay', 'writing', 'genie', 'application', 'draft'],
+                taskboard: ['task', 'todo', 'checklist', 'organize', 'plan'],
+                recommendations: ['recommend', 'college', 'match', 'suggest', 'find'],
+                settings: ['settings', 'profile', 'account', 'personal', 'information'],
+                preferences: ['preferences', 'prefer', 'choice', 'selection'],
+                upgrade_subscription: ['upgrade', 'premium', 'subscription', 'pay', 'pricing'],
+                support: ['help', 'support', 'question', 'issue', 'contact'],
+                ollie_chat: ['ollie', 'chat', 'ai', 'advisor', 'assistant'],
+                explore_colleges: ['explore', 'search', 'colleges', 'universities', 'filter'],
+              };
+
+              // Find relevant features based on query
+              for (const [featureName, keywords] of Object.entries(featureKeywords)) {
+                if (keywords.some(keyword => queryLower.includes(keyword))) {
+                  relevantFeatures.push(featureName);
+                }
+              }
+
+              // If relevant features found, return those specific features
+              if (relevantFeatures.length > 0) {
+                const relevantData: Record<string, any> = {};
+                relevantFeatures.forEach(featureName => {
+                  if (platformDocs[featureName as keyof typeof platformDocs]) {
+                    relevantData[featureName] = platformDocs[featureName as keyof typeof platformDocs];
+                  }
+                });
+
+                return {
+                  relevant_features: relevantFeatures,
+                  information: relevantData,
+                  query_context: query,
+                  total_features_available: Object.keys(platformDocs).length,
+                };
+              }
+
+              // Fallback: return overview of all available features
+              const featuresOverview = Object.entries(platformDocs).map(([key, value]) => ({
+                feature_key: key,
+                title: value.page_title,
+                navigation_path: value.navigation_path,
+                description: value.description,
+              }));
+
+              return {
+                type: "platform_overview",
+                features_overview: featuresOverview,
+                query_context: query,
+                message: "Here's an overview of all Qoollege platform features. Ask about specific features for detailed information.",
+              };
+            } catch (error) {
+              console.error("Error accessing platform documentation:", error);
+              return {
+                error: "Unable to access platform documentation at this time.",
+                query_context: query,
+              };
+            }
           },
         }),
       },
