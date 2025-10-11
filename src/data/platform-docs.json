@@ -1,0 +1,1870 @@
+{
+  "explore_colleges": {
+    "page_title": "Explore Colleges",
+    "navigation_path": "/universities",
+    "description": "Find and compare colleges using advanced search filters to discover schools that match your academic profile and preferences.",
+    "key_features": {
+      "search_and_filter": {
+        "name": "College Search",
+        "description": "Search for colleges by name with instant results as you type"
+      },
+      "academic_filters": {
+        "name": "Academic Requirements",
+        "description": "Filter by test scores (SAT 400-1600, ACT 0-36), GPA requirements (0.0-4.0), admission rates, and graduation rates"
+      },
+      "school_type_filter": {
+        "name": "School Type",
+        "description": "Choose between Public, Private, Private Non-Profit, For-Profit, or Proprietary institutions"
+      },
+      "location_filter": {
+        "name": "Location Search",
+        "description": "Filter colleges by state with searchable dropdown of all US states"
+      },
+      "comparison_tool": {
+        "name": "College Comparison",
+        "description": "Compare up to 3 colleges side-by-side to evaluate their differences"
+      },
+      "pagination": {
+        "name": "Browse Results",
+        "description": "View results in pages with options for 10, 20, or 50 colleges per page"
+      }
+    },
+    "user_experience": {
+      "step_1": "Use the search bar to find specific colleges or browse all available options",
+      "step_2": "Apply filters based on your academic profile (test scores, GPA) and preferences (location, school type)",
+      "step_3": "Review college cards showing key information like admission rates, test score ranges, and basic details",
+      "step_4": "Add interesting colleges to your comparison list (up to 3 at a time)",
+      "step_5": "Click on any college card to view detailed information and statistics"
+    },
+    "filter_details": {
+      "sat_scores": "Filter by SAT score range from 400 to 1600 in 10-point increments",
+      "act_scores": "Filter by ACT score range from 0 to 36 in 1-point increments",
+      "gpa_requirements": "Filter by GPA requirements from 0.0 to 4.0 in 0.1 increments",
+      "admission_rates": "Filter by admission percentage from 0% to 100%",
+      "graduation_rates": "Filter by graduation percentage from 0% to 100%",
+      "school_ownership": "Select between different types of institutions (public, private, etc.)",
+      "geographic_location": "Choose from all 50 US states with searchable dropdown"
+    },
+    "interface_features": {
+      "responsive_design": "Works on desktop and mobile devices with adaptive layout",
+      "real_time_filtering": "Apply filters and see results update instantly",
+      "loading_states": "Visual feedback when applying filters or loading new results",
+      "clear_filters": "Easy reset button to clear all applied filters",
+      "active_filter_display": "See which filters are currently active at the top of the filter panel"
+    },
+    "college_information_displayed": {
+      "basic_info": "College name, location (city, state), and logo/image",
+      "academic_stats": "Admission rate, average test scores (SAT/ACT), and graduation rate",
+      "school_type": "Whether the institution is public, private, etc.",
+      "key_metrics": "Important statistics formatted for easy comparison"
+    }
+  },
+  "ollie_chat": {
+    "page_title": "Ollie - Your AI College Advisor",
+    "navigation_path": "/ollie",
+    "description": "Chat with Ollie, your personal AI college counselor who provides 24/7 guidance, personalized recommendations, and detailed college information to help you navigate your college journey.",
+    "key_features": {
+      "ai_college_counselor": {
+        "name": "AI College Counseling",
+        "description": "Get instant, personalized guidance from Ollie, trained specifically to help with college planning and applications"
+      },
+      "university_information": {
+        "name": "Detailed College Information",
+        "description": "Ask about any specific college and get comprehensive details including admission stats, test scores, deadlines, and more"
+      },
+      "personalized_recommendations": {
+        "name": "Smart Recommendations",
+        "description": "Receive personalized college suggestions based on your academic profile, interests, and preferences"
+      },
+      "platform_guidance": {
+        "name": "Platform Navigation Help",
+        "description": "Get help using Qoollege features like Essay Genie, Test Prep, Taskboard, and other tools"
+      },
+      "conversation_history": {
+        "name": "Chat History",
+        "description": "Access your previous conversations with Ollie to continue where you left off"
+      },
+      "real_time_responses": {
+        "name": "Instant Answers",
+        "description": "Get immediate responses to your questions with real-time typing indicators"
+      }
+    },
+    "what_ollie_can_help_with": {
+      "college_search": "Find colleges that match your academic profile and interests",
+      "college_information": "Get detailed information about specific universities including admission requirements, test scores, and deadlines",
+      "personalized_recommendations": "Receive tailored college suggestions based on your profile and preferences",
+      "application_planning": "Get guidance on application timelines, requirements, and strategies",
+      "platform_navigation": "Learn how to use Qoollege's tools and features effectively",
+      "general_counseling": "Receive supportive guidance on college planning and decision-making"
+    },
+    "user_experience": {
+      "step_1": "Type your question or topic into the chat input field",
+      "step_2": "Send your message and watch Ollie's typing indicator as they formulate a response",
+      "step_3": "Read Ollie's detailed, personalized response with relevant information and suggestions",
+      "step_4": "Continue the conversation with follow-up questions or new topics",
+      "step_5": "Access your chat history anytime to review previous conversations"
+    },
+    "ai_capabilities": {
+      "smart_tool_usage": "Automatically accesses the right information sources (recommendations, university database, platform docs) based on your questions",
+      "personalized_responses": "Uses your profile information to provide tailored advice and suggestions",
+      "contextual_understanding": "Remembers conversation context and provides relevant follow-up suggestions",
+      "comprehensive_formatting": "Presents information in clear, organized formats with headings, bullet points, and important details highlighted",
+      "proactive_assistance": "Offers additional help and suggests next steps based on your questions"
+    },
+    "conversation_examples": {
+      "college_search": "Ask: 'What colleges should I apply to?' - Ollie provides personalized recommendations based on your profile",
+      "specific_college_info": "Ask: 'Tell me about Stanford University' - Get detailed admission stats, requirements, and key information",
+      "platform_help": "Ask: 'How do I use Essay Genie?' - Receive step-by-step guidance on platform features",
+      "application_advice": "Ask: 'When should I start my applications?' - Get timeline guidance and planning tips",
+      "comparison_questions": "Ask: 'Harvard vs Yale for engineering' - Compare colleges based on specific criteria"
+    },
+    "interface_features": {
+      "welcome_message": "Friendly greeting when you start chatting, personalized with your name",
+      "typing_indicators": "Visual feedback showing when Ollie is thinking and responding",
+      "message_timestamps": "See when each message was sent for easy reference",
+      "responsive_design": "Works seamlessly on desktop and mobile devices",
+      "scroll_management": "Automatically scrolls to show new messages as they arrive",
+      "input_validation": "Character limit indicators and smart input handling"
+    },
+    "subscription_features": {
+      "free_users": {
+        "message_limit": "10 messages per account lifetime",
+        "progress_tracking": "Visual indicator showing remaining messages",
+        "upgrade_prompts": "Clear options to upgrade for unlimited access"
+      },
+      "premium_users": {
+        "unlimited_messages": "No restrictions on chat conversations",
+        "full_access": "Complete access to all of Ollie's capabilities and knowledge"
+      }
+    },
+    "data_sources": {
+      "university_database": "Access to comprehensive college information including admission stats, test scores, and deadlines",
+      "user_profile": "Uses your academic information, interests, and preferences for personalized advice",
+      "recommendation_engine": "Connects to your saved college recommendations and match analysis",
+      "platform_documentation": "Complete knowledge of Qoollege features and how to use them"
+    },
+    "response_quality": {
+      "accuracy": "Based on real college data and your actual profile information",
+      "personalization": "Tailored specifically to your academic background and interests",
+      "formatting": "Clear organization with headings, bullet points, and highlighted key information",
+      "actionability": "Includes specific next steps and practical guidance",
+      "follow_up": "Suggests related questions and additional areas to explore"
+    }
+  },
+  "test_prep": {
+    "page_title": "Test Prep - SAT Practice Tests",
+    "navigation_path": "/test-prep",
+    "description": "Take timed SAT practice tests with detailed analytics, performance tracking, and personalized insights to improve your standardized test scores.",
+    "key_features": {
+      "practice_tests": {
+        "name": "SAT Practice Tests",
+        "description": "Take realistic, timed SAT tests with questions covering EBRW (Evidence-Based Reading and Writing) and Math sections"
+      },
+      "subject_selection": {
+        "name": "Subject Customization",
+        "description": "Choose which subjects to practice - EBRW, Math, or both - based on your study needs"
+      },
+      "detailed_analytics": {
+        "name": "Performance Analytics",
+        "description": "Track your progress with comprehensive statistics, accuracy trends, and subject mastery insights"
+      },
+      "answer_review": {
+        "name": "Answer Review & Analysis",
+        "description": "Review all questions after completing tests with explanations, correct answers, and detailed analysis"
+      },
+      "progress_tracking": {
+        "name": "Score History & Trends",
+        "description": "Monitor your improvement over time with score trends, consistency tracking, and performance insights"
+      },
+      "timed_testing": {
+        "name": "Realistic Timing",
+        "description": "Experience authentic test conditions with countdown timers and auto-submission when time expires"
+      }
+    },
+    "test_taking_experience": {
+      "step_1": "Choose your subjects (EBRW, Math, or both) and click 'Start New Test'",
+      "step_2": "Read the instructions and keyboard shortcuts, then begin your timed test",
+      "step_3": "Answer questions with auto-save, flag difficult questions, and navigate using the question grid",
+      "step_4": "Submit your test or let it auto-submit when time expires",
+      "step_5": "View detailed results with subject breakdowns and performance metrics",
+      "step_6": "Review all questions and answers with detailed explanations and analysis"
+    },
+    "test_interface_features": {
+      "question_navigation": "Navigate between questions using arrow keys, question grid, or navigation buttons",
+      "auto_save": "Answers save automatically - no need to worry about losing progress",
+      "flagging_system": "Flag questions for review using the 'F' key or flag button",
+      "keyboard_shortcuts": "Full keyboard support (← → for navigation, 1-4 for answers, F for flagging)",
+      "countdown_timer": "Real-time timer with color-coded warnings (blue → amber → red as time runs low)",
+      "progress_indicators": "Visual progress bar and question completion status",
+      "responsive_design": "Works on desktop and mobile with optimized layouts"
+    },
+    "subscription_model": {
+      "free_users": {
+        "test_limit": "3 mini practice tests per account",
+        "test_type": "Shorter practice sessions to experience the platform",
+        "features": "Basic results and review functionality",
+        "upgrade_prompts": "Clear upgrade path when limit is reached"
+      },
+      "premium_users": {
+        "unlimited_tests": "Unlimited full-length SAT practice tests",
+        "test_type": "Complete, realistic SAT practice experiences",
+        "advanced_analytics": "Detailed performance tracking and insights",
+        "full_features": "Access to all analytics, trends, and review features"
+      }
+    },
+    "performance_analytics": {
+      "overview_metrics": {
+        "total_tests": "Count of tests taken and completed",
+        "average_score": "Overall performance average across all completed tests",
+        "best_score": "Highest score achieved to date",
+        "completion_rate": "Percentage of started tests that were completed",
+        "total_study_time": "Cumulative time spent in practice tests",
+        "improvement_trend": "Whether scores are improving, declining, or stable"
+      },
+      "detailed_trends": {
+        "accuracy_over_time": "Track answer accuracy percentage across multiple test sessions",
+        "consistency_scoring": "Measure how consistent your performance is across tests",
+        "time_per_question": "Average time spent on questions to identify pacing issues",
+        "subject_performance": "Compare performance between EBRW and Math sections"
+      },
+      "subject_mastery": {
+        "accuracy_by_subject": "Detailed breakdown of correct/incorrect answers by subject area",
+        "mastery_levels": "Beginner, Intermediate, or Advanced classification based on performance",
+        "confidence_scores": "Data-driven confidence ratings for each subject area",
+        "improvement_areas": "Specific categories where additional practice is recommended"
+      }
+    },
+    "test_states_and_flow": {
+      "not_started": "Test created but not yet begun - shows 'Start' button",
+      "in_progress": "Test actively being taken - shows 'Resume' button and countdown timer",
+      "completed": "Test finished - shows 'Results' and 'Review' buttons",
+      "expired": "Test time ran out - automatically submitted and marked as completed"
+    },
+    "results_and_review": {
+      "immediate_results": {
+        "overall_score": "Total score and percentage correct",
+        "subject_breakdown": "Performance by EBRW and Math with individual scores",
+        "question_summary": "Total questions, correct answers, and accuracy percentage",
+        "time_analysis": "Time spent on test and average time per question"
+      },
+      "detailed_review": {
+        "question_by_question": "Review every question with your answer, correct answer, and explanation",
+        "answer_analysis": "See why answers are correct or incorrect with detailed explanations",
+        "performance_patterns": "Identify strengths and weaknesses across different question types",
+        "study_recommendations": "Personalized suggestions for areas to focus on in future study"
+      }
+    },
+    "test_organization": {
+      "chronological_grouping": "Tests grouped by month for easy tracking of recent vs. historical performance",
+      "status_indicators": "Clear visual indicators for test status (not started, in progress, completed)",
+      "quick_actions": "One-click access to start, resume, view results, or review tests",
+      "search_and_filter": "Find specific tests by date, subject, or performance level"
+    },
+    "study_guidance": {
+      "pre_test_instructions": "Clear guidance on test format, timing, and keyboard shortcuts",
+      "real_time_feedback": "Immediate indication of selected answers and flagged questions",
+      "post_test_insights": "Detailed analysis of performance with actionable study recommendations",
+      "progress_motivation": "Visual progress tracking to maintain motivation and show improvement"
+    },
+    "accessibility_features": {
+      "keyboard_navigation": "Full keyboard support for test-taking without mouse",
+      "responsive_interface": "Optimized for desktop, tablet, and mobile devices",
+      "clear_typography": "Easy-to-read fonts and high contrast for better readability",
+      "intuitive_design": "Simple, distraction-free interface focused on test content"
+    }
+  },
+  "recommendations": {
+    "page_title": "Recommendations - AI-Powered College Matches",
+    "navigation_path": "/recommendations",
+    "description": "Get personalized college recommendations based on your academic profile, preferences, and goals using advanced AI matching algorithms.",
+    "key_features": {
+      "ai_matching_engine": {
+        "name": "Intelligent College Matching",
+        "description": "Advanced AI analyzes your profile to find colleges where you'll thrive academically, socially, and financially"
+      },
+      "classification_system": {
+        "name": "Safe, Target, Reach Classification",
+        "description": "Colleges categorized by admission probability - Safe (high chance), Target (good fit), Reach (stretch goals)"
+      },
+      "personalized_insights": {
+        "name": "Match Reasoning & Insights",
+        "description": "Detailed explanations of why each college is recommended based on your specific profile and preferences"
+      },
+      "comparison_tools": {
+        "name": "Side-by-Side Comparison",
+        "description": "Compare up to 3 recommended colleges with detailed statistics and match analysis"
+      },
+      "dynamic_updates": {
+        "name": "Real-Time Updates",
+        "description": "Recommendations refresh automatically when you update your profile, preferences, or academic information"
+      },
+      "comprehensive_profiles": {
+        "name": "Detailed College Profiles",
+        "description": "Rich information including academics, campus life, financial data, and admission requirements for each recommendation"
+      }
+    },
+    "user_journey": {
+      "setup_phase": {
+        "step_1": "Complete your academic profile with GPA, test scores, and educational background",
+        "step_2": "Set preferences for majors, location, campus culture, financial considerations, and activities",
+        "step_3": "Submit your profile and let the AI recommendation engine analyze your data"
+      },
+      "recommendation_phase": {
+        "step_4": "Receive personalized college matches categorized as Safe, Target, or Reach schools",
+        "step_5": "Review detailed match insights explaining why each college is recommended",
+        "step_6": "Compare colleges side-by-side and explore detailed college profiles"
+      },
+      "refinement_phase": {
+        "step_7": "Update preferences or academic information to refine recommendations",
+        "step_8": "Track changes in recommendations as your profile evolves"
+      }
+    },
+    "recommendation_categories": {
+      "safe_schools": {
+        "description": "Colleges where your academic credentials exceed typical admitted students",
+        "admission_probability": "High likelihood of acceptance (80%+ chance)",
+        "purpose": "Ensure you have solid backup options where you're very likely to be admitted",
+        "characteristics": "Your GPA and test scores are above the college's average ranges"
+      },
+      "target_schools": {
+        "description": "Colleges where your credentials align well with typical admitted students",
+        "admission_probability": "Good chance of acceptance (50-80% chance)",
+        "purpose": "Schools that represent your ideal academic and social fit",
+        "characteristics": "Your profile matches the college's typical admitted student profile"
+      },
+      "reach_schools": {
+        "description": "Highly selective colleges where admission is competitive even with strong credentials",
+        "admission_probability": "Lower chance but worth applying (10-50% chance)",
+        "purpose": "Stretch goals that could be amazing opportunities if admitted",
+        "characteristics": "Prestigious schools where admission is competitive for all applicants"
+      }
+    },
+    "personalization_factors": {
+      "academic_matching": {
+        "gpa_alignment": "Matches your GPA with colleges where you'll be academically competitive",
+        "test_scores": "Considers SAT/ACT scores relative to each college's admitted student ranges",
+        "course_rigor": "Accounts for AP, IB, and honors coursework in admission likelihood",
+        "major_availability": "Ensures recommended colleges offer your preferred academic programs"
+      },
+      "preference_matching": {
+        "geographic_preferences": "Matches location preferences including specific states and regions",
+        "campus_culture": "Considers preferred campus size, setting (urban/suburban/rural), and social environment",
+        "financial_considerations": "Factors in budget constraints and scholarship opportunities",
+        "extracurricular_activities": "Matches athletics, clubs, and activity preferences"
+      },
+      "fit_analysis": {
+        "academic_fit": "Likelihood of academic success based on school's academic intensity",
+        "social_fit": "Campus culture alignment with your preferences and personality",
+        "financial_fit": "Affordability based on tuition, fees, and available financial aid"
+      }
+    },
+    "subscription_access": {
+      "premium_requirement": {
+        "access_level": "Full recommendations feature requires premium subscription",
+        "value_proposition": "Comprehensive AI analysis with detailed insights and unlimited updates",
+        "alternative": "Free users can access the general college search in 'Explore Colleges'"
+      },
+      "premium_benefits": {
+        "unlimited_updates": "Refresh recommendations as many times as needed when updating your profile",
+        "detailed_insights": "Comprehensive match reasoning and fit analysis for each recommendation",
+        "comparison_tools": "Advanced comparison features with detailed statistical breakdowns",
+        "priority_support": "Access to counseling support for recommendation questions"
+      }
+    },
+    "setup_requirements": {
+      "academic_information": {
+        "required_fields": [
+          "GPA (weighted/unweighted)",
+          "High school information",
+          "Test scores (SAT/ACT if available)"
+        ],
+        "optional_enhancements": [
+          "Course rigor (AP/IB/Honors)",
+          "Academic achievements",
+          "Class rank"
+        ],
+        "location_to_update": "Available in Settings under Education section"
+      },
+      "preference_settings": {
+        "required_categories": [
+          "Intended major(s)",
+          "Geographic preferences",
+          "Campus preferences"
+        ],
+        "optional_categories": [
+          "Financial preferences",
+          "Athletics/Activities",
+          "Campus facilities"
+        ],
+        "location_to_update": "Available in dedicated Preferences page"
+      }
+    },
+    "recommendation_display": {
+      "college_cards": {
+        "basic_information": "College name, location, logo, and classification badge",
+        "key_statistics": "Admission rate, student population, tuition range",
+        "match_insights": "Personalized reasoning for why the college is recommended",
+        "quick_actions": "Compare selection, detailed view, and external links"
+      },
+      "detailed_information": {
+        "academics": "Programs offered, student-faculty ratio, graduation rates",
+        "campus_life": "Campus culture, activities, housing information",
+        "admissions": "Application requirements, deadlines, test score ranges",
+        "financial": "Tuition, fees, financial aid availability"
+      },
+      "comparison_features": {
+        "side_by_side": "Compare up to 3 colleges with comprehensive statistics",
+        "match_analysis": "See how your profile aligns with each college's requirements",
+        "decision_support": "Clear data to help inform your college application strategy"
+      }
+    },
+    "recommendation_states": {
+      "processing": {
+        "description": "AI engine is analyzing your profile and generating matches",
+        "user_experience": "Animated processing screen with progress updates",
+        "estimated_time": "Usually completes within a few minutes"
+      },
+      "completed": {
+        "description": "Initial recommendations ready, enrichment data being added",
+        "user_experience": "View recommendations while additional details are being processed",
+        "features_available": "Full recommendation list with basic information"
+      },
+      "fully_enriched": {
+        "description": "Complete recommendations with all detailed insights and analysis",
+        "user_experience": "Full feature access including detailed match reasoning",
+        "features_available": "All recommendation features including advanced insights"
+      },
+      "error_states": {
+        "missing_education": "Academic information needed - redirects to Settings",
+        "missing_preferences": "Preference setup required - redirects to Preferences page",
+        "system_error": "Technical issue with automatic team notification and retry options"
+      }
+    },
+    "dynamic_updates": {
+      "automatic_refresh": {
+        "trigger_events": [
+          "Profile updates",
+          "Preference changes",
+          "Academic information updates"
+        ],
+        "processing_time": "New recommendations typically ready within minutes",
+        "notification": "Success alert when updated recommendations are available"
+      },
+      "real_time_polling": {
+        "active_monitoring": "System automatically checks for recommendation updates",
+        "background_processing": "Updates happen seamlessly without user intervention",
+        "status_tracking": "Clear indication of processing status and completion"
+      }
+    },
+    "guidance_and_support": {
+      "setup_assistance": {
+        "step_by_step": "Clear guidance for completing profile and preference setup",
+        "progress_tracking": "Visual indicators showing completion status",
+        "help_resources": "Links to support documentation and assistance"
+      },
+      "interpretation_help": {
+        "classification_explanation": "Clear explanation of Safe/Target/Reach categories",
+        "match_reasoning": "Detailed insights into why each college is recommended",
+        "application_strategy": "Guidance on building a balanced college list"
+      }
+    }
+  },
+  "taskboard": {
+    "page_title": "Taskboard - College Prep Task Management",
+    "navigation_path": "/taskboard",
+    "description": "Organize and track your college preparation journey with a comprehensive task management system featuring default college prep tasks and custom task creation.",
+    "key_features": {
+      "comprehensive_task_management": {
+        "name": "Complete Task Organization",
+        "description": "Manage all college preparation tasks in one organized, visual dashboard with status tracking and progress monitoring"
+      },
+      "default_college_prep_tasks": {
+        "name": "Pre-Built College Prep Checklist",
+        "description": "Get started instantly with a comprehensive set of default tasks covering academics, testing, applications, and more"
+      },
+      "custom_task_creation": {
+        "name": "Personalized Task Creation",
+        "description": "Create custom tasks tailored to your specific college preparation needs with categorization and detailed descriptions"
+      },
+      "category_organization": {
+        "name": "Smart Task Categorization",
+        "description": "Tasks automatically organized into color-coded categories like Academic Planning, Testing, Applications, Financial Planning, and Extracurriculars"
+      },
+      "progress_tracking": {
+        "name": "Visual Progress Monitoring",
+        "description": "Track task completion status with visual indicators, completion dates, and progress overview across all categories"
+      },
+      "task_interaction": {
+        "name": "Interactive Task Management",
+        "description": "Click tasks for detailed views, add comments, update status, and collaborate on task completion"
+      }
+    },
+    "user_experience": {
+      "getting_started": {
+        "step_1": "Choose between creating default college prep tasks or starting with custom tasks",
+        "step_2": "If using defaults, watch the animated task creation process generate your comprehensive checklist",
+        "step_3": "View tasks organized by categories with color-coded visual organization",
+        "step_4": "Click on any task to view details, add comments, or update status"
+      },
+      "task_management": {
+        "step_5": "Mark tasks as completed directly from the task cards or detailed view",
+        "step_6": "Add comments and notes to tasks for detailed progress tracking",
+        "step_7": "Create new custom tasks using the 'Create Task' button with type selection",
+        "step_8": "Monitor overall progress across all categories and task types"
+      }
+    },
+    "task_categories": {
+      "academic_planning": {
+        "name": "Academic Planning",
+        "description": "Course selection, GPA tracking, and academic goal setting tasks",
+        "color_theme": "Blue",
+        "example_tasks": [
+          "Course Selection",
+          "GPA Tracking",
+          "Academic Goal Setting"
+        ],
+        "purpose": "Ensure strong academic preparation for college admissions"
+      },
+      "testing_assessments": {
+        "name": "Testing & Assessments",
+        "description": "SAT, ACT, AP exam preparation and standardized test planning",
+        "color_theme": "Green",
+        "example_tasks": [
+          "SAT Preparation",
+          "ACT Preparation",
+          "AP Exam Preparation"
+        ],
+        "purpose": "Achieve competitive test scores for college applications"
+      },
+      "application_process": {
+        "name": "Application Process",
+        "description": "Essay writing, application submission, and recommendation letter coordination",
+        "color_theme": "Purple",
+        "example_tasks": [
+          "Essay Writing",
+          "Application Submission",
+          "Recommendation Letters"
+        ],
+        "purpose": "Navigate the college application process efficiently"
+      },
+      "financial_planning": {
+        "name": "Financial Planning",
+        "description": "FAFSA completion, scholarship research, and financial aid planning",
+        "color_theme": "Orange",
+        "example_tasks": [
+          "FAFSA Completion",
+          "Scholarship Research",
+          "Financial Aid Planning"
+        ],
+        "purpose": "Secure funding and financial support for college education"
+      },
+      "extracurriculars": {
+        "name": "Extracurriculars",
+        "description": "Leadership activities, community service, and sports participation",
+        "color_theme": "Pink",
+        "example_tasks": [
+          "Leadership Activities",
+          "Community Service",
+          "Sports & Activities"
+        ],
+        "purpose": "Build a well-rounded profile for college applications"
+      },
+      "research_exploration": {
+        "name": "Research & Exploration",
+        "description": "College research, career exploration, and campus visits",
+        "color_theme": "Indigo",
+        "example_tasks": [
+          "College Research",
+          "Career Exploration",
+          "Campus Visits"
+        ],
+        "purpose": "Make informed decisions about college and career choices"
+      }
+    },
+    "task_status_system": {
+      "pending": {
+        "description": "Task has been created but not yet started",
+        "visual_indicator": "Yellow badge with 'Pending' status",
+        "next_actions": "Review task details and begin work"
+      },
+      "in_progress": {
+        "description": "Task is currently being worked on",
+        "visual_indicator": "Blue badge with 'In Progress' status",
+        "next_actions": "Continue working and add progress comments"
+      },
+      "completed": {
+        "description": "Task has been finished successfully",
+        "visual_indicator": "Green badge with 'Completed' status",
+        "next_actions": "Review completion and move to next tasks"
+      },
+      "on_hold": {
+        "description": "Task is temporarily paused or waiting for dependencies",
+        "visual_indicator": "Gray badge with 'On Hold' status",
+        "next_actions": "Address blocking issues and resume when ready"
+      }
+    },
+    "default_task_system": {
+      "initialization_process": {
+        "trigger": "Click 'Start with Default Tasks' for first-time users",
+        "experience": "Animated 5-second loading process with progress indicators and motivational messaging",
+        "task_generation": "Creates comprehensive college prep checklist with grade-appropriate tasks",
+        "immediate_availability": "All default tasks available immediately after creation"
+      },
+      "task_variety": {
+        "foundational_tasks": "Academic planning, college research, and basic preparation activities",
+        "testing_preparation": "SAT/ACT scheduling, test prep planning, and score improvement tracking",
+        "application_tasks": "Essay planning, recommendation letter coordination, and submission tracking",
+        "financial_tasks": "FAFSA preparation, scholarship research, and aid application tracking",
+        "enrichment_tasks": "Extracurricular planning, leadership development, and community service"
+      },
+      "grade_customization": {
+        "9th_grade": "Foundational tasks like career exploration, study habits, and basic college research",
+        "10th_grade": "Test preparation planning, AP course selection, and activity development",
+        "11th_grade": "Official testing, college visits, and serious application preparation",
+        "12th_grade": "Application submission, financial aid completion, and final decision making"
+      }
+    },
+    "custom_task_creation": {
+      "creation_process": {
+        "access": "Click 'Create Task' button from main taskboard interface",
+        "required_fields": [
+          "Task title",
+          "Task description",
+          "Task type selection"
+        ],
+        "task_type_selection": "Choose from comprehensive list of predefined task types across all categories",
+        "immediate_creation": "Tasks appear immediately in appropriate category after creation"
+      },
+      "customization_options": {
+        "title_description": "Full custom title and detailed description for specific needs",
+        "type_categorization": "Select from 15+ task types across 6 main categories",
+        "status_setting": "Tasks start as 'Pending' and can be updated through the interface",
+        "personal_assignment": "All custom tasks automatically assigned to the student creator"
+      }
+    },
+    "task_interaction_features": {
+      "detailed_task_view": {
+        "access_method": "Click any task card to open detailed dialog view",
+        "information_displayed": [
+          "Full task description",
+          "Creation and update dates",
+          "Current status",
+          "Task type and category"
+        ],
+        "available_actions": [
+          "Mark as completed",
+          "Add comments/notes",
+          "View comment history",
+          "Close detailed view"
+        ]
+      },
+      "commenting_system": {
+        "purpose": "Add notes, progress updates, and detailed information to any task",
+        "functionality": "Real-time comment posting with author attribution and timestamps",
+        "collaboration": "Comments visible to all users with access to the task",
+        "history_tracking": "Complete comment history maintained for each task"
+      },
+      "status_management": {
+        "quick_completion": "One-click 'Mark as Completed' button in detailed view",
+        "optimistic_updates": "Status changes appear immediately with background processing",
+        "success_feedback": "Visual confirmation and success messaging for status changes",
+        "automatic_refresh": "Task lists refresh automatically after status updates"
+      }
+    },
+    "visual_organization": {
+      "category_grouping": {
+        "layout": "Tasks grouped by category in separate sections with color-coded headers",
+        "color_coding": "Each category has unique color theme for easy visual identification",
+        "header_information": "Category names with task counts and visual indicators",
+        "responsive_design": "Adapts to desktop and mobile layouts while maintaining organization"
+      },
+      "task_card_design": {
+        "visual_elements": [
+          "Status badge with color coding",
+          "Task title and description preview",
+          "Creation date and task type",
+          "Quick action indicators"
+        ],
+        "interactive_elements": "Hover effects and click targets for easy interaction",
+        "information_hierarchy": "Clear visual hierarchy with title, description, and metadata",
+        "progress_indicators": "Visual cues showing task status and completion state"
+      }
+    },
+    "subscription_access": {
+      "premium_requirement": {
+        "access_level": "Full taskboard functionality requires premium subscription",
+        "value_proposition": "Comprehensive task management system specifically designed for college preparation",
+        "feature_scope": "All task creation, management, and tracking features included"
+      },
+      "premium_benefits": {
+        "unlimited_tasks": "Create unlimited custom tasks in addition to default task set",
+        "full_categorization": "Access to all task types and categories",
+        "complete_tracking": "Full progress tracking and comment history",
+        "advanced_organization": "Visual organization and status management tools"
+      }
+    },
+    "getting_started_options": {
+      "default_tasks_path": {
+        "best_for": "Students new to college prep who want comprehensive guidance",
+        "experience": "Animated task creation process with motivational messaging",
+        "immediate_value": "Complete college prep checklist ready to use",
+        "customization": "Can add custom tasks after default tasks are created"
+      },
+      "custom_tasks_path": {
+        "best_for": "Students who prefer to build their own task list or have specific needs",
+        "flexibility": "Complete control over task creation and organization",
+        "personalization": "Tailor tasks to individual college prep strategy",
+        "scalability": "Start small and add tasks as needs develop"
+      }
+    },
+    "progress_monitoring": {
+      "completion_tracking": {
+        "visual_indicators": "Clear status badges and completion states for all tasks",
+        "category_progress": "See progress across each category (Academic, Testing, Applications, etc.)",
+        "overall_progress": "Monitor complete college prep progress across all areas",
+        "timeline_awareness": "Track task completion dates and progress over time"
+      },
+      "motivation_features": {
+        "completion_celebrations": "Success messages and positive feedback for task completion",
+        "progress_visualization": "Visual progress indicators showing advancement",
+        "achievement_tracking": "Track accomplishments across different college prep areas",
+        "momentum_building": "Clear visual feedback to maintain motivation and progress"
+      }
+    }
+  },
+  "essay_genie": {
+    "page_title": "Essay Genie",
+    "navigation_path": "/essay-genie",
+    "description": "AI-powered essay writing assistant that helps students craft compelling college application essays through guided reflection questions and personalized draft generation.",
+    "key_features": {
+      "dual_essay_paths": {
+        "name": "Two Essay Writing Approaches",
+        "description": "Choose between General Common App essays (recommended) or University-specific essays for targeted applications"
+      },
+      "ai_draft_generation": {
+        "name": "AI-Powered Draft Creation",
+        "description": "Generate 3 personalized essay drafts based on your responses to guided reflection questions"
+      },
+      "ucq_system": {
+        "name": "University Clarifying Questions (UCQ)",
+        "description": "AI-generated personalized questions that help uncover your unique experiences and perspectives for each essay prompt"
+      },
+      "guided_reflection": {
+        "name": "Guided Writing Process",
+        "description": "Structured approach with thoughtful questions to help you explore and articulate your experiences effectively"
+      },
+      "progress_tracking": {
+        "name": "Essay Progress Management",
+        "description": "Track essays in progress with search, filtering, and status management tools"
+      },
+      "multiple_drafts": {
+        "name": "Multiple Draft Options",
+        "description": "Compare and choose from 3 different AI-generated drafts for each essay prompt"
+      }
+    },
+    "essay_types": {
+      "general_common_app": {
+        "name": "General Common App Essays",
+        "description": "Universal essays accepted by most colleges that focus on personal growth and experiences",
+        "word_limit": "650 words per essay",
+        "essay_categories": {
+          "personal_growth": "Essays about overcoming challenges, learning from failure, and personal development",
+          "leadership": "Essays about leadership experiences, initiative, and impact on others",
+          "academic_passion": "Essays about academic interests, intellectual curiosity, and learning experiences",
+          "diversity": "Essays about background, identity, and unique perspectives you bring to college"
+        },
+        "recommendation": "Recommended path for most students - these essays work for multiple college applications"
+      },
+      "university_specific": {
+        "name": "University-Specific Essays",
+        "description": "Targeted essays tailored to specific universities and their unique prompts",
+        "customization": "Personalized questions and guidance based on individual university requirements",
+        "targeting": "Essays crafted specifically for the culture, values, and expectations of target schools",
+        "application_scope": "Each essay is designed for a specific university application"
+      }
+    },
+    "user_experience": {
+      "step_1": "Choose your essay writing path - General Common App (recommended) or University-specific",
+      "step_2": "Accept terms and conditions for AI essay assistance service",
+      "step_3": "Browse available essay prompts or view essays currently in progress",
+      "step_4": "Select an essay prompt to begin the writing process",
+      "step_5": "Answer personalized University Clarifying Questions (UCQ) with detailed responses",
+      "step_6": "Generate 3 AI-powered essay drafts based on your reflection answers",
+      "step_7": "Review, compare, and choose from multiple draft options",
+      "step_8": "Use generated drafts as starting points for further refinement and editing"
+    },
+    "piq_workspace": {
+      "name": "Personal Insight Question Workspace",
+      "description": "Dedicated writing environment for each essay with guided questions and draft generation",
+      "interface_features": {
+        "split_layout": "Two-panel design with reflection questions on left and generated drafts on right",
+        "question_cards": "Numbered question cards with character count validation and progress tracking",
+        "draft_tabs": "Tabbed interface to compare and review multiple generated essay drafts",
+        "progress_indicators": "Visual feedback showing completion status and character count requirements",
+        "responsive_design": "Optimized for desktop and mobile essay writing sessions"
+      },
+      "writing_process": {
+        "reflection_questions": "Answer 3-5 personalized questions that explore different aspects of the essay topic",
+        "character_minimum": "Each question requires minimum 250 characters for meaningful AI draft generation",
+        "validation_system": "Real-time validation showing remaining characters needed and completion status",
+        "draft_generation": "Generate drafts only after completing all reflection questions with sufficient detail",
+        "multiple_outputs": "Receive 3 different essay drafts (~650 words each) for comparison and selection"
+      }
+    },
+    "ai_capabilities": {
+      "personalized_questions": {
+        "description": "AI generates unique reflection questions tailored to each essay prompt and student profile",
+        "intelligence": "Questions designed to uncover specific experiences, values, and perspectives relevant to the essay topic",
+        "adaptability": "Questions adapt based on essay type (personal growth, leadership, academic passion, etc.)"
+      },
+      "draft_generation": {
+        "description": "Advanced AI creates multiple essay drafts based on reflection question responses",
+        "quality": "Drafts incorporate personal experiences and maintain authentic voice while meeting word limits",
+        "variety": "Each of the 3 drafts takes a different approach or angle to the same source material",
+        "personalization": "Drafts reflect individual experiences and perspectives shared in reflection answers"
+      },
+      "content_intelligence": {
+        "description": "AI understands college essay best practices and admissions expectations",
+        "structure": "Generated essays follow proper college essay structure and flow",
+        "authenticity": "Maintains student's authentic voice while improving clarity and impact",
+        "relevance": "Ensures content directly addresses the essay prompt and demonstrates key qualities"
+      }
+    },
+    "subscription_access": {
+      "premium_requirement": {
+        "access_level": "Essay Genie requires active premium subscription for full functionality",
+        "value_proposition": "Professional-grade AI writing assistance specifically designed for college applications",
+        "feature_scope": "All essay types, UCQ generation, draft creation, and progress tracking included"
+      },
+      "premium_benefits": {
+        "unlimited_essays": "Create unlimited essays across both Common App and university-specific categories",
+        "ai_draft_generation": "Generate multiple AI-powered drafts for every essay prompt",
+        "personalized_questions": "Access to AI-generated reflection questions tailored to your profile",
+        "progress_management": "Full essay tracking and management tools for organized application process"
+      }
+    },
+    "interface_features": {
+      "gradient_design": {
+        "description": "Beautiful gradient backgrounds and modern UI design creating inspiring writing environment",
+        "visual_hierarchy": "Clear visual organization with distinct sections for questions and drafts",
+        "interactive_elements": "Smooth animations and transitions that enhance the writing experience",
+        "professional_appearance": "Polished interface that reflects the quality of college application materials"
+      },
+      "writing_optimization": {
+        "description": "Interface designed specifically for focused, productive essay writing sessions",
+        "distraction_free": "Clean, organized layout that keeps attention on the writing process",
+        "progress_feedback": "Constant visual feedback on completion status and character requirements",
+        "easy_navigation": "Intuitive navigation between questions, drafts, and essay management"
+      },
+      "responsive_functionality": {
+        "description": "Full functionality maintained across desktop, tablet, and mobile devices",
+        "mobile_optimization": "Touch-friendly interface optimized for essay writing on smaller screens",
+        "cross_device_sync": "Progress and drafts accessible across all devices with account sync",
+        "accessibility": "Designed with accessibility standards for inclusive essay writing experience"
+      }
+    },
+    "getting_started_paths": {
+      "common_app_essays": {
+        "best_for": "Students applying to multiple colleges who want versatile essays",
+        "efficiency": "Create essays that work for most college applications with universal appeal",
+        "time_saving": "Focus effort on crafting strong essays that can be used across multiple applications",
+        "broad_appeal": "Essays designed to resonate with admissions officers at various types of institutions"
+      },
+      "university_specific": {
+        "best_for": "Students with specific target schools or unique program requirements",
+        "customization": "Highly targeted essays that speak directly to specific university cultures and values",
+        "competitive_advantage": "Stand out by demonstrating deep knowledge of and fit with specific institutions",
+        "strategic_targeting": "Maximize impact for dream schools with precisely tailored essay content"
+      }
+    },
+    "quality_assurance": {
+      "content_standards": {
+        "description": "All AI-generated content meets college application essay standards and expectations",
+        "authenticity": "Drafts maintain student voice while improving structure and clarity",
+        "originality": "Each draft is unique and generated specifically for the individual student",
+        "appropriateness": "Content is suitable for college admissions with professional tone and relevant examples"
+      },
+      "review_process": {
+        "description": "Multiple draft options allow students to choose the best starting point for their essays",
+        "comparison": "Side-by-side review of different approaches to the same essay prompt",
+        "selection": "Students maintain control over which draft direction to pursue and develop further",
+        "refinement": "Generated drafts serve as high-quality starting points for further editing and personalization"
+      }
+    }
+  },
+  "preferences": {
+    "page_title": "Your Preferences",
+    "navigation_path": "/preferences",
+    "description": "Comprehensive college preference system where students can define their ideal college experience across multiple dimensions to receive personalized recommendations and matches.",
+    "key_features": {
+      "tabbed_interface": {
+        "name": "Multi-Section Organization",
+        "description": "Organized into distinct tabs covering Personal Preferences, Academics, Financial, and Athletics"
+      },
+      "auto_save_system": {
+        "name": "Intelligent Auto-Save",
+        "description": "Automatic saving with change detection and confirmation dialogs to prevent data loss"
+      },
+      "comprehensive_filtering": {
+        "name": "Complete Preference Mapping",
+        "description": "Detailed preferences across geography, academics, finances, facilities, demographics, and athletics"
+      },
+      "personalized_recommendations": {
+        "name": "AI-Powered Academic Matching",
+        "description": "AI recommendations for academic majors based on interests and profile"
+      },
+      "progressive_workflow": {
+        "name": "Guided Step-by-Step Process",
+        "description": "Sequential tab progression with save-and-continue workflow for comprehensive completion"
+      },
+      "change_management": {
+        "name": "Unsaved Changes Protection",
+        "description": "Smart detection of unsaved changes with user-friendly confirmation dialogs"
+      }
+    },
+    "preference_categories": {
+      "personal_preferences": {
+        "name": "Personal Preferences (Geography)",
+        "description": "Location and campus environment preferences that define your ideal college setting",
+        "subcategories": {
+          "geographic_location": {
+            "name": "State Selection",
+            "description": "Multi-select dropdown for all 50 US states plus territories with visual badges",
+            "options": "All US states, DC, and Puerto Rico with searchable interface"
+          },
+          "campus_environment": {
+            "name": "Campus Setting",
+            "description": "Urban, Suburban, or Rural campus environment preferences",
+            "impact": "Influences college recommendations based on desired campus atmosphere"
+          },
+          "school_characteristics": {
+            "name": "Institution Size & Type",
+            "description": "School size (Small <2K, Medium 2K-15K, Large >15K) and type (Public/Private)",
+            "customization": "Detailed size categories with student enrollment ranges"
+          },
+          "campus_size": {
+            "name": "Campus Size",
+            "description": "Physical campus size preferences (Small <5K, Medium 5K-15K, Large >15K students)",
+            "distinction": "Different from school size - focuses on campus physical footprint"
+          }
+        }
+      },
+      "academics": {
+        "name": "Academic Preferences",
+        "description": "Academic interests, major selection, and rigor preferences for college matching",
+        "subcategories": {
+          "major_selection": {
+            "name": "Academic Themes & Majors",
+            "description": "Comprehensive major selection with AI-powered recommendations and exploration tools",
+            "interface_features": {
+              "dual_tabs": "Explore new majors vs Select from recommended majors",
+              "search_functionality": "Real-time search through extensive theme database",
+              "ai_recommendations": "Personalized major recommendations with reasoning",
+              "visual_organization": "Theme cards with clear categories and descriptions"
+            }
+          },
+          "academic_rigor": {
+            "name": "Academic Rigor Preference",
+            "description": "Toggle for preference of academically rigorous institutions",
+            "impact": "Influences recommendations toward more challenging academic environments"
+          },
+          "theme_exploration": {
+            "name": "Academic Theme Discovery",
+            "description": "Browse and explore different academic disciplines and career paths",
+            "methodology": "Categorized themes help students discover new academic interests"
+          }
+        }
+      },
+      "financial": {
+        "name": "Financial Considerations",
+        "description": "Budget constraints and financial aid preferences for college affordability planning",
+        "subcategories": {
+          "annual_budget": {
+            "name": "Annual Budget Range",
+            "description": "Slider-based budget selection from $10,000 to $100,000 annually",
+            "functionality": "Visual slider with real-time budget display and formatting",
+            "purpose": "Statistical collection - does not influence recommendations directly"
+          },
+          "scholarship_interest": {
+            "name": "Scholarship Interest",
+            "description": "Boolean toggle indicating interest in scholarship opportunities",
+            "application": "Helps identify students interested in financial aid programs"
+          }
+        },
+        "data_usage": {
+          "statistical_only": "Financial data collected for statistical purposes only",
+          "recommendation_impact": "Does not directly influence college recommendations",
+          "privacy_focus": "Transparent about data usage and impact on recommendations"
+        }
+      },
+      "athletics": {
+        "name": "Athletic Interests",
+        "description": "Collegiate sports participation preferences and division level interests",
+        "subcategories": {
+          "collegiate_sports": {
+            "name": "Collegiate Sport Selection",
+            "description": "Select sports of interest with gender and division specifications",
+            "customization": {
+              "gender_specific": "Sports options filtered by user's gender profile",
+              "division_selection": "Multiple division levels (I, II, III, NAIA) with multi-select",
+              "sport_variety": "Comprehensive list of collegiate sports with search functionality"
+            }
+          },
+          "division_preferences": {
+            "name": "Athletic Division Levels",
+            "description": "Division I, II, III, and NAIA level preferences for athletic participation",
+            "flexibility": "Multiple division selections allowed for each sport"
+          }
+        },
+        "interface_features": {
+          "dynamic_forms": "Add multiple sports with individual division preferences",
+          "gender_filtering": "Sports list automatically filtered by user's gender",
+          "visual_management": "Badge-based display of selected sports with easy removal",
+          "validation": "Complete sport and division selection required before adding"
+        }
+      }
+    },
+    "user_experience": {
+      "step_1": "Begin with Personal Preferences tab to set geographic and campus environment preferences",
+      "step_2": "Proceed to Academics tab to explore majors and set academic rigor preferences",
+      "step_3": "Configure Financial considerations including budget range and scholarship interest",
+      "step_4": "Complete Athletics preferences if interested in collegiate sports participation",
+      "step_5": "System automatically saves progress and enables navigation between completed sections",
+      "step_6": "Review and modify any section as needed with intelligent change detection"
+    },
+    "interface_features": {
+      "tabbed_navigation": {
+        "description": "Clean tab interface with clear section labels and active state indicators",
+        "progression": "Save-and-Next workflow guides users through each section systematically",
+        "flexibility": "Navigate freely between sections with unsaved change protection"
+      },
+      "change_detection": {
+        "description": "Sophisticated change tracking with visual indicators and confirmation dialogs",
+        "protection": "Prevents accidental data loss when switching tabs with unsaved changes",
+        "user_control": "Choose to save changes, discard changes, or cancel navigation"
+      },
+      "responsive_design": {
+        "description": "Fully responsive interface optimized for desktop, tablet, and mobile use",
+        "mobile_optimization": "Touch-friendly controls and optimized layouts for smaller screens",
+        "accessibility": "Keyboard navigation and screen reader compatible"
+      },
+      "visual_feedback": {
+        "description": "Clear visual indicators for saved/unsaved states, loading states, and progress",
+        "badges_and_tags": "Visual representation of selected preferences with easy removal options",
+        "progress_indicators": "Loading states and success messages for user confidence"
+      }
+    },
+    "data_management": {
+      "persistence": {
+        "description": "All preferences automatically saved to user profile for future sessions",
+        "synchronization": "Changes synchronized across all user devices and sessions",
+        "backup": "Preferences backed up to prevent data loss"
+      },
+      "validation": {
+        "description": "Client-side validation ensures data integrity and completeness",
+        "error_handling": "Graceful error handling with user-friendly error messages",
+        "retry_mechanisms": "Automatic retry for failed save operations"
+      },
+      "compatibility": {
+        "description": "Backwards compatibility maintained for existing user preferences",
+        "migration": "Automatic data migration for preference structure updates",
+        "fallback": "Graceful fallback to default values for missing preference data"
+      }
+    },
+    "subscription_access": {
+      "availability": {
+        "access_level": "Available to all registered users regardless of subscription status",
+        "feature_scope": "Complete preference management available to all users",
+        "value_proposition": "Essential foundation for personalized college recommendations"
+      },
+      "integration": {
+        "recommendation_engine": "Preferences directly feed into personalized recommendation algorithms",
+        "search_filters": "Preferences automatically populate search filters in Explore Colleges",
+        "matching_system": "Core component of college matching and suggestion systems"
+      }
+    },
+    "academic_features": {
+      "theme_system": {
+        "description": "Comprehensive academic theme database covering all major disciplines and career paths",
+        "ai_integration": "AI-powered recommendations based on user profile and interests",
+        "exploration_tools": "Browse themes by category with detailed descriptions and career information"
+      },
+      "recommendation_engine": {
+        "description": "Intelligent recommendations for academic majors based on interests and background",
+        "personalization": "Recommendations tailored to individual user profiles and preferences",
+        "reasoning": "AI provides clear explanations for why specific majors are recommended"
+      },
+      "rigor_assessment": {
+        "description": "Academic rigor preference influences institutional recommendations",
+        "impact": "Affects matching with challenging vs accessible academic environments",
+        "flexibility": "Optional preference that can be enabled or disabled as needed"
+      }
+    },
+    "technical_features": {
+      "real_time_updates": {
+        "description": "Immediate UI updates as preferences are selected or modified",
+        "search_integration": "Real-time search functionality across all preference categories",
+        "dynamic_filtering": "Options dynamically filtered based on user selections and profile"
+      },
+      "state_management": {
+        "description": "Sophisticated state management for complex multi-section preference system",
+        "change_tracking": "Deep change detection across all preference categories",
+        "session_persistence": "Maintains state across browser sessions and page refreshes"
+      },
+      "error_resilience": {
+        "description": "Robust error handling with graceful degradation and recovery",
+        "offline_support": "Limited offline functionality with sync when connection restored",
+        "performance_optimization": "Optimized for fast loading and responsive interaction"
+      }
+    },
+    "workflow_management": {
+      "progressive_disclosure": {
+        "description": "Information and options revealed progressively to avoid overwhelming users",
+        "guided_experience": "Clear workflow progression with suggested next steps",
+        "flexibility": "Non-linear navigation allows users to complete sections in preferred order"
+      },
+      "completion_tracking": {
+        "description": "Track completion status across all preference categories",
+        "progress_indicators": "Visual feedback on completion status for each section",
+        "optional_sections": "Clear indication of required vs optional preference categories"
+      },
+      "review_process": {
+        "description": "Easy review and modification of previously entered preferences",
+        "change_history": "Track when preferences were last updated",
+        "bulk_operations": "Efficient tools for making multiple preference changes"
+      }
+    }
+  },
+  "settings": {
+    "page_title": "Settings",
+    "navigation_path": "/settings",
+    "description": "Comprehensive user profile management system where students can manage personal information, educational background, work experience, interests, and account security settings.",
+    "key_features": {
+      "tabbed_organization": {
+        "name": "Multi-Section Organization",
+        "description": "Organized into distinct tabs covering Personal Info, Education Details, and Account Privacy"
+      },
+      "adaptive_interface": {
+        "name": "Smart Interface Adaptation",
+        "description": "Interface automatically adapts based on user authentication method (Google OAuth vs email/password)"
+      },
+      "comprehensive_profile": {
+        "name": "Complete Profile Management",
+        "description": "Full user profile editing including personal details, educational background, work experience, and interests"
+      },
+      "age_aware_validation": {
+        "name": "Age-Aware Privacy Controls",
+        "description": "Automatic parental consent requirements and privacy controls for users under 18"
+      },
+      "real_time_validation": {
+        "name": "Live Form Validation",
+        "description": "Real-time validation with user-friendly error messages and input formatting"
+      },
+      "change_tracking": {
+        "name": "Intelligent Change Detection",
+        "description": "Sophisticated change tracking with save/cancel options and modification indicators"
+      }
+    },
+    "settings_sections": {
+      "personal_info": {
+        "name": "Personal Information",
+        "description": "Core personal details management with privacy-aware controls and validation",
+        "fields": {
+          "name_management": {
+            "name": "Name Fields",
+            "description": "First and last name with character validation and formatting",
+            "validation": "Unicode letter support with apostrophes and hyphens, 64 character limit"
+          },
+          "contact_information": {
+            "name": "Phone Number",
+            "description": "US phone number with automatic formatting and validation",
+            "formatting": "Automatic (123) 456-7890 formatting with +1 country code prefix"
+          },
+          "date_of_birth": {
+            "name": "Date of Birth Management",
+            "description": "Age calculation with automatic privacy controls and parental consent requirements",
+            "age_controls": {
+              "minimum_age": "13 years minimum age requirement with validation",
+              "parental_consent": "Automatic parent email requirement for users under 18",
+              "privacy_protection": "Age-aware privacy controls and data handling"
+            }
+          },
+          "gender_selection": {
+            "name": "Gender Identity",
+            "description": "Gender selection with Male, Female, and Other options",
+            "impact": "Influences athletic preferences and gender-specific recommendations"
+          },
+          "parent_email": {
+            "name": "Parental Contact",
+            "description": "Required email field for users under 18 with automatic show/hide logic",
+            "smart_display": "Automatically shown/hidden based on calculated age from date of birth"
+          },
+          "about_section": {
+            "name": "Personal Bio",
+            "description": "Optional personal description with 1000 character limit",
+            "usage": "Appears in user profiles and can be used for personalization"
+          }
+        }
+      },
+      "education_details": {
+        "name": "Educational Background",
+        "description": "Comprehensive educational history management with sub-sections for different aspects",
+        "subsections": {
+          "education_history": {
+            "name": "Education Records",
+            "description": "School attendance history with academic performance tracking",
+            "features": {
+              "school_selection": "Searchable database of schools with create-new-school option",
+              "academic_metrics": "GPA tracking with decimal precision and validation",
+              "test_scores": "SAT and ACT score recording with appropriate ranges",
+              "graduation_tracking": "Graduation year selection with current student indicator",
+              "currently_studying": "Toggle for current enrollment status"
+            }
+          },
+          "interests": {
+            "name": "Academic Interests",
+            "description": "Personal interests and hobbies selection for profile personalization",
+            "functionality": {
+              "searchable_tags": "Real-time search through comprehensive interest database",
+              "custom_interests": "Create new interests if not found in existing database",
+              "visual_management": "Tag-based interface with easy add/remove functionality",
+              "instant_feedback": "Immediate visual feedback for interest selection/deselection"
+            }
+          },
+          "work_experience": {
+            "name": "Work Experience",
+            "description": "Professional and part-time work experience tracking",
+            "fields": {
+              "job_details": "Job title, employer, and detailed job description",
+              "experience_duration": "Years of experience with validation",
+              "current_employment": "Toggle for currently working status",
+              "multiple_positions": "Support for multiple work experiences with individual management"
+            }
+          }
+        }
+      },
+      "account_privacy": {
+        "name": "Account Privacy & Security",
+        "description": "Account security management including password changes and privacy settings",
+        "conditional_access": {
+          "availability": "Only available for email/password accounts (hidden for Google OAuth users)",
+          "security_focus": "Password management and account security controls"
+        },
+        "features": {
+          "password_management": {
+            "name": "Password Change",
+            "description": "Secure password update with current password verification",
+            "security_measures": {
+              "current_password_verification": "Requires current password for security",
+              "password_matching": "New password confirmation with validation",
+              "strength_requirements": "Password strength validation and requirements",
+              "error_handling": "Comprehensive error handling for various failure scenarios"
+            }
+          },
+          "privacy_controls": {
+            "name": "Privacy Settings",
+            "description": "Account privacy controls and data management options",
+            "scope": "Controls for profile visibility and data sharing preferences"
+          }
+        }
+      }
+    },
+    "user_experience": {
+      "step_1": "Begin with Personal Info tab to set up core profile information and contact details",
+      "step_2": "Complete Education Details with school history, academic performance, and test scores",
+      "step_3": "Add personal interests and work experience to enhance profile completeness",
+      "step_4": "Configure account privacy settings (if applicable) for security and privacy preferences",
+      "step_5": "System provides real-time validation and saves changes automatically with confirmation",
+      "step_6": "Review and update any section as needed with intelligent change detection"
+    },
+    "interface_features": {
+      "responsive_design": {
+        "description": "Fully responsive interface optimized for desktop, tablet, and mobile devices",
+        "mobile_optimization": "Touch-friendly controls and optimized layouts for mobile settings management",
+        "accessibility": "Keyboard navigation support and screen reader compatibility"
+      },
+      "form_intelligence": {
+        "description": "Smart form behavior with automatic formatting, validation, and user guidance",
+        "auto_formatting": "Phone numbers, dates, and other fields automatically formatted",
+        "real_time_feedback": "Immediate validation feedback with clear error messages",
+        "progress_indicators": "Visual feedback for save states and loading operations"
+      },
+      "adaptive_interface": {
+        "description": "Interface adapts based on user profile and authentication method",
+        "conditional_sections": "Account Privacy tab only shown for non-Google OAuth users",
+        "age_aware_fields": "Parent email field automatically shown/hidden based on age",
+        "smart_defaults": "Intelligent default values and pre-population from existing data"
+      },
+      "data_management": {
+        "description": "Sophisticated data handling with change tracking and validation",
+        "change_detection": "Real-time change tracking with save/cancel options",
+        "validation_system": "Comprehensive client-side validation with server-side verification",
+        "error_recovery": "Graceful error handling with user-friendly recovery options"
+      }
+    },
+    "educational_management": {
+      "school_database": {
+        "description": "Comprehensive school database with search and creation capabilities",
+        "search_functionality": "Real-time search through extensive school database",
+        "create_new_schools": "Add new schools if not found in existing database",
+        "school_details": "Complete school information including location and type"
+      },
+      "academic_tracking": {
+        "description": "Detailed academic performance and achievement tracking",
+        "gpa_management": "GPA tracking with proper decimal validation and ranges",
+        "standardized_tests": "SAT (400-1600) and ACT (1-36) score recording with validation",
+        "graduation_status": "Track graduation year or current enrollment status"
+      },
+      "multiple_institutions": {
+        "description": "Support for multiple educational institutions and transfers",
+        "institution_history": "Complete educational journey tracking",
+        "flexible_management": "Add, edit, or remove educational entries as needed",
+        "comprehensive_records": "Detailed records for each educational experience"
+      }
+    },
+    "work_experience_system": {
+      "position_management": {
+        "description": "Comprehensive work experience tracking with detailed position information",
+        "job_details": "Complete job information including title, employer, and responsibilities",
+        "experience_validation": "Years of experience tracking with appropriate validation",
+        "employment_status": "Current employment status tracking with toggle controls"
+      },
+      "multiple_positions": {
+        "description": "Support for multiple work experiences with individual management",
+        "add_remove_functionality": "Easy addition and removal of work experiences",
+        "edit_capabilities": "Full editing capabilities for existing work experience entries",
+        "organized_display": "Clear organization and display of work history"
+      }
+    },
+    "privacy_and_security": {
+      "age_appropriate_controls": {
+        "description": "Age-aware privacy controls ensuring compliance with privacy regulations",
+        "parental_consent": "Automatic parental email requirements for users under 18",
+        "privacy_protection": "Age-appropriate data handling and privacy controls",
+        "compliance": "COPPA and privacy regulation compliance features"
+      },
+      "data_validation": {
+        "description": "Comprehensive data validation ensuring accuracy and security",
+        "input_validation": "Real-time input validation with format checking",
+        "security_measures": "Password validation and security requirement enforcement",
+        "data_integrity": "Ensures data accuracy and consistency across all fields"
+      },
+      "account_security": {
+        "description": "Robust account security features for user protection",
+        "password_security": "Secure password change process with verification",
+        "session_management": "Proper session handling and authentication checks",
+        "error_handling": "Comprehensive error handling for security-related operations"
+      }
+    },
+    "subscription_access": {
+      "availability": {
+        "access_level": "Available to all registered users regardless of subscription status",
+        "feature_scope": "Complete profile management available to all users",
+        "core_functionality": "Essential user profile management as core platform feature"
+      },
+      "integration": {
+        "profile_system": "Central hub for all user profile information used throughout platform",
+        "recommendation_engine": "Profile data feeds into personalized recommendations and matching",
+        "platform_features": "Profile information enhances experience across all platform features"
+      }
+    },
+    "technical_features": {
+      "form_state_management": {
+        "description": "Sophisticated form state management with change tracking and validation",
+        "change_detection": "Deep change detection across all form fields and sections",
+        "auto_save": "Intelligent auto-save functionality with user confirmation",
+        "state_persistence": "Form state maintained across browser sessions and page refreshes"
+      },
+      "validation_system": {
+        "description": "Multi-layered validation system ensuring data quality and user experience",
+        "client_side": "Real-time client-side validation for immediate feedback",
+        "server_side": "Server-side validation for security and data integrity",
+        "error_recovery": "Graceful error handling with clear recovery paths"
+      },
+      "data_synchronization": {
+        "description": "Real-time data synchronization across all platform features",
+        "cross_platform": "Profile changes immediately reflected across all platform features",
+        "backup_systems": "Data backup and recovery systems for user protection",
+        "consistency": "Data consistency maintained across all platform components"
+      }
+    },
+    "workflow_management": {
+      "guided_completion": {
+        "description": "Guided workflow for comprehensive profile completion",
+        "step_by_step": "Clear progression through all profile sections",
+        "optional_sections": "Clear indication of required vs optional profile components",
+        "completion_tracking": "Visual feedback on profile completion status"
+      },
+      "flexible_navigation": {
+        "description": "Flexible navigation allowing users to complete sections in preferred order",
+        "non_linear": "Non-linear navigation with smart change detection",
+        "section_independence": "Each section can be completed independently",
+        "progress_preservation": "Progress preserved when switching between sections"
+      },
+      "modification_management": {
+        "description": "Intelligent management of profile modifications and updates",
+        "change_tracking": "Comprehensive tracking of all profile modifications",
+        "update_notifications": "Clear feedback when changes are saved or need attention",
+        "rollback_capability": "Cancel changes and revert to previous values when needed"
+      }
+    }
+  },
+  "upgrade_subscription": {
+    "page_title": "Upgrade to Premium",
+    "navigation_path": "Modal/Popup (accessible from any premium feature or upgrade buttons)",
+    "description": "Comprehensive premium subscription system offering advanced college preparation tools with flexible payment options including bundles and monthly subscriptions.",
+    "key_features": {
+      "flexible_pricing_options": {
+        "name": "Grade-Based Pricing",
+        "description": "Dynamic pricing based on current grade with bundle discounts and subscription options"
+      },
+      "payment_flexibility": {
+        "name": "Multiple Payment Options",
+        "description": "Choose between one-time bundle payments or annual subscriptions with financing options"
+      },
+      "embedded_checkout": {
+        "name": "Seamless Payment Experience",
+        "description": "Stripe-powered embedded checkout with secure payment processing and multiple payment methods"
+      },
+      "instant_activation": {
+        "name": "Immediate Feature Access",
+        "description": "Premium features activate instantly upon successful payment completion"
+      },
+      "financing_options": {
+        "name": "Flexible Financing",
+        "description": "Pay as low as monthly installments with Affirm and Klarna financing options"
+      },
+      "grade_specific_bundles": {
+        "name": "Tailored Bundle Packages",
+        "description": "Grade-specific bundles covering remaining high school years with progressive savings"
+      }
+    },
+    "pricing_structure": {
+      "bundle_pricing": {
+        "grade_9_bundle": {
+          "name": "Complete High School Mastery",
+          "description": "All four years of high school college prep coverage",
+          "price": "$3,199",
+          "original_price": "$3,999",
+          "savings": "$800 (20% off)",
+          "monthly_equivalent": "$67/month",
+          "financing": "As low as $89/month for 36 months",
+          "coverage": "Grade 9 through graduation"
+        },
+        "grade_10_bundle": {
+          "name": "Comprehensive Three-Year Journey",
+          "description": "Sophomore through senior year preparation",
+          "price": "$2,399",
+          "original_price": "$2,999",
+          "savings": "$600 (20% off)",
+          "monthly_equivalent": "$67/month",
+          "financing": "As low as $67/month for 36 months",
+          "coverage": "Grade 10 through graduation"
+        },
+        "grade_11_bundle": {
+          "name": "Critical Application Years",
+          "description": "Junior and senior year intensive preparation",
+          "price": "$1,599",
+          "original_price": "$1,999",
+          "savings": "$400 (20% off)",
+          "monthly_equivalent": "$67/month",
+          "financing": "As low as $44/month for 36 months",
+          "coverage": "Grade 11 through graduation"
+        },
+        "grade_12_bundle": {
+          "name": "Final Year Special",
+          "description": "Complete senior year college preparation package",
+          "price": "$999",
+          "original_price": "$999",
+          "savings": "No additional discount (already optimized for final year)",
+          "monthly_equivalent": "$67/month",
+          "financing": "As low as $28/month for 36 months",
+          "coverage": "Grade 12 only",
+          "special_notice": "Last chance before graduation - final year focus"
+        }
+      },
+      "subscription_pricing": {
+        "annual_subscription": {
+          "name": "Single Grade Subscription",
+          "description": "Current grade only with auto-renewal",
+          "price": "$999/year",
+          "monthly_equivalent": "$83/month",
+          "financing": "As low as $28/month for 36 months",
+          "coverage": "Current grade only",
+          "renewal": "Auto-renews annually",
+          "availability": "Not available for Grade 12 (bundle only)"
+        }
+      }
+    },
+    "premium_features": {
+      "core_premium_tools": {
+        "smart_recommendations": {
+          "name": "AI-Powered College Recommendations",
+          "description": "Personalized college matches based on academic profile and preferences",
+          "access_level": "Premium Required"
+        },
+        "sat_coach": {
+          "name": "SAT Practice Tests & Analytics",
+          "description": "Unlimited practice tests with detailed performance analytics",
+          "access_level": "Premium Required"
+        },
+        "essay_genie": {
+          "name": "AI Essay Writing Assistant",
+          "description": "Generate multiple essay drafts with guided reflection questions",
+          "access_level": "Premium Required"
+        },
+        "taskboard": {
+          "name": "College Prep Task Management",
+          "description": "Comprehensive task management with default college prep checklist",
+          "access_level": "Premium Required"
+        },
+        "unlimited_chat": {
+          "name": "24/7 AI Assistant (Ollie)",
+          "description": "Unlimited conversations with advanced college counseling AI",
+          "access_level": "Premium Required"
+        }
+      },
+      "enhanced_capabilities": {
+        "advanced_analytics": "Detailed performance tracking across all premium tools",
+        "priority_support": "Enhanced customer support and assistance",
+        "early_access": "Beta access to new features and tools",
+        "comprehensive_database": "Full access to college and university database"
+      }
+    },
+    "user_experience": {
+      "upgrade_flow": {
+        "step_1": "Grade selection to determine appropriate pricing and bundle options",
+        "step_2": "Choose between bundle payment (recommended) or subscription option",
+        "step_3": "Review pricing details including monthly equivalents and financing options",
+        "step_4": "Complete secure payment through embedded Stripe checkout",
+        "step_5": "Instant premium feature activation with success confirmation",
+        "step_6": "Immediate access to all premium tools and capabilities"
+      },
+      "payment_experience": {
+        "step_7": "Embedded checkout loads seamlessly within the upgrade dialog",
+        "step_8": "Multiple payment methods supported including cards and digital wallets",
+        "step_9": "Financing options available through Affirm and Klarna integration",
+        "step_10": "Real-time payment processing with status updates",
+        "step_11": "Automatic return to platform with success celebration",
+        "step_12": "Immediate premium feature unlock and access"
+      }
+    },
+    "payment_system": {
+      "checkout_integration": {
+        "provider": "Stripe Embedded Checkout",
+        "security": "PCI-compliant secure payment processing",
+        "payment_methods": "Credit cards, debit cards, digital wallets",
+        "international": "Supports international payment methods",
+        "mobile_optimized": "Full mobile checkout experience"
+      },
+      "financing_options": {
+        "affirm_integration": "Buy now, pay later with Affirm financing",
+        "klarna_integration": "Flexible payment plans through Klarna",
+        "monthly_terms": "Up to 36-month payment plans available",
+        "approval_process": "Subject to credit approval through financing partners",
+        "interest_rates": "Competitive rates based on creditworthiness"
+      },
+      "subscription_management": {
+        "auto_renewal": "Annual subscriptions auto-renew unless cancelled",
+        "grace_period": "Access continues during payment processing periods",
+        "cancellation": "Easy cancellation through customer portal",
+        "prorating": "Pro-rated billing for plan changes and upgrades"
+      }
+    },
+    "interface_features": {
+      "grade_awareness": {
+        "description": "Interface automatically adapts based on selected grade level",
+        "grade_12_special": "Special messaging and offers for final year students",
+        "bundle_optimization": "Grade-appropriate bundle recommendations and savings display",
+        "pricing_calculation": "Dynamic pricing calculation based on remaining school years"
+      },
+      "visual_design": {
+        "description": "Modern, engaging interface with smooth animations and transitions",
+        "confetti_celebration": "Celebration animation upon successful payment completion",
+        "progress_indicators": "Clear visual feedback throughout the payment process",
+        "responsive_layout": "Optimized for desktop, tablet, and mobile devices"
+      },
+      "payment_security": {
+        "description": "Prominent security indicators and trust signals throughout checkout",
+        "stripe_branding": "Powered by Stripe security and reliability messaging",
+        "ssl_encryption": "All payment data encrypted and securely transmitted",
+        "pci_compliance": "Full PCI DSS compliance for payment processing"
+      }
+    },
+    "value_proposition": {
+      "bundle_advantages": {
+        "cost_savings": "Significant discounts compared to annual subscription renewal",
+        "predictable_pricing": "One-time payment with no surprises or price increases",
+        "complete_coverage": "Access through graduation regardless of grade progression",
+        "financing_available": "Flexible payment options to make premium affordable"
+      },
+      "subscription_benefits": {
+        "lower_initial_cost": "Lower upfront investment for current grade access",
+        "flexibility": "Cancel anytime without long-term commitment",
+        "automatic_renewal": "Hassle-free continuation of premium access",
+        "grade_specific": "Pay only for current grade level needs"
+      },
+      "premium_value": {
+        "comprehensive_suite": "Complete college preparation toolkit in one platform",
+        "ai_powered": "Advanced AI assistance across all features and tools",
+        "personalized_experience": "Tailored recommendations and guidance for individual students",
+        "success_focused": "Designed to maximize college admission and preparation success"
+      }
+    },
+    "access_control": {
+      "feature_gating": {
+        "premium_features": [
+          "SAT Coach (sat-coach)",
+          "Essay Genie (essay-genie)",
+          "Recommendations (recommendations)",
+          "Taskboard (taskboard)",
+          "Linked Accounts (linked-accounts)"
+        ],
+        "free_features": [
+          "Explore Colleges",
+          "Basic Ollie Chat",
+          "Preferences Setup",
+          "Settings Management"
+        ],
+        "enforcement": "Real-time subscription status checking with graceful upgrade prompts"
+      },
+      "subscription_validation": {
+        "real_time_checking": "Continuous validation of subscription status across platform",
+        "graceful_degradation": "Premium features disabled with upgrade prompts when subscription lapses",
+        "instant_activation": "Immediate feature unlock upon successful payment",
+        "webhook_integration": "Stripe webhooks ensure real-time subscription status updates"
+      }
+    },
+    "customer_support": {
+      "payment_assistance": {
+        "stripe_support": "Backed by Stripe's comprehensive payment support system",
+        "financing_help": "Dedicated support for Affirm and Klarna financing questions",
+        "billing_inquiries": "Customer portal access for billing history and management",
+        "refund_policy": "Clear refund and cancellation policies with support assistance"
+      },
+      "technical_support": {
+        "payment_issues": "Immediate assistance for payment processing problems",
+        "feature_activation": "Support for premium feature access and activation issues",
+        "account_management": "Help with subscription management and account settings",
+        "integration_support": "Assistance with platform integration and feature usage"
+      }
+    },
+    "success_experience": {
+      "payment_completion": {
+        "immediate_feedback": "Instant success confirmation with celebratory animations",
+        "feature_showcase": "Visual presentation of unlocked premium features",
+        "guided_next_steps": "Clear direction on how to access and use premium tools",
+        "welcome_messaging": "Congratulatory messaging and premium member recognition"
+      },
+      "premium_onboarding": {
+        "feature_highlights": "Introduction to each premium tool and its benefits",
+        "quick_start_guide": "Suggested first steps to maximize premium value",
+        "tutorial_access": "Links to help documentation and feature tutorials",
+        "success_tracking": "Tools to monitor and measure college preparation progress"
+      }
+    },
+    "subscription_access": {
+      "requirement": {
+        "access_level": "Premium subscription required for advanced features",
+        "value_proposition": "Comprehensive college preparation suite with AI-powered tools",
+        "feature_scope": "Full access to SAT prep, essay assistance, recommendations, and task management"
+      },
+      "pricing_transparency": {
+        "clear_pricing": "Transparent pricing with no hidden fees or surprise charges",
+        "financing_disclosure": "Clear terms and conditions for financing options",
+        "savings_highlight": "Prominent display of savings and value comparisons",
+        "flexible_options": "Multiple payment options to accommodate different financial situations"
+      }
+    },
+    "technical_implementation": {
+      "stripe_integration": {
+        "embedded_checkout": "Seamless embedded checkout experience within platform",
+        "webhook_handling": "Real-time subscription status updates via Stripe webhooks",
+        "session_management": "Secure session handling for payment processing",
+        "error_handling": "Comprehensive error handling with user-friendly recovery options"
+      },
+      "subscription_management": {
+        "status_tracking": "Real-time subscription status monitoring across platform",
+        "feature_enforcement": "Automatic feature access control based on subscription status",
+        "billing_integration": "Integration with Stripe billing and customer portal",
+        "upgrade_flows": "Seamless upgrade and downgrade subscription flows"
+      },
+      "user_experience_optimization": {
+        "mobile_responsive": "Fully responsive payment experience across all devices",
+        "performance_optimized": "Fast loading and processing for smooth user experience",
+        "accessibility_compliant": "Accessible design meeting web accessibility standards",
+        "international_support": "Support for international users and payment methods"
+      }
+    }
+  },
+  "support": {
+    "page_title": "Help & Support",
+    "navigation_path": "Help & Support button (accessible throughout platform) or contextual help sidebars",
+    "description": "Get help with any questions or issues through comprehensive support resources and direct assistance from the Qoollege team.",
+    "key_features": {
+      "support_request_system": {
+        "name": "Support Request Submission",
+        "description": "Submit support requests directly to the Qoollege team with categorized request types for faster resolution"
+      },
+      "contextual_help": {
+        "name": "Contextual Help Sidebar",
+        "description": "Access detailed help documentation relevant to your current page with expandable sections and searchable content"
+      },
+      "request_categorization": {
+        "name": "Request Type Categories",
+        "description": "Choose from specific request categories to ensure your issue reaches the right team member"
+      },
+      "user_authentication": {
+        "name": "Authenticated Support",
+        "description": "Support requests are automatically linked to your account for personalized assistance and follow-up"
+      },
+      "email_integration": {
+        "name": "Email Notifications",
+        "description": "Support requests are sent directly to the technical team via email for immediate attention"
+      }
+    },
+    "support_request_types": {
+      "bug_report": {
+        "icon": "🐛",
+        "label": "Bug Report",
+        "description": "Report technical issues, errors, or unexpected behavior in the platform",
+        "use_case": "When you encounter broken features, error messages, or things not working as expected"
+      },
+      "feature_request": {
+        "icon": "✨",
+        "label": "Feature Request",
+        "description": "Suggest new features or improvements to existing functionality",
+        "use_case": "When you have ideas for new tools or enhancements to current features"
+      },
+      "general_support": {
+        "icon": "🆘",
+        "label": "General Support",
+        "description": "Get help with using the platform or understanding how features work",
+        "use_case": "When you need guidance on how to use specific features or navigate the platform"
+      },
+      "feedback": {
+        "icon": "💬",
+        "label": "Feedback",
+        "description": "Share your thoughts, opinions, or suggestions about your experience",
+        "use_case": "When you want to share positive feedback or constructive criticism about the platform"
+      },
+      "account_issue": {
+        "icon": "👤",
+        "label": "Account Issue",
+        "description": "Resolve problems with your account, login, or profile settings",
+        "use_case": "When you have trouble signing in, updating profile information, or account-related issues"
+      },
+      "billing_question": {
+        "icon": "💳",
+        "label": "Billing Question",
+        "description": "Get help with subscription, payment, or billing-related inquiries",
+        "use_case": "When you have questions about charges, subscription status, or payment issues"
+      },
+      "other": {
+        "icon": "❓",
+        "label": "Other",
+        "description": "For any questions or issues that don't fit into the above categories",
+        "use_case": "When your inquiry doesn't match any specific category or is unique"
+      }
+    },
+    "user_experience": {
+      "accessing_support": {
+        "step_1": "Click the 'Help & Support' button available throughout the platform",
+        "step_2": "Choose between submitting a new support request or browsing help documentation",
+        "step_3": "For new requests, select the most appropriate request type from the categories",
+        "step_4": "Fill in the subject line and detailed description of your issue or question",
+        "step_5": "Submit your request and receive confirmation that it has been sent to the support team"
+      },
+      "help_documentation": {
+        "contextual_help": "Access relevant help content based on your current page or feature",
+        "expandable_sections": "Browse through organized help sections with detailed guides and troubleshooting",
+        "visual_formatting": "Read formatted help content with clear headings, bullet points, and step-by-step instructions",
+        "resizable_sidebar": "Adjust the help sidebar width for comfortable reading alongside your work"
+      }
+    },
+    "help_content_system": {
+      "content_types": {
+        "overview": {
+          "icon": "👁️",
+          "description": "High-level explanations of how features work and what you can achieve",
+          "purpose": "Understand the big picture and key concepts"
+        },
+        "guide": {
+          "icon": "📋",
+          "description": "Step-by-step instructions for completing specific tasks",
+          "purpose": "Learn how to perform actions and use features effectively"
+        },
+        "troubleshooting": {
+          "icon": "🔧",
+          "description": "Solutions to common problems and issues",
+          "purpose": "Resolve issues and fix problems you might encounter"
+        },
+        "glossary": {
+          "icon": "📖",
+          "description": "Definitions and explanations of important terms and concepts",
+          "purpose": "Understand terminology and technical concepts"
+        }
+      },
+      "help_organization": {
+        "tab_specific": "Help content is organized by major platform sections (Programs, Pricing, etc.)",
+        "categorized_sections": "Each tab has multiple help sections covering different aspects",
+        "formatted_content": "Content includes formatted text, bullet points, and visual callouts",
+        "searchable_information": "Easy to scan and find specific information quickly"
+      }
+    },
+    "support_workflow": {
+      "request_submission": {
+        "form_validation": "Required fields are validated before submission to ensure complete information",
+        "user_authentication": "Support requests are automatically linked to authenticated user accounts",
+        "email_delivery": "Requests are sent via email to the technical team with full context and user information",
+        "confirmation_feedback": "Users receive immediate confirmation when requests are successfully submitted"
+      },
+      "team_notification": {
+        "direct_email": "Support requests are sent directly to tech-team@qoollege.com",
+        "cc_stakeholders": "Key team members (meet.vyas@qoollege.com, roshan@qoollege.com) are copied on all requests",
+        "formatted_content": "Emails include structured HTML formatting for easy reading and processing",
+        "complete_context": "All relevant user information and request details are included automatically"
+      }
+    },
+    "interface_features": {
+      "dialog_design": {
+        "modal_interface": "Support request form opens in a modal dialog for focused interaction",
+        "clean_layout": "Simple, uncluttered design that focuses attention on the support form",
+        "responsive_design": "Works seamlessly across desktop and mobile devices",
+        "accessibility": "Keyboard navigation and screen reader compatible interface"
+      },
+      "form_experience": {
+        "dropdown_selection": "Easy-to-use dropdown for selecting request type with visual icons",
+        "text_validation": "Real-time validation ensures all required fields are completed",
+        "loading_states": "Visual feedback during form submission with disabled controls",
+        "success_feedback": "Toast notifications confirm successful submission and form reset"
+      },
+      "help_sidebar": {
+        "contextual_display": "Help content appears relevant to your current page or task",
+        "resizable_panel": "Drag to resize the help panel for optimal reading experience",
+        "expandable_sections": "Click to expand sections and view detailed help content",
+        "formatted_display": "Rich text formatting with headers, lists, and visual organization"
+      }
+    },
+    "technical_implementation": {
+      "email_service": {
+        "resend_integration": "Uses Resend API for reliable email delivery and tracking",
+        "html_templates": "Professional HTML email templates with branding and formatting",
+        "fallback_text": "Plain text versions included for maximum compatibility",
+        "delivery_tracking": "Email delivery confirmation and error handling"
+      },
+      "authentication_integration": {
+        "better_auth": "Seamless integration with Better Auth for user identification",
+        "session_validation": "Automatic user session validation before request submission",
+        "user_context": "Full user information (name, email) automatically included in requests",
+        "security_protection": "Authenticated requests prevent spam and ensure legitimate users"
+      },
+      "error_handling": {
+        "validation_feedback": "Clear error messages for incomplete or invalid form submissions",
+        "network_errors": "Graceful handling of network issues with user-friendly error messages",
+        "retry_mechanism": "Users can easily retry failed submissions without losing form data",
+        "fallback_options": "Alternative contact methods available if form submission fails"
+      }
+    }
+  }
+}
