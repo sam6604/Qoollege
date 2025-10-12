@@ -4,7 +4,7 @@ import getUserServer from "@/utils/get-user-server";
 import { redirect } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 
-import UsersDashboardServer from "./users-dashboard-server";
+import UsersDashboardServer from "../../../components/admin/user-management/users-dashboard-server";
 
 export default async function UserManagementPage() {
   const headersList = await headers();
