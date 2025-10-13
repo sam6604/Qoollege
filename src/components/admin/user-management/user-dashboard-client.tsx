@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -33,6 +33,9 @@ export default function UserDashboardClient({
 }: UserDashboardClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  
+  // Track if we're syncing from URL to prevent loops
+  const isSyncingFromUrl = useRef(false);
 
   // Initialize state from URL parameters
   const [selectedUser, setSelectedUser] = useState<UserWithCounts | undefined>(
@@ -54,65 +57,62 @@ export default function UserDashboardClient({
   // Debounce search input with 500ms delay
   const debouncedSearchTerm = useDebounce(searchInput, 500);
 
-  // Function to update URL parameters
-  const updateUrlParams = (params: {
+  // Only include search term in query if it's at least 2 characters
+  const effectiveSearchTerm =
+    debouncedSearchTerm.trim().length >= 2 ? debouncedSearchTerm : "";
+
+  // Function to update URL parameters - memoized without searchParams dependency
+  const updateUrlParams = useCallback((params: {
     search?: string;
     page?: number;
     pageSize?: number;
     tab?: string;
   }) => {
-    const newSearchParams = new URLSearchParams(searchParams.toString());
+    // Don't update URL if we're currently syncing from URL
+    if (isSyncingFromUrl.current) return;
+
+    const currentParams = new URLSearchParams(window.location.search);
 
     if (params.search !== undefined) {
       if (params.search.trim()) {
-        newSearchParams.set("search", params.search);
+        currentParams.set("search", params.search);
       } else {
-        newSearchParams.delete("search");
+        currentParams.delete("search");
       }
     }
 
     if (params.page !== undefined) {
       if (params.page > 1) {
-        newSearchParams.set("page", params.page.toString());
+        currentParams.set("page", params.page.toString());
       } else {
-        newSearchParams.delete("page");
+        currentParams.delete("page");
       }
     }
 
     if (params.pageSize !== undefined) {
       if (params.pageSize !== 50) {
-        newSearchParams.set("pageSize", params.pageSize.toString());
+        currentParams.set("pageSize", params.pageSize.toString());
       } else {
-        newSearchParams.delete("pageSize");
+        currentParams.delete("pageSize");
       }
     }
 
     if (params.tab !== undefined) {
       if (params.tab !== "overview") {
-        newSearchParams.set("tab", params.tab);
+        currentParams.set("tab", params.tab);
       } else {
-        newSearchParams.delete("tab");
+        currentParams.delete("tab");
       }
     }
 
-    const newUrl = `${window.location.pathname}?${newSearchParams.toString()}`;
+    const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
     router.replace(newUrl, { scroll: false });
-  };
+  }, [router]);
 
-  // Only include search term in query if it's at least 2 characters
-  const effectiveSearchTerm =
-    debouncedSearchTerm.trim().length >= 2 ? debouncedSearchTerm : "";
-
-  // Update URL when debounced search term changes
+  // Sync state FROM URL when searchParams changes (one-way: URL → State)
   useEffect(() => {
-    const currentUrlSearch = searchParams.get("search") || "";
-    if (debouncedSearchTerm !== currentUrlSearch) {
-      updateUrlParams({ search: debouncedSearchTerm, page: 1 });
-    }
-  }, [debouncedSearchTerm]);
-
-  // Sync state with URL parameters when URL changes
-  useEffect(() => {
+    isSyncingFromUrl.current = true;
+    
     const urlSearch = searchParams.get("search") || "";
     const urlPage = parseInt(searchParams.get("page") || "1");
     const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
@@ -122,21 +122,64 @@ export default function UserDashboardClient({
     if (urlPage !== currentPage) setCurrentPage(urlPage);
     if (urlPageSize !== pageSize) setPageSize(urlPageSize);
     if (urlTab !== activeTab) setActiveTab(urlTab);
+    
+    // Reset the flag after state updates
+    setTimeout(() => {
+      isSyncingFromUrl.current = false;
+    }, 0);
   }, [searchParams]);
 
-  const handleUserDeleted = () => {
+  // Update URL when debounced search term changes (one-way: State → URL)
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const currentUrlSearch = searchParams.get("search") || "";
+    if (debouncedSearchTerm !== currentUrlSearch) {
+      updateUrlParams({ search: debouncedSearchTerm, page: 1 });
+      setCurrentPage(1); // Reset page when search changes
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearchTerm, updateUrlParams]);
+
+  // Update URL when page changes (one-way: State → URL)
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const urlPage = parseInt(searchParams.get("page") || "1");
+    if (currentPage !== urlPage) {
+      updateUrlParams({ page: currentPage });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, updateUrlParams]);
+
+  // Update URL when page size changes (one-way: State → URL)
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
+    if (pageSize !== urlPageSize) {
+      updateUrlParams({ pageSize: pageSize, page: 1 });
+      setCurrentPage(1); // Reset page when page size changes
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageSize, updateUrlParams]);
+
+  const handleUserDeleted = useCallback(() => {
     // Clear the selected user if it was the deleted user
     setSelectedUser(undefined);
-  };
+  }, []);
 
-  const handleUserSelect = (user: UserWithCounts) => {
+  const handleUserSelect = useCallback((user: UserWithCounts) => {
     setSelectedUser(user);
-  };
+  }, []);
 
-  const handleTabChange = (value: string) => {
+  const handleTabChange = useCallback((value: string) => {
     setActiveTab(value);
-    updateUrlParams({ tab: value });
-  };
+    // Don't update URL if syncing from URL
+    if (!isSyncingFromUrl.current) {
+      updateUrlParams({ tab: value });
+    }
+  }, [updateUrlParams]);
 
   return (
     <div className="h-[calc(100vh-5rem)] w-full flex flex-col overflow-hidden mt-4">
