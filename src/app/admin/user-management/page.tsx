@@ -6,7 +6,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 import UsersDashboardServer from "../../../components/admin/user-management/users-dashboard-server";
 
-export default async function UserManagementPage() {
+interface PageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export default async function UserManagementPage({ searchParams }: PageProps) {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -14,6 +18,9 @@ export default async function UserManagementPage() {
   if (!userData) {
     redirect("/sign-in");
   }
+
+  // Await search params
+  const params = await searchParams;
 
   return (
     <div className="h-[calc(100vh-5rem)] w-full flex flex-col overflow-hidden mt-4">
@@ -59,7 +66,7 @@ export default async function UserManagementPage() {
           </div>
         }
       >
-        <UsersDashboardServer />
+        <UsersDashboardServer searchParams={params} />
       </Suspense>
     </div>
   );

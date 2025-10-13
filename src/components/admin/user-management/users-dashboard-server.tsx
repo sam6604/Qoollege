@@ -1,7 +1,6 @@
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { desc, count, eq } from "drizzle-orm";
-import { GraduationCap, Bot, PenTool } from "lucide-react";
+import { desc, count, eq, or, ilike, sql } from "drizzle-orm";
 import UserDashboardClient from "./user-dashboard-client";
 
 interface UserWithCounts {
@@ -17,8 +16,36 @@ interface UserWithCounts {
   essaySubmissionsCount: number;
 }
 
-async function getUsersWithCounts(): Promise<UserWithCounts[]> {
-  // Get all users ordered by submission date (newest first), with users without submission at the end
+interface SearchParams {
+  search?: string;
+  page?: string;
+  pageSize?: string;
+  [key: string]: string | string[] | undefined;
+}
+
+async function getUsersWithCounts(
+  searchTerm?: string,
+  page: number = 1,
+  pageSize: number = 50
+): Promise<{ users: UserWithCounts[]; totalCount: number }> {
+  // Build search conditions for multi-value search (name, email, id)
+  const searchConditions = searchTerm
+    ? or(
+        ilike(schema.user.email, `%${searchTerm}%`),
+        ilike(schema.user.name, `%${searchTerm}%`),
+        ilike(schema.user.firstName, `%${searchTerm}%`),
+        ilike(schema.user.lastName, `%${searchTerm}%`),
+        sql`CAST(${schema.user.id} AS TEXT) ILIKE ${`%${searchTerm}%`}`
+      )
+    : undefined;
+
+  // Get total count for pagination
+  const [{ count: totalCount }] = await db
+    .select({ count: count() })
+    .from(schema.user)
+    .where(searchConditions);
+
+  // Get users ordered by created_at desc with pagination
   const users = await db
     .select({
       id: schema.user.id,
@@ -30,7 +57,10 @@ async function getUsersWithCounts(): Promise<UserWithCounts[]> {
       submittedAt: schema.user.submittedAt,
     })
     .from(schema.user)
-    .orderBy(desc(schema.user.submittedAt), desc(schema.user.createdAt));
+    .where(searchConditions)
+    .orderBy(desc(schema.user.createdAt))
+    .limit(pageSize)
+    .offset((page - 1) * pageSize);
 
   // For each user, get the counts
   const usersWithCounts = await Promise.all(
@@ -62,16 +92,27 @@ async function getUsersWithCounts(): Promise<UserWithCounts[]> {
     })
   );
 
-  return usersWithCounts;
+  return { users: usersWithCounts, totalCount: totalCount || 0 };
 }
 
-export default async function UsersDashboardServer() {
-  const usersWithCounts = await getUsersWithCounts();
+export default async function UsersDashboardServer({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
+  // Extract search params
+  const searchTerm =
+    typeof searchParams.search === "string" && searchParams.search.trim().length >= 2
+      ? searchParams.search.trim()
+      : undefined;
+  const page = searchParams.page ? parseInt(searchParams.page as string) : 1;
+  const pageSize = searchParams.pageSize
+    ? parseInt(searchParams.pageSize as string)
+    : 50;
+
+  const { users, totalCount } = await getUsersWithCounts(searchTerm, page, pageSize);
 
   return (
-    <UserDashboardClient 
-      initialUsers={usersWithCounts} 
-      totalCount={usersWithCounts.length} 
-    />
+    <UserDashboardClient initialUsers={users} totalCount={totalCount} />
   );
 }

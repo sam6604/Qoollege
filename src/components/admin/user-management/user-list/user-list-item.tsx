@@ -26,14 +26,14 @@ export default function UserListItem({
   isSelected,
   onSelect,
 }: UserListItemProps) {
-  const submittedDate = user.submittedAt ? new Date(user.submittedAt) : null;
-  const formattedDate = submittedDate
-    ? `${submittedDate
+  const createdAtDate = user.createdAt ? new Date(user.createdAt) : null;
+  const formattedDate = createdAtDate
+    ? `${createdAtDate
         .getDate()
         .toString()
-        .padStart(2, "0")}/${(submittedDate.getMonth() + 1)
+        .padStart(2, "0")}/${(createdAtDate.getMonth() + 1)
         .toString()
-        .padStart(2, "0")}/${submittedDate
+        .padStart(2, "0")}/${createdAtDate
         .getFullYear()
         .toString()
         .slice(-2)}`
