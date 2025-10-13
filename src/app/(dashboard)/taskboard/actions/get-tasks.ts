@@ -32,7 +32,7 @@ export interface SimpleTask {
   };
 }
 
-export async function getTasks(): Promise<SimpleTask[]> {
+export async function getTasks(userId?: string): Promise<SimpleTask[]> {
   const result = await tryCatch(
     (async () => {
       // Get the current session using Better Auth
@@ -46,11 +46,14 @@ export async function getTasks(): Promise<SimpleTask[]> {
         throw new Error("Unauthorized - Please sign in again");
       }
 
-      // Query tasks assigned to the current user
+      // Use provided userId or default to current user
+      const targetUserId = userId || session.user.id;
+
+      // Query tasks assigned to the target user
       const tasks = await db
         .select()
         .from(schema.tasks)
-        .where(eq(schema.tasks.assignedTo, session.user.id));
+        .where(eq(schema.tasks.assignedTo, targetUserId));
 
       if (tasks.length === 0) {
         return [];

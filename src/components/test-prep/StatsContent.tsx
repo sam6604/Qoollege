@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import type { AllStatsData, TrendsPeriod } from "@/types/test-stats";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -104,7 +104,12 @@ export default function StatsContent({
 }: {
   initialData: AllStatsData;
 }) {
-  const [data] = useState(initialData);
+  const [data, setData] = useState(initialData);
+
+  // Update data when initialData changes (e.g., switching students)
+  useEffect(() => {
+    setData(initialData);
+  }, [initialData]);
 
   const overview = data.overview;
   const trends = data.trends;

@@ -32,7 +32,7 @@ export const PasswordResetEmail = ({
       <Container style={container}>
         <Section style={logoContainer}>
           <Img
-            src={`${baseUrl}/assets/images/logo.png`}
+            src={`${baseUrl}/qoollege.png`}
             width="120"
             height="36"
             alt="Qoollege"

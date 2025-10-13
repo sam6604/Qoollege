@@ -69,6 +69,7 @@ interface PreferencesFormProps {
   userGender?: string;
   themes: Theme[];
   sports: string[];
+  isReadOnly?: boolean;
 }
 
 export default function PreferencesForm({
@@ -76,6 +77,7 @@ export default function PreferencesForm({
   userGender = "male",
   themes,
   sports,
+  isReadOnly = false,
 }: PreferencesFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -283,6 +285,7 @@ export default function PreferencesForm({
                   onSave={saveCurrentTab}
                   hasChanges={checkChanges("geography")}
                   isSaving={isSaving}
+                  isReadOnly={isReadOnly}
                 />
               </TabsContent>
 
@@ -301,6 +304,7 @@ export default function PreferencesForm({
                     setPreferences((prev) => ({ ...prev, is_rigor: value }))
                   }
                   themes={themes}
+                  isReadOnly={isReadOnly}
                 />
               </TabsContent>
 
@@ -311,6 +315,7 @@ export default function PreferencesForm({
                   onSave={saveCurrentTab}
                   hasChanges={checkChanges("financialData")}
                   isSaving={isSaving}
+                  isReadOnly={isReadOnly}
                 />
               </TabsContent>
 
@@ -321,6 +326,7 @@ export default function PreferencesForm({
                   onSave={saveCurrentTab}
                   hasChanges={checkChanges("campusFacilities")}
                   isSaving={isSaving}
+                  isReadOnly={isReadOnly}
                 />
               </TabsContent>
 
@@ -331,6 +337,7 @@ export default function PreferencesForm({
                   onSave={saveCurrentTab}
                   hasChanges={checkChanges("demographic")}
                   isSaving={isSaving}
+                  isReadOnly={isReadOnly}
                 />
               </TabsContent>
 
@@ -343,6 +350,7 @@ export default function PreferencesForm({
                   isSaving={isSaving}
                   userGender={userGender}
                   sports={sports}
+                  isReadOnly={isReadOnly}
                 />
               </TabsContent>
             </Tabs>

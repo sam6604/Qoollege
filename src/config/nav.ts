@@ -92,4 +92,9 @@ export const accountItems: NavItem[] = [
       },
     ],
   },
+  {
+    title: "Linked Accounts",
+    href: "/linked-accounts",
+    icon: Link2,
+  },
 ];

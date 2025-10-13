@@ -43,6 +43,7 @@ interface TaskDetailDialogProps {
   onClose: () => void;
   currentUserId: string;
   onTaskUpdate?: (taskId: string, newStatus: string) => void;
+  isLinked?: boolean;
 }
 
 export function TaskDetailDialog({
@@ -51,6 +52,7 @@ export function TaskDetailDialog({
   onClose,
   currentUserId,
   onTaskUpdate,
+  isLinked = false,
 }: TaskDetailDialogProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -242,7 +244,7 @@ export function TaskDetailDialog({
                 {optimisticTask.status}
               </Badge>
             </div>
-            {optimisticTask.status.toLowerCase() === "pending" && (
+            {!isLinked && optimisticTask.status.toLowerCase() === "pending" && (
               <Button
                 onClick={handleMarkAsCompleted}
                 disabled={isPending}
@@ -384,30 +386,32 @@ export function TaskDetailDialog({
               )}
             </ScrollArea>
 
-            {/* New Comment Input */}
-            <div className="space-y-3">
-              <Textarea
-                placeholder="Add a comment..."
-                value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                rows={3}
-                className="resize-none"
-              />
-              <div className="flex justify-end">
-                <Button
-                  onClick={handlePostComment}
-                  disabled={!newComment.trim() || isPostingComment}
-                  size="sm"
-                >
-                  {isPostingComment ? (
-                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  ) : (
-                    <Send className="h-4 w-4 mr-2" />
-                  )}
-                  Post Comment
-                </Button>
+            {/* New Comment Input - only show for non-linked users */}
+            {!isLinked && (
+              <div className="space-y-3">
+                <Textarea
+                  placeholder="Add a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  rows={3}
+                  className="resize-none"
+                />
+                <div className="flex justify-end">
+                  <Button
+                    onClick={handlePostComment}
+                    disabled={!newComment.trim() || isPostingComment}
+                    size="sm"
+                  >
+                    {isPostingComment ? (
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                    ) : (
+                      <Send className="h-4 w-4 mr-2" />
+                    )}
+                    Post Comment
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </DialogContent>

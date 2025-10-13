@@ -97,6 +97,17 @@ async function PreferencesContent() {
   const userData = await getUserServer(headersList);
   const preferences = await getPreferences();
 
+  // Extract user roles
+  const roles: string[] = userData?.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles
+          .map((role: { role: string }) => role.role)
+          .filter(Boolean)
+      : [userData.roles].filter(Boolean)
+    : [];
+
+  const isLinked = roles.includes("LINKED");
+
   // Get user gender for athletics preferences, default to 'male'
   const userGender = userData?.gender || "male";
 
@@ -111,7 +122,9 @@ async function PreferencesContent() {
     <main className="">
       <div className="z-10 pt-4 px-4 transition-all duration-200 ease-linear">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-4 gap-4">
-          <h1 className="text-2xl font-semibold">Your Preferences</h1>
+          <h1 className="text-2xl font-semibold">
+            {isLinked ? "Student's Preferences" : "Your Preferences"}
+          </h1>
         </div>
       </div>
       <div className="">
@@ -123,6 +136,7 @@ async function PreferencesContent() {
             cip_codes: cip_codes.map(String),
           }))}
           sports={sports}
+          isReadOnly={isLinked}
         />
       </div>
     </main>

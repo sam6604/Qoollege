@@ -31,11 +31,13 @@ import toast from "react-hot-toast";
 interface TestListClientProps {
   initialData: TestsWithUserDataPublic;
   isPaid: boolean;
+  isLinked?: boolean;
 }
 
 export default function TestListClient({
   initialData,
   isPaid,
+  isLinked = false,
 }: TestListClientProps) {
   const router = useRouter();
   const [isStartDialogOpen, setIsStartDialogOpen] = useState(false);
@@ -452,15 +454,21 @@ export default function TestListClient({
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold">Test Prep</h1>
-          {hasReachedFreeLimit ? (
-            <div className="flex items-center gap-2">
-              <Button disabled>Start New Test</Button>
-              <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
-            </div>
-          ) : (
-            <Button onClick={() => setIsStartDialogOpen(true)}>
-              Start New Test
-            </Button>
+          {!isLinked && (
+            <>
+              {hasReachedFreeLimit ? (
+                <div className="flex items-center gap-2">
+                  <Button disabled>Start New Test</Button>
+                  <Button onClick={() => setIsUpgradeOpen(true)}>
+                    Upgrade
+                  </Button>
+                </div>
+              ) : (
+                <Button onClick={() => setIsStartDialogOpen(true)}>
+                  Start New Test
+                </Button>
+              )}
+            </>
           )}
         </div>
         {StartTestDialog}
@@ -475,19 +483,27 @@ export default function TestListClient({
           </CardHeader>
           <CardContent>
             <p className="text-sm text-muted-foreground mb-4">
-              {isPaid
-                ? "Create your first full-length SAT practice test and track your progress."
-                : "Create your first mini test to get started. Explore the experience with your free tests."}
+              {isLinked
+                ? "No tests available to view yet."
+                : isPaid
+                  ? "Create your first full-length SAT practice test and track your progress."
+                  : "Create your first mini test to get started. Explore the experience with your free tests."}
             </p>
-            {hasReachedFreeLimit ? (
-              <div className="flex items-center justify-center gap-2">
-                <Button disabled>Start New Test</Button>
-                <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
-              </div>
-            ) : (
-              <Button onClick={() => setIsStartDialogOpen(true)}>
-                Start New Test
-              </Button>
+            {!isLinked && (
+              <>
+                {hasReachedFreeLimit ? (
+                  <div className="flex items-center justify-center gap-2">
+                    <Button disabled>Start New Test</Button>
+                    <Button onClick={() => setIsUpgradeOpen(true)}>
+                      Upgrade
+                    </Button>
+                  </div>
+                ) : (
+                  <Button onClick={() => setIsStartDialogOpen(true)}>
+                    Start New Test
+                  </Button>
+                )}
+              </>
             )}
           </CardContent>
         </Card>
@@ -500,15 +516,19 @@ export default function TestListClient({
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Test Prep</h1>
-        {hasReachedFreeLimit ? (
-          <div className="flex items-center gap-2">
-            <Button disabled>Start New Test</Button>
-            <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
-          </div>
-        ) : (
-          <Button onClick={() => setIsStartDialogOpen(true)}>
-            Start New Test
-          </Button>
+        {!isLinked && (
+          <>
+            {hasReachedFreeLimit ? (
+              <div className="flex items-center gap-2">
+                <Button disabled>Start New Test</Button>
+                <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
+              </div>
+            ) : (
+              <Button onClick={() => setIsStartDialogOpen(true)}>
+                Start New Test
+              </Button>
+            )}
+          </>
         )}
       </div>
       {StartTestDialog}
