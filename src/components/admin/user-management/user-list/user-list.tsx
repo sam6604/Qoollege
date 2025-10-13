@@ -16,6 +16,13 @@ interface UserWithCounts {
   email: string;
   createdAt: string;
   submittedAt: string | null;
+  gender: string | null;
+  dateOfBirth: string | null;
+  phoneNumber: string | null;
+  parentEmail: string | null;
+  currentGrade: number | null;
+  stripeSubscriptionStatus: string | null;
+  isActive: boolean;
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;

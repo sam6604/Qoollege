@@ -74,7 +74,7 @@ interface UniversityProgramData {
   piqs: PIQData[];
 }
 
-export default function EssayGenieTab({ userDetails }: { userDetails: User }) {
+export default function EssayGenieTab({ userDetails }: { userDetails: any }) {
     const [expandedUniversities, setExpandedUniversities] = useState<Set<string>>(new Set());
     const [expandedPIQs, setExpandedPIQs] = useState<Set<string>>(new Set());
     const [viewingDraft, setViewingDraft] = useState<Draft | null>(null);

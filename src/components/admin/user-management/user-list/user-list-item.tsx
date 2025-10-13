@@ -10,6 +10,13 @@ interface UserWithCounts {
   email: string;
   createdAt: string;
   submittedAt: string | null;
+  gender: string | null;
+  dateOfBirth: string | null;
+  phoneNumber: string | null;
+  parentEmail: string | null;
+  currentGrade: number | null;
+  stripeSubscriptionStatus: string | null;
+  isActive: boolean;
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
@@ -21,23 +28,22 @@ interface UserListItemProps {
   onSelect: () => void;
 }
 
+// Consistent date formatting to avoid hydration errors
+const formatDate = (dateString: string | null | undefined): string => {
+  if (!dateString) return "N/A";
+  const date = new Date(dateString);
+  const day = date.getDate().toString().padStart(2, "0");
+  const month = (date.getMonth() + 1).toString().padStart(2, "0");
+  const year = date.getFullYear().toString().slice(-2);
+  return `${day}/${month}/${year}`;
+};
+
 export default function UserListItem({
   user,
   isSelected,
   onSelect,
 }: UserListItemProps) {
-  const createdAtDate = user.createdAt ? new Date(user.createdAt) : null;
-  const formattedDate = createdAtDate
-    ? `${createdAtDate
-        .getDate()
-        .toString()
-        .padStart(2, "0")}/${(createdAtDate.getMonth() + 1)
-        .toString()
-        .padStart(2, "0")}/${createdAtDate
-        .getFullYear()
-        .toString()
-        .slice(-2)}`
-    : "N/A";
+  const formattedDate = formatDate(user.createdAt);
 
   const displayName = user.name || 
     (user.firstName && user.lastName 

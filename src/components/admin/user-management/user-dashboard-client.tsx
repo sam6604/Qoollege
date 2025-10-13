@@ -17,6 +17,13 @@ interface UserWithCounts {
   email: string;
   createdAt: string;
   submittedAt: string | null;
+  gender: string | null;
+  dateOfBirth: string | null;
+  phoneNumber: string | null;
+  parentEmail: string | null;
+  currentGrade: number | null;
+  stripeSubscriptionStatus: string | null;
+  isActive: boolean;
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
@@ -25,11 +32,13 @@ interface UserWithCounts {
 interface UserDashboardClientProps {
   initialUsers: UserWithCounts[];
   totalCount: number;
+  currentUserRoles?: string[];
 }
 
 export default function UserDashboardClient({
   initialUsers,
   totalCount,
+  currentUserRoles,
 }: UserDashboardClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -230,6 +239,7 @@ export default function UserDashboardClient({
                     <OverviewTab
                       userDetails={selectedUser}
                       onUserDeleted={handleUserDeleted}
+                      currentUserRoles={currentUserRoles}
                     />
                   )}
                 </div>

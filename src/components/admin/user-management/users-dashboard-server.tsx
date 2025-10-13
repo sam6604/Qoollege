@@ -2,6 +2,8 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { desc, count, eq, or, ilike, sql } from "drizzle-orm";
 import UserDashboardClient from "./user-dashboard-client";
+import getUserServer from "@/utils/get-user-server";
+import { headers } from "next/headers";
 
 interface UserWithCounts {
   id: string;
@@ -11,6 +13,13 @@ interface UserWithCounts {
   email: string;
   createdAt: string;
   submittedAt: string | null;
+  gender: string | null;
+  dateOfBirth: string | null;
+  phoneNumber: string | null;
+  parentEmail: string | null;
+  currentGrade: number | null;
+  stripeSubscriptionStatus: string | null;
+  isActive: boolean;
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
@@ -55,6 +64,13 @@ async function getUsersWithCounts(
       email: schema.user.email,
       createdAt: schema.user.createdAt,
       submittedAt: schema.user.submittedAt,
+      gender: schema.user.gender,
+      dateOfBirth: schema.user.dateOfBirth,
+      phoneNumber: schema.user.phoneNumber,
+      parentEmail: schema.user.parentEmail,
+      currentGrade: schema.user.currentGrade,
+      stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
+      isActive: schema.user.isActive,
     })
     .from(schema.user)
     .where(searchConditions)
@@ -100,6 +116,18 @@ export default async function UsersDashboardServer({
 }: {
   searchParams: SearchParams;
 }) {
+  // Get current user's roles
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+  
+  const roles: string[] = userData?.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles
+          .map((role: { role: string }) => role.role)
+          .filter(Boolean)
+      : [userData.roles].filter(Boolean)
+    : [];
+
   // Extract search params
   const searchTerm =
     typeof searchParams.search === "string" && searchParams.search.trim().length >= 2
@@ -113,6 +141,10 @@ export default async function UsersDashboardServer({
   const { users, totalCount } = await getUsersWithCounts(searchTerm, page, pageSize);
 
   return (
-    <UserDashboardClient initialUsers={users} totalCount={totalCount} />
+    <UserDashboardClient 
+      initialUsers={users} 
+      totalCount={totalCount} 
+      currentUserRoles={roles}
+    />
   );
 }

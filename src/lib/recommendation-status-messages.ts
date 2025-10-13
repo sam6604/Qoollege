@@ -35,7 +35,7 @@ export function getUserMessage(status: string): StatusDetails {
 
     case RecommendationStatus.COMPLETED_WITH_ENRICHMENT:
       return {
-        title: "✨ Your Recommendations Are Ready!",
+        title: "Enhanced Recommendations Ready",
         message:
           "We've analyzed your profile and found personalized college matches for you.",
         action: null,

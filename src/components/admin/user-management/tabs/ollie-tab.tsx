@@ -14,7 +14,7 @@ import { useRef, useState } from "react";
 import { Markdown } from "@/components/chat/markdown";
 import { getChatHistoryAction, clearChatHistoryAction, ChatMessageData, ChatHistoryResponse, ClearChatResponse } from "@/lib/actions/admin/chat-history";
 
-export default function OllieTab({ userDetails }: { userDetails: User }) {
+export default function OllieTab({ userDetails }: { userDetails: any }) {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const [isClearing, setIsClearing] = useState(false);
   const queryClient = useQueryClient();
