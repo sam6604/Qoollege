@@ -1,0 +1,192 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { X } from "lucide-react";
+import { updateUserRoles } from "@/lib/actions/admin/user-roles";
+import toast from "react-hot-toast";
+
+interface AssignRolePopoverProps {
+  userName: string;
+  userId: string;
+  currentRoles: string[];
+  onRoleUpdate: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => void;
+}
+
+const AVAILABLE_ROLES = ["STUDENT", "STAFF", "COUNSELOR"];
+
+export function AssignRolePopover({
+  userName,
+  userId,
+  currentRoles,
+  onRoleUpdate,
+}: AssignRolePopoverProps) {
+  const [open, setOpen] = useState(false);
+  const [selectedRoles, setSelectedRoles] = useState<string[]>(currentRoles);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleRoleToggle = (role: string) => {
+    setSelectedRoles((prev) =>
+      prev.includes(role)
+        ? prev.filter((r) => r !== role)
+        : [...prev, role]
+    );
+  };
+
+  const handleRoleRemove = (role: string) => {
+    setSelectedRoles((prev) => prev.filter((r) => r !== role));
+  };
+
+  const updateRoles = async () => {
+    if (selectedRoles.length === 0) {
+      toast.error("Please select at least one role");
+      return;
+    }
+
+    setIsLoading(true);
+
+    // Get roles to add and remove
+    const rolesToAdd = selectedRoles.filter(role => !currentRoles.includes(role));
+    const rolesToRemove = currentRoles.filter(role => !selectedRoles.includes(role));
+
+    // Optimistic update - call the callback immediately for UI feedback
+    onRoleUpdate(rolesToAdd, rolesToRemove, false);
+
+    try {
+      // Use server action for role updates
+      const result = await updateUserRoles(userId, rolesToAdd, rolesToRemove);
+      
+      if (result?.error) {
+        throw new Error(result.error.message || "Failed to update roles");
+      }
+
+      toast.success(`Roles updated successfully for ${userName}`);
+      setOpen(false);
+      
+      // Call success callback with the updated user object containing new roles
+      const updatedUser = {
+        id: userId,
+        roles: selectedRoles
+      };
+      onRoleUpdate(rolesToAdd, rolesToRemove, true, updatedUser);
+    } catch (error: any) {
+      console.error("Error updating roles:", error);
+      toast.error(error.message || "Failed to update roles");
+      
+      // Revert optimistic update on error
+      onRoleUpdate(rolesToRemove, rolesToAdd, false);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOpenChange = (isOpen: boolean) => {
+    if (!isOpen) {
+      // Reset to current roles when closing
+      setSelectedRoles(currentRoles);
+    }
+    setOpen(isOpen);
+  };
+
+  return (
+    <>
+      <Button 
+        variant="default" 
+        size="sm" 
+        onClick={() => setOpen(true)}
+        className="font-medium"
+      >
+        Update Roles
+      </Button>
+      
+      
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent className="sm:max-w-[500px]">
+          <DialogHeader>
+            <DialogTitle>Update Roles for {userName}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              Select roles to assign or unassign for this user
+            </p>
+          </DialogHeader>
+
+          <div className="space-y-4 py-4">
+            {/* Available Roles Selection */}
+            <div className="space-y-3">
+              <label className="text-sm font-medium">Select roles to assign</label>
+              <Select onValueChange={handleRoleToggle}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a role to add" />
+                </SelectTrigger>
+                <SelectContent>
+                  {AVAILABLE_ROLES.map((role) => (
+                    <SelectItem 
+                      key={role} 
+                      value={role}
+                      disabled={selectedRoles.includes(role)}
+                    >
+                      {role}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {/* Selected Roles Display */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Selected Roles</label>
+              <div className="flex flex-wrap gap-2 min-h-[40px] p-2 border rounded-md">
+                {selectedRoles.map((role) => (
+                  <Badge
+                    key={role}
+                    variant="default"
+                    className="flex items-center gap-1"
+                  >
+                    {role}
+                    <X
+                      className="h-3 w-3 cursor-pointer hover:text-destructive"
+                      onClick={() => handleRoleRemove(role)}
+                    />
+                  </Badge>
+                ))}
+                {selectedRoles.length === 0 && (
+                  <span className="text-sm text-muted-foreground">
+                    No roles selected
+                  </span>
+                )}
+              </div>
+            </div>
+
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="default"
+              onClick={updateRoles}
+              disabled={isLoading || selectedRoles.length === 0}
+            >
+              {isLoading ? "Updating..." : "Update Roles"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

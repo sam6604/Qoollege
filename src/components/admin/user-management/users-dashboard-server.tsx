@@ -23,6 +23,7 @@ interface UserWithCounts {
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
+  roles: string[];
 }
 
 interface SearchParams {
@@ -78,7 +79,7 @@ async function getUsersWithCounts(
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
-  // For each user, get the counts
+  // For each user, get the counts and roles
   const usersWithCounts = await Promise.all(
     users.map(async (user) => {
       // Get recommendations count
@@ -99,11 +100,20 @@ async function getUsersWithCounts(
         .from(schema.piqSubmissions)
         .where(eq(schema.piqSubmissions.userId, user.id));
 
+      // Get user roles
+      const userRoles = await db
+        .select()
+        .from(schema.userRoles)
+        .where(eq(schema.userRoles.userId, user.id));
+
+      const roles = userRoles.map(role => role.role).filter(Boolean);
+
       return {
         ...user,
         recommendationsCount: recommendationsResult?.count || 0,
         ollieConversationsCount: ollieResult?.count || 0,
         essaySubmissionsCount: essayResult?.count || 0,
+        roles: roles,
       };
     })
   );

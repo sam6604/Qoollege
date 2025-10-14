@@ -26,6 +26,7 @@ interface UserWithCounts {
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
+  roles: string[];
 }
 
 interface UserListProps {

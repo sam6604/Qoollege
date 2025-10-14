@@ -27,6 +27,7 @@ interface UserWithCounts {
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
+  roles: string[];
 }
 
 interface UserDashboardClientProps {
@@ -178,6 +179,21 @@ export default function UserDashboardClient({
     setSelectedUser(undefined);
   }, []);
 
+  const handleRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => {
+    // Update the selected user with new role data if provided
+    if (updatedUser && selectedUser) {
+      setSelectedUser({
+        ...selectedUser,
+        roles: updatedUser.roles
+      });
+    }
+    
+    // Refresh the page on successful role update to ensure data consistency
+    if (isSuccess) {
+      router.refresh();
+    }
+  }, [router, selectedUser]);
+
   const handleUserSelect = useCallback((user: UserWithCounts) => {
     setSelectedUser(user);
   }, []);
@@ -240,6 +256,7 @@ export default function UserDashboardClient({
                       userDetails={selectedUser}
                       onUserDeleted={handleUserDeleted}
                       currentUserRoles={currentUserRoles}
+                      onRoleUpdate={handleRoleUpdate}
                     />
                   )}
                 </div>

@@ -18,6 +18,7 @@ import {
   Zap,
   X,
 } from "lucide-react";
+import { AssignRolePopover } from "../assign-role-popover";
 import { User } from "@/types/user";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect, useCallback } from "react";
 import toast from "react-hot-toast";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -143,10 +144,12 @@ export default function OverviewTab({
   userDetails,
   onUserDeleted,
   currentUserRoles,
+  onRoleUpdate,
 }: {
   userDetails: any; // Accept any user object with required fields
   onUserDeleted?: () => void;
   currentUserRoles?: string[];
+  onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => void;
 }) {
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
@@ -155,6 +158,41 @@ export default function OverviewTab({
     new Set()
   );
   const [isPending, startTransition] = useTransition();
+  
+  // Optimistic state for user details and roles
+  const [optimisticUserDetails, setOptimisticUserDetails] = useState(userDetails);
+  
+  // Sync optimistic state with actual userDetails when it changes
+  useEffect(() => {
+    setOptimisticUserDetails(userDetails);
+  }, [userDetails]);
+  
+  // Handle optimistic role updates
+  const handleOptimisticRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[]) => {
+    setOptimisticUserDetails((prev: any) => {
+      const newRoles = [...(prev.roles || [])];
+      
+      // Remove roles
+      rolesToRemove.forEach(role => {
+        const index = newRoles.indexOf(role);
+        if (index > -1) {
+          newRoles.splice(index, 1);
+        }
+      });
+      
+      // Add roles
+      rolesToAdd.forEach(role => {
+        if (!newRoles.includes(role)) {
+          newRoles.push(role);
+        }
+      });
+      
+      return {
+        ...prev,
+        roles: newRoles
+      };
+    });
+  }, []);
 
   // Fetch all recommendations data using server action
   const {
@@ -165,11 +203,16 @@ export default function OverviewTab({
   } = useQuery<AllRecommendationsResponse>({
     queryKey: ["allRecommendationsData", userDetails.id],
     queryFn: async () => {
-      const result = await getAllRecommendationsForUser(userDetails.id) as any;
-      if (result?.error) {
-        throw new Error(result.error.message || "Failed to fetch recommendations");
+      try {
+        const result = await getAllRecommendationsForUser(userDetails.id);
+        if (result?.error) {
+          throw new Error(result.error.message || "Failed to fetch recommendations");
+        }
+        return result?.data as AllRecommendationsResponse;
+      } catch (error) {
+        console.error("Error fetching recommendations:", error);
+        throw error;
       }
-      return result?.data as AllRecommendationsResponse;
     },
     enabled: !!userDetails.id,
   });
@@ -179,12 +222,17 @@ export default function OverviewTab({
     useQuery<EducationsResponse>({
       queryKey: ["educationData", userDetails.id],
       queryFn: async () => {
-        const result = await getUserEducation(userDetails.id) as any;
-        if (result?.error) {
-          console.error("Education fetch error:", result.error.message);
+        try {
+          const result = await getUserEducation(userDetails.id);
+          if (result?.error) {
+            console.error("Education fetch error:", result.error.message);
+            return { data: [], count: 0 };
+          }
+          return result?.data as EducationsResponse;
+        } catch (error) {
+          console.error("Error fetching education data:", error);
           return { data: [], count: 0 };
         }
-        return result?.data as EducationsResponse;
       },
       enabled: !!userDetails.id,
     });
@@ -197,12 +245,17 @@ export default function OverviewTab({
   } = useQuery<UserPreferences>({
     queryKey: ["preferencesData", userDetails.id],
     queryFn: async () => {
-      const result = await getUserPreferences(userDetails.id) as any;
-      if (result?.error) {
-        console.error("Preferences fetch error:", result.error.message);
+      try {
+        const result = await getUserPreferences(userDetails.id);
+        if (result?.error) {
+          console.error("Preferences fetch error:", result.error.message);
+          return {};
+        }
+        return (result?.data || {}) as UserPreferences;
+      } catch (error) {
+        console.error("Error fetching preferences data:", error);
         return {};
       }
-      return (result?.data || {}) as UserPreferences;
     },
     enabled: !!userDetails.id,
   });
@@ -226,7 +279,7 @@ export default function OverviewTab({
 
     setIsTriggeringRecommendation(true);
     try {
-      const result = await triggerRecommendationForUser(userDetails.id) as any;
+      const result = await triggerRecommendationForUser(userDetails.id);
       
       if (result?.error) {
         throw new Error(result.error.message || "Failed to trigger recommendation");
@@ -308,7 +361,7 @@ export default function OverviewTab({
   const handleDeleteRecommendation = async (recommendationId: string) => {
     setIsDeletingRecommendation(recommendationId);
     try {
-      const result = await deleteRecommendation(recommendationId) as any;
+      const result = await deleteRecommendation(recommendationId);
       
       if (result?.error) {
         throw new Error(result.error.message || "Failed to delete recommendation");
@@ -400,7 +453,7 @@ export default function OverviewTab({
 
     setIsDeleting(true);
     try {
-      const result = await deleteUser(userDetails.id) as any;
+      const result = await deleteUser(userDetails.id);
       
       if (result?.error) {
         throw new Error(result.error.message || "Failed to delete user");
@@ -410,11 +463,9 @@ export default function OverviewTab({
       if (onUserDeleted) {
         onUserDeleted();
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Delete user error:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Failed to delete user"
-      );
+      toast.error(error.message || "Failed to delete user");
     } finally {
       setIsDeleting(false);
     }
@@ -438,21 +489,55 @@ export default function OverviewTab({
     <div className="h-full overflow-hidden">
       <ScrollArea className="h-full">
         <div className="p-2 space-y-4">
-          {/* Delete Button - Only visible to superusers */}
+          {/* Role badges, Update Roles button, and Delete Button - Only visible to superusers */}
           {isSuperuser && (
-            <div className="flex justify-end">
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    disabled={Boolean(isDeleting)}
-                    className="bg-red-500 hover:bg-red-600"
-                  >
-                    <Trash2 className="h-4 w-4 mr-2" />
-                    {isDeleting ? "Deleting..." : "Delete User"}
-                  </Button>
-                </AlertDialogTrigger>
+            <div className="flex items-center justify-between">
+              {/* Role badges */}
+              <div className="flex flex-wrap gap-1">
+                {optimisticUserDetails?.roles && optimisticUserDetails.roles.length > 0 ? (
+                  optimisticUserDetails.roles.map((role: string) => (
+                    <Badge
+                      key={role}
+                      variant="default"
+                      className="text-xs px-2 py-1"
+                    >
+                      {role}
+                    </Badge>
+                  ))
+                ) : (
+                  <span className="text-sm text-gray-400">No roles</span>
+                )}
+              </div>
+
+              {/* Update Roles and Delete User buttons */}
+              <div className="flex items-center gap-2">
+                <AssignRolePopover
+                  userName={`${userDetails?.firstName || ''} ${userDetails?.lastName || ''}`.trim() || userDetails?.email || 'User'}
+                  userId={userDetails?.id}
+                  currentRoles={optimisticUserDetails?.roles || []}
+                  onRoleUpdate={(rolesToAdd, rolesToRemove, isSuccess, updatedUser) => {
+                    // Optimistic update
+                    handleOptimisticRoleUpdate(rolesToAdd, rolesToRemove);
+                    
+                    // Call the parent update handler with the updated user
+                    if (onRoleUpdate) {
+                      onRoleUpdate(rolesToAdd, rolesToRemove, isSuccess, updatedUser);
+                    }
+                  }}
+                />
+                
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={Boolean(isDeleting)}
+                      className="bg-red-500 hover:bg-red-600"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      {isDeleting ? "Deleting..." : "Delete User"}
+                    </Button>
+                  </AlertDialogTrigger>
                 <AlertDialogContent className="max-w-2xl">
                   <AlertDialogHeader>
                     <AlertDialogTitle className="text-red-600">
@@ -525,6 +610,7 @@ export default function OverviewTab({
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
+              </div>
             </div>
           )}
 

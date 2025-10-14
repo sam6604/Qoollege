@@ -20,6 +20,7 @@ interface UserWithCounts {
   recommendationsCount: number;
   ollieConversationsCount: number;
   essaySubmissionsCount: number;
+  roles: string[];
 }
 
 interface UserListItemProps {
@@ -59,7 +60,7 @@ export default function UserListItem({
           : "border-transparent hover:border-gray-200"
       }`}
     >
-      <div className="space-y-1">
+      <div className="space-y-2">
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
             <p className="text-xs font-medium text-gray-900 truncate">
@@ -73,6 +74,8 @@ export default function UserListItem({
             {formattedDate}
           </span>
         </div>
+        
+
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1">
             <GraduationCap className="h-3 w-3 text-blue-500" />
