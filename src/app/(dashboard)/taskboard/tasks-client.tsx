@@ -63,9 +63,14 @@ import type { CreateTaskResult, CreateDefaultTasksResult } from "./types";
 interface TasksClientProps {
   tasksData: SimpleTask[];
   currentUserId: string;
+  isLinked?: boolean;
 }
 
-export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
+export function TasksClient({
+  tasksData,
+  currentUserId,
+  isLinked = false,
+}: TasksClientProps) {
   const router = useRouter();
   const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -328,18 +333,22 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
         <div className="flex-1">
           <h1 className="text-2xl font-bold">My Tasks</h1>
           <p className="text-muted-foreground mt-1">
-            Manage your assigned tasks and create new ones
+            {isLinked
+              ? "View assigned tasks"
+              : "Manage your assigned tasks and create new ones"}
           </p>
         </div>
-        <div className="flex justify-end">
-          <Button
-            onClick={handleCreateTaskOpen}
-            className="flex items-center gap-2 w-full sm:w-auto"
-          >
-            <Plus className="h-4 w-4" />
-            Create Task
-          </Button>
-        </div>
+        {!isLinked && (
+          <div className="flex justify-end">
+            <Button
+              onClick={handleCreateTaskOpen}
+              className="flex items-center gap-2 w-full sm:w-auto"
+            >
+              <Plus className="h-4 w-4" />
+              Create Task
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Tasks Content */}
@@ -393,6 +402,20 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
                     <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce delay-300"></div>
                   </div>
                 </div>
+              </div>
+            ) : isLinked ? (
+              // Read-only empty state for linked users
+              <div className="text-center py-12">
+                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Sparkles className="h-10 w-10 text-gray-400" />
+                </div>
+                <h2 className="text-2xl font-bold mb-3 text-gray-900">
+                  No Tasks Yet
+                </h2>
+                <p className="text-lg text-muted-foreground leading-relaxed max-w-md mx-auto">
+                  This student hasn't created any tasks yet. Tasks will appear
+                  here once they're added.
+                </p>
               </div>
             ) : (
               <>
@@ -525,6 +548,7 @@ export function TasksClient({ tasksData, currentUserId }: TasksClientProps) {
         onClose={handleCloseDialog}
         currentUserId={currentUserId}
         onTaskUpdate={handleTaskUpdate}
+        isLinked={isLinked}
       />
 
       {/* Create Task Sidebar */}

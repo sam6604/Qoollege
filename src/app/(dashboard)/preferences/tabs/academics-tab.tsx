@@ -44,6 +44,7 @@ interface AcademicsTabProps {
   isRigor?: boolean;
   onRigorChange?: (value: boolean) => void;
   themes: Theme[];
+  isReadOnly?: boolean;
 }
 
 export default function AcademicsTab({
@@ -55,6 +56,7 @@ export default function AcademicsTab({
   isRigor = false,
   onRigorChange,
   themes,
+  isReadOnly = false,
 }: AcademicsTabProps) {
   // State management for themes
   const [searchTerm, setSearchTerm] = useState("");

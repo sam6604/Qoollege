@@ -37,6 +37,7 @@ import toast from "react-hot-toast";
 import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
+import { handlePostSignup } from "@/lib/actions/post-signup";
 
 const passwordRequirements = [
   { label: "At least 8 characters", test: (val: string) => val.length >= 8 },
@@ -73,6 +74,18 @@ const signUpApi = async (
           result.error.message || "Failed to sign up. Please try again."
         );
       }
+    }
+
+    // Get the newly created user's session to get their ID
+    const session = await authClient.getSession();
+    if (session?.data?.user) {
+      // Handle post-signup actions (assign STUDENT role, send welcome email)
+      await handlePostSignup({
+        userId: session.data.user.id,
+        email: session.data.user.email,
+        firstName: data.firstName,
+        name: session.data.user.name || undefined,
+      });
     }
 
     return { success: true };

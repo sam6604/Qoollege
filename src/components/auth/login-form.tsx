@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -35,6 +35,11 @@ export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Check if user is coming from an invitation
+  const fromInvitation = searchParams.get("from") === "invitation";
+  const inviterName = searchParams.get("inviter");
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -60,7 +65,14 @@ export function LoginForm() {
         return;
       }
 
-      toast.success("You have been logged in successfully.");
+      // Show appropriate success message
+      if (fromInvitation && inviterName) {
+        toast.success(
+          `Welcome! You now have access to ${decodeURIComponent(inviterName)}'s college application progress.`
+        );
+      } else {
+        toast.success("You have been logged in successfully.");
+      }
 
       // Redirect to dashboard or home page
       router.push("/");
@@ -76,7 +88,16 @@ export function LoginForm() {
     <Card className="mx-auto w-full max-w-md shadow-none">
       <CardHeader className="space-y-6">
         <Logo />
-        <h1 className="text-center text-2xl font-semibold">Sign in</h1>
+        <h1 className="text-center text-2xl font-semibold">
+          {fromInvitation && inviterName
+            ? `Welcome! Sign in to view ${decodeURIComponent(inviterName)}'s progress`
+            : "Sign in"}
+        </h1>
+        {fromInvitation && inviterName && (
+          <p className="text-center text-sm text-muted-foreground">
+            You've been invited to view their college application journey
+          </p>
+        )}
       </CardHeader>
       <CardContent className="space-y-4">
         <OAuthButtons />

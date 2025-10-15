@@ -3,14 +3,22 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { TasksClient } from "./tasks-client";
+import { AutoRedirect } from "@/components/linked-accounts/auto-redirect";
 
 import { getTasks } from "./actions/get-tasks";
 
-export default async function StudentTasksPage() {
+export default async function StudentTasksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ studentId?: string }>;
+}) {
+  // Await searchParams (Next.js 15 requirement)
+  const params = await searchParams;
+
   // Get the current session using Better Auth
   const headersList = await headers();
   const session = await auth.api.getSession({
@@ -22,46 +30,92 @@ export default async function StudentTasksPage() {
     redirect("/sign-in");
   }
 
-  // Get user details including roles and subscription status
-  const user = await db.query.user.findFirst({
-    where: eq(schema.user.id, session.user.id),
-    columns: {
-      id: true,
-      email: true,
-      isActive: true,
-      firstName: true,
-      lastName: true,
-    },
-  });
-
-  if (!user) {
-    redirect("/sign-in");
-  }
-
-  // Check if user has active subscription
-  if (!user.isActive) {
-    redirect("/");
-  }
-
   // Get user roles
   const userRoles = await db.query.userRoles.findMany({
     where: eq(schema.userRoles.userId, session.user.id),
   });
 
   const roles = userRoles.map((role) => role.role);
-  console.log(roles);
-  // Check if user has STUDENT role or is a parent
-  if (!roles.includes("STUDENT")) {
+  const isLinked = roles.includes("LINKED");
+
+  // Check if user has STUDENT role or is a LINKED user
+  if (!roles.includes("STUDENT") && !isLinked) {
     redirect("/role-selection");
   }
 
-  // Fetch tasks assigned to the student
+  // Determine which user's data to fetch
+  let effectiveUserId = session.user.id;
+  let effectiveUser = null;
+
+  // If LINKED user but no studentId, we need to handle it
+  if (isLinked && !params.studentId) {
+    // Get the first accessible student
+    const accessibleStudents = await db.query.linkedAccountAccess.findMany({
+      where: eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+      limit: 1,
+    });
+
+    if (accessibleStudents.length === 0) {
+      // No students accessible, redirect to home
+      redirect("/");
+    }
+
+    // Return a client-side redirect component to avoid React hook errors
+    return (
+      <AutoRedirect
+        to={`/taskboard?studentId=${accessibleStudents[0].studentUserId}`}
+      />
+    );
+  }
+
+  if (isLinked && params.studentId) {
+    // Verify the linked user has access to this student
+    const access = await db.query.linkedAccountAccess.findFirst({
+      where: and(
+        eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+        eq(schema.linkedAccountAccess.studentUserId, params.studentId)
+      ),
+    });
+
+    if (!access) {
+      redirect("/"); // No access to this student
+    }
+
+    effectiveUserId = params.studentId;
+  }
+
+  // Get the effective user's details including subscription status
+  effectiveUser = await db.query.user.findFirst({
+    where: eq(schema.user.id, effectiveUserId),
+    columns: {
+      id: true,
+      email: true,
+      firstName: true,
+      lastName: true,
+      stripeSubscriptionStatus: true,
+    },
+  });
+
+  if (!effectiveUser) {
+    redirect("/sign-in");
+  }
+
+  // Check if the effective user (student being viewed) has active subscription
+  if (effectiveUser.stripeSubscriptionStatus !== "active") {
+    redirect("/");
+  }
+
+  // Fetch tasks assigned to the effective user (student)
   try {
-    const tasks = await getTasks();
+    const tasks = await getTasks(effectiveUserId);
 
     return (
       <div className="container mx-auto py-6">
-        <TasksClient tasksData={tasks} currentUserId={session.user.id} />
+        <TasksClient
+          tasksData={tasks}
+          currentUserId={effectiveUserId}
+          isLinked={isLinked}
+        />
       </div>
     );
   } catch (error) {

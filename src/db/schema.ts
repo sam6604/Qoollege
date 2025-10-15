@@ -174,53 +174,6 @@ export const extracurriculars = pgTable(
   ]
 );
 
-export const parentStudents = pgTable(
-  "parent_students",
-  {
-    id: uuid().primaryKey().notNull(),
-    parentId: uuid("parent_id").notNull(),
-    studentId: uuid("student_id").notNull(),
-    relationshipType: relationshiptype("relationship_type").notNull(),
-    isPrimary: boolean("is_primary").notNull(),
-    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
-    relationshipInvitationId: uuid("relationship_invitation_id").notNull(),
-  },
-  (table) => [
-    index("ix_parent_students_id").using(
-      "btree",
-      table.id.asc().nullsLast().op("uuid_ops")
-    ),
-    index("ix_parent_students_parent_id").using(
-      "btree",
-      table.parentId.asc().nullsLast().op("uuid_ops")
-    ),
-    index("ix_parent_students_relationship_invitation_id").using(
-      "btree",
-      table.relationshipInvitationId.asc().nullsLast().op("uuid_ops")
-    ),
-    index("ix_parent_students_student_id").using(
-      "btree",
-      table.studentId.asc().nullsLast().op("uuid_ops")
-    ),
-    foreignKey({
-      columns: [table.parentId],
-      foreignColumns: [user.id],
-      name: "parent_students_parent_id_fkey",
-    }),
-    foreignKey({
-      columns: [table.relationshipInvitationId],
-      foreignColumns: [parentStudentInvitations.id],
-      name: "parent_students_relationship_invitation_id_fkey",
-    }).onDelete("cascade"),
-    foreignKey({
-      columns: [table.studentId],
-      foreignColumns: [user.id],
-      name: "parent_students_student_id_fkey",
-    }),
-    unique("uq_parent_student").on(table.parentId, table.studentId),
-  ]
-);
-
 export const piqs = pgTable(
   "piqs",
   {
@@ -349,62 +302,6 @@ export const highschool = pgTable("highschool", {
   website: varchar({ length: 150 }),
   id: uuid().primaryKey().notNull(),
 });
-
-export const parentStudentInvitations = pgTable(
-  "parent_student_invitations",
-  {
-    id: uuid().primaryKey().notNull(),
-    senderId: uuid("sender_id").notNull(),
-    senderRole: roletype("sender_role").notNull(),
-    recipientEmail: varchar("recipient_email").notNull(),
-    recipientFirstName: varchar("recipient_first_name", {
-      length: 150,
-    }).notNull(),
-    recipientLastName: varchar("recipient_last_name", {
-      length: 150,
-    }).notNull(),
-    invitationCode: varchar("invitation_code").notNull(),
-    recipientRole: roletype("recipient_role").notNull(),
-    status: invitationstatus().notNull(),
-    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
-    expiresAt: timestamp("expires_at", { mode: "string" }).notNull(),
-    acceptedAt: timestamp("accepted_at", { mode: "string" }),
-    rejectedAt: timestamp("rejected_at", { mode: "string" }),
-    recipientId: uuid("recipient_id"),
-  },
-  (table) => [
-    index("ix_parent_student_invitations_id").using(
-      "btree",
-      table.id.asc().nullsLast().op("uuid_ops")
-    ),
-    uniqueIndex("ix_parent_student_invitations_invitation_code").using(
-      "btree",
-      table.invitationCode.asc().nullsLast().op("text_ops")
-    ),
-    index("ix_parent_student_invitations_recipient_email").using(
-      "btree",
-      table.recipientEmail.asc().nullsLast().op("text_ops")
-    ),
-    index("ix_parent_student_invitations_recipient_id").using(
-      "btree",
-      table.recipientId.asc().nullsLast().op("uuid_ops")
-    ),
-    index("ix_parent_student_invitations_sender_id").using(
-      "btree",
-      table.senderId.asc().nullsLast().op("uuid_ops")
-    ),
-    foreignKey({
-      columns: [table.recipientId],
-      foreignColumns: [user.id],
-      name: "parent_student_invitations_recipient_id_fkey",
-    }),
-    foreignKey({
-      columns: [table.senderId],
-      foreignColumns: [user.id],
-      name: "parent_student_invitations_sender_id_fkey",
-    }),
-  ]
-);
 
 export const piqSubmissions = pgTable(
   "piq_submissions",
@@ -1080,5 +977,64 @@ export const testResponses = pgTable(
       columns: [table.userId, table.testId, table.questionId],
       name: "test_responses_pkey",
     }),
+  ]
+);
+
+export const linkedAccountInvitations = pgTable(
+  "linked_account_invitations",
+  {
+    id: uuid().primaryKey().notNull(),
+    inviterId: uuid("inviter_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    inviteeEmail: varchar("invitee_email", { length: 255 }).notNull(),
+    inviteeName: varchar("invitee_name", { length: 255 }),
+    token: varchar({ length: 255 }).notNull().unique(),
+    status: invitationstatus().notNull().default("PENDING"),
+    expiresAt: timestamp("expires_at", { mode: "string" }).notNull(),
+    acceptedAt: timestamp("accepted_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("ix_linked_account_invitations_inviter_id").using(
+      "btree",
+      table.inviterId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_linked_account_invitations_token").using(
+      "btree",
+      table.token.asc().nullsLast().op("text_ops")
+    ),
+  ]
+);
+
+export const linkedAccountAccess = pgTable(
+  "linked_account_access",
+  {
+    id: uuid().primaryKey().notNull(),
+    linkedUserId: uuid("linked_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    studentUserId: uuid("student_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("ix_linked_account_access_linked_user_id").using(
+      "btree",
+      table.linkedUserId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_linked_account_access_student_user_id").using(
+      "btree",
+      table.studentUserId.asc().nullsLast().op("uuid_ops")
+    ),
+    unique("unique_linked_student_pair").on(
+      table.linkedUserId,
+      table.studentUserId
+    ),
   ]
 );

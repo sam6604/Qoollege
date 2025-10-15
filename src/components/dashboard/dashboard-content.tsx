@@ -44,6 +44,7 @@ interface DashboardContentProps {
     email: string;
     isPaid: boolean;
   };
+  isLinked?: boolean;
 }
 
 // Processing screen component with rotating text
@@ -299,7 +300,10 @@ function UpgradePromptUI({ firstName }: { firstName?: string | null }) {
   );
 }
 
-export function DashboardContent({ user }: DashboardContentProps) {
+export function DashboardContent({
+  user,
+  isLinked = false,
+}: DashboardContentProps) {
   const [showSuccessAlert, setShowSuccessAlert] = useState(false);
   const [recommendationsData, setRecommendationsData] =
     useState<RecommendationResponse | null>(null);
@@ -310,7 +314,8 @@ export function DashboardContent({ user }: DashboardContentProps) {
   // Function to fetch recommendations
   const fetchRecommendations = useCallback(async () => {
     try {
-      const data = await getLatestRecommendations();
+      // Pass the user ID to fetch recommendations for (supports linked accounts)
+      const data = await getLatestRecommendations(user.id);
 
       // Check if status changed from processing to completed
       if (
@@ -329,12 +334,16 @@ export function DashboardContent({ user }: DashboardContentProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [recommendationsData?.status]);
+  }, [recommendationsData?.status, user.id]);
 
-  // Initial fetch
+  // Initial fetch - reset state when user changes
   useEffect(() => {
+    setIsLoading(true);
+    setError(null);
+    setRecommendationsData(null);
     fetchRecommendations();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.id]);
 
   // Polling logic
   useEffect(() => {
@@ -517,8 +526,28 @@ export function DashboardContent({ user }: DashboardContentProps) {
                 </div>
               </div>
             </motion.div>
+          ) : isLinked ? (
+            // Show read-only message for linked users viewing incomplete profiles
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6 }}
+              className="bg-gradient-to-br from-gray-50 to-slate-50 rounded-xl border border-gray-200 p-8 text-center"
+            >
+              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <GraduationCap className="h-8 w-8 text-gray-400" />
+              </div>
+              <h2 className="text-xl font-bold text-gray-900 mb-2">
+                Profile Not Yet Complete
+              </h2>
+              <p className="text-gray-600 text-base leading-relaxed max-w-md mx-auto">
+                This student hasn't completed their profile yet and doesn't have
+                any recommendations currently. Recommendations will appear here
+                once they complete their preferences and education details.
+              </p>
+            </motion.div>
           ) : (
-            // Show preferences setup when user action is required
+            // Show preferences setup when user action is required (for student users)
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}

@@ -422,8 +422,14 @@ async function getAllStatsData(
   };
 }
 
-async function StatsData() {
+async function StatsData({
+  searchParams,
+}: {
+  searchParams: Promise<{ studentId?: string }>;
+}) {
   try {
+    const params = await searchParams;
+
     // Authenticate user
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -447,12 +453,90 @@ async function StatsData() {
       );
     }
 
-    const currentUser = session.user;
+    // Get user roles
+    const userRoles = await db.query.userRoles.findMany({
+      where: eq(schema.userRoles.userId, session.user.id),
+    });
 
-    // Fetch all stats data
-    const statsData = await getAllStatsData(currentUser.id);
+    const roles = userRoles.map((role) => role.role);
+    const isLinked = roles.includes("LINKED");
 
-    return <StatsContent initialData={statsData} />;
+    // Determine which user's data to fetch
+    let effectiveUserId = session.user.id;
+
+    // If LINKED user but no studentId, handle redirect
+    if (isLinked && !params.studentId) {
+      // Get the first accessible student
+      const accessibleStudents = await db.query.linkedAccountAccess.findMany({
+        where: eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+        limit: 1,
+      });
+
+      if (accessibleStudents.length === 0) {
+        return (
+          <div className="mx-auto space-y-6 pt-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center space-y-2">
+                  <div className="text-lg font-semibold text-destructive">
+                    No Access
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    You don't have access to any student accounts
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      }
+
+      // Return a client-side redirect component
+      const { AutoRedirect } = await import(
+        "@/components/linked-accounts/auto-redirect"
+      );
+      return (
+        <AutoRedirect
+          to={`/test-prep/stats?studentId=${accessibleStudents[0].studentUserId}`}
+        />
+      );
+    }
+
+    if (isLinked && params.studentId) {
+      // Verify the linked user has access to this student
+      const access = await db.query.linkedAccountAccess.findFirst({
+        where: and(
+          eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+          eq(schema.linkedAccountAccess.studentUserId, params.studentId)
+        ),
+      });
+
+      if (!access) {
+        return (
+          <div className="mx-auto space-y-6 pt-6">
+            <Card>
+              <CardContent className="pt-6">
+                <div className="text-center space-y-2">
+                  <div className="text-lg font-semibold text-destructive">
+                    Unauthorized
+                  </div>
+                  <div className="text-sm text-muted-foreground">
+                    You don't have access to this student's data
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        );
+      }
+
+      effectiveUserId = params.studentId;
+    }
+
+    // Fetch all stats data for the effective user
+    const statsData = await getAllStatsData(effectiveUserId);
+
+    return <StatsContent key={effectiveUserId} initialData={statsData} />;
   } catch (error: any) {
     // Re-throw redirect errors
     if (isRedirectError(error)) {
@@ -478,10 +562,14 @@ async function StatsData() {
   }
 }
 
-export default function SATStatsPage() {
+export default async function SATStatsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ studentId?: string }>;
+}) {
   return (
     <Suspense fallback={<StatsLoadingSkeleton />}>
-      <StatsData />
+      <StatsData searchParams={searchParams} />
     </Suspense>
   );
 }

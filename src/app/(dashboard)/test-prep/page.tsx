@@ -20,6 +20,17 @@ async function TestListServerComponent() {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
+  // Extract user roles
+  const roles: string[] = userData?.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles
+          .map((role: { role: string }) => role.role)
+          .filter(Boolean)
+      : [userData.roles].filter(Boolean)
+    : [];
+
+  const isLinked = roles.includes("LINKED");
+
   // Get initial tests data
   const initialData = await getUserTests({
     skip: 0,
@@ -29,5 +40,11 @@ async function TestListServerComponent() {
 
   const isPaid = userData?.stripeSubscriptionStatus === "active" || false;
 
-  return <TestListClient initialData={initialData} isPaid={isPaid} />;
+  return (
+    <TestListClient
+      initialData={initialData}
+      isPaid={isPaid}
+      isLinked={isLinked}
+    />
+  );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ChevronDown,
   ChevronRight,
@@ -30,6 +30,9 @@ import {
 } from "@/components/ui/sidebar";
 import { navigationItems, accountItems } from "@/config/nav";
 import { parentNavigationItems, parentAccountItems } from "@/config/parent-nav";
+import { linkedNavigationItems, linkedAccountItems } from "@/config/linked-nav";
+import { AccountSwitcher } from "@/components/linked-accounts/account-switcher";
+import { useLinkedAccount } from "@/contexts/linked-account-context";
 import { useState } from "react";
 import { createCustomerPortalSession } from "@/app/actions/stripe-actions";
 import toast from "react-hot-toast";
@@ -50,6 +53,7 @@ interface NavItemProps {
   icon: LucideIcon;
   title: string;
   subscriptionActive: boolean;
+  isLinked?: boolean;
 }
 
 // Premium features that require subscription
@@ -66,9 +70,12 @@ function NavItem({
   icon: Icon,
   title,
   subscriptionActive,
+  isLinked = false,
 }: NavItemProps) {
   const { isMobile, setOpenMobile } = useSidebar();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const { selectedStudentId } = useLinkedAccount();
 
   const handleClick = (e: React.MouseEvent) => {
     // If feature is premium and user doesn't have subscription, prevent navigation
@@ -84,6 +91,12 @@ function NavItem({
       setOpenMobile(false);
     }
   };
+
+  // Automatically append studentId for linked users
+  const finalHref =
+    isLinked && selectedStudentId
+      ? `${href}${href.includes("?") ? "&" : "?"}studentId=${selectedStudentId}`
+      : href;
 
   const isActiveRoute =
     pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
@@ -107,7 +120,7 @@ function NavItem({
             <LockIcon className="h-4 w-4" />
           </div>
         ) : (
-          <Link href={href} onClick={handleClick}>
+          <Link href={finalHref} onClick={handleClick}>
             <Icon className="h-4 w-4" />
             <span>{title}</span>
           </Link>
@@ -262,12 +275,15 @@ function UpgradePrompt() {
 function CollapsibleNavItem({
   item,
   subscriptionActive,
+  isLinked = false,
 }: {
   item: NavItemType;
   subscriptionActive: boolean;
+  isLinked?: boolean;
 }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const pathname = usePathname();
+  const { selectedStudentId } = useLinkedAccount();
   const [isOpen, setIsOpen] = useState(() => {
     return pathname === item.href || pathname.startsWith(item.href + "/");
   });
@@ -318,6 +334,11 @@ function CollapsibleNavItem({
             const ChildIcon = child.icon;
             const href = child.href;
             const title = child.title;
+            // Automatically append studentId for linked users
+            const finalHref =
+              isLinked && selectedStudentId
+                ? `${href}${href.includes("?") ? "&" : "?"}studentId=${selectedStudentId}`
+                : href;
             const isActive = pathname === href;
             const isChildPremium = PREMIUM_FEATURES.includes(href);
             const isDisabled = isChildPremium && !subscriptionActive;
@@ -341,7 +362,7 @@ function CollapsibleNavItem({
                     </div>
                   ) : (
                     <Link
-                      href={href}
+                      href={finalHref}
                       onClick={(e) => handleChildClick(e, href, title)}
                     >
                       <ChildIcon className="h-4 w-4" />
@@ -370,6 +391,7 @@ export function AppSidebar({
   scid,
 }: AppSidebarProps) {
   const isParent = userRoles.includes("PARENT");
+  const isLinked = userRoles.includes("LINKED");
 
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
@@ -377,7 +399,7 @@ export function AppSidebar({
 
   return (
     <Sidebar variant="inset" className="backdrop-blur-md p-0">
-      <SidebarHeader className="p-1 h-16">
+      <SidebarHeader className="p-1 h-auto">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           {/* <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" /> */}
           <>
@@ -397,6 +419,7 @@ export function AppSidebar({
             />
           </>
         </Link>
+        {isLinked && <AccountSwitcher />}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -404,9 +427,11 @@ export function AppSidebar({
           <SidebarGroupContent>
             <SidebarMenu>
               {(() => {
-                const navItems = isParent
-                  ? parentNavigationItems
-                  : navigationItems;
+                const navItems = isLinked
+                  ? linkedNavigationItems
+                  : isParent
+                    ? parentNavigationItems
+                    : navigationItems;
 
                 // Separate free and premium items
                 const freeItems = navItems.filter(
@@ -423,6 +448,7 @@ export function AppSidebar({
                       key={item.href}
                       item={item as NavItemType}
                       subscriptionActive={effectiveSubscriptionActive}
+                      isLinked={isLinked}
                     />
                   ) : (
                     <NavItem
@@ -431,6 +457,7 @@ export function AppSidebar({
                       icon={item.icon}
                       title={item.title}
                       subscriptionActive={effectiveSubscriptionActive}
+                      isLinked={isLinked}
                     />
                   )
                 );
@@ -438,48 +465,54 @@ export function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {(() => {
-                const accountItemsList = isParent
-                  ? parentAccountItems
-                  : accountItems;
+        {!isLinked && (
+          <SidebarGroup>
+            <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {(() => {
+                  const accountItemsList = isLinked
+                    ? linkedAccountItems
+                    : isParent
+                      ? parentAccountItems
+                      : accountItems;
 
-                // Separate free and premium account items
-                const freeAccountItems = accountItemsList.filter(
-                  (item) => !PREMIUM_FEATURES.includes(item.href)
-                );
-                const premiumAccountItems = accountItemsList.filter((item) =>
-                  PREMIUM_FEATURES.includes(item.href)
-                );
+                  // Separate free and premium account items
+                  const freeAccountItems = accountItemsList.filter(
+                    (item) => !PREMIUM_FEATURES.includes(item.href)
+                  );
+                  const premiumAccountItems = accountItemsList.filter((item) =>
+                    PREMIUM_FEATURES.includes(item.href)
+                  );
 
-                // Render free account items first, then premium account items
-                return [...freeAccountItems, ...premiumAccountItems].map(
-                  (item) =>
-                    item.children && item.children.length > 0 ? (
-                      <CollapsibleNavItem
-                        key={item.href}
-                        item={item as NavItemType}
-                        subscriptionActive={effectiveSubscriptionActive}
-                      />
-                    ) : (
-                      <NavItem
-                        key={item.href}
-                        href={item.href}
-                        icon={item.icon}
-                        title={item.title}
-                        subscriptionActive={effectiveSubscriptionActive}
-                      />
-                    )
-                );
-              })()}
+                  // Render free account items first, then premium account items
+                  return [...freeAccountItems, ...premiumAccountItems].map(
+                    (item) =>
+                      item.children && item.children.length > 0 ? (
+                        <CollapsibleNavItem
+                          key={item.href}
+                          item={item as NavItemType}
+                          subscriptionActive={effectiveSubscriptionActive}
+                          isLinked={isLinked}
+                        />
+                      ) : (
+                        <NavItem
+                          key={item.href}
+                          href={item.href}
+                          icon={item.icon}
+                          title={item.title}
+                          subscriptionActive={effectiveSubscriptionActive}
+                          isLinked={isLinked}
+                        />
+                      )
+                  );
+                })()}
 
-              <BillingMenuItem scid={effectiveScid} />
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                <BillingMenuItem scid={effectiveScid} />
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
