@@ -90,7 +90,20 @@ const formatUserDataForAI = (userData: any): object | null => {
       .map((interest: any) => safeGet(() => interest.interest.name, ""))
       .filter(Boolean);
 
-    return { basicInfo, education, interests };
+    // Get subscription status
+    const subscriptionStatus = safeGet(() => userData.stripeSubscriptionStatus, null);
+    const isActive = safeGet(() => userData.isActive, false);
+
+    return {
+      basicInfo,
+      education,
+      interests,
+      subscription: {
+        status: subscriptionStatus || "free",
+        isActive: isActive,
+        plan: isActive ? "premium" : "free"
+      }
+    };
   } catch (e) {
     console.error("Error formatting user data:", e);
     return { error: "Could not format user data." };

@@ -692,11 +692,13 @@
     },
     "subscription_access": {
       "premium_requirement": {
-        "access_level": "Full taskboard functionality requires premium subscription",
+        "access_level": "PREMIUM ONLY - Taskboard is exclusively available to premium subscribers. Free users cannot access any taskboard features.",
         "value_proposition": "Comprehensive task management system specifically designed for college preparation",
-        "feature_scope": "All task creation, management, and tracking features included"
+        "feature_scope": "All task creation, management, and tracking features included with premium subscription",
+        "free_user_restriction": "Free users have NO access to the taskboard feature at all. This is a premium-exclusive feature."
       },
       "premium_benefits": {
+        "exclusive_access": "Premium subscription required for any taskboard access",
         "unlimited_tasks": "Create unlimited custom tasks in addition to default task set",
         "full_categorization": "Access to all task types and categories",
         "complete_tracking": "Full progress tracking and comment history",
@@ -1411,7 +1413,8 @@
   },
   "upgrade_subscription": {
     "page_title": "Upgrade to Premium",
-    "navigation_path": "Modal/Popup (accessible from any premium feature or upgrade buttons)",
+    "navigation_path": "",
+    "location": "On the dashboard sidebar",
     "description": "Comprehensive premium subscription system offering advanced college preparation tools with flexible payment options including bundles and monthly subscriptions.",
     "key_features": {
       "flexible_pricing_options": {
