@@ -37,11 +37,11 @@ export const adminNavigationItems: NavItem[] = [
   //   href: "/admin/recommendations",
   //   icon: Sparkles,
   // },
-  {
-    title: "Access Management",
-    href: "/admin/access-management",
-    icon: Lock,
-  },
+  // {
+  //   title: "Access Management",
+  //   href: "/admin/access-management",
+  //   icon: Lock,
+  // },
   // {
   //   title: "Interests Management",
   //   href: "/admin/interests",

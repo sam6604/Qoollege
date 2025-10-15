@@ -106,10 +106,9 @@ export function AssignRolePopover({
   return (
     <>
       <Button 
-        variant="default" 
-        size="sm" 
+        variant="default"
+        size="sm"
         onClick={() => setOpen(true)}
-        className="font-medium"
       >
         Update Roles
       </Button>
@@ -178,7 +177,6 @@ export function AssignRolePopover({
               Cancel
             </Button>
             <Button
-              variant="default"
               onClick={updateRoles}
               disabled={isLoading || selectedRoles.length === 0}
             >
