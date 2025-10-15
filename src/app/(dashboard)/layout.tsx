@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import getUserServer from "@/utils/get-user-server";
 import { LinkedAccountProvider } from "@/contexts/linked-account-context";
 import { LinkedSidebarWrapper } from "@/components/linked-accounts/linked-sidebar-wrapper";
+import { handlePostSignup } from "@/lib/actions/post-signup";
 
 // Force dynamic rendering for all dashboard pages
 export const dynamic = "force-dynamic";
@@ -50,6 +51,21 @@ export default async function RootLayout({
           .filter(Boolean)
       : [userData.roles].filter(Boolean)
     : [];
+
+  // Fallback: Handle users who signed up but didn't get a role assigned
+  // This can happen with OAuth signups if the callback didn't execute properly
+  if (roles.length === 0 && userData.id) {
+    // Call post-signup handler to assign role and send welcome email
+    await handlePostSignup({
+      userId: userData.id,
+      email: userData.email,
+      firstName: userData.firstName ? userData.firstName : undefined,
+      name: userData.name ? userData.name : undefined,
+    });
+
+    // Refresh to get the newly assigned role
+    redirect("/");
+  }
 
   // Calculate user access permissions on server side
   const userAccess = getUserAccess(roles);

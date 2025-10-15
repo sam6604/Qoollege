@@ -91,6 +91,7 @@ export function InvitedSignUpForm({
   const mutation = useMutation({
     mutationFn: async (data: InvitedSignUpFormData) => {
       // Sign up the user
+      // The onSignUp callback will check for pending invitations and skip STUDENT role/welcome email
       const result = await authClient.signUp.email({
         email: data.email,
         password: data.password,
@@ -124,9 +125,9 @@ export function InvitedSignUpForm({
         userId: session.data.user.id,
       });
 
-      if (!acceptResult.success) {
+      if (!acceptResult.success || !("data" in acceptResult)) {
         throw new Error(
-          acceptResult.error ||
+          ("error" in acceptResult && acceptResult.error) ||
             "Failed to link accounts. Please contact support."
         );
       }

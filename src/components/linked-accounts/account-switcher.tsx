@@ -35,21 +35,27 @@ export function AccountSwitcher() {
       const result = await getAccessibleStudents();
       setIsLoading(false);
 
-      if (result.success && result.data) {
-        setStudents(result.data);
+      if (!result.success || !("data" in result)) {
+        return;
+      }
 
-        // Check URL for studentId first
-        const urlStudentId = searchParams.get("studentId");
+      const studentsData = result.data;
+      setStudents(studentsData);
 
-        if (urlStudentId && result.data.some((s) => s.id === urlStudentId)) {
-          // Use student ID from URL
-          setSelectedStudentId(urlStudentId);
-        } else if (result.data.length > 0) {
-          // Auto-select first student only in context, don't update URL
-          // Let the page handle redirects
-          const firstStudentId = result.data[0].id;
-          setSelectedStudentId(firstStudentId);
-        }
+      // Check URL for studentId first
+      const urlStudentId = searchParams.get("studentId");
+
+      if (
+        urlStudentId &&
+        studentsData.some((s: Student) => s.id === urlStudentId)
+      ) {
+        // Use student ID from URL
+        setSelectedStudentId(urlStudentId);
+      } else if (studentsData.length > 0) {
+        // Auto-select first student only in context, don't update URL
+        // Let the page handle redirects
+        const firstStudentId = studentsData[0].id;
+        setSelectedStudentId(firstStudentId);
       }
     };
 

@@ -101,26 +101,29 @@ export function LinkedAccountsManager({
     });
     setIsLoading(false);
 
-    if (result.success && result.data) {
-      toast.success("Invitation sent successfully!");
-      setInvitations([
-        {
-          id: result.data.id,
-          email: result.data.inviteeEmail,
-          name: result.data.inviteeName,
-          status: result.data.status,
-          createdAt: result.data.createdAt,
-          expiresAt: result.data.expiresAt,
-          token: result.data.token,
-        },
-        ...invitations,
-      ]);
-      setInviteeEmail("");
-      setInviteeName("");
-      setIsInviteDialogOpen(false);
-    } else {
-      toast.error(result.error || "Failed to send invitation");
+    if (!result.success || !("data" in result)) {
+      const errorMessage =
+        "error" in result ? result.error : "Failed to send invitation";
+      toast.error(errorMessage);
+      return;
     }
+
+    toast.success("Invitation sent successfully!");
+    setInvitations([
+      {
+        id: result.data.id,
+        email: result.data.inviteeEmail,
+        name: result.data.inviteeName,
+        status: result.data.status,
+        createdAt: result.data.createdAt,
+        expiresAt: result.data.expiresAt,
+        token: result.data.token,
+      },
+      ...invitations,
+    ]);
+    setInviteeEmail("");
+    setInviteeName("");
+    setIsInviteDialogOpen(false);
   };
 
   const handleRevoke = async () => {
@@ -132,16 +135,19 @@ export function LinkedAccountsManager({
     });
     setIsLoading(false);
 
-    if (result.success) {
-      toast.success("Access revoked successfully");
-      setLinkedAccounts(
-        linkedAccounts.filter((acc) => acc.id !== accountToRevoke)
-      );
-      setRevokeDialogOpen(false);
-      setAccountToRevoke(null);
-    } else {
-      toast.error(result.error || "Failed to revoke access");
+    if (!result.success) {
+      const errorMessage =
+        "error" in result ? result.error : "Failed to revoke access";
+      toast.error(errorMessage);
+      return;
     }
+
+    toast.success("Access revoked successfully");
+    setLinkedAccounts(
+      linkedAccounts.filter((acc) => acc.id !== accountToRevoke)
+    );
+    setRevokeDialogOpen(false);
+    setAccountToRevoke(null);
   };
 
   const handleResend = async (invitationId: string) => {
@@ -149,11 +155,14 @@ export function LinkedAccountsManager({
     const result = await resendInvitation({ invitationId });
     setIsLoading(false);
 
-    if (result.success) {
-      toast.success("Invitation resent successfully");
-    } else {
-      toast.error(result.error || "Failed to resend invitation");
+    if (!result.success) {
+      const errorMessage =
+        "error" in result ? result.error : "Failed to resend invitation";
+      toast.error(errorMessage);
+      return;
     }
+
+    toast.success("Invitation resent successfully");
   };
 
   const copyInvitationLink = (token: string) => {
