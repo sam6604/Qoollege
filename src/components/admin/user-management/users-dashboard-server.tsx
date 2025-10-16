@@ -49,15 +49,10 @@ async function getUsersWithCounts(
       )
     : undefined;
 
-  // Get total count for pagination
-  const [{ count: totalCount }] = await db
-    .select({ count: count() })
-    .from(schema.user)
-    .where(searchConditions);
-
-  // Get users ordered by created_at desc with pagination
-  const users = await db
+  // Optimized single query with subqueries for counts and window functions
+  const usersWithCounts = await db
     .select({
+      // User fields
       id: schema.user.id,
       name: schema.user.name,
       firstName: schema.user.firstName,
@@ -72,6 +67,30 @@ async function getUsersWithCounts(
       currentGrade: schema.user.currentGrade,
       stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
       isActive: schema.user.isActive,
+      // Aggregated counts using subqueries
+      recommendationsCount: sql<number>`(
+        SELECT COUNT(*)::int 
+        FROM ${schema.recommendation} 
+        WHERE ${schema.recommendation.userId} = ${schema.user.id}
+      )`.as('recommendations_count'),
+      ollieConversationsCount: sql<number>`(
+        SELECT COUNT(*)::int 
+        FROM ${schema.chatMessage} 
+        WHERE ${schema.chatMessage.userId} = ${schema.user.id}
+      )`.as('ollie_conversations_count'),
+      essaySubmissionsCount: sql<number>`(
+        SELECT COUNT(*)::int 
+        FROM ${schema.piqSubmissions} 
+        WHERE ${schema.piqSubmissions.userId} = ${schema.user.id}
+      )`.as('essay_submissions_count'),
+      // Roles aggregation using subquery
+      roles: sql<string[]>`(
+        SELECT COALESCE(ARRAY_AGG(role), ARRAY[]::text[])
+        FROM ${schema.userRoles} 
+        WHERE ${schema.userRoles.userId} = ${schema.user.id}
+      )`.as('roles'),
+      // Total count for pagination using window function
+      totalCount: sql<number>`COUNT(*) OVER()`.as('total_count'),
     })
     .from(schema.user)
     .where(searchConditions)
@@ -79,46 +98,32 @@ async function getUsersWithCounts(
     .limit(pageSize)
     .offset((page - 1) * pageSize);
 
-  // For each user, get the counts and roles
-  const usersWithCounts = await Promise.all(
-    users.map(async (user) => {
-      // Get recommendations count
-      const [recommendationsResult] = await db
-        .select({ count: count() })
-        .from(schema.recommendation)
-        .where(eq(schema.recommendation.userId, user.id));
+  // Extract total count from first row (all rows will have the same total count)
+  const totalCount = usersWithCounts.length > 0 ? usersWithCounts[0].totalCount : 0;
 
-      // Get Ollie chat messages count
-      const [ollieResult] = await db
-        .select({ count: count() })
-        .from(schema.chatMessage)
-        .where(eq(schema.chatMessage.userId, user.id));
+  // Transform the results to match the expected interface
+  const users = usersWithCounts.map(user => ({
+    id: user.id,
+    name: user.name,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    createdAt: user.createdAt,
+    submittedAt: user.submittedAt,
+    gender: user.gender,
+    dateOfBirth: user.dateOfBirth,
+    phoneNumber: user.phoneNumber,
+    parentEmail: user.parentEmail,
+    currentGrade: user.currentGrade,
+    stripeSubscriptionStatus: user.stripeSubscriptionStatus,
+    isActive: user.isActive,
+    recommendationsCount: user.recommendationsCount,
+    ollieConversationsCount: user.ollieConversationsCount,
+    essaySubmissionsCount: user.essaySubmissionsCount,
+    roles: user.roles,
+  }));
 
-      // Get Essay Genie submissions count (PIQ submissions)
-      const [essayResult] = await db
-        .select({ count: count() })
-        .from(schema.piqSubmissions)
-        .where(eq(schema.piqSubmissions.userId, user.id));
-
-      // Get user roles
-      const userRoles = await db
-        .select()
-        .from(schema.userRoles)
-        .where(eq(schema.userRoles.userId, user.id));
-
-      const roles = userRoles.map(role => role.role).filter(Boolean);
-
-      return {
-        ...user,
-        recommendationsCount: recommendationsResult?.count || 0,
-        ollieConversationsCount: ollieResult?.count || 0,
-        essaySubmissionsCount: essayResult?.count || 0,
-        roles: roles,
-      };
-    })
-  );
-
-  return { users: usersWithCounts, totalCount: totalCount || 0 };
+  return { users, totalCount };
 }
 
 export default async function UsersDashboardServer({
