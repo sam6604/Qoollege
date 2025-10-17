@@ -6,6 +6,7 @@ import {
   extracurriculars,
   pricingRules,
   flatFeePricingRules,
+  savedUniversities,
 } from "@/db/schema";
 import {
   and,
@@ -315,6 +316,8 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
         course_search,
         skip = 0,
         limit = 10,
+        saved_only = false,
+        userId,
       } = params;
 
       // Build where conditions - following the Python backend logic
@@ -482,6 +485,21 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
         conditions.push(exists(courseSearchSubquery));
       }
 
+      // Handle saved_only filter with EXISTS subquery
+      if (saved_only && userId) {
+        const savedUniversitiesSubquery = db
+          .select({ universityId: savedUniversities.universityId })
+          .from(savedUniversities)
+          .where(
+            and(
+              eq(savedUniversities.userId, userId),
+              eq(savedUniversities.universityId, universities.id)
+            )
+          );
+
+        conditions.push(exists(savedUniversitiesSubquery));
+      }
+
       const finalWhereClause =
         conditions.length > 0 ? and(...conditions) : undefined;
 
@@ -533,6 +551,17 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
         .limit(limit)
         .offset(skip);
 
+      // Fetch saved university IDs for the user if userId is provided
+      let savedUniversityIds: string[] = [];
+      if (userId) {
+        const savedResults = await db
+          .select({ universityId: savedUniversities.universityId })
+          .from(savedUniversities)
+          .where(eq(savedUniversities.userId, userId));
+
+        savedUniversityIds = savedResults.map((s) => s.universityId);
+      }
+
       // Transform results to match expected format
       const transformedResults: UniversityFilterResult[] = results.map(
         (uni) => ({
@@ -566,6 +595,7 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
           logo_url: uni.logoUrl || "",
           isLiked: false,
           isCompared: false,
+          isSaved: savedUniversityIds.includes(uni.id),
         })
       );
 
