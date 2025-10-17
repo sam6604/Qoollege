@@ -1038,3 +1038,30 @@ export const linkedAccountAccess = pgTable(
     ),
   ]
 );
+
+export const savedUniversities = pgTable(
+  "saved_universities",
+  {
+    id: uuid().primaryKey().notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    universityId: uuid("university_id")
+      .notNull()
+      .references(() => universities.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("ix_saved_universities_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_saved_universities_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
+    ),
+    unique("unique_user_university_saved").on(table.userId, table.universityId),
+  ]
+);
