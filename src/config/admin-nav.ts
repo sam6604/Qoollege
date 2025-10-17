@@ -73,7 +73,7 @@ export const adminNavigationItems: NavItem[] = [
 export const testsItems: NavItem[] = [
   {
     title: "Questions",
-    href: "/admin/analytics-dashboard",
+    href: "/admin/testquestions",
     icon: ClipboardList,
   },
 ];

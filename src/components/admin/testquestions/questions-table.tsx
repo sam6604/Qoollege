@@ -1,0 +1,692 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { usePathname, useRouter } from "next/navigation";
+import { useState, useMemo, useCallback, useEffect } from "react";
+import {
+  useReactTable,
+  getCoreRowModel,
+  getSortedRowModel,
+  flexRender,
+  createColumnHelper,
+  type ColumnDef,
+  type SortingState,
+} from "@tanstack/react-table";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Input } from "@/components/ui/input";
+import { useDebounce } from "@/hooks/use-debounce";
+import { LaTeXRenderer } from "@/components/latex-renderer";
+import Link from "next/link";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+
+interface QuestionData {
+  id: string;
+  content: any;
+  testType: string;
+  subject: string;
+  category: string | null;
+  difficulty: string;
+  tags: any;
+  status: string;
+  needsCal: boolean;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+interface QuestionFilters {
+  search?: string;
+  skip?: number;
+  limit?: number;
+  test_type?: string;
+  subject?: string;
+  category?: string;
+  difficulty?: string;
+  status?: string;
+  needs_cal?: boolean;
+}
+
+interface QuestionsTableProps {
+  questionsData: QuestionData[];
+  currentFilters: QuestionFilters;
+  totalCount: number;
+}
+
+const columnHelper = createColumnHelper<QuestionData>();
+
+// Category options
+const CATEGORY_OPTIONS = [
+  "Craft and Structure",
+  "Information and Ideas", 
+  "Standard English Conventions",
+  "Expression of Ideas",
+  "Algebra",
+  "Advanced Math",
+  "Problem Solving and Data Analysis",
+  "Geometry and Trigonometry"
+];
+
+// Test type options
+const TEST_TYPE_OPTIONS = ["SAT", "ACT", "PSAT"];
+
+// Subject options
+const SUBJECT_OPTIONS = ["MATH", "EBRW"];
+
+// Difficulty options
+const DIFFICULTY_OPTIONS = ["EASY", "MEDIUM", "HARD"];
+
+// Status options
+const STATUS_OPTIONS = ["PUBLISHED", "DRAFT"];
+
+// Needs Cal options
+const NEEDS_CAL_OPTIONS = ["true", "false"];
+
+export function QuestionsTable({
+  questionsData,
+  currentFilters,
+  totalCount,
+}: QuestionsTableProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [sorting, setSorting] = useState<SortingState>([]);
+
+  // Individual state variables for each filter - initialize from currentFilters
+  const [testType, setTestType] = useState<string>(currentFilters.test_type || "");
+  const [subject, setSubject] = useState<string>(currentFilters.subject || "");
+  const [category, setCategory] = useState<string>(currentFilters.category || "");
+  const [difficulty, setDifficulty] = useState<string>(currentFilters.difficulty || "");
+  const [status, setStatus] = useState<string>(currentFilters.status || "");
+  const [needsCal, setNeedsCal] = useState<string>(
+    currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
+  );
+  const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "");
+  const debouncedSearchQuery = useDebounce(questionSearch, 500);
+
+  // Pagination state
+  const currentPage = Math.floor((currentFilters.skip || 0) / (currentFilters.limit || 10)) + 1;
+  const pageSize = currentFilters.limit || 10;
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Update URL when filters change
+  useEffect(() => {
+    const params = new URLSearchParams();
+    
+    if (debouncedSearchQuery) params.set("search", debouncedSearchQuery);
+    if (testType) params.set("test_type", testType);
+    if (subject) params.set("subject", subject);
+    if (category) params.set("category", category);
+    if (difficulty) params.set("difficulty", difficulty);
+    if (status) params.set("status", status);
+    if (needsCal) params.set("needs_cal", needsCal);
+    
+    // Reset to first page when filters change
+    params.set("skip", "0");
+    params.set("limit", "10");
+
+    const newUrl = `${pathname}?${params.toString()}`;
+    router.push(newUrl);
+  }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, pathname, router]);
+
+  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setQuestionSearch(e.target.value);
+  };
+
+  const clearFilter = (filterType: string) => {
+    switch (filterType) {
+      case "test_type":
+        setTestType("");
+        break;
+      case "subject":
+        setSubject("");
+        break;
+      case "category":
+        setCategory("");
+        break;
+      case "difficulty":
+        setDifficulty("");
+        break;
+      case "status":
+        setStatus("");
+        break;
+      case "needs_cal":
+        setNeedsCal("");
+        break;
+    }
+  };
+
+  const clearAllFilters = () => {
+    setTestType("");
+    setSubject("");
+    setCategory("");
+    setDifficulty("");
+    setStatus("");
+    setNeedsCal("");
+    setQuestionSearch("");
+  };
+
+  const getActiveFiltersCount = () => {
+    let count = 0;
+    if (testType) count++;
+    if (subject) count++;
+    if (category) count++;
+    if (difficulty) count++;
+    if (status) count++;
+    if (needsCal) count++;
+    if (questionSearch) count++;
+    return count;
+  };
+
+  const getFilterCount = (filterValue: string) => {
+    return filterValue ? 1 : 0;
+  };
+
+  const renderCategoryOptions = () => {
+    // Get unique categories from the data
+    const uniqueCategories = Array.from(
+      new Set(questionsData.map((q) => q.category).filter(Boolean))
+    );
+    return uniqueCategories.sort();
+  };
+
+  const handleViewQuestion = useCallback((questionId: string) => {
+    router.push(`/admin/testquestions/${questionId}`);
+  }, [router]);
+
+  const handlePageChange = useCallback((newPage: number) => {
+    const newSkip = (newPage - 1) * pageSize;
+    const params = new URLSearchParams();
+    
+    if (debouncedSearchQuery) params.set("search", debouncedSearchQuery);
+    if (testType) params.set("test_type", testType);
+    if (subject) params.set("subject", subject);
+    if (category) params.set("category", category);
+    if (difficulty) params.set("difficulty", difficulty);
+    if (status) params.set("status", status);
+    if (needsCal) params.set("needs_cal", needsCal);
+    
+    params.set("skip", newSkip.toString());
+    params.set("limit", pageSize.toString());
+
+    const newUrl = `${pathname}?${params.toString()}`;
+    router.push(newUrl);
+  }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, pageSize, pathname, router]);
+
+  const columns = useMemo<ColumnDef<QuestionData>[]>(
+    () => [
+      {
+        accessorKey: "content",
+        header: "Question Text",
+        cell: ({ getValue }) => {
+          const content = getValue() as any;
+          const questionText = content?.question_text || "No question text";
+          // Truncate to match the screenshot
+          const truncatedText = questionText.length > 80 ? questionText.substring(0, 80) + "..." : questionText;
+          return (
+            <div className="max-w-md text-sm">
+              <LaTeXRenderer content={truncatedText} />
+            </div>
+          );
+        },
+      },
+      {
+        accessorKey: "testType",
+        header: "Test Type",
+        cell: ({ getValue }) => (
+          <Badge variant="outline" className="bg-gray-100 text-gray-700 border-gray-200 text-xs">
+            {getValue() as string}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "subject",
+        header: "Subject",
+        cell: ({ getValue }) => (
+          <Badge variant="outline" className="bg-gray-100 text-gray-700 border-gray-200 text-xs">
+            {getValue() as string}
+          </Badge>
+        ),
+      },
+      {
+        accessorKey: "category",
+        header: "Category",
+        cell: ({ getValue }) => {
+          const category = getValue() as string | null;
+          return (
+            <span className="text-sm text-gray-700">
+              {category || "N/A"}
+            </span>
+          );
+        },
+      },
+      {
+        accessorKey: "difficulty",
+        header: "Difficulty",
+        cell: ({ getValue }) => {
+          const difficulty = getValue() as string;
+          let className = "";
+          
+          if (difficulty === "EASY") {
+            className = "bg-green-100 text-green-800 border-green-200";
+          } else if (difficulty === "MEDIUM") {
+            className = "bg-yellow-100 text-yellow-800 border-yellow-200";
+          } else if (difficulty === "HARD") {
+            className = "bg-red-100 text-red-800 border-red-200";
+          } else {
+            className = "bg-gray-100 text-gray-800 border-gray-200";
+          }
+          
+          return (
+            <Badge variant="outline" className={`${className} text-xs`}>
+              {difficulty}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "status",
+        header: "Status",
+        cell: ({ getValue }) => {
+          const status = getValue() as string;
+          let className = "";
+          
+          if (status === "PUBLISHED") {
+            className = "bg-green-100 text-green-800 border-green-200";
+          } else {
+            className = "bg-gray-100 text-gray-800 border-gray-200";
+          }
+          
+          return (
+            <Badge variant="outline" className={`${className} text-xs`}>
+              {status}
+            </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "needsCal",
+        header: "Needs Cal",
+        cell: ({ getValue }) => {
+          const needsCal = getValue() as boolean;
+          let className = "";
+          
+          if (needsCal) {
+            className = "bg-gray-100 text-gray-800 border-gray-200";
+          } else {
+            className = "bg-white text-gray-600 border-gray-200";
+          }
+          
+          return (
+            <Badge variant="outline" className={`${className} text-xs`}>
+              {needsCal ? "Yes" : "False"}
+            </Badge>
+          );
+        },
+      },
+    ],
+    [handleViewQuestion]
+  );
+
+  const table = useReactTable({
+    data: questionsData,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    onSortingChange: setSorting,
+    state: {
+      sorting,
+    },
+  });
+
+  return (
+    <div className="flex flex-col md:flex-row gap-8">
+      <div className="flex-1">
+        <Card>
+          <CardContent className="p-6">
+            {/* Search and Filters */}
+            <div className="flex flex-col items-center justify-between sm:flex-row gap-4 mb-6 mt-4">
+              <div className="flex flex-wrap gap-2 items-center">
+                 <div className="relative w-96">
+                   <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                   <Input
+                     placeholder="Search questions..."
+                     className="pl-8 text-sm"
+                     value={questionSearch || ""}
+                     onChange={handleSearchChange}
+                   />
+                 </div>
+                
+                {/* Filter Dropdowns */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs relative"
+                    >
+                      Test Type
+                      {testType && (
+                        <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {getFilterCount(testType)}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-48">
+                    <RadioGroup value={testType} onValueChange={setTestType} className="p-2">
+                      {TEST_TYPE_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option} id={`test-type-${option}`} />
+                          <Label htmlFor={`test-type-${option}`} className="text-sm cursor-pointer">
+                            {option}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    {testType && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setTestType("")}>
+                          Clear filters
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs relative"
+                    >
+                      Subject
+                      {subject && (
+                        <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {getFilterCount(subject)}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-48">
+                    <RadioGroup value={subject} onValueChange={setSubject} className="p-2">
+                      {SUBJECT_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option} id={`subject-${option}`} />
+                          <Label htmlFor={`subject-${option}`} className="text-sm cursor-pointer">
+                            {option}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    {subject && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setSubject("")}>
+                          Clear filters
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs relative"
+                    >
+                      Category
+                      {category && (
+                        <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {getFilterCount(category)}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-64 max-h-60 overflow-y-auto">
+                    <RadioGroup value={category} onValueChange={setCategory} className="p-2">
+                      {CATEGORY_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option} id={`category-${option}`} />
+                          <Label htmlFor={`category-${option}`} className="text-sm cursor-pointer">
+                            {option}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    {category && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setCategory("")}>
+                          Clear filters
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs relative"
+                    >
+                      Difficulty
+                      {difficulty && (
+                        <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {getFilterCount(difficulty)}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-48">
+                    <RadioGroup value={difficulty} onValueChange={setDifficulty} className="p-2">
+                      {DIFFICULTY_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option} id={`difficulty-${option}`} />
+                          <Label htmlFor={`difficulty-${option}`} className="text-sm cursor-pointer">
+                            {option}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    {difficulty && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setDifficulty("")}>
+                          Clear filters
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs relative"
+                    >
+                      Status
+                      {status && (
+                        <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {getFilterCount(status)}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-48">
+                    <RadioGroup value={status} onValueChange={setStatus} className="p-2">
+                      {STATUS_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option} id={`status-${option}`} />
+                          <Label htmlFor={`status-${option}`} className="text-sm cursor-pointer">
+                            {option}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    {status && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setStatus("")}>
+                          Clear filters
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-xs relative"
+                    >
+                      Needs Cal
+                      {needsCal && (
+                        <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                          {getFilterCount(needsCal)}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-48">
+                    <RadioGroup value={needsCal} onValueChange={setNeedsCal} className="p-2">
+                      {NEEDS_CAL_OPTIONS.map((option) => (
+                        <div key={option} className="flex items-center space-x-2">
+                          <RadioGroupItem value={option} id={`needs-cal-${option}`} />
+                          <Label htmlFor={`needs-cal-${option}`} className="text-sm cursor-pointer">
+                            {option === "true" ? "Yes" : "No"}
+                          </Label>
+                        </div>
+                      ))}
+                    </RadioGroup>
+                    {needsCal && (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => setNeedsCal("")}>
+                          Clear filters
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {totalCount} Total Questions
+              </div>
+            </div>
+
+            {/* Table */}
+            <div className="rounded-md border">
+              <Table>
+                <TableHeader>
+                  {table.getHeaderGroups().map((headerGroup) => (
+                    <TableRow key={headerGroup.id}>
+                      {headerGroup.headers.map((header) => (
+                        <TableHead key={header.id} className="relative text-xs font-medium">
+                          {header.isPlaceholder
+                            ? null
+                            : (
+                              <div className="flex items-center gap-1">
+                                {flexRender(
+                                  header.column.columnDef.header,
+                                  header.getContext()
+                                )}
+                                {header.column.getCanSort() && (
+                                  <div className="flex flex-col">
+                                    <ChevronUp className="h-3 w-3" />
+                                    <ChevronDown className="h-3 w-3" />
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                        </TableHead>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableHeader>
+                <TableBody>
+                  {table.getRowModel().rows?.length ? (
+                    table.getRowModel().rows.map((row) => (
+                      <TableRow
+                        key={row.id}
+                        data-state={row.getIsSelected() && "selected"}
+                        className="cursor-pointer hover:bg-muted/50"
+                        onClick={() => handleViewQuestion(row.original.id)}
+                      >
+                        {row.getVisibleCells().map((cell) => (
+                          <TableCell key={cell.id} className="text-sm">
+                            {flexRender(
+                              cell.column.columnDef.cell,
+                              cell.getContext()
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell
+                        colSpan={columns.length}
+                        className="h-24 text-center"
+                      >
+                        No questions found.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+
+            {/* Pagination */}
+            <div className="flex items-center justify-between space-x-2 py-4">
+              <div className="text-sm text-muted-foreground">
+                Showing {currentFilters.skip! + 1} to{" "}
+                {Math.min(currentFilters.skip! + pageSize, totalCount)} of {totalCount} questions
+              </div>
+              <div className="flex items-center space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(currentPage - 1)}
+                  disabled={currentPage === 1}
+                >
+                  Previous
+                </Button>
+                <span className="text-sm">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handlePageChange(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

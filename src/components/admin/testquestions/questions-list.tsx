@@ -1,0 +1,47 @@
+import { getQuestionsWithFilters } from "@/lib/actions/admin/questions";
+import { QuestionsTable } from "./questions-table";
+
+interface QuestionsListProps {
+  filters: {
+    search?: string;
+    skip?: number;
+    limit?: number;
+    test_type?: string;
+    subject?: string;
+    category?: string;
+    difficulty?: string;
+    status?: string;
+    needs_cal?: boolean;
+  };
+}
+
+export async function QuestionsList({ filters }: QuestionsListProps) {
+  const questionsData = await getQuestionsWithFilters(filters);
+
+  if (!questionsData) {
+    return (
+      <div className="mt-4">
+        <div className="rounded-md border border-red-200 bg-red-50 p-4">
+          <div className="flex">
+            <div className="ml-3">
+              <h3 className="text-sm font-medium text-red-800">
+                Unable to load questions
+              </h3>
+              <div className="mt-2 text-sm text-red-700">
+                <p>Please try again later.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <QuestionsTable
+      questionsData={questionsData.data}
+      currentFilters={filters}
+      totalCount={questionsData.count}
+    />
+  );
+}
