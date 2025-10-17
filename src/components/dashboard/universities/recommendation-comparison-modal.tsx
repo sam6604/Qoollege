@@ -14,15 +14,8 @@ import {
   ChevronLeft,
   ChevronRight,
   GraduationCap,
-  BarChart3,
-  DollarSign,
-  School,
   BookOpen,
-  Trophy,
   ExternalLink,
-  Award,
-  Lightbulb,
-  CheckCircle,
 } from "lucide-react";
 import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import Image from "next/image";
@@ -31,10 +24,19 @@ import Link from "next/link";
 import { ensureUrlProtocol } from "@/lib/utils";
 import {
   formatPercentage,
-  formatCurrency,
   formatScoreRange,
   formatCGPARange,
 } from "@/lib/university-formatting";
+import {
+  safeGet,
+  hasValidSAT,
+  hasValidACT,
+  hasValidCGPA,
+  hasValidDeadline,
+  getMatchColor,
+  getMatchBorderColor,
+  formatRecommendationCGPA,
+} from "@/lib/university-comparison-helpers";
 
 interface RecommendationComparisonModalProps {
   recommendations: RecommendedUniversityResponse[];
@@ -82,12 +84,12 @@ export function RecommendationComparisonModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[95vw] w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col">
+      <DialogContent className="max-w-[95vw] w-full lg:w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col">
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
-            <DialogTitle className="text-xl font-bold">
-              University Comparison
+            <DialogTitle className="text-lg sm:text-xl font-bold">
+              College Comparison
             </DialogTitle>
             <Button variant="ghost" size="icon" onClick={onClose}>
               <X className="h-4 w-4" />
@@ -97,17 +99,17 @@ export function RecommendationComparisonModal({
 
           {/* Content */}
           <ScrollArea className="flex-1 overflow-auto">
-            <div className="p-4">
+            <div className="p-2 sm:p-4">
               {/* Desktop View - Grid Layout */}
               <div
-                className="hidden md:grid gap-4"
+                className="hidden lg:grid gap-4"
                 style={{
                   gridTemplateColumns: `repeat(${recommendations.length}, 1fr)`,
                 }}
               >
-                {recommendations.map((recommendation) => (
+                {recommendations.map((recommendation, index) => (
                   <RecommendationComparisonCard
-                    key={recommendation.university_id}
+                    key={`desktop-${recommendation.university_id}-${index}`}
                     recommendation={recommendation}
                     isMobile={false}
                     activeTab={activeTab}
@@ -116,8 +118,8 @@ export function RecommendationComparisonModal({
                 ))}
               </div>
 
-              {/* Mobile View - Full Width Side Scroll */}
-              <div className="md:hidden">
+              {/* Mobile/Tablet View - Full Width Side Scroll */}
+              <div className="lg:hidden">
                 {/* Navigation Controls */}
                 <div className="flex justify-between mb-4">
                   <Button
@@ -154,7 +156,7 @@ export function RecommendationComparisonModal({
                 >
                   {recommendations.map((recommendation, index) => (
                     <RecommendationComparisonCard
-                      key={recommendation.university_id}
+                      key={`mobile-${recommendation.university_id}-${index}`}
                       recommendation={recommendation}
                       isMobile={true}
                       index={index}
@@ -192,17 +194,7 @@ function RecommendationComparisonCard({
 }: RecommendationComparisonCardProps) {
   const [logoError, setLogoError] = useState(false);
 
-  // Safe access helper function with improved error handling
-  const safeGet = <T,>(accessor: () => T, fallback: T): T => {
-    try {
-      const value = accessor();
-      return value !== undefined && value !== null ? value : fallback;
-    } catch (e) {
-      return fallback;
-    }
-  };
-
-  // Calculate match percentage based on university score (to match the progress bar value)
+  // Calculate match percentage based on university score
   const matchPercentage = Math.min(
     Math.round(recommendation.extra_data.university_score || 0),
     100
@@ -210,106 +202,25 @@ function RecommendationComparisonCard({
 
   const university = recommendation.university;
 
-  const commonAppUrl = ensureUrlProtocol(
-    university.academics.application_methods.common_app_url
+  // Get match color based on percentage
+  const matchColor = getMatchColor(matchPercentage);
+  const matchBorderColor = getMatchBorderColor(matchPercentage);
+
+  // Check if test scores are valid
+  const isSATValid = hasValidSAT(
+    safeGet(() => university.admissions.SAT, null)
+  );
+  const isACTValid = hasValidACT(
+    safeGet(() => university.admissions.ACT, null)
+  );
+  const isCGPAValid = hasValidCGPA(
+    safeGet(() => university.admissions.CGPA, null)
   );
 
-  // Determine match color based on university score percentage
-  const matchColor =
-    matchPercentage >= 90
-      ? "bg-[hsl(var(--success))]"
-      : matchPercentage >= 75
-        ? "bg-primary"
-        : "bg-amber-500";
-
-  const hasValidSAT = (() => {
-    const SAT = safeGet(() => university.admissions.SAT, null);
-    if (!SAT) return false;
-
-    return (
-      (SAT.perc25 !== null && SAT.perc25 !== 0 && SAT.perc25 !== undefined) ||
-      (SAT.perc50 !== null && SAT.perc50 !== 0 && SAT.perc50 !== undefined) ||
-      (SAT.perc75 !== null && SAT.perc75 !== 0 && SAT.perc75 !== undefined) ||
-      (SAT.min !== null && SAT.min !== 0 && SAT.min !== undefined) ||
-      (SAT.avg !== null && SAT.avg !== 0 && SAT.avg !== undefined)
-    );
-  })();
-
-  const hasValidACT = (() => {
-    const ACT = safeGet(() => university.admissions.ACT, null);
-    if (!ACT) return false;
-
-    return (
-      (ACT.perc25 !== null && ACT.perc25 !== 0 && ACT.perc25 !== undefined) ||
-      (ACT.perc50 !== null && ACT.perc50 !== 0 && ACT.perc50 !== undefined) ||
-      (ACT.perc75 !== null && ACT.perc75 !== 0 && ACT.perc75 !== undefined) ||
-      (ACT.min !== null && ACT.min !== 0 && ACT.min !== undefined) ||
-      (ACT.avg !== null && ACT.avg !== 0 && ACT.avg !== undefined)
-    );
-  })();
-
-  const hasValidCGPA = (() => {
-    const CGPA = safeGet(() => university.admissions.CGPA, null);
-    if (!CGPA) return false;
-
-    return (
-      (CGPA.perc25 !== null &&
-        CGPA.perc25 !== 0 &&
-        CGPA.perc25 !== undefined) ||
-      (CGPA.perc50 !== null &&
-        CGPA.perc50 !== 0 &&
-        CGPA.perc50 !== undefined) ||
-      (CGPA.perc75 !== null &&
-        CGPA.perc75 !== 0 &&
-        CGPA.perc75 !== undefined) ||
-      (CGPA.min !== null && CGPA.min !== 0 && CGPA.min !== undefined) ||
-      (CGPA.avg !== null && CGPA.avg !== 0 && CGPA.avg !== undefined)
-    );
-  })();
-
-  // Special CGPA formatting for recommendations data (handles scaled values)
-  const formatRecommendationCGPA = (
-    min: number | null,
-    avg: number | null,
-    perc50: number | null,
-    perc75: number | null
-  ): string => {
-    // Check if values are scaled (> 10 suggests scaled values)
-    const isScaled = (val: number | null) => val !== null && val > 10;
-
-    // Convert scaled values to 4.0 scale if needed
-    const convertValue = (val: number | null) => {
-      if (val === null || val === undefined) return null;
-      if (val === 0) return null;
-      if (isScaled(val)) {
-        // Convert from scaled value (assuming 800 scale max) to 4.0 scale
-        return Math.min(val / 200, 4.0);
-      }
-      return val;
-    };
-
-    const convertedMin = convertValue(min);
-    const convertedAvg = convertValue(avg);
-    const convertedPerc50 = convertValue(perc50);
-    const convertedPerc75 = convertValue(perc75);
-
-    return formatCGPARange(
-      convertedMin,
-      convertedAvg,
-      convertedPerc50,
-      convertedPerc75
-    );
-  };
-
-  const hasValidDeadline = (() => {
-    const deadline = safeGet(() => university.academics.deadline, null);
-    if (!deadline) return false;
-
-    return (
-      (deadline.early_action != null && deadline.early_action !== "") ||
-      (deadline.regular != null && deadline.regular !== "")
-    );
-  })();
+  // Check if deadline is valid
+  const isDeadlineValid = hasValidDeadline(
+    safeGet(() => university.academics.deadline, null)
+  );
 
   return (
     <div
@@ -319,12 +230,7 @@ function RecommendationComparisonCard({
         "flex flex-col h-full"
       )}
       style={{
-        borderTopColor:
-          matchPercentage >= 90
-            ? "#10b981" // green-500
-            : matchPercentage >= 75
-              ? "#3b82f6" // blue-500
-              : "#f59e0b", // amber-500
+        borderTopColor: matchBorderColor,
       }}
     >
       {/* University Header */}
@@ -466,7 +372,7 @@ function RecommendationComparisonCard({
             <SectionHeader title="Test Scores" />
 
             <div className="grid grid-cols-3 gap-2">
-              {hasValidSAT ? (
+              {isSATValid ? (
                 <div className="bg-muted/30 p-2 rounded-lg">
                   <p className="text-xs text-muted-foreground mb-1">
                     SAT Range
@@ -491,7 +397,7 @@ function RecommendationComparisonCard({
                 </div>
               )}
 
-              {hasValidACT ? (
+              {isACTValid ? (
                 <div className="bg-muted/30 p-2 rounded-lg">
                   <p className="text-xs text-muted-foreground mb-1">
                     ACT Range
@@ -516,7 +422,7 @@ function RecommendationComparisonCard({
                 </div>
               )}
 
-              {hasValidCGPA ? (
+              {isCGPAValid ? (
                 <div className="bg-muted/30 p-2 rounded-lg">
                   <p className="text-xs text-muted-foreground mb-1">
                     GPA Range
@@ -526,7 +432,8 @@ function RecommendationComparisonCard({
                       safeGet(() => university.admissions.CGPA.min, null),
                       safeGet(() => university.admissions.CGPA.avg, null),
                       safeGet(() => university.admissions.CGPA.perc50, null),
-                      safeGet(() => university.admissions.CGPA.perc75, null)
+                      safeGet(() => university.admissions.CGPA.perc75, null),
+                      formatCGPARange
                     )}
                   </p>
                 </div>
@@ -599,7 +506,7 @@ function RecommendationComparisonCard({
                   </div>
                 ) : null}
 
-                {!hasValidDeadline && (
+                {!isDeadlineValid && (
                   <p className="text-sm text-muted-foreground">
                     No specific deadlines - Rolling admissions or open
                     enrollment
