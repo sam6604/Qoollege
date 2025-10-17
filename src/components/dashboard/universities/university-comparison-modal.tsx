@@ -37,9 +37,17 @@ import {
   formatCGPARange,
   formatScore,
   formatGPAScore,
-  hasValidScoreData,
-  safeGet,
 } from "@/lib/university-formatting";
+import {
+  safeGet,
+  hasValidScoreData,
+  hasValidSAT,
+  hasValidACT,
+  hasValidCGPA,
+  hasValidDeadline,
+  hasValidApplicationMethods,
+} from "@/lib/university-comparison-helpers";
+import { getUniversitiesForComparison } from "@/lib/actions/university/get-universities-for-comparison";
 
 interface UniversityComparisonModalProps {
   universityIds: string[];
@@ -68,24 +76,30 @@ export function UniversityComparisonModal({
       setError(null);
 
       try {
-        const results = await Promise.all(
-          universityIds.map(async (id) => {
-            const response = await fetch(
-              `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/university/${id}`
-            );
+        const result = await getUniversitiesForComparison(universityIds);
 
-            if (!response.ok) {
-              throw new Error(`Failed to fetch college with ID: ${id}`);
-            }
+        // Handle error case
+        if (result.error !== null) {
+          const errorMessage =
+            result.error instanceof Error
+              ? result.error.message
+              : "Failed to fetch colleges";
+          throw new Error(errorMessage);
+        }
 
-            return await response.json();
-          })
-        );
+        // Handle success case
+        if (result.data.length === 0) {
+          throw new Error("No colleges found");
+        }
 
-        setUniversities(results);
+        setUniversities(result.data);
       } catch (err) {
         console.error("Error fetching colleges:", err);
-        setError("Failed to load colleges data. Please try again.");
+        setError(
+          err instanceof Error
+            ? err.message
+            : "Failed to load colleges data. Please try again."
+        );
       } finally {
         setLoading(false);
       }
@@ -287,39 +301,18 @@ function UniversityComparisonCard({
   // Get website URL
   const websiteUrl = ensureUrlProtocol(university.website);
 
-  const hasValidSAT =
-    satScores &&
-    hasValidScoreData(satScores.perc25, satScores.perc50, satScores.perc75);
-  const hasValidACT =
-    actScores &&
-    hasValidScoreData(actScores.perc25, actScores.perc50, actScores.perc75);
-  const hasValidCGPA =
-    cgpaScores &&
-    hasValidScoreData(cgpaScores.perc25, cgpaScores.perc50, cgpaScores.perc75);
+  // Check validity using shared helpers
+  const isSATValid = hasValidSAT(satScores);
+  const isACTValid = hasValidACT(actScores);
+  const isCGPAValid = hasValidCGPA(cgpaScores);
 
-  const hasValidDeadline = (() => {
-    const deadline = safeGet(() => university.academics?.deadline, null);
-    if (!deadline) return false;
+  const isDeadlineValid = hasValidDeadline(
+    safeGet(() => university.academics?.deadline, null)
+  );
 
-    return (
-      (deadline.early_action != null && deadline.early_action !== "") ||
-      (deadline.regular != null && deadline.regular !== "") ||
-      (deadline.transfer != null && deadline.transfer !== "")
-    );
-  })();
-
-  const hasValidApplicationMethods = (() => {
-    const methods = safeGet(
-      () => university.academics?.application_methods,
-      null
-    );
-    if (!methods) return false;
-
-    return (
-      (methods.common_app_url != null && methods.common_app_url !== "") ||
-      (methods.institution_url != null && methods.institution_url !== "")
-    );
-  })();
+  const areApplicationMethodsValid = hasValidApplicationMethods(
+    safeGet(() => university.academics?.application_methods, null)
+  );
 
   return (
     <div
@@ -705,7 +698,7 @@ function UniversityComparisonCard({
             />
 
             <div className="space-y-2">
-              {hasValidDeadline && (
+              {isDeadlineValid && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Deadlines</p>
 
@@ -744,7 +737,7 @@ function UniversityComparisonCard({
                 </div>
               )}
 
-              {hasValidApplicationMethods && (
+              {areApplicationMethodsValid && (
                 <div className="space-y-2 mt-3">
                   <p className="text-sm font-medium">Application Methods</p>
 
