@@ -1,3 +1,4 @@
+
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool, convertToCoreMessages, APICallError } from "ai";
 import { z } from "zod";
@@ -10,18 +11,16 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq, desc, ilike, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
+import platformDocs from "@/data/platform-docs.json";
+import { env } from "@/env";
+import { date } from "better-auth";
 
 export const maxDuration = 60;
 
 // Removed old API endpoints - now using direct database access
 
-const apiKey = process.env.GEMINI_API_KEY;
-if (!apiKey) {
-  console.error("GEMINI_API_KEY is not set");
-}
-
 const google = createGoogleGenerativeAI({
-  apiKey: apiKey || "fallback_key",
+  apiKey: env.GEMINI_API_KEY,
 });
 const model = google.chat("gemini-2.5-flash");
 
@@ -88,7 +87,20 @@ const formatUserDataForAI = (userData: any): object | null => {
       .map((interest: any) => safeGet(() => interest.interest.name, ""))
       .filter(Boolean);
 
-    return { basicInfo, education, interests };
+    // Get subscription status
+    const subscriptionStatus = safeGet(() => userData.stripeSubscriptionStatus, null);
+    const isActive = safeGet(() => userData.isActive, false);
+
+    return {
+      basicInfo,
+      education,
+      interests,
+      subscription: {
+        status: subscriptionStatus || "free",
+        isActive: isActive,
+        plan: isActive ? "premium" : "free"
+      }
+    };
   } catch (e) {
     console.error("Error formatting user data:", e);
     return { error: "Could not format user data." };
@@ -177,8 +189,40 @@ export async function POST(request: NextRequest) {
   // Prepare system instruction with user data
   let dynamicSystemInstruction = systemInstruction;
   if (formattedUserData) {
+    // Sanitize user data to minimize PII exposure
+    const sanitizeUserData = (data: any) => {
+      if (!data || typeof data !== "object") return {};
+      const { basicInfo, education, interests, subscription } = data;
+      // Only include non-sensitive fields
+      return {
+        basicInfo: {
+          name: safeGet(() => basicInfo?.name, ""),
+          about: safeGet(() => basicInfo?.about, ""),
+
+          // Exclude email,dateOfBirth, gender
+        },
+        education: Array.isArray(education)
+          ? education.map((edu: any) => ({
+            degree: safeGet(() => edu.degree, ""),
+            institution: safeGet(() => edu.institution, ""),
+            fieldOfStudy: safeGet(() => edu.fieldOfStudy, ""),
+            graduationYear: safeGet(() => edu.graduationYear, ""),
+          }))
+          : [],
+        interests: Array.isArray(interests) ? interests.map((interest: any) => safeGet(() => interest, "")) : [],
+        subscription: subscription
+          ? {
+            status: safeGet(() => subscription.status, "free"),
+            plan: safeGet(() => subscription.plan, "free"),
+          }
+          : undefined,
+      };
+    };
+
+    const sanitizedUserData = sanitizeUserData(formattedUserData);
+
     dynamicSystemInstruction = `${systemInstruction}\n\nUser Information:\n${JSON.stringify(
-      formattedUserData,
+      sanitizedUserData,
       null,
       2
     )}\n\nUse this information to provide personalized responses. Reference their interests, educational background, and preferences when relevant.`;
@@ -331,9 +375,9 @@ export async function POST(request: NextRequest) {
               summary,
               profileSummary: formattedUserData
                 ? {
-                    name: (formattedUserData as any).basicInfo?.name,
-                    interests: (formattedUserData as any).interests,
-                  }
+                  name: (formattedUserData as any).basicInfo?.name,
+                  interests: (formattedUserData as any).interests,
+                }
                 : null,
             };
           },
@@ -469,6 +513,98 @@ export async function POST(request: NextRequest) {
               },
               satOptional: university.satOptional,
             };
+          },
+        }),
+
+        getPlatformInfo: tool({
+          description:
+            "Get detailed information about Qoollege platform features, how to use specific tools, navigation paths, and functionality explanations.",
+          parameters: z.object({
+            feature: z
+              .string()
+              .optional()
+              .describe("Specific feature to get information about (e.g., 'test_prep', 'essay_genie', 'taskboard', 'recommendations', 'settings', 'preferences', 'upgrade_subscription', 'support', 'ollie_chat', 'explore_colleges'). If not specified, returns overview of all features."),
+            query: z
+              .string()
+              .optional()
+              .describe("The specific question or information needed about the platform or feature (e.g., 'how to use essay genie', 'what features are premium', 'how to navigate to test prep')"),
+          }),
+          execute: async ({ feature, query }) => {
+            try {
+              // If specific feature is requested, return detailed info for that feature
+              if (feature && platformDocs[feature as keyof typeof platformDocs]) {
+                const featureData = platformDocs[feature as keyof typeof platformDocs];
+                return {
+                  feature: feature,
+                  information: featureData,
+                  query_context: query || `Information about ${feature}`,
+                  available_features: Object.keys(platformDocs),
+                };
+              }
+
+              // If no specific feature, return overview based on query content
+              const queryLower = (query || "").toLowerCase();
+              const relevantFeatures: string[] = [];
+
+              // Smart feature detection based on query keywords
+              const featureKeywords = {
+                test_prep: ['test', 'sat', 'practice', 'exam', 'score', 'prep'],
+                essay_genie: ['essay', 'writing', 'genie', 'application', 'draft'],
+                taskboard: ['task', 'todo', 'checklist', 'organize', 'plan'],
+                recommendations: ['recommend', 'college', 'match', 'suggest', 'find'],
+                settings: ['settings', 'profile', 'account', 'personal', 'information'],
+                preferences: ['preferences', 'prefer', 'choice', 'selection'],
+                upgrade_subscription: ['upgrade', 'premium', 'subscription', 'pay', 'pricing'],
+                support: ['help', 'support', 'question', 'issue', 'contact'],
+                ollie_chat: ['ollie', 'chat', 'ai', 'advisor', 'assistant'],
+                explore_colleges: ['explore', 'search', 'colleges', 'universities', 'filter'],
+              };
+
+              // Find relevant features based on query
+              for (const [featureName, keywords] of Object.entries(featureKeywords)) {
+                if (keywords.some(keyword => queryLower.includes(keyword))) {
+                  relevantFeatures.push(featureName);
+                }
+              }
+
+              // If relevant features found, return those specific features
+              if (relevantFeatures.length > 0) {
+                const relevantData: Record<string, any> = {};
+                relevantFeatures.forEach(featureName => {
+                  if (platformDocs[featureName as keyof typeof platformDocs]) {
+                    relevantData[featureName] = platformDocs[featureName as keyof typeof platformDocs];
+                  }
+                });
+
+                return {
+                  relevant_features: relevantFeatures,
+                  information: relevantData,
+                  query_context: query || "Platform feature information",
+                  total_features_available: Object.keys(platformDocs).length,
+                };
+              }
+
+              // Fallback: return overview of all available features
+              const featuresOverview = Object.entries(platformDocs).map(([key, value]) => ({
+                feature_key: key,
+                title: value.page_title,
+                navigation_path: value.navigation_path,
+                description: value.description,
+              }));
+
+              return {
+                type: "platform_overview",
+                features_overview: featuresOverview,
+                query_context: query || "Platform overview",
+                message: "Here's an overview of all Qoollege platform features. Ask about specific features for detailed information.",
+              };
+            } catch (error) {
+              console.error("Error accessing platform documentation:", error);
+              return {
+                error: "Unable to access platform documentation at this time.",
+                query_context: query || "Platform information request",
+              };
+            }
           },
         }),
       },
