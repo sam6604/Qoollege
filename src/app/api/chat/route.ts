@@ -12,18 +12,15 @@ import * as schema from "@/db/schema";
 import { eq, desc, ilike, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import platformDocs from "@/data/platform-docs.json";
+import { env } from "@/env";
+import { date } from "better-auth";
 
 export const maxDuration = 60;
 
 // Removed old API endpoints - now using direct database access
 
-const apiKey = process.env.GEMINI_API_KEY;
-if (!apiKey) {
-  console.error("GEMINI_API_KEY is not set");
-}
-
 const google = createGoogleGenerativeAI({
-  apiKey: apiKey || "fallback_key",
+  apiKey: env.GEMINI_API_KEY,
 });
 const model = google.chat("gemini-2.5-flash");
 
@@ -192,8 +189,40 @@ export async function POST(request: NextRequest) {
   // Prepare system instruction with user data
   let dynamicSystemInstruction = systemInstruction;
   if (formattedUserData) {
+    // Sanitize user data to minimize PII exposure
+    const sanitizeUserData = (data: any) => {
+      if (!data || typeof data !== "object") return {};
+      const { basicInfo, education, interests, subscription } = data;
+      // Only include non-sensitive fields
+      return {
+        basicInfo: {
+          name: safeGet(() => basicInfo?.name, ""),
+          about: safeGet(() => basicInfo?.about, ""),
+
+          // Exclude email,dateOfBirth, gender
+        },
+        education: Array.isArray(education)
+          ? education.map((edu: any) => ({
+            degree: safeGet(() => edu.degree, ""),
+            institution: safeGet(() => edu.institution, ""),
+            fieldOfStudy: safeGet(() => edu.fieldOfStudy, ""),
+            graduationYear: safeGet(() => edu.graduationYear, ""),
+          }))
+          : [],
+        interests: Array.isArray(interests) ? interests.map((interest: any) => safeGet(() => interest, "")) : [],
+        subscription: subscription
+          ? {
+            status: safeGet(() => subscription.status, "free"),
+            plan: safeGet(() => subscription.plan, "free"),
+          }
+          : undefined,
+      };
+    };
+
+    const sanitizedUserData = sanitizeUserData(formattedUserData);
+
     dynamicSystemInstruction = `${systemInstruction}\n\nUser Information:\n${JSON.stringify(
-      formattedUserData,
+      sanitizedUserData,
       null,
       2
     )}\n\nUse this information to provide personalized responses. Reference their interests, educational background, and preferences when relevant.`;
