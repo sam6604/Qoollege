@@ -607,6 +607,217 @@ export async function POST(request: NextRequest) {
             }
           },
         }),
+
+        getTaskTypes: tool({
+          description:
+            "Get available task types and categories for creating tasks. Only available for premium users.",
+          parameters: z.object({}),
+          execute: async () => {
+            try {
+              // Check if user has premium access
+              const isPremium = formattedUserData && 
+                (formattedUserData as any).subscription?.plan === "premium";
+              
+              if (!isPremium) {
+                return {
+                  error: "Task types are part of the premium taskboard feature. Please upgrade your subscription to access task management.",
+                  requiresUpgrade: true,
+                };
+              }
+
+              // Get task types with categories
+              const { data: taskTypesWithCategories, error: taskTypesError } = await tryCatch(
+                db
+                  .select({
+                    id: schema.taskTypes.id,
+                    name: schema.taskTypes.name,
+                    description: schema.taskTypes.description,
+                    categoryId: schema.taskCategories.id,
+                    categoryName: schema.taskCategories.name,
+                    categoryDescription: schema.taskCategories.description,
+                  })
+                  .from(schema.taskTypes)
+                  .leftJoin(
+                    schema.taskCategories,
+                    eq(schema.taskTypes.categoryId, schema.taskCategories.id)
+                  )
+                  .orderBy(schema.taskCategories.name, schema.taskTypes.name)
+              );
+
+              if (taskTypesError) {
+                console.error("Error fetching task types:", taskTypesError);
+                return {
+                  error: "Unable to fetch available task types at this time.",
+                };
+              }
+
+              // Group task types by category
+              const categoriesMap = new Map();
+              
+              taskTypesWithCategories?.forEach((item) => {
+                const categoryId = item.categoryId;
+                const categoryName = item.categoryName || "Uncategorized";
+                
+                if (!categoriesMap.has(categoryId)) {
+                  categoriesMap.set(categoryId, {
+                    id: categoryId,
+                    name: categoryName,
+                    description: item.categoryDescription,
+                    taskTypes: [],
+                  });
+                }
+                
+                categoriesMap.get(categoryId).taskTypes.push({
+                  id: item.id,
+                  name: item.name,
+                  description: item.description,
+                });
+              });
+
+              const categories = Array.from(categoriesMap.values());
+
+              return {
+                success: true,
+                categories,
+                totalTaskTypes: taskTypesWithCategories?.length || 0,
+                message: "Available task types and categories retrieved successfully.",
+              };
+            } catch (error) {
+              console.error("Unexpected error fetching task types:", error);
+              return {
+                error: "An unexpected error occurred while fetching task types.",
+              };
+            }
+          },
+        }),
+
+        createTask: tool({
+          description:
+            "Create a new task for the user in their taskboard. Only available for premium users.",
+          parameters: z.object({
+            title: z
+              .string()
+              .min(1, "Task title is required")
+              .max(255, "Title must be under 255 characters")
+              .describe("The title/name of the task"),
+            description: z
+              .string()
+              .optional()
+              .describe("Optional detailed description of the task"),
+            taskTypeId: z
+              .string()
+              .uuid("Invalid task type ID format")
+              .describe("The ID of the task type/category for this task"),
+            universityId: z
+              .string()
+              .uuid("Invalid university ID format")
+              .optional()
+              .describe("Optional university ID if task is related to a specific university"),
+          }),
+          execute: async ({ title, description, taskTypeId, universityId }) => {
+            try {
+              // Check if user has premium access (taskboard is premium-only)
+              const isPremium = formattedUserData && 
+                (formattedUserData as any).subscription?.plan === "premium";
+              
+              if (!isPremium) {
+                return {
+                  error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
+                  requiresUpgrade: true,
+                };
+              }
+
+              // Verify the task type exists
+              const { data: taskTypeData, error: taskTypeError } = await tryCatch(
+                db
+                  .select({
+                    id: schema.taskTypes.id,
+                    name: schema.taskTypes.name,
+                    categoryName: schema.taskCategories.name,
+                  })
+                  .from(schema.taskTypes)
+                  .leftJoin(
+                    schema.taskCategories,
+                    eq(schema.taskTypes.categoryId, schema.taskCategories.id)
+                  )
+                  .where(eq(schema.taskTypes.id, taskTypeId))
+                  .limit(1)
+              );
+
+              if (taskTypeError || !taskTypeData || taskTypeData.length === 0) {
+                return {
+                  error: "Invalid task type specified. Please choose a valid task type.",
+                };
+              }
+
+              // If university ID is provided, verify it exists
+              if (universityId) {
+                const { data: universityData, error: universityError } = await tryCatch(
+                  db
+                    .select({ id: schema.universities.id, name: schema.universities.name })
+                    .from(schema.universities)
+                    .where(eq(schema.universities.id, universityId))
+                    .limit(1)
+                );
+
+                if (universityError || !universityData || universityData.length === 0) {
+                  return {
+                    error: "Invalid university specified. Please choose a valid university.",
+                  };
+                }
+              }
+
+              // Create the task
+              const taskId = randomUUID();
+              const now = new Date().toISOString();
+
+              const { data: newTask, error: createError } = await tryCatch(
+                db.insert(schema.tasks).values({
+                  id: taskId,
+                  title: title.trim(),
+                  description: description?.trim() || null,
+                  typeId: taskTypeId,
+                  status: "pending",
+                  assignedBy: session.user.id,
+                  assignedTo: session.user.id,
+                  universityId: universityId || null,
+                  createdAt: now,
+                  updatedAt: now,
+                }).returning()
+              );
+
+              if (createError) {
+                console.error("Error creating task:", createError);
+                return {
+                  error: "Failed to create task. Please try again.",
+                };
+              }
+
+              const taskType = taskTypeData[0];
+              
+              return {
+                success: true,
+                task: {
+                  id: taskId,
+                  title: title.trim(),
+                  description: description?.trim() || null,
+                  status: "pending",
+                  taskType: {
+                    name: taskType.name,
+                    category: taskType.categoryName,
+                  },
+                  createdAt: now,
+                },
+                message: `Task "${title}" has been created successfully in your taskboard!`,
+              };
+            } catch (error) {
+              console.error("Unexpected error creating task:", error);
+              return {
+                error: "An unexpected error occurred while creating the task.",
+              };
+            }
+          },
+        }),
       },
 
       onFinish: async ({ text, finishReason }) => {
