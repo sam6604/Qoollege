@@ -47,9 +47,14 @@ export default function UserDashboardClient({
   // Track if we're syncing from URL to prevent loops
   const isSyncingFromUrl = useRef(false);
 
-  // Initialize state from URL parameters
+  // Add selectedUserId to URL params
+  const [selectedUserId, setSelectedUserId] = useState(
+    searchParams.get("selectedUserId") || ""
+  );
+
+  // Update selectedUser initialization
   const [selectedUser, setSelectedUser] = useState<UserWithCounts | undefined>(
-    initialUsers[0]
+    initialUsers.find(user => user.id === selectedUserId) || initialUsers[0]
   );
   const [searchInput, setSearchInput] = useState(
     searchParams.get("search") || ""
@@ -77,6 +82,7 @@ export default function UserDashboardClient({
     page?: number;
     pageSize?: number;
     tab?: string;
+    selectedUserId?: string;
   }) => {
     // Don't update URL if we're currently syncing from URL
     if (isSyncingFromUrl.current) return;
@@ -115,6 +121,14 @@ export default function UserDashboardClient({
       }
     }
 
+    if (params.selectedUserId !== undefined) {
+      if (params.selectedUserId) {
+        currentParams.set("selectedUserId", params.selectedUserId);
+      } else {
+        currentParams.delete("selectedUserId");
+      }
+    }
+
     const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
     router.replace(newUrl, { scroll: false });
   }, [router]);
@@ -127,17 +141,19 @@ export default function UserDashboardClient({
     const urlPage = parseInt(searchParams.get("page") || "1");
     const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
     const urlTab = searchParams.get("tab") || "overview";
+    const urlSelectedUserId = searchParams.get("selectedUserId") || "";
 
     if (urlSearch !== searchInput) setSearchInput(urlSearch);
     if (urlPage !== currentPage) setCurrentPage(urlPage);
     if (urlPageSize !== pageSize) setPageSize(urlPageSize);
     if (urlTab !== activeTab) setActiveTab(urlTab);
+    if (urlSelectedUserId !== selectedUserId) setSelectedUserId(urlSelectedUserId);
     
     // Reset the flag after state updates
     setTimeout(() => {
       isSyncingFromUrl.current = false;
     }, 0);
-  }, [searchParams]);
+  }, [searchParams, selectedUserId]);
 
   // Update URL when debounced search term changes (one-way: State → URL)
   useEffect(() => {
@@ -174,6 +190,17 @@ export default function UserDashboardClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pageSize, updateUrlParams]);
 
+  // Update URL when user selection changes
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const urlSelectedUserId = searchParams.get("selectedUserId") || "";
+    if (selectedUserId !== urlSelectedUserId) {
+      updateUrlParams({ selectedUserId: selectedUserId });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedUserId, updateUrlParams]);
+
   const handleUserDeleted = useCallback(() => {
     // Clear the selected user if it was the deleted user
     setSelectedUser(undefined);
@@ -196,7 +223,9 @@ export default function UserDashboardClient({
 
   const handleUserSelect = useCallback((user: UserWithCounts) => {
     setSelectedUser(user);
-  }, []);
+    setSelectedUserId(user.id);
+    updateUrlParams({ selectedUserId: user.id });
+  }, [updateUrlParams]);
 
   const handleTabChange = useCallback((value: string) => {
     setActiveTab(value);
