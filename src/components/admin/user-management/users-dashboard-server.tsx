@@ -49,7 +49,7 @@ async function getUsersWithCounts(
       )
     : undefined;
 
-  // Optimized single query with subqueries for counts and window functions
+  // Optimized single query using JOINs with GROUP BY for better performance
   const usersWithCounts = await db
     .select({
       // User fields
@@ -67,33 +67,37 @@ async function getUsersWithCounts(
       currentGrade: schema.user.currentGrade,
       stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
       isActive: schema.user.isActive,
-      // Aggregated counts using subqueries
-      recommendationsCount: sql<number>`(
-        SELECT COUNT(*)::int 
-        FROM ${schema.recommendation} 
-        WHERE ${schema.recommendation.userId} = ${schema.user.id}
-      )`.as('recommendations_count'),
-      ollieConversationsCount: sql<number>`(
-        SELECT COUNT(*)::int 
-        FROM ${schema.chatMessage} 
-        WHERE ${schema.chatMessage.userId} = ${schema.user.id}
-      )`.as('ollie_conversations_count'),
-      essaySubmissionsCount: sql<number>`(
-        SELECT COUNT(*)::int 
-        FROM ${schema.piqSubmissions} 
-        WHERE ${schema.piqSubmissions.userId} = ${schema.user.id}
-      )`.as('essay_submissions_count'),
-      // Roles aggregation using subquery
-      roles: sql<string[]>`(
-        SELECT COALESCE(ARRAY_AGG(role), ARRAY[]::text[])
-        FROM ${schema.userRoles} 
-        WHERE ${schema.userRoles.userId} = ${schema.user.id}
-      )`.as('roles'),
+      // Aggregated counts using COALESCE to handle nulls
+      recommendationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.recommendation.id}), 0)`.as('recommendations_count'),
+      ollieConversationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.chatMessage.id}), 0)`.as('ollie_conversations_count'),
+      essaySubmissionsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.piqSubmissions.id}), 0)`.as('essay_submissions_count'),
+      // Roles aggregation using ARRAY_AGG with COALESCE
+      roles: sql<string[]>`COALESCE(ARRAY_AGG(DISTINCT ${schema.userRoles.role}) FILTER (WHERE ${schema.userRoles.role} IS NOT NULL), ARRAY[]::text[])`.as('roles'),
       // Total count for pagination using window function
       totalCount: sql<number>`COUNT(*) OVER()`.as('total_count'),
     })
     .from(schema.user)
+    .leftJoin(schema.recommendation, eq(schema.recommendation.userId, schema.user.id))
+    .leftJoin(schema.chatMessage, eq(schema.chatMessage.userId, schema.user.id))
+    .leftJoin(schema.piqSubmissions, eq(schema.piqSubmissions.userId, schema.user.id))
+    .leftJoin(schema.userRoles, eq(schema.userRoles.userId, schema.user.id))
     .where(searchConditions)
+    .groupBy(
+      schema.user.id,
+      schema.user.name,
+      schema.user.firstName,
+      schema.user.lastName,
+      schema.user.email,
+      schema.user.createdAt,
+      schema.user.submittedAt,
+      schema.user.gender,
+      schema.user.dateOfBirth,
+      schema.user.phoneNumber,
+      schema.user.parentEmail,
+      schema.user.currentGrade,
+      schema.user.stripeSubscriptionStatus,
+      schema.user.isActive
+    )
     .orderBy(desc(schema.user.createdAt))
     .limit(pageSize)
     .offset((page - 1) * pageSize);
