@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,7 +28,17 @@ interface AssignRolePopoverProps {
   onRoleUpdate: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => void;
 }
 
-const AVAILABLE_ROLES = ["STUDENT", "STAFF", "COUNSELOR"];
+// Available roles for assignment (excluding SUPERUSER which should be managed separately)
+const AVAILABLE_ROLES = ["STAFF", "COUNSELOR", "STUDENT"]; // PARENT temporarily disabled
+
+// Role descriptions for better UX
+const ROLE_DESCRIPTIONS = {
+  SUPERUSER: "Full system access and user management",
+  STAFF: "Staff access to admin features",
+  COUNSELOR: "Counselor access to student management",
+  STUDENT: "Student access to learning features",
+  // PARENT: "Parent access to student progress" // Temporarily disabled
+} as const;
 
 export function AssignRolePopover({
   userName,
@@ -58,11 +68,27 @@ export function AssignRolePopover({
       return;
     }
 
+    // Validate that we're not removing all roles
+    if (selectedRoles.length === 0) {
+      toast.error("At least one role must be assigned");
+      return;
+    }
+
     setIsLoading(true);
 
     // Get roles to add and remove
     const rolesToAdd = selectedRoles.filter(role => !currentRoles.includes(role));
     const rolesToRemove = currentRoles.filter(role => !selectedRoles.includes(role));
+
+    // Only proceed if there are actual changes
+    if (rolesToAdd.length === 0 && rolesToRemove.length === 0) {
+      toast("No changes to save", { icon: "ℹ️" });
+      setIsLoading(false);
+      return;
+    }
+
+    // Store original state for potential rollback
+    const originalRoles = [...currentRoles];
 
     // Optimistic update - call the callback immediately for UI feedback
     onRoleUpdate(rolesToAdd, rolesToRemove, false);
@@ -86,9 +112,23 @@ export function AssignRolePopover({
       onRoleUpdate(rolesToAdd, rolesToRemove, true, updatedUser);
     } catch (error: any) {
       console.error("Error updating roles:", error);
-      toast.error(error.message || "Failed to update roles");
       
-      // Revert optimistic update on error
+      // Show specific error messages for common issues
+      let errorMessage = "Failed to update roles";
+      if (error.message?.includes("last SUPERUSER")) {
+        errorMessage = "Cannot remove the last superuser role";
+      } else if (error.message?.includes("Invalid role")) {
+        errorMessage = error.message;
+      } else if (error.message?.includes("Unauthorized")) {
+        errorMessage = "You don't have permission to update roles";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
+      toast.error(errorMessage);
+      
+      // Revert optimistic update on error by restoring original state
+      setSelectedRoles(originalRoles);
       onRoleUpdate(rolesToRemove, rolesToAdd, false);
     } finally {
       setIsLoading(false);
@@ -102,6 +142,11 @@ export function AssignRolePopover({
     }
     setOpen(isOpen);
   };
+
+  // Reset selected roles when currentRoles prop changes
+  React.useEffect(() => {
+    setSelectedRoles(currentRoles);
+  }, [currentRoles]);
 
   return (
     <>
@@ -138,7 +183,12 @@ export function AssignRolePopover({
                       value={role}
                       disabled={selectedRoles.includes(role)}
                     >
-                      {role}
+                      <div className="flex flex-col">
+                        <span className="font-medium">{role}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {ROLE_DESCRIPTIONS[role as keyof typeof ROLE_DESCRIPTIONS]}
+                        </span>
+                      </div>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -152,14 +202,17 @@ export function AssignRolePopover({
                 {selectedRoles.map((role) => (
                   <Badge
                     key={role}
-                    variant="default"
+                    variant={role === "SUPERUSER" ? "destructive" : "default"}
                     className="flex items-center gap-1"
                   >
                     {role}
-                    <X
-                      className="h-3 w-3 cursor-pointer hover:text-destructive"
-                      onClick={() => handleRoleRemove(role)}
-                    />
+                    {/* SUPERUSER role cannot be removed through this interface */}
+                    {role !== "SUPERUSER" && (
+                      <X
+                        className="h-3 w-3 cursor-pointer hover:text-destructive"
+                        onClick={() => handleRoleRemove(role)}
+                      />
+                    )}
                   </Badge>
                 ))}
                 {selectedRoles.length === 0 && (
@@ -168,6 +221,11 @@ export function AssignRolePopover({
                   </span>
                 )}
               </div>
+              {selectedRoles.includes("SUPERUSER") && (
+                <p className="text-xs text-amber-600 dark:text-amber-400">
+                  ⚠️ SUPERUSER role provides full system access and cannot be modified here
+                </p>
+              )}
             </div>
 
           </div>

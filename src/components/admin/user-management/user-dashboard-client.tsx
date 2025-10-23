@@ -208,12 +208,28 @@ export default function UserDashboardClient({
 
   const handleRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => {
     // Update the selected user with new role data if provided
+    // if (updatedUser && selectedUser) {
+    //   setSelectedUser({
+    //     ...selectedUser,
+    //     roles: updatedUser.roles
+    //   });
+    // }
+
+    console.log("updatedUser", updatedUser);
+    console.log("selectedUser", selectedUser);
     if (updatedUser && selectedUser) {
+      const wasSuperuser = selectedUser.roles.includes("superuser"); // check current user
+      const newRoles = wasSuperuser
+        ? Array.from(new Set([...updatedUser.roles, "superuser"])) // retain superuser
+        : updatedUser.roles; // just use the updated roles
+    
       setSelectedUser({
         ...selectedUser,
-        roles: updatedUser.roles
+        roles: newRoles
       });
     }
+    
+    
     
     // Refresh the page on successful role update to ensure data consistency
     if (isSuccess) {
