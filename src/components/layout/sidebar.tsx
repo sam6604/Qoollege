@@ -61,8 +61,11 @@ const PREMIUM_FEATURES = [
   "/sat-coach",
   "/essay-genie",
   "/linked-accounts",
+];
+
+// Features that show preview mode for non-subscribed users
+const PREVIEW_FEATURES = [
   "/recommendations",
-  "/taskboard",
 ];
 
 function NavItem({
@@ -79,6 +82,7 @@ function NavItem({
 
   const handleClick = (e: React.MouseEvent) => {
     // If feature is premium and user doesn't have subscription, prevent navigation
+    // But allow preview features to be accessed
     if (PREMIUM_FEATURES.includes(href) && !subscriptionActive) {
       e.preventDefault();
       toast.error(
@@ -102,6 +106,7 @@ function NavItem({
     pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
 
   const isPremiumFeature = PREMIUM_FEATURES.includes(href);
+  const isPreviewFeature = PREVIEW_FEATURES.includes(href);
   const isDisabled = isPremiumFeature && !subscriptionActive;
 
   return (
@@ -298,6 +303,8 @@ function CollapsibleNavItem({
     href: string,
     title: string
   ) => {
+    // If feature is premium and user doesn't have subscription, prevent navigation
+    // But allow preview features to be accessed
     if (PREMIUM_FEATURES.includes(href) && !subscriptionActive) {
       e.preventDefault();
       toast.error(
@@ -433,16 +440,19 @@ export function AppSidebar({
                     ? parentNavigationItems
                     : navigationItems;
 
-                // Separate free and premium items
+                // Separate free, preview, and premium items
                 const freeItems = navItems.filter(
-                  (item) => !PREMIUM_FEATURES.includes(item.href)
+                  (item) => !PREMIUM_FEATURES.includes(item.href) && !PREVIEW_FEATURES.includes(item.href)
+                );
+                const previewItems = navItems.filter((item) =>
+                  PREVIEW_FEATURES.includes(item.href)
                 );
                 const premiumItems = navItems.filter((item) =>
                   PREMIUM_FEATURES.includes(item.href)
                 );
 
-                // Render free items first, then premium items
-                return [...freeItems, ...premiumItems].map((item) =>
+                // Render free items first, then preview items, then premium items
+                return [...freeItems, ...previewItems, ...premiumItems].map((item) =>
                   item.children && item.children.length > 0 ? (
                     <CollapsibleNavItem
                       key={item.href}

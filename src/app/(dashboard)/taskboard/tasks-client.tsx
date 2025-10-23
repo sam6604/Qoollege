@@ -64,12 +64,16 @@ interface TasksClientProps {
   tasksData: SimpleTask[];
   currentUserId: string;
   isLinked?: boolean;
+  isPreviewMode?: boolean;
+  onUpgradeClick?: () => void;
 }
 
 export function TasksClient({
   tasksData,
   currentUserId,
   isLinked = false,
+  isPreviewMode = false,
+  onUpgradeClick,
 }: TasksClientProps) {
   const router = useRouter();
   const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
@@ -132,6 +136,13 @@ export function TasksClient({
   }, [isCreateTaskOpen, fetchTaskTypes]);
 
   const handleTaskClick = (task: SimpleTask) => {
+    if (isPreviewMode) {
+      // In preview mode, clicking a task should trigger upgrade popup
+      if (onUpgradeClick) {
+        onUpgradeClick();
+      }
+      return;
+    }
     setSelectedTask(task);
     setIsDialogOpen(true);
   };
@@ -331,14 +342,23 @@ export function TasksClient({
       {/* Header with Create Task Button */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-4">
         <div className="flex-1">
-          <h1 className="text-2xl font-bold">My Tasks</h1>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-2xl font-bold">My Tasks</h1>
+            {isPreviewMode && (
+              <span className="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full border border-primary/20">
+                Preview Mode
+              </span>
+            )}
+          </div>
           <p className="text-muted-foreground mt-1">
-            {isLinked
+            {isPreviewMode
+              ? "See what you can accomplish with our task management system"
+              : isLinked
               ? "View assigned tasks"
               : "Manage your assigned tasks and create new ones"}
           </p>
         </div>
-        {!isLinked && (
+        {!isLinked && !isPreviewMode && (
           <div className="flex justify-end">
             <Button
               onClick={handleCreateTaskOpen}
@@ -444,18 +464,31 @@ export function TasksClient({
                         essential tasks covering academics, testing,
                         applications, and more.
                       </p>
-                      <Button
-                        onClick={() => {
-                          handleCreateDefaultTasks();
-                        }}
-                        className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                        size="lg"
-                      >
-                        <>
-                          <Sparkles className="h-5 w-5" />
-                          Create Default Tasks
-                        </>
-                      </Button>
+                      {!isPreviewMode ? (
+                        <Button
+                          onClick={() => {
+                            handleCreateDefaultTasks();
+                          }}
+                          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                          size="lg"
+                        >
+                          <>
+                            <Sparkles className="h-5 w-5" />
+                            Create Default Tasks
+                          </>
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={onUpgradeClick}
+                          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                          size="lg"
+                        >
+                          <>
+                            <Sparkles className="h-5 w-5" />
+                            Upgrade to Create Tasks
+                          </>
+                        </Button>
+                      )}
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
                       <div className="text-6xl">🎓</div>
@@ -476,15 +509,26 @@ export function TasksClient({
                         Perfect for unique goals and specific requirements.
                       </p>
                       <div className="flex items-end h-[52px]">
-                        <Button
-                          onClick={handleCreateTaskOpen}
-                          variant="outline"
-                          className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                          size="lg"
-                        >
-                          <Plus className="h-5 w-5" />
-                          Create Your First Task
-                        </Button>
+                        {!isPreviewMode ? (
+                          <Button
+                            onClick={handleCreateTaskOpen}
+                            variant="outline"
+                            className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                            size="lg"
+                          >
+                            <Plus className="h-5 w-5" />
+                            Create Your First Task
+                          </Button>
+                        ) : (
+                          <Button
+                            onClick={onUpgradeClick}
+                            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                            size="lg"
+                          >
+                            <Plus className="h-5 w-5" />
+                            Upgrade to Create Tasks
+                          </Button>
+                        )}
                       </div>
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
@@ -527,11 +571,19 @@ export function TasksClient({
                   </div>
                   <div className="flex-1 p-4 space-y-3 overflow-y-auto min-h-0">
                     {tasks.map((task) => (
-                      <TaskCard
-                        key={task.id}
-                        task={task}
-                        onClick={() => handleTaskClick(task)}
-                      />
+                      <div key={task.id} className="relative">
+                        <TaskCard
+                          task={task}
+                          onClick={() => handleTaskClick(task)}
+                        />
+                        {isPreviewMode && (
+                          <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] rounded-lg flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 cursor-pointer">
+                            <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-medium shadow-lg">
+                              🔒 Upgrade to interact
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                 </div>

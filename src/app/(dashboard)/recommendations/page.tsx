@@ -1,4 +1,5 @@
 import { DashboardContent } from "../../../components/dashboard/dashboard-content";
+import { RecommendationsPreview } from "../../../components/dashboard/recommendations-preview";
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
@@ -98,9 +99,7 @@ export default async function HomePage({
   }
 
   // Check if the effective user (student being viewed) has active subscription
-  if (effectiveUser.stripeSubscriptionStatus !== "active") {
-    redirect("/");
-  }
+  const isPreviewMode = effectiveUser.stripeSubscriptionStatus !== "active";
 
   // Pass user data to client component
   const user = {
@@ -110,6 +109,10 @@ export default async function HomePage({
     email: effectiveUser.email,
     isPaid: effectiveUser.stripeSubscriptionStatus === "active",
   };
+
+  if (isPreviewMode) {
+    return <RecommendationsPreview user={user} isLinked={isLinked} />;
+  }
 
   return <DashboardContent user={user} isLinked={isLinked} />;
 }
