@@ -23,6 +23,8 @@ import { tryCatch } from "@/lib/try-catch";
 import { RecommendationStatus } from "@/constants/recommendation-status";
 import { getUserMessage } from "@/lib/recommendation-status-messages";
 import { isErrorStatus } from "@/constants/recommendation-status";
+import { Client } from "@upstash/qstash";
+import { env } from "@/env";
 
 /**
  * Type definitions
@@ -437,16 +439,44 @@ export async function triggerRecommendationForUser(userId: string) {
       })
       .returning();
 
-    // 4. TODO: Trigger the recommendation engine
-    // This should integrate with your recommendation service
-    // For now, we just create the record
+    // 4. Queue recommendation generation using QStash
+    // QStash handles retries and async processing
+    try {
+      const qstashClient = new Client({
+        token: env.QSTASH_TOKEN,
+      });
+
+      // Publish message to QStash - it will call our API endpoint
+      const res = await qstashClient.publishJSON({
+        url:'https://purple-dingos-enter.loca.lt/api/recommendations/generate',
+        // url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
+        body: {
+          userId: userId,
+        },
+        // Optional: Configure retries
+        retries: 3,
+        // Optional: Add delay if needed
+        // delay: 5, // seconds
+      });
+      console.log(res);
+
+      console.log(
+        "Admin-triggered recommendation generation queued successfully for user:",
+        userId
+      );
+    } catch (error) {
+      console.error("Failed to queue admin-triggered recommendation generation:", error);
+      // Don't throw - recommendation record was created successfully
+      // Admin can manually trigger again later
+    }
 
     revalidatePath("/admin/user-management");
 
     return {
       status: "success",
-      message: "Recommendation triggered successfully",
+      message: "Recommendation generation queued successfully",
       recommendation_id: newRecommendation[0].id,
+      userId: userId,
     };
   });
 }
