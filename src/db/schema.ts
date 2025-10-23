@@ -794,7 +794,9 @@ export const userRoles = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "user_roles_user_id_fkey",
-    }),
+    })
+    // commented out for now, cause it needs to update the schema and add migration
+    // .onDelete("cascade"),
   ]
 );
 
