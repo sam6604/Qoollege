@@ -448,8 +448,7 @@ export async function triggerRecommendationForUser(userId: string) {
 
       // Publish message to QStash - it will call our API endpoint
       const res = await qstashClient.publishJSON({
-        url:'https://purple-dingos-enter.loca.lt/api/recommendations/generate',
-        // url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
+        url: `https://khaki-breads-greet.loca.lt/api/recommendations/generate`,
         body: {
           userId: userId,
         },
@@ -466,6 +465,21 @@ export async function triggerRecommendationForUser(userId: string) {
       );
     } catch (error) {
       console.error("Failed to queue admin-triggered recommendation generation:", error);
+      
+      // Update the recommendation status to error since QStash call failed
+      try {
+        await db
+          .update(recommendation)
+          .set({ 
+            status: RecommendationStatus.ERROR_RECOMMENDATION_ENGINE
+          })
+          .where(eq(recommendation.id, newRecommendation[0].id));
+        
+        console.log(`Updated recommendation ${newRecommendation[0].id} to error status due to QStash failure`);
+      } catch (updateError) {
+        console.error("Failed to update recommendation status after QStash failure:", updateError);
+      }
+      
       // Don't throw - recommendation record was created successfully
       // Admin can manually trigger again later
     }
