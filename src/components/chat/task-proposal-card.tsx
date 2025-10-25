@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, Clock, Tag, Building2, FileText } from "lucide-react";
+import { motion } from "framer-motion";
 
 export interface TaskProposalData {
   title: string;
@@ -118,31 +119,43 @@ export function TaskProposalCard({
       </CardContent>
 
       <CardFooter className="flex gap-3 pt-4 border-t">
-        <Button
-          variant="outline"
+        <motion.div
           className="flex-1"
-          onClick={onCancel}
-          disabled={isLoading}
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
         >
-          Cancel
-        </Button>
-        <Button
-          className="flex-1 bg-primary hover:bg-primary/90"
-          onClick={onConfirm}
-          disabled={isLoading}
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={onCancel}
+            disabled={isLoading}
+          >
+            Cancel
+          </Button>
+        </motion.div>
+        <motion.div
+          className="flex-1"
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
         >
-          {isLoading ? (
-            <>
-              <Clock className="h-4 w-4 mr-2 animate-spin" />
-              Creating...
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="h-4 w-4 mr-2" />
-              Create Task
-            </>
-          )}
-        </Button>
+          <Button
+            className="w-full bg-primary hover:bg-primary/90"
+            onClick={onConfirm}
+            disabled={isLoading}
+          >
+            {isLoading ? (
+              <>
+                <Clock className="h-4 w-4 mr-2 animate-spin" />
+                Creating...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="h-4 w-4 mr-2" />
+                Create Task
+              </>
+            )}
+          </Button>
+        </motion.div>
       </CardFooter>
     </Card>
   );

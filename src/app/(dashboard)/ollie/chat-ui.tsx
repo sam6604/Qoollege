@@ -27,6 +27,7 @@ import {
   TaskProposalCard,
   type TaskProposalData,
 } from "@/components/chat/task-proposal-card";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -312,6 +313,61 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, [chatLoading, pendingProposal]);
 
+  // Fallback: Parse AI response for task details when tool isn't called
+  useEffect(() => {
+    if (!chatLoading && messages.length > 0) {
+      const lastMessage = messages[messages.length - 1];
+
+      // Only check assistant messages
+      if (lastMessage.role !== "assistant") return;
+
+      const content = lastMessage.content;
+
+      // Check if AI mentions task proposal without calling tool
+      if (
+        content.toLowerCase().includes("task proposal") ||
+        content.toLowerCase().includes("i've prepared a task")
+      ) {
+        console.log(
+          "🔍 Detected task proposal in text, attempting to parse..."
+        );
+
+        // Try to extract task details from the text
+        const titleMatch = content.match(/(?:task title|title):\s*([^\n]+)/i);
+        const descMatch = content.match(/(?:description):\s*([^\n]+)/i);
+        const categoryMatch = content.match(/(?:category):\s*([^\n]+)/i);
+        const typeMatch = content.match(/(?:task type|type):\s*([^\n]+)/i);
+
+        if (titleMatch && categoryMatch && typeMatch) {
+          console.log("✅ Successfully parsed task details from text");
+
+          // Helper function to clean markdown formatting
+          const cleanMarkdown = (text: string) => {
+            return text
+              .replace(/\*\*/g, "") // Remove bold **
+              .replace(/\*/g, "") // Remove italic *
+              .replace(/`/g, "") // Remove code backticks
+              .replace(/#{1,6}\s/g, "") // Remove headers
+              .trim();
+          };
+
+          const parsedProposal: TaskProposalData = {
+            title: cleanMarkdown(titleMatch[1]),
+            description: descMatch ? cleanMarkdown(descMatch[1]) : undefined,
+            category: cleanMarkdown(categoryMatch[1]),
+            taskType: cleanMarkdown(typeMatch[1]),
+            status: "Pending",
+          };
+
+          console.log("📝 Parsed proposal:", parsedProposal);
+          setTaskProposal(parsedProposal);
+        } else {
+          console.log("❌ Could not parse all required task details from text");
+        }
+      }
+    }
+  }, [chatLoading, messages]);
+
   // Compute usage directly from messages for free users (no reset period)
   const userMessagesCount = hasActiveSubscription
     ? 0
@@ -497,8 +553,15 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                 }
 
                 return (
-                  <div
+                  <motion.div
                     key={message.id || `msg-${index}`}
+                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{
+                      duration: 0.3,
+                      ease: "easeOut",
+                      delay: index === messages.length - 1 ? 0 : 0,
+                    }}
                     className={`flex items-start gap-3 ${
                       message.role === "user" ? "flex-row-reverse" : ""
                     }`}
@@ -553,34 +616,68 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                           : format(new Date(), "HH:mm")}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 );
               })}
 
               {/* Task Proposal Card */}
-              {taskProposal && (
-                <div className="flex items-start gap-3">
-                  <div className="shrink-0 w-8 h-8 rounded-full overflow-hidden">
-                    <Image
-                      src="/Ollie-logo1.png"
-                      alt="Ollie"
-                      width={32}
-                      height={32}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <TaskProposalCard
-                      task={taskProposal}
-                      onConfirm={handleTaskProposalConfirm}
-                      onCancel={handleTaskProposalCancel}
-                      isLoading={isCreatingTask}
-                    />
-                  </div>
-                </div>
-              )}
+              <AnimatePresence mode="wait">
+                {taskProposal && (
+                  <motion.div
+                    key="task-proposal"
+                    initial={{ opacity: 0, y: 30, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -20, scale: 0.95 }}
+                    transition={{
+                      duration: 0.4,
+                      ease: [0.4, 0, 0.2, 1],
+                    }}
+                    className="flex items-start gap-3"
+                  >
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.1, duration: 0.3 }}
+                      className="shrink-0 w-8 h-8 rounded-full overflow-hidden"
+                    >
+                      <Image
+                        src="/Ollie-logo1.png"
+                        alt="Ollie"
+                        width={32}
+                        height={32}
+                        className="w-full h-full object-cover"
+                      />
+                    </motion.div>
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.2, duration: 0.3 }}
+                      className="flex-1"
+                    >
+                      <TaskProposalCard
+                        task={taskProposal}
+                        onConfirm={handleTaskProposalConfirm}
+                        onCancel={handleTaskProposalCancel}
+                        isLoading={isCreatingTask}
+                      />
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
-              {chatLoading && <TypingIndicator />}
+              <AnimatePresence>
+                {chatLoading && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    <TypingIndicator />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
               {/* Invisible element to anchor automatic scrolling */}
               <div ref={messagesEndRef} />
             </div>

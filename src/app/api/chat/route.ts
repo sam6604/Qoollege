@@ -230,6 +230,19 @@ export async function POST(request: NextRequest) {
 
   const coreMessages = convertToCoreMessages(currentMessages);
 
+  console.log("=== CHAT REQUEST DEBUG ===");
+  console.log("User:", session.user.email);
+  console.log("Message count:", coreMessages.length);
+  console.log("Last user message:", coreMessages[coreMessages.length - 1]);
+  console.log("Tools available:", Object.keys({
+    getRecommendations: true,
+    getUniversityInfo: true,
+    getPlatformInfo: true,
+    getTaskTypes: true,
+    proposeTask: true,
+    createTask: true,
+  }));
+
   try {
     const result = await streamText({
       model: model,
@@ -693,7 +706,7 @@ export async function POST(request: NextRequest) {
 
         proposeTask: tool({
           description:
-            "Propose a task to the user with a nice UI before creating it. Use this instead of directly calling createTask to get user confirmation first. Only available for premium users.",
+            "⚠️ REQUIRED TOOL FOR TASK CREATION ⚠️ - You MUST call this tool when creating tasks. DO NOT write about creating a task without calling this tool. This tool displays a UI card to the user. Call this tool BEFORE telling the user you've prepared a task proposal. Only available for premium users.",
           parameters: z.object({
             title: z
               .string()
