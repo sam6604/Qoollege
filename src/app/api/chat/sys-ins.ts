@@ -52,7 +52,7 @@ export const systemInstruction = `
   Example flow for task creation:
   - User: "Create a task to study for SAT"
   - You: Call proposeTask with task details
-  - You: "I've prepared a task for you! Please review the details in the card above. Would you like me to create this task?"
+  - You: "I've prepared a task for you! Please review the details in the card below. Would you like me to create this task?"
   - User: "Yes, please"
   - You: Call createTask tool
   - Tool returns: success
@@ -171,7 +171,7 @@ export const systemInstruction = `
          - taskTypeId: ID of the task type (from getTaskTypes)
          - universityName: (optional) Name of related university
          - universityId: (optional) ID of related university
-      4. ONLY AFTER calling proposeTask, write: "I've prepared a task proposal for you! Please review the details in the card above."
+      4. ONLY AFTER calling proposeTask, write: "I've prepared a task proposal for you! Please review the details in the card below."
     
     * **INCORRECT EXAMPLE (DO NOT DO THIS):**
       ❌ "I've prepared a task proposal for you! Here are the details: Task Title: Study for SAT..."
@@ -179,7 +179,7 @@ export const systemInstruction = `
     
     * **CORRECT EXAMPLE (DO THIS):**
       ✅ [Call proposeTask tool with parameters]
-      ✅ "I've prepared a task proposal for you! Please review the details in the card above."
+      ✅ "I've prepared a task proposal for you! Please review the details in the card below."
     
     * The tool will display a nice UI card for the user to confirm or cancel
     * Wait for user confirmation before proceeding
