@@ -283,8 +283,12 @@ function buildSuccessResponse(
 /**
  * Main server action to get latest recommendations
  * Replicates: get_latest_recommendation from old-backend/api/routes/recommendations.py
+ *
+ * @param userId - Optional user ID for linked accounts. If provided, fetches recommendations for that user.
  */
-export async function getLatestRecommendations(): Promise<RecommendationResponse> {
+export async function getLatestRecommendations(
+  userId?: string
+): Promise<RecommendationResponse> {
   try {
     // Get current user using better-auth
     const session = await auth.api.getSession({
@@ -297,29 +301,62 @@ export async function getLatestRecommendations(): Promise<RecommendationResponse
 
     const currentUser = session.user;
 
-    // Validate user access - check if user is active
-    if (currentUser.stripeSubscriptionStatus !== "active") {
+    // Determine the effective user ID (linked account or current user)
+    const effectiveUserId = userId || currentUser.id;
+
+    // If a different userId is provided, verify the current user has access
+    if (userId && userId !== currentUser.id) {
+      // Check if current user has LINKED role and access to this student
+      const { userRoles: userRolesTable, linkedAccountAccess } = await import(
+        "@/db/schema"
+      );
+      const currentUserRoles = await db.query.userRoles.findMany({
+        where: eq(userRolesTable.userId, currentUser.id),
+      });
+
+      const roles = currentUserRoles.map((role: any) => role.role);
+      if (!roles.includes("LINKED")) {
+        throw new Error(
+          "Unauthorized - You don't have access to this user's data"
+        );
+      }
+
+      // Verify linked account has access
+      const access = await db.query.linkedAccountAccess.findFirst({
+        where: and(
+          eq(linkedAccountAccess.linkedUserId, currentUser.id),
+          eq(linkedAccountAccess.studentUserId, userId)
+        ),
+      });
+
+      if (!access) {
+        throw new Error("Unauthorized - No access to this student's data");
+      }
+    }
+
+    // Get the effective user's subscription status
+    const effectiveUserData = await db
+      .select()
+      .from(user)
+      .where(eq(user.id, effectiveUserId))
+      .limit(1);
+
+    if (effectiveUserData.length === 0) {
+      throw new Error("User not found");
+    }
+
+    // Validate user access - check if effective user has active subscription
+    if (effectiveUserData[0].stripeSubscriptionStatus !== "active") {
       throw new Error(
         "You need to have an active subscription or purchase to access recommendations."
       );
     }
 
-    // Get user roles to check if student
-    const userRoles = await db
-      .select()
-      .from(user)
-      .where(eq(user.id, currentUser.id))
-      .limit(1);
-
-    // Note: In the Python backend, it checks for STUDENT role
-    // You may need to adjust this based on your role implementation
-    // For now, we'll proceed if user is active
-
-    // Get latest recommendation
-    const latestRecommendation = await getLatestRecommendation(currentUser.id);
+    // Get latest recommendation for the effective user
+    const latestRecommendation = await getLatestRecommendation(effectiveUserId);
 
     if (!latestRecommendation) {
-      console.log(`No recommendations found for user ${currentUser.id}`);
+      console.log(`No recommendations found for user ${effectiveUserId}`);
       return {
         status: "none",
         status_details: {
@@ -344,7 +381,7 @@ export async function getLatestRecommendations(): Promise<RecommendationResponse
 
     // Determine data source
     const [dataSourceRecommendation, currentStatus, isError] =
-      await determineDataSource(latestRecommendation, currentUser.id);
+      await determineDataSource(latestRecommendation, effectiveUserId);
 
     // Handle case where no successful recommendation found
     if (dataSourceRecommendation === null) {
@@ -401,7 +438,7 @@ export async function getLatestRecommendations(): Promise<RecommendationResponse
     );
 
     console.log(
-      `Returning ${processedRecommendations.length} recommendations for user ${currentUser.id}`
+      `Returning ${processedRecommendations.length} recommendations for user ${effectiveUserId}`
     );
 
     return response;

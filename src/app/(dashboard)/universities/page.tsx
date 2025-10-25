@@ -10,6 +10,8 @@ import { AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { getFilteredUniversities } from "@/lib/actions/university/university-service";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
 
 // Error display component
 function ErrorMessage({ message }: { message: string }) {
@@ -86,6 +88,15 @@ export default async function UniversitiesPage({
   const state = typeof params.state === "string" ? params.state : undefined;
   const skip = params.skip ? Math.max(0, Number(params.skip) || 0) : 0;
   const limit = 10; // Fixed limit of 10
+  const saved_only =
+    typeof params.saved_only === "string" && params.saved_only === "true";
+
+  // Get current user session
+  const headersList = await headers();
+  const session = await auth.api.getSession({
+    headers: headersList,
+  });
+  const userId = session?.user?.id;
 
   // Create filter params object
   const filterParams: UniversityFilterParams = {
@@ -106,6 +117,8 @@ export default async function UniversitiesPage({
     state,
     skip,
     limit,
+    saved_only,
+    userId,
   };
 
   // Get universities using Drizzle ORM

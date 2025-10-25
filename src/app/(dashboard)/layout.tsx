@@ -1,8 +1,10 @@
-import { AppSidebar } from "@/components/layout/sidebar";
 import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import getUserServer from "@/utils/get-user-server";
+import { LinkedAccountProvider } from "@/contexts/linked-account-context";
+import { LinkedSidebarWrapper } from "@/components/linked-accounts/linked-sidebar-wrapper";
+import { handlePostSignup } from "@/lib/actions/post-signup";
 
 // Force dynamic rendering for all dashboard pages
 export const dynamic = "force-dynamic";
@@ -50,6 +52,21 @@ export default async function RootLayout({
       : [userData.roles].filter(Boolean)
     : [];
 
+  // Fallback: Handle users who signed up but didn't get a role assigned
+  // This can happen with OAuth signups if the callback didn't execute properly
+  if (roles.length === 0 && userData.id) {
+    // Call post-signup handler to assign role and send welcome email
+    await handlePostSignup({
+      userId: userData.id,
+      email: userData.email,
+      firstName: userData.firstName ? userData.firstName : undefined,
+      name: userData.name ? userData.name : undefined,
+    });
+
+    // Refresh to get the newly assigned role
+    redirect("/");
+  }
+
   // Calculate user access permissions on server side
   const userAccess = getUserAccess(roles);
 
@@ -65,10 +82,14 @@ export default async function RootLayout({
   }
 
   // handling student/parent redirects
+  // Skip onboarding/role-selection for LINKED users
+  const isLinked = roles.includes("LINKED");
+
   if (
     !roles.includes("COUNSELOR") &&
     !roles.includes("SUPERUSER") &&
-    !roles.includes("STAFF")
+    !roles.includes("STAFF") &&
+    !isLinked
   ) {
     // Redirect to role-selection if neither STUDENT nor PARENT is assigned
     const hasStudentRole = roles.includes("STUDENT");
@@ -106,16 +127,19 @@ export default async function RootLayout({
   };
 
   return (
-    <SidebarProvider>
-      <Header user={headerUser} userAccess={userAccess} />
-      <AppSidebar
-        subscriptionActive={subscriptionActive}
-        userRoles={roles}
-        scid={userData.stripeCustomerId || ""}
-      />
-      <SidebarInset>
-        <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
-      </SidebarInset>
-    </SidebarProvider>
+    <LinkedAccountProvider>
+      <SidebarProvider>
+        <Header user={headerUser} userAccess={userAccess} />
+        <LinkedSidebarWrapper
+          defaultSubscriptionActive={subscriptionActive}
+          userRoles={roles}
+          scid={userData.stripeCustomerId || ""}
+          currentUserId={userData.id}
+        />
+        <SidebarInset>
+          <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+    </LinkedAccountProvider>
   );
 }

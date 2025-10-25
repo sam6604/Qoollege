@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { SlidersHorizontal, Loader2, Search } from "lucide-react";
+import { SlidersHorizontal, Loader2, Search, Star } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import type {
   UniversityFilterResult,
@@ -25,6 +25,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ComparisonButton } from "./comparison-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Info } from "lucide-react";
+import {
+  getSavedUniversityIds,
+  toggleSaveUniversity,
+} from "@/lib/actions/university/saved-universities";
+import toast from "react-hot-toast";
 
 interface PaginationInfo {
   currentPage: number;
@@ -56,13 +61,34 @@ export default function UniversityListWithComparison({
     []
   );
 
+  // Track saved universities
+  const [savedUniversities, setSavedUniversities] = useState<string[]>([]);
+  const [isLoadingSavedIds, setIsLoadingSavedIds] = useState(true);
+
   // Track sheet open state for mobile filters
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
-  // Apply the comparison state to the university objects
-  const universitiesWithCompareState = universities.map((university) => ({
+  // Fetch saved university IDs on mount
+  useEffect(() => {
+    const fetchSavedIds = async () => {
+      setIsLoadingSavedIds(true);
+      const result = await getSavedUniversityIds();
+      if (result.success) {
+        setSavedUniversities(
+          (result as { success: true; data: string[] }).data
+        );
+      }
+      setIsLoadingSavedIds(false);
+    };
+
+    fetchSavedIds();
+  }, []);
+
+  // Apply the comparison and saved state to the university objects
+  const universitiesWithState = universities.map((university) => ({
     ...university,
     isCompared: comparedUniversities.includes(university.id),
+    isSaved: savedUniversities.includes(university.id),
   }));
 
   // Check if any filters are active (excluding pagination and default values)
@@ -108,6 +134,9 @@ export default function UniversityListWithComparison({
     );
   };
 
+  // Check if saved_only filter is active
+  const isSavedOnlyActive = currentFilters.saved_only === true;
+
   const handleToggleCompare = (id: string) => {
     setComparedUniversities((prev) => {
       // If already in the list, remove it
@@ -123,15 +152,47 @@ export default function UniversityListWithComparison({
     });
   };
 
+  // Handle save/unsave toggle
+  const handleToggleSave = async (id: string) => {
+    // Optimistically update UI
+    const wasSaved = savedUniversities.includes(id);
+    setSavedUniversities((prev) =>
+      wasSaved ? prev.filter((uniId) => uniId !== id) : [...prev, id]
+    );
+
+    // Call server action
+    const result = await toggleSaveUniversity(id);
+
+    if (result.success) {
+      const successResult = result as {
+        success: true;
+        isSaved: boolean;
+        message: string;
+      };
+      toast.success(successResult.message || "Success");
+    } else {
+      // Revert optimistic update on error
+      setSavedUniversities((prev) =>
+        wasSaved ? [...prev, id] : prev.filter((uniId) => uniId !== id)
+      );
+      const errorResult = result as {
+        success: false;
+        error: string;
+        isSaved: boolean;
+      };
+      toast.error(errorResult.error || "Failed to update saved status");
+    }
+  };
+
   // Function to navigate with updated filters
   const navigateWithFilters = (newFilters: UniversityFilterParams) => {
     startTransition(() => {
       // Create a new URLSearchParams object
       const searchParams = new URLSearchParams();
 
-      // Add each filter parameter if it has a value, excluding limit and default values
+      // Add each filter parameter if it has a value, excluding limit, userId, and default values
       Object.entries(newFilters).forEach(([key, value]) => {
-        if (key === "limit") return; // Skip limit parameter
+        if (key === "limit" || key === "userId") return; // Skip limit and userId parameters
 
         if (value !== undefined && value !== null && value !== "") {
           // Skip default values to keep URL clean
@@ -147,7 +208,8 @@ export default function UniversityListWithComparison({
             (key === "min_graduation_rate" && value === 0) ||
             (key === "max_graduation_rate" && value === 1) ||
             (key === "min_cgpa_score" && value === 0) ||
-            (key === "max_cgpa_score" && value === 4);
+            (key === "max_cgpa_score" && value === 4) ||
+            (key === "saved_only" && value === false);
 
           if (!shouldSkip) {
             searchParams.append(key, value.toString());
@@ -184,6 +246,15 @@ export default function UniversityListWithComparison({
     handleFilterChange(filters);
     // Close the sheet
     setIsFilterSheetOpen(false);
+  };
+
+  // Toggle saved only filter
+  const handleToggleSavedOnly = () => {
+    navigateWithFilters({
+      ...currentFilters,
+      skip: 0,
+      saved_only: !isSavedOnlyActive,
+    });
   };
 
   const PaginationControls = () => {
@@ -320,20 +391,40 @@ export default function UniversityListWithComparison({
         <div className="flex-shrink-0 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-              <h2 className="text-lg sm:text-xl font-medium flex flex-wrap sm:flex-nowrap items-center">
-                <span className="whitespace-nowrap">College List</span>
-                <Badge variant="secondary" className="ml-2 font-normal">
-                  {hasActiveFilters() ? (
-                    <>
-                      {universities.length} of {pagination.totalCount} results
-                    </>
-                  ) : (
-                    <>
-                      {universities.length} of {pagination.totalCount} colleges
-                    </>
-                  )}
-                </Badge>
-              </h2>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-lg sm:text-xl font-medium flex items-center">
+                  <span className="whitespace-nowrap">College List</span>
+                  <Badge variant="secondary" className="ml-2 font-normal">
+                    {hasActiveFilters() || isSavedOnlyActive ? (
+                      <>
+                        {universities.length} of {pagination.totalCount} results
+                      </>
+                    ) : (
+                      <>
+                        {universities.length} of {pagination.totalCount}{" "}
+                        colleges
+                      </>
+                    )}
+                  </Badge>
+                </h2>
+                <Button
+                  variant={isSavedOnlyActive ? "default" : "outline"}
+                  size="sm"
+                  onClick={handleToggleSavedOnly}
+                  className="gap-1.5"
+                  disabled={isLoadingSavedIds}
+                >
+                  <Star
+                    className={`h-3.5 w-3.5 ${
+                      isSavedOnlyActive ? "fill-current" : ""
+                    }`}
+                  />
+                  <span>
+                    {isSavedOnlyActive ? "Showing Saved" : "Saved"}{" "}
+                    {!isLoadingSavedIds && `(${savedUniversities.length})`}
+                  </span>
+                </Button>
+              </div>
             </div>
 
             <PaginationControls />
@@ -379,13 +470,14 @@ export default function UniversityListWithComparison({
             )}
 
             <div className="grid gap-4 xl:grid-cols-2">
-              {universitiesWithCompareState.map((university) => (
+              {universitiesWithState.map((university) => (
                 <UniversityCard
                   key={university.id}
                   university={university}
                   onToggleCompare={handleToggleCompare}
                   compareCount={comparedUniversities.length}
                   showCompare={true}
+                  onToggleSave={handleToggleSave}
                 />
               ))}
 

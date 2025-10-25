@@ -35,6 +35,18 @@ export async function updateTaskStatus(
         throw new Error("Unauthorized - Please sign in again");
       }
 
+      // Check if user has LINKED role - linked users cannot update tasks
+      const userRoles = await db.query.userRoles.findMany({
+        where: eq(schema.userRoles.userId, session.user.id),
+      });
+
+      const roles = userRoles.map((role) => role.role);
+      if (roles.includes("LINKED")) {
+        throw new Error(
+          "Linked accounts have read-only access and cannot update tasks"
+        );
+      }
+
       // Validate inputs
       if (!taskId) {
         throw new Error("Task ID is required");

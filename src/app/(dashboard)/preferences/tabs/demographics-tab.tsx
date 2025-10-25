@@ -36,6 +36,7 @@ interface DemographicsTabProps {
   onSave: () => Promise<void>;
   hasChanges: boolean;
   isSaving: boolean;
+  isReadOnly?: boolean;
 }
 
 export default function DemographicsTab({
@@ -44,6 +45,7 @@ export default function DemographicsTab({
   onSave,
   hasChanges,
   isSaving,
+  isReadOnly = false,
 }: DemographicsTabProps) {
   return (
     <div className="space-y-6">
@@ -65,10 +67,15 @@ export default function DemographicsTab({
       <div className="space-y-2">
         <Label htmlFor="genderParticipation" className="text-sm font-medium">
           Gender Participation
-        </Label><br/>
+        </Label>
+        <br />
         <Popover>
           <PopoverTrigger asChild>
-            <Button variant="outline" role="combobox" className="w-full max-w-[300px] justify-between text-sm h-10">
+            <Button
+              variant="outline"
+              role="combobox"
+              className="w-full max-w-[300px] justify-between text-sm h-10"
+            >
               {preferences.genderParticipation || "Select option..."}
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
@@ -85,13 +92,19 @@ export default function DemographicsTab({
                       value={option.value}
                       className="text-sm"
                       onSelect={() => {
-                        updatePreferences("demographic", "genderParticipation", option.value)
+                        updatePreferences(
+                          "demographic",
+                          "genderParticipation",
+                          option.value
+                        );
                       }}
                     >
                       <Check
                         className={cn(
                           "mr-2 h-4 w-4",
-                          preferences.genderParticipation === option.value ? "opacity-100" : "opacity-0",
+                          preferences.genderParticipation === option.value
+                            ? "opacity-100"
+                            : "opacity-0"
                         )}
                       />
                       {option.label}

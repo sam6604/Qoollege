@@ -35,6 +35,18 @@ export async function createTask(
         throw new Error("Unauthorized - Please sign in again");
       }
 
+      // Check if user has LINKED role - linked users cannot create tasks
+      const userRoles = await db.query.userRoles.findMany({
+        where: eq(schema.userRoles.userId, session.user.id),
+      });
+
+      const roles = userRoles.map((role) => role.role);
+      if (roles.includes("LINKED")) {
+        throw new Error(
+          "Linked accounts have read-only access and cannot create tasks"
+        );
+      }
+
       // Validate required fields
       if (!data.title?.trim()) {
         throw new Error("Title is required");

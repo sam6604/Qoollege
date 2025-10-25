@@ -30,6 +30,7 @@ export interface UniversityFilterResult {
   logo_url: string;
   isLiked?: boolean;
   isCompared?: boolean;
+  isSaved?: boolean;
 }
 
 // API Response Type for Filtered Universities
@@ -162,4 +163,6 @@ export interface UniversityFilterParams {
   course_search?: string;
   skip?: number;
   limit?: number;
+  saved_only?: boolean;
+  userId?: string;
 }

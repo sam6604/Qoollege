@@ -19,6 +19,7 @@ interface FacilitiesTabProps {
   onSave: () => Promise<void>;
   hasChanges: boolean;
   isSaving: boolean;
+  isReadOnly?: boolean;
 }
 
 export default function FacilitiesTab({
@@ -27,6 +28,7 @@ export default function FacilitiesTab({
   onSave,
   hasChanges,
   isSaving,
+  isReadOnly = false,
 }: FacilitiesTabProps) {
   // Fetch lab facilities using React Query
   const {

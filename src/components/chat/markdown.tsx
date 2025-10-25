@@ -97,16 +97,22 @@ const NonMemoizedMarkdown = ({ children }: { children: string }) => {
     ),
 
     // Links
-    a: ({ node, children, ...props }: any) => (
-      <Link
-        className="text-primary hover:text-primary/80 underline underline-offset-2 hover:underline-offset-1 transition-all"
-        target="_blank"
-        rel="noreferrer"
-        {...props}
-      >
-        {children}
-      </Link>
-    ),
+    a: ({ node, children, href, ...props }: any) => {
+      const isInternal = href?.startsWith("/");
+      const isExternal = href?.startsWith("http");
+
+      return (
+        <Link
+          href={href || "#"}
+          className="text-primary hover:text-primary/80 underline underline-offset-2 hover:underline-offset-1 transition-all"
+          target={isInternal ? "_self" : "_blank"}
+          rel={isExternal ? "noreferrer noopener" : undefined}
+          {...props}
+        >
+          {children}
+        </Link>
+      );
+    },
 
     // Blockquotes
     blockquote: ({ node, children, ...props }: any) => (

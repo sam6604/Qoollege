@@ -121,6 +121,7 @@ interface GeographyTabProps {
   onSave: () => Promise<void>;
   hasChanges: boolean;
   isSaving: boolean;
+  isReadOnly?: boolean;
 }
 
 const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
@@ -131,6 +132,7 @@ export default function GeographyTab({
   onSave,
   hasChanges,
   isSaving,
+  isReadOnly = false,
 }: GeographyTabProps) {
   // Fetch local amenities using React Query
   // const { data: localAmenitiesOptions = [], isLoading: isFetchingAmenities } =

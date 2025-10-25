@@ -1,5 +1,6 @@
-import { redirect } from "next/navigation";
+import { AutoRedirect } from "@/components/linked-accounts/auto-redirect";
 
 export default function HomePage() {
-  redirect("/universities");
+  // Use client-side redirect to avoid hooks conflict with layout components
+  return <AutoRedirect to="/universities" />;
 }

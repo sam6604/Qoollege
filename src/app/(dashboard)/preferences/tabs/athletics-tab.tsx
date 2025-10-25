@@ -60,6 +60,7 @@ interface AthleticsTabProps {
   isSaving: boolean;
   userGender?: string;
   sports: string[];
+  isReadOnly?: boolean;
 }
 
 export default function AthleticsTab({
@@ -70,6 +71,7 @@ export default function AthleticsTab({
   isSaving,
   userGender = "male",
   sports,
+  isReadOnly = false,
 }: AthleticsTabProps) {
   // Initialize with empty array if collegiate doesn't exist yet
   useEffect(() => {

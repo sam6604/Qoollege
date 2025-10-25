@@ -42,6 +42,18 @@ export async function createComment(
         throw new Error("Unauthorized - Please sign in again");
       }
 
+      // Check if user has LINKED role - linked users cannot create comments
+      const userRoles = await db.query.userRoles.findMany({
+        where: eq(schema.userRoles.userId, session.user.id),
+      });
+
+      const roles = userRoles.map((role) => role.role);
+      if (roles.includes("LINKED")) {
+        throw new Error(
+          "Linked accounts have read-only access and cannot add comments"
+        );
+      }
+
       // Validate required fields
       if (!data.content?.trim()) {
         throw new Error("Comment content is required");
