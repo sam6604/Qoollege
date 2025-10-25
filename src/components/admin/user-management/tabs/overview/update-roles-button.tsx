@@ -2,11 +2,12 @@
 
 import { AssignRolePopover } from "../../assign-role-popover";
 import { useCallback, useEffect, useState } from "react";
+import { UserForAdmin } from "@/types/user";
 
 interface UpdateRolesButtonProps {
-  userDetails: any;
+  userDetails: UserForAdmin;
   currentUserRoles?: string[];
-  onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => void;
+  onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => void;
 }
 
 export default function UpdateRolesButton({ 
@@ -24,7 +25,7 @@ export default function UpdateRolesButton({
   
   // Handle optimistic role updates
   const handleOptimisticRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[]) => {
-    setOptimisticUserDetails((prev: any) => {
+    setOptimisticUserDetails((prev: UserForAdmin) => {
       const newRoles = [...(prev.roles || [])];
       
       // Remove roles

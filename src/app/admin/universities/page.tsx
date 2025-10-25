@@ -47,12 +47,12 @@ export default async function UniversitiesPage() {
 
   // Transform staff users for assignee options
   // Ensure current user is always in the list and checked by default
-  const staffUsersList = (staffUsers as any[]) || [];
+  const staffUsersList = staffUsers || [];
   const currentUserInList = staffUsersList.find(
-    (user: any) => user.id === userData.id
+    (user) => user.id === userData.id
   );
 
-  const assigneeOptions = staffUsersList.map((user: any) => ({
+  const assigneeOptions = staffUsersList.map((user) => ({
     value: user.id,
     label: `${user.firstName || "Unnamed"} ${user.lastName || "User"}`,
     checked: user.id === userData.id, // Check current user by default

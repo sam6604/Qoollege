@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
 import toast from "react-hot-toast";
+import { UserForAdmin } from "@/types/user";
 
 // Consistent date formatting to avoid hydration errors
 const formatDate = (dateString: string | null | undefined): string => {
@@ -17,7 +18,7 @@ const formatDate = (dateString: string | null | undefined): string => {
 };
 
 interface PersonalInfoProps {
-  userDetails: any;
+  userDetails: UserForAdmin;
 }
 
 export default function PersonalInfo({ userDetails }: PersonalInfoProps) {

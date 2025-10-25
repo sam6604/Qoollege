@@ -15,10 +15,23 @@ const VALID_ROLES = ["SUPERUSER", "STAFF", "COUNSELOR", "STUDENT", "PARENT"] as 
 type ValidRole = typeof VALID_ROLES[number];
 
 /**
- * Validate if a role is valid
+ * Validate if a role is valid (role-specific validation)
  */
 function validateRole(role: string): role is ValidRole {
   return VALID_ROLES.includes(role as ValidRole);
+}
+
+/**
+ * Check if user exists in the system
+ */
+async function validateUserExists(userId: string): Promise<boolean> {
+  const user = await db
+    .select({ id: schema.user.id })
+    .from(schema.user)
+    .where(eq(schema.user.id, userId))
+    .limit(1);
+  
+  return user.length > 0;
 }
 
 /**
@@ -55,12 +68,17 @@ async function wouldRemoveLastSuperuser(userId: string, role: string): Promise<b
  */
 export async function assignUserRole(userId: string, role: string) {
   return await tryCatch(async () => {
-    // Validate role
+    // Role-specific validation: Valid roles
     if (!validateRole(role)) {
       throw new Error(`Invalid role: ${role}. Valid roles are: ${VALID_ROLES.join(", ")}`);
     }
 
-    // Get current user and verify superuser privileges
+    // Role-specific validation: User existence
+    if (!(await validateUserExists(userId))) {
+      throw new Error("User not found");
+    }
+
+    // Role-specific validation: Authorization (SUPERUSER required)
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     
@@ -76,7 +94,7 @@ export async function assignUserRole(userId: string, role: string) {
       throw new Error("Unauthorized - Superuser privileges required");
     }
 
-    // Check if role assignment already exists
+    // Role-specific validation: Business rule (no duplicate roles)
     const existingRole = await db
       .select()
       .from(schema.userRoles)
@@ -109,12 +127,17 @@ export async function assignUserRole(userId: string, role: string) {
  */
 export async function removeUserRole(userId: string, role: string) {
   return await tryCatch(async () => {
-    // Validate role
+    // Role-specific validation: Valid roles
     if (!validateRole(role)) {
       throw new Error(`Invalid role: ${role}. Valid roles are: ${VALID_ROLES.join(", ")}`);
     }
 
-    // Get current user and verify superuser privileges
+    // Role-specific validation: User existence
+    if (!(await validateUserExists(userId))) {
+      throw new Error("User not found");
+    }
+
+    // Role-specific validation: Authorization (SUPERUSER required)
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     
@@ -130,7 +153,7 @@ export async function removeUserRole(userId: string, role: string) {
       throw new Error("Unauthorized - Superuser privileges required");
     }
 
-    // Prevent removal of the last SUPERUSER role
+    // Role-specific validation: Business rule (no last superuser removal)
     if (await wouldRemoveLastSuperuser(userId, role)) {
       throw new Error("Cannot remove the last SUPERUSER role. At least one superuser must remain in the system.");
     }
@@ -159,14 +182,19 @@ export async function updateUserRoles(
   rolesToRemove: string[]
 ) {
   return await tryCatch(async () => {
-    // Validate all roles
+    // Role-specific validation: Valid roles
     const allRoles = [...rolesToAdd, ...rolesToRemove];
     const invalidRoles = allRoles.filter(role => !validateRole(role));
     if (invalidRoles.length > 0) {
       throw new Error(`Invalid roles: ${invalidRoles.join(", ")}. Valid roles are: ${VALID_ROLES.join(", ")}`);
     }
 
-    // Get current user and verify superuser privileges
+    // Role-specific validation: User existence
+    if (!(await validateUserExists(userId))) {
+      throw new Error("User not found");
+    }
+
+    // Role-specific validation: Authorization (SUPERUSER required)
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     
@@ -182,14 +210,14 @@ export async function updateUserRoles(
       throw new Error("Unauthorized - Superuser privileges required");
     }
 
-    // Check if removing SUPERUSER would leave no superusers
+    // Role-specific validation: Business rule (no last superuser removal)
     for (const role of rolesToRemove) {
       if (await wouldRemoveLastSuperuser(userId, role)) {
         throw new Error("Cannot remove the last SUPERUSER role. At least one superuser must remain in the system.");
       }
     }
 
-    // Process role additions
+    // Process role additions (business rule: no duplicate roles handled by onConflictDoNothing)
     const addPromises = rolesToAdd.map(role =>
       db.insert(schema.userRoles).values({
         id: randomUUID(),

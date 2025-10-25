@@ -1,30 +1,10 @@
 "use client";
 
 import { GraduationCap, Bot, PenTool } from "lucide-react";
-
-interface UserWithCounts {
-  id: string;
-  name: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  email: string;
-  createdAt: string;
-  submittedAt: string | null;
-  gender: string | null;
-  dateOfBirth: string | null;
-  phoneNumber: string | null;
-  parentEmail: string | null;
-  currentGrade: number | null;
-  stripeSubscriptionStatus: string | null;
-  isActive: boolean;
-  recommendationsCount: number;
-  ollieConversationsCount: number;
-  essaySubmissionsCount: number;
-  roles: string[];
-}
+import { UserForAdmin } from "@/types/user";
 
 interface UserListItemProps {
-  user: UserWithCounts;
+  user: UserForAdmin;
   isSelected: boolean;
   onSelect: () => void;
 }

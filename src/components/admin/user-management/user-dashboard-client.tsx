@@ -8,30 +8,10 @@ import UserList from "./user-list/user-list";
 import OverviewTab from "./tabs/overview-tab";
 import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
-
-interface UserWithCounts {
-  id: string;
-  name: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  email: string;
-  createdAt: string;
-  submittedAt: string | null;
-  gender: string | null;
-  dateOfBirth: string | null;
-  phoneNumber: string | null;
-  parentEmail: string | null;
-  currentGrade: number | null;
-  stripeSubscriptionStatus: string | null;
-  isActive: boolean;
-  recommendationsCount: number;
-  ollieConversationsCount: number;
-  essaySubmissionsCount: number;
-  roles: string[];
-}
+import { UserForAdmin } from "@/types/user";
 
 interface UserDashboardClientProps {
-  initialUsers: UserWithCounts[];
+  initialUsers: UserForAdmin[];
   totalCount: number;
   currentUserRoles?: string[];
 }
@@ -53,7 +33,7 @@ export default function UserDashboardClient({
   );
 
   // Update selectedUser initialization
-  const [selectedUser, setSelectedUser] = useState<UserWithCounts | undefined>(
+  const [selectedUser, setSelectedUser] = useState<UserForAdmin | undefined>(
     initialUsers.find(user => user.id === selectedUserId) || initialUsers[0]
   );
   const [searchInput, setSearchInput] = useState(
@@ -206,7 +186,7 @@ export default function UserDashboardClient({
     setSelectedUser(undefined);
   }, []);
 
-  const handleRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => {
+  const handleRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => {
     // Update the selected user with new role data if provided
     // if (updatedUser && selectedUser) {
     //   setSelectedUser({
@@ -237,7 +217,7 @@ export default function UserDashboardClient({
     }
   }, [router, selectedUser]);
 
-  const handleUserSelect = useCallback((user: UserWithCounts) => {
+  const handleUserSelect = useCallback((user: UserForAdmin) => {
     setSelectedUser(user);
     setSelectedUserId(user.id);
     updateUrlParams({ selectedUserId: user.id });

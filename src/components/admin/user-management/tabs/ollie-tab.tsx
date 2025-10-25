@@ -2,6 +2,7 @@
 
 import { Bot, Loader2, User as UserIcon, Trash2, AlertTriangle } from "lucide-react";
 import { User } from "@/types/user";
+import { UserForAdmin } from "@/types/user";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { useRef, useState } from "react";
 import { Markdown } from "@/components/chat/markdown";
 import { getChatHistoryAction, clearChatHistoryAction, ChatMessageData, ChatHistoryResponse, ClearChatResponse } from "@/lib/actions/admin/chat-history";
 
-export default function OllieTab({ userDetails }: { userDetails: any }) {
+export default function OllieTab({ userDetails }: { userDetails: UserForAdmin }) {
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const [isClearing, setIsClearing] = useState(false);
   const queryClient = useQueryClient();

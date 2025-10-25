@@ -15,9 +15,10 @@ import {
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { deleteUser } from "@/lib/actions/admin/recommendations";
+import { UserForAdmin } from "@/types/user";
 
 interface DeleteUserButtonProps {
-  userDetails: any;
+  userDetails: UserForAdmin;
   onUserDeleted?: () => void;
 }
 

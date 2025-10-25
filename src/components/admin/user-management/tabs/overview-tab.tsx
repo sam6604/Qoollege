@@ -9,6 +9,7 @@ import DeleteUserButton from "./overview/delete-user-button";
 import EducationData from "./overview/education-data";
 import PreferenceSection from "./overview/preference-section";
 import RecommendationsSection from "./overview/recommendations-section";
+import { UserForAdmin } from "@/types/user";
 
 
 export default function OverviewTab({
@@ -17,10 +18,10 @@ export default function OverviewTab({
   currentUserRoles,
   onRoleUpdate,
 }: {
-  userDetails: any; // Accept any user object with required fields
+  userDetails: UserForAdmin;
   onUserDeleted?: () => void;
   currentUserRoles?: string[];
-  onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => void;
+  onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => void;
 }) {
   // Check if current user is superuser
   const isSuperuser = currentUserRoles?.includes("SUPERUSER");

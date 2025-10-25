@@ -20,12 +20,13 @@ import { Badge } from "@/components/ui/badge";
 import { X } from "lucide-react";
 import { updateUserRoles } from "@/lib/actions/admin/user-roles";
 import toast from "react-hot-toast";
+import { UserForAdmin } from "@/types/user";
 
 interface AssignRolePopoverProps {
   userName: string;
   userId: string;
   currentRoles: string[];
-  onRoleUpdate: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: any) => void;
+  onRoleUpdate: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => void;
 }
 
 // Available roles for assignment (excluding SUPERUSER which should be managed separately)

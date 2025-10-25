@@ -7,6 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { User } from "@/types/user";
+import { UserForAdmin } from "@/types/user";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   PenTool,
@@ -74,7 +75,7 @@ interface UniversityProgramData {
   piqs: PIQData[];
 }
 
-export default function EssayGenieTab({ userDetails }: { userDetails: any }) {
+export default function EssayGenieTab({ userDetails }: { userDetails: UserForAdmin }) {
     const [expandedUniversities, setExpandedUniversities] = useState<Set<string>>(new Set());
     const [expandedPIQs, setExpandedPIQs] = useState<Set<string>>(new Set());
     const [viewingDraft, setViewingDraft] = useState<Draft | null>(null);

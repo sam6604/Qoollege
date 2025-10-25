@@ -4,27 +4,7 @@ import { desc, count, eq, or, ilike, sql } from "drizzle-orm";
 import UserDashboardClient from "./user-dashboard-client";
 import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
-
-interface UserWithCounts {
-  id: string;
-  name: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  email: string;
-  createdAt: string;
-  submittedAt: string | null;
-  gender: string | null;
-  dateOfBirth: string | null;
-  phoneNumber: string | null;
-  parentEmail: string | null;
-  currentGrade: number | null;
-  stripeSubscriptionStatus: string | null;
-  isActive: boolean;
-  recommendationsCount: number;
-  ollieConversationsCount: number;
-  essaySubmissionsCount: number;
-  roles: string[];
-}
+import { UserForAdmin } from "@/types/user";
 
 interface SearchParams {
   search?: string;
@@ -37,7 +17,7 @@ async function getUsersWithCounts(
   searchTerm?: string,
   page: number = 1,
   pageSize: number = 50
-): Promise<{ users: UserWithCounts[]; totalCount: number }> {
+): Promise<{ users: UserForAdmin[]; totalCount: number }> {
   // Build search conditions for multi-value search (name, email, id)
   const searchConditions = searchTerm
     ? or(

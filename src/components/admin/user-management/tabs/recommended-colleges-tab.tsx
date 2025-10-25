@@ -2,6 +2,7 @@
 
 import { GraduationCap, Loader2, School } from "lucide-react";
 import { User } from "@/types/user";
+import { UserForAdmin } from "@/types/user";
 import { useQuery } from "@tanstack/react-query";
 import type { RecommendationResponse } from "@/types/recommendation";
 import { Card } from "@/components/ui/card";
@@ -9,7 +10,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { getLatestRecommendations } from "@/lib/actions/recommendations/get-latest-recommendations";
 import { getAllRecommendationsForUser } from "@/lib/actions/admin/recommendations";
 
-export default function RecommendedCollegesTab({ userDetails }: { userDetails: any }) {
+export default function RecommendedCollegesTab({ userDetails }: { userDetails: UserForAdmin }) {
     // Use the admin action to get all recommendations and show the latest successful one
     const { data: allRecommendationsData, isLoading } = useQuery({
         queryKey: ["latestRecommendation", userDetails.id],

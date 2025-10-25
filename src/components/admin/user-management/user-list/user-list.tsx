@@ -7,39 +7,19 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import UserListItem from "./user-list-item";
-
-interface UserWithCounts {
-  id: string;
-  name: string | null;
-  firstName: string | null;
-  lastName: string | null;
-  email: string;
-  createdAt: string;
-  submittedAt: string | null;
-  gender: string | null;
-  dateOfBirth: string | null;
-  phoneNumber: string | null;
-  parentEmail: string | null;
-  currentGrade: number | null;
-  stripeSubscriptionStatus: string | null;
-  isActive: boolean;
-  recommendationsCount: number;
-  ollieConversationsCount: number;
-  essaySubmissionsCount: number;
-  roles: string[];
-}
+import { UserForAdmin } from "@/types/user";
 
 interface UserListProps {
-  users: UserWithCounts[];
+  users: UserForAdmin[];
   totalCount: number;
-  selectedUser?: UserWithCounts;
+  selectedUser?: UserForAdmin;
   searchInput: string;
   setSearchInput: (value: string) => void;
   currentPage: number;
   setCurrentPage: (page: number) => void;
   pageSize: number;
   setPageSize: (size: number) => void;
-  onUserSelect: (user: UserWithCounts) => void;
+  onUserSelect: (user: UserForAdmin) => void;
   onUserDeleted: () => void;
   effectiveSearchTerm: string;
 }
