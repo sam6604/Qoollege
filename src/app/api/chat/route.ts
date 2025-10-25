@@ -615,9 +615,9 @@ export async function POST(request: NextRequest) {
           execute: async () => {
             try {
               // Check if user has premium access
-              const isPremium = formattedUserData && 
+              const isPremium = formattedUserData &&
                 (formattedUserData as any).subscription?.plan === "premium";
-              
+
               if (!isPremium) {
                 return {
                   error: "Task types are part of the premium taskboard feature. Please upgrade your subscription to access task management.",
@@ -653,11 +653,11 @@ export async function POST(request: NextRequest) {
 
               // Group task types by category
               const categoriesMap = new Map();
-              
+
               taskTypesWithCategories?.forEach((item) => {
                 const categoryId = item.categoryId;
                 const categoryName = item.categoryName || "Uncategorized";
-                
+
                 if (!categoriesMap.has(categoryId)) {
                   categoriesMap.set(categoryId, {
                     id: categoryId,
@@ -666,7 +666,7 @@ export async function POST(request: NextRequest) {
                     taskTypes: [],
                   });
                 }
-                
+
                 categoriesMap.get(categoryId).taskTypes.push({
                   id: item.id,
                   name: item.name,
@@ -686,6 +686,79 @@ export async function POST(request: NextRequest) {
               console.error("Unexpected error fetching task types:", error);
               return {
                 error: "An unexpected error occurred while fetching task types.",
+              };
+            }
+          },
+        }),
+
+        proposeTask: tool({
+          description:
+            "Propose a task to the user with a nice UI before creating it. Use this instead of directly calling createTask to get user confirmation first. Only available for premium users.",
+          parameters: z.object({
+            title: z
+              .string()
+              .min(1, "Task title is required")
+              .max(255, "Title must be under 255 characters")
+              .describe("The title/name of the proposed task"),
+            description: z
+              .string()
+              .optional()
+              .describe("Optional detailed description of the task"),
+            taskTypeName: z
+              .string()
+              .describe("The name of the task type (e.g., 'SAT Preparation', 'Essay Writing')"),
+            categoryName: z
+              .string()
+              .describe("The name of the category (e.g., 'Testing & Assessments', 'Application Process')"),
+            taskTypeId: z
+              .string()
+              .uuid("Invalid task type ID format")
+              .describe("The ID of the task type for this task"),
+            universityName: z
+              .string()
+              .optional()
+              .describe("Optional university name if task is related to a specific university"),
+            universityId: z
+              .string()
+              .uuid("Invalid university ID format")
+              .optional()
+              .describe("Optional university ID if task is related to a specific university"),
+          }),
+          execute: async ({ title, description, taskTypeName, categoryName, taskTypeId, universityName, universityId }) => {
+            try {
+              // Check if user has premium access
+              const isPremium = formattedUserData &&
+                (formattedUserData as any).subscription?.plan === "premium";
+
+              if (!isPremium) {
+                return {
+                  error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
+                  requiresUpgrade: true,
+                };
+              }
+
+              // Return structured data for the UI component
+              return {
+                type: "task_proposal",
+                taskProposal: {
+                  title,
+                  description: description || undefined,
+                  taskType: taskTypeName,
+                  category: categoryName,
+                  universityName: universityName || undefined,
+                  status: "Pending",
+                  // Store these for later use when user confirms
+                  _metadata: {
+                    taskTypeId,
+                    universityId: universityId || undefined,
+                  }
+                },
+                message: "Task proposal created. Awaiting user confirmation.",
+              };
+            } catch (error) {
+              console.error("Unexpected error proposing task:", error);
+              return {
+                error: "An unexpected error occurred while proposing the task.",
               };
             }
           },
@@ -717,9 +790,9 @@ export async function POST(request: NextRequest) {
           execute: async ({ title, description, taskTypeId, universityId }) => {
             try {
               // Check if user has premium access (taskboard is premium-only)
-              const isPremium = formattedUserData && 
+              const isPremium = formattedUserData &&
                 (formattedUserData as any).subscription?.plan === "premium";
-              
+
               if (!isPremium) {
                 return {
                   error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
@@ -794,7 +867,7 @@ export async function POST(request: NextRequest) {
               }
 
               const taskType = taskTypeData[0];
-              
+
               return {
                 success: true,
                 task: {

@@ -23,6 +23,10 @@ import Image from "next/image";
 import { Markdown } from "@/components/chat/markdown";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import { authClient } from "@/lib/auth-client";
+import {
+  TaskProposalCard,
+  type TaskProposalData,
+} from "@/components/chat/task-proposal-card";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -219,9 +223,44 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     onError: (err) => {
       console.error("Chat API error:", err);
     },
+    onToolCall: ({ toolCall }) => {
+      // Handle task proposal tool call
+      console.log("Tool call detected:", toolCall);
+      console.log("Full toolCall object:", JSON.stringify(toolCall, null, 2));
+
+      if (toolCall.toolName === "proposeTask") {
+        console.log("ProposeTask tool call detected!");
+        console.log("Tool call args:", toolCall.args);
+
+        // The args contain the parameters passed to the tool
+        // We need to construct the TaskProposalData from these args
+        if (toolCall.args) {
+          const args = toolCall.args as any;
+          const proposal: TaskProposalData = {
+            title: args.title,
+            description: args.description,
+            taskType: args.taskTypeName,
+            category: args.categoryName,
+            universityName: args.universityName,
+            status: "Pending",
+          };
+          console.log("Setting task proposal:", proposal);
+          setTaskProposal(proposal);
+        }
+      }
+    },
   });
 
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
+  const [taskProposal, setTaskProposal] = useState<
+    (TaskProposalData & { _metadata?: any }) | null
+  >(null);
+  const [isCreatingTask, setIsCreatingTask] = useState(false);
+
+  // Debug logging for task proposal state changes
+  useEffect(() => {
+    console.log("Task proposal state changed:", taskProposal);
+  }, [taskProposal]);
 
   // Compute usage directly from messages for free users (no reset period)
   const userMessagesCount = hasActiveSubscription
@@ -282,6 +321,66 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
     handleSubmit(e);
   };
+
+  const handleTaskProposalConfirm = async () => {
+    if (!taskProposal) return;
+
+    setIsCreatingTask(true);
+
+    try {
+      // Send a message to the AI to confirm task creation
+      const confirmMessage = "Yes, please create this task.";
+
+      // Add user confirmation message
+      await handleSubmit(new Event("submit") as any, {
+        data: {
+          content: confirmMessage,
+        },
+      });
+
+      // Clear the proposal
+      setTaskProposal(null);
+    } catch (error) {
+      console.error("Error creating task:", error);
+    } finally {
+      setIsCreatingTask(false);
+    }
+  };
+
+  const handleTaskProposalCancel = () => {
+    setTaskProposal(null);
+
+    // Optionally send a cancel message to the AI
+    const cancelMessage = "No, I don't want to create this task right now.";
+    handleSubmit(new Event("submit") as any, {
+      data: {
+        content: cancelMessage,
+      },
+    });
+  };
+
+  // Parse messages for task proposals
+  useEffect(() => {
+    if (messages.length === 0) return;
+
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage.role === "assistant") {
+      try {
+        // Check if the message contains task proposal JSON
+        const taskProposalMatch = lastMessage.content.match(
+          /\{[\s\S]*?"type":\s*"task_proposal"[\s\S]*?\}/
+        );
+        if (taskProposalMatch) {
+          const proposalData = JSON.parse(taskProposalMatch[0]);
+          if (proposalData.taskProposal) {
+            setTaskProposal(proposalData.taskProposal);
+          }
+        }
+      } catch (e) {
+        // Not a JSON message, ignore
+      }
+    }
+  }, [messages]);
 
   const hasMessages = messages.length > 0;
   const showWelcome = !hasMessages;
@@ -406,6 +505,29 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                   </div>
                 );
               })}
+
+              {/* Task Proposal Card */}
+              {taskProposal && (
+                <div className="flex items-start gap-3">
+                  <div className="shrink-0 w-8 h-8 rounded-full overflow-hidden">
+                    <Image
+                      src="/Ollie-logo1.png"
+                      alt="Ollie"
+                      width={32}
+                      height={32}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1">
+                    <TaskProposalCard
+                      task={taskProposal}
+                      onConfirm={handleTaskProposalConfirm}
+                      onCancel={handleTaskProposalCancel}
+                      isLoading={isCreatingTask}
+                    />
+                  </div>
+                </div>
+              )}
 
               {chatLoading && <TypingIndicator />}
               {/* Invisible element to anchor automatic scrolling */}
