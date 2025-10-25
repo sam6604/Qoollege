@@ -140,6 +140,8 @@ export const systemInstruction = `
     * Explain what each category is for
   
   - **When proposing tasks with proposeTask:**
+    * **CRITICAL: You MUST actually call the proposeTask tool - do not just mention it in text!**
+    * **The proposeTask tool call is what displays the UI card - without it, no card will appear!**
     * Call proposeTask with complete task details including:
       - title: Clear, actionable task title
       - description: Helpful context and guidance
@@ -148,8 +150,14 @@ export const systemInstruction = `
       - taskTypeId: ID of the task type
       - universityName: (optional) Name of related university
       - universityId: (optional) ID of related university
+    * **Example correct flow:**
+      1. User: "Create a task to study for SAT"
+      2. You: First call getTaskTypes to get available task types
+      3. You: Then CALL proposeTask tool with the task details (this shows the UI card)
+      4. You: Then write: "I've prepared a task proposal for you! Please review the details in the card above."
+    * **WRONG: Do NOT say "I've prepared a task proposal" without actually calling proposeTask tool first!**
     * The tool will display a nice UI card for the user to confirm or cancel
-    * After calling proposeTask, tell the user: "I've prepared a task for you. Please review the details above and let me know if you'd like to create it!"
+    * After calling proposeTask tool, tell the user: "I've prepared a task for you. Please review the details in the card above and let me know if you'd like to create it!"
     * Wait for user confirmation before proceeding
   
   - **After user confirms (says "yes", "create it", "go ahead", etc.):**

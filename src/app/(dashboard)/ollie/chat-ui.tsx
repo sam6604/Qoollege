@@ -211,6 +211,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     input,
     handleInputChange,
     handleSubmit,
+    append,
     isLoading: chatLoading,
     error,
   } = useChat({
@@ -225,32 +226,47 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     },
     onToolCall: ({ toolCall }) => {
       // Handle task proposal tool call
-      console.log("Tool call detected:", toolCall);
+      console.log("=== TOOL CALL DETECTED ===");
+      console.log("Tool name:", toolCall.toolName);
+      console.log("Tool call args:", toolCall.args);
       console.log("Full toolCall object:", JSON.stringify(toolCall, null, 2));
 
       if (toolCall.toolName === "proposeTask") {
-        console.log("ProposeTask tool call detected!");
-        console.log("Tool call args:", toolCall.args);
+        console.log("✅ ProposeTask tool call detected!");
 
         // The args contain the parameters passed to the tool
         // We need to construct the TaskProposalData from these args
         if (toolCall.args) {
           const args = toolCall.args as any;
-          const proposal: TaskProposalData = {
+          console.log("Args received:", {
+            title: args.title,
+            taskTypeName: args.taskTypeName,
+            categoryName: args.categoryName,
+          });
+
+          const proposal: TaskProposalData & { _metadata?: any } = {
             title: args.title,
             description: args.description,
             taskType: args.taskTypeName,
             category: args.categoryName,
             universityName: args.universityName,
             status: "Pending",
+            _metadata: {
+              taskTypeId: args.taskTypeId,
+              universityId: args.universityId,
+            },
           };
-          console.log(
-            "Storing pending proposal (will show after AI response):",
-            proposal
-          );
+          console.log("📝 Constructed proposal:", proposal);
+          console.log("Current chatLoading state:", chatLoading);
+
           // Store as pending - will be shown after chat loading completes
           setPendingProposal(proposal);
+          console.log("✅ Pending proposal stored!");
+        } else {
+          console.error("❌ No args in toolCall!");
         }
+      } else {
+        console.log("ℹ️ Not a proposeTask call, ignoring");
       }
     },
   });
@@ -265,15 +281,34 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
   // Debug logging for task proposal state changes
   useEffect(() => {
-    console.log("Task proposal state changed:", taskProposal);
+    console.log("📊 Task proposal state changed:", taskProposal);
   }, [taskProposal]);
+
+  // Debug logging for pending proposal state changes
+  useEffect(() => {
+    console.log("⏳ Pending proposal state changed:", pendingProposal);
+  }, [pendingProposal]);
+
+  // Debug logging for chatLoading state changes
+  useEffect(() => {
+    console.log("💬 Chat loading state changed:", chatLoading);
+  }, [chatLoading]);
 
   // Show task proposal only after AI has finished responding
   useEffect(() => {
+    console.log(
+      "🔍 Checking if should show proposal - chatLoading:",
+      chatLoading,
+      "pendingProposal:",
+      pendingProposal
+    );
     if (!chatLoading && pendingProposal) {
-      console.log("Chat finished, showing pending proposal");
-      setTaskProposal(pendingProposal);
-      setPendingProposal(null);
+      console.log("🎉 Chat finished, showing pending proposal");
+      // Add a small delay to ensure the message is rendered first
+      setTimeout(() => {
+        setTaskProposal(pendingProposal);
+        setPendingProposal(null);
+      }, 100);
     }
   }, [chatLoading, pendingProposal]);
 
@@ -331,6 +366,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || chatLoading) return;
 
+    // Clear any existing task proposal when user sends a new message
+    setTaskProposal(null);
+    setPendingProposal(null);
+
     // Immediately scroll to bottom when sending a message
     setTimeout(() => scrollToBottom(true), 0);
 
@@ -343,18 +382,15 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     setIsCreatingTask(true);
 
     try {
-      // Send a message to the AI to confirm task creation
-      const confirmMessage = "Yes, please create this task.";
-
-      // Add user confirmation message
-      await handleSubmit(new Event("submit") as any, {
-        data: {
-          content: confirmMessage,
-        },
-      });
-
-      // Clear the proposal
+      // Clear the proposal card first
       setTaskProposal(null);
+
+      // Send a visible user message confirming task creation
+      const confirmMessage = "Yes, please create this task.";
+      await append({
+        role: "user",
+        content: confirmMessage,
+      });
     } catch (error) {
       console.error("Error creating task:", error);
     } finally {
@@ -363,14 +399,14 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   };
 
   const handleTaskProposalCancel = () => {
+    // Clear the proposal card first
     setTaskProposal(null);
 
-    // Optionally send a cancel message to the AI
+    // Send a visible user message canceling task creation
     const cancelMessage = "No, I don't want to create this task right now.";
-    handleSubmit(new Event("submit") as any, {
-      data: {
-        content: cancelMessage,
-      },
+    append({
+      role: "user",
+      content: cancelMessage,
     });
   };
 
