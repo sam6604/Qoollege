@@ -244,8 +244,12 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
             universityName: args.universityName,
             status: "Pending",
           };
-          console.log("Setting task proposal:", proposal);
-          setTaskProposal(proposal);
+          console.log(
+            "Storing pending proposal (will show after AI response):",
+            proposal
+          );
+          // Store as pending - will be shown after chat loading completes
+          setPendingProposal(proposal);
         }
       }
     },
@@ -256,11 +260,22 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     (TaskProposalData & { _metadata?: any }) | null
   >(null);
   const [isCreatingTask, setIsCreatingTask] = useState(false);
+  const [pendingProposal, setPendingProposal] =
+    useState<TaskProposalData | null>(null);
 
   // Debug logging for task proposal state changes
   useEffect(() => {
     console.log("Task proposal state changed:", taskProposal);
   }, [taskProposal]);
+
+  // Show task proposal only after AI has finished responding
+  useEffect(() => {
+    if (!chatLoading && pendingProposal) {
+      console.log("Chat finished, showing pending proposal");
+      setTaskProposal(pendingProposal);
+      setPendingProposal(null);
+    }
+  }, [chatLoading, pendingProposal]);
 
   // Compute usage directly from messages for free users (no reset period)
   const userMessagesCount = hasActiveSubscription
