@@ -58,7 +58,6 @@ export function TaskProposalCard({
       </CardHeader>
 
       <CardContent className="space-y-3">
-        {/* Task Title */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <FileText className="h-4 w-4" />
@@ -69,7 +68,6 @@ export function TaskProposalCard({
           </p>
         </div>
 
-        {/* Task Description */}
         {task.description && (
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -82,7 +80,6 @@ export function TaskProposalCard({
           </div>
         )}
 
-        {/* Task Type */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Tag className="h-4 w-4" />
@@ -91,7 +88,6 @@ export function TaskProposalCard({
           <p className="text-sm text-foreground pl-6">{task.taskType}</p>
         </div>
 
-        {/* University */}
         {task.universityName && (
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
@@ -104,7 +100,6 @@ export function TaskProposalCard({
           </div>
         )}
 
-        {/* Status */}
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
             <Clock className="h-4 w-4" />

@@ -9,10 +9,11 @@ import {
   Sparkles,
   Loader2,
   Crown,
+  ArrowDown,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { useChat, type Message } from "@ai-sdk/react";
+import { useChat } from "@ai-sdk/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -181,7 +182,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [session, setSession] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Get session on component mount
   useEffect(() => {
     const getSession = async () => {
       try {
@@ -196,14 +196,9 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     getSession();
   }, []);
 
-  // Check if user has active subscription
   const hasActiveSubscription =
     session?.user?.stripeSubscriptionStatus === "active";
 
-  console.log("session", session);
-
-  // Derived count: user messages from the live messages array (lifetime)
-  const chatContainerRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -219,31 +214,14 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     api: "/api/chat",
     initialMessages: initialMessages.length > 0 ? initialMessages : [],
     id: userId,
-    onFinish: () => {
-      // No special handling needed for plain text responses
-    },
+    onFinish: () => {},
     onError: (err) => {
       console.error("Chat API error:", err);
     },
     onToolCall: ({ toolCall }) => {
-      // Handle task proposal tool call
-      console.log("=== TOOL CALL DETECTED ===");
-      console.log("Tool name:", toolCall.toolName);
-      console.log("Tool call args:", toolCall.args);
-      console.log("Full toolCall object:", JSON.stringify(toolCall, null, 2));
-
       if (toolCall.toolName === "proposeTask") {
-        console.log("✅ ProposeTask tool call detected!");
-
-        // The args contain the parameters passed to the tool
-        // We need to construct the TaskProposalData from these args
         if (toolCall.args) {
           const args = toolCall.args as any;
-          console.log("Args received:", {
-            title: args.title,
-            taskTypeName: args.taskTypeName,
-            categoryName: args.categoryName,
-          });
 
           const proposal: TaskProposalData & { _metadata?: any } = {
             title: args.title,
@@ -257,17 +235,9 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
               universityId: args.universityId,
             },
           };
-          console.log("📝 Constructed proposal:", proposal);
-          console.log("Current chatLoading state:", chatLoading);
 
-          // Store as pending - will be shown after chat loading completes
           setPendingProposal(proposal);
-          console.log("✅ Pending proposal stored!");
-        } else {
-          console.error("❌ No args in toolCall!");
         }
-      } else {
-        console.log("ℹ️ Not a proposeTask call, ignoring");
       }
     },
   });
@@ -280,32 +250,8 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [pendingProposal, setPendingProposal] =
     useState<TaskProposalData | null>(null);
 
-  // Debug logging for task proposal state changes
   useEffect(() => {
-    console.log("📊 Task proposal state changed:", taskProposal);
-  }, [taskProposal]);
-
-  // Debug logging for pending proposal state changes
-  useEffect(() => {
-    console.log("⏳ Pending proposal state changed:", pendingProposal);
-  }, [pendingProposal]);
-
-  // Debug logging for chatLoading state changes
-  useEffect(() => {
-    console.log("💬 Chat loading state changed:", chatLoading);
-  }, [chatLoading]);
-
-  // Show task proposal only after AI has finished responding
-  useEffect(() => {
-    console.log(
-      "🔍 Checking if should show proposal - chatLoading:",
-      chatLoading,
-      "pendingProposal:",
-      pendingProposal
-    );
     if (!chatLoading && pendingProposal) {
-      console.log("🎉 Chat finished, showing pending proposal");
-      // Add a small delay to ensure the message is rendered first
       setTimeout(() => {
         setTaskProposal(pendingProposal);
         setPendingProposal(null);
@@ -313,41 +259,30 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, [chatLoading, pendingProposal]);
 
-  // Fallback: Parse AI response for task details when tool isn't called
   useEffect(() => {
     if (!chatLoading && messages.length > 0) {
       const lastMessage = messages[messages.length - 1];
 
-      // Only check assistant messages
       if (lastMessage.role !== "assistant") return;
 
       const content = lastMessage.content;
 
-      // Check if AI mentions task proposal without calling tool
       if (
         content.toLowerCase().includes("task proposal") ||
         content.toLowerCase().includes("i've prepared a task")
       ) {
-        console.log(
-          "🔍 Detected task proposal in text, attempting to parse..."
-        );
-
-        // Try to extract task details from the text
         const titleMatch = content.match(/(?:task title|title):\s*([^\n]+)/i);
         const descMatch = content.match(/(?:description):\s*([^\n]+)/i);
         const categoryMatch = content.match(/(?:category):\s*([^\n]+)/i);
         const typeMatch = content.match(/(?:task type|type):\s*([^\n]+)/i);
 
         if (titleMatch && categoryMatch && typeMatch) {
-          console.log("✅ Successfully parsed task details from text");
-
-          // Helper function to clean markdown formatting
           const cleanMarkdown = (text: string) => {
             return text
-              .replace(/\*\*/g, "") // Remove bold **
-              .replace(/\*/g, "") // Remove italic *
-              .replace(/`/g, "") // Remove code backticks
-              .replace(/#{1,6}\s/g, "") // Remove headers
+              .replace(/\*\*/g, "")
+              .replace(/\*/g, "")
+              .replace(/`/g, "")
+              .replace(/#{1,6}\s/g, "")
               .trim();
           };
 
@@ -359,16 +294,12 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
             status: "Pending",
           };
 
-          console.log("📝 Parsed proposal:", parsedProposal);
           setTaskProposal(parsedProposal);
-        } else {
-          console.log("❌ Could not parse all required task details from text");
         }
       }
     }
   }, [chatLoading, messages]);
 
-  // Compute usage directly from messages for free users (no reset period)
   const userMessagesCount = hasActiveSubscription
     ? 0
     : messages.filter((m) => m.role === "user").length;
@@ -386,7 +317,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   }, []);
 
   useEffect(() => {
-    // Multiple scroll attempts to ensure it works even if content is still loading
     const timers = [
       setTimeout(() => scrollToBottom(), 50),
       setTimeout(() => scrollToBottom(), 200),
@@ -402,17 +332,12 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, [chatLoading]);
 
-  // Scroll to bottom when the component mounts or messages change.
-  // This ensures that we scroll down when the user sends a message.
   useEffect(() => {
     scrollToBottom(true);
   }, [messages.length, scrollToBottom]);
 
-  // Scroll to bottom after an AI response is fully streamed.
-  // This is triggered when `isLoading` becomes false.
   useEffect(() => {
     if (!chatLoading) {
-      // A brief delay to ensure the new message has been rendered.
       const timer = setTimeout(() => scrollToBottom(true), 100);
       return () => clearTimeout(timer);
     }
@@ -422,11 +347,8 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || chatLoading) return;
 
-    // Clear any existing task proposal when user sends a new message
     setTaskProposal(null);
     setPendingProposal(null);
-
-    // Immediately scroll to bottom when sending a message
     setTimeout(() => scrollToBottom(true), 0);
 
     handleSubmit(e);
@@ -438,10 +360,8 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     setIsCreatingTask(true);
 
     try {
-      // Clear the proposal card first
       setTaskProposal(null);
 
-      // Send a visible user message confirming task creation
       const confirmMessage = "Yes, please create this task.";
       await append({
         role: "user",
@@ -455,10 +375,8 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   };
 
   const handleTaskProposalCancel = () => {
-    // Clear the proposal card first
     setTaskProposal(null);
 
-    // Send a visible user message canceling task creation
     const cancelMessage = "No, I don't want to create this task right now.";
     append({
       role: "user",
@@ -466,33 +384,9 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     });
   };
 
-  // Parse messages for task proposals
-  useEffect(() => {
-    if (messages.length === 0) return;
-
-    const lastMessage = messages[messages.length - 1];
-    if (lastMessage.role === "assistant") {
-      try {
-        // Check if the message contains task proposal JSON
-        const taskProposalMatch = lastMessage.content.match(
-          /\{[\s\S]*?"type":\s*"task_proposal"[\s\S]*?\}/
-        );
-        if (taskProposalMatch) {
-          const proposalData = JSON.parse(taskProposalMatch[0]);
-          if (proposalData.taskProposal) {
-            setTaskProposal(proposalData.taskProposal);
-          }
-        }
-      } catch (e) {
-        // Not a JSON message, ignore
-      }
-    }
-  }, [messages]);
-
   const hasMessages = messages.length > 0;
   const showWelcome = !hasMessages;
 
-  // Show loading state while session is being fetched
   if (isLoading) {
     return (
       <div className="flex flex-col h-[calc(100vh-5rem)] w-full mt-4 items-center justify-center">
@@ -504,7 +398,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
   return (
     <div className="flex flex-col h-[calc(100vh-6rem)] w-full">
-      {/* Message Limit Indicator for free users */}
       {!hasActiveSubscription && (
         <MessageLimitIndicator
           currentMessages={userMessagesCount}
@@ -514,7 +407,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
         />
       )}
 
-      {/* Error Alert - Fixed height */}
       {error && (
         <Alert variant="destructive" className="mb-4 shrink-0">
           <AlertCircle className="h-4 w-4" />
@@ -525,12 +417,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
         </Alert>
       )}
 
-      {/* Messages Area - Scrollable with calculated height */}
       <div className="flex-1 min-h-0 mb-4">
         <Card className="h-full border-0 shadow-none">
           <ScrollArea className="h-full" type="always">
             <div
-              ref={chatContainerRef}
               className="p-4 space-y-4 scroll-smooth"
               style={{
                 scrollbarWidth: "thin",
@@ -542,8 +432,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
               )}
 
               {messages.map((message, index) => {
-                // Do not render the last assistant message while it's being generated.
-                // The `TypingIndicator` will be displayed below instead.
                 if (
                   chatLoading &&
                   message.role === "assistant" &&
@@ -678,14 +566,12 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                 )}
               </AnimatePresence>
 
-              {/* Invisible element to anchor automatic scrolling */}
               <div ref={messagesEndRef} />
             </div>
           </ScrollArea>
         </Card>
       </div>
 
-      {/* Input Area - Fixed height at bottom */}
       <div className="shrink-0 h-auto">
         <Card className="border border-border bg-card shadow-sm">
           <div className="p-4">
@@ -735,7 +621,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
         </Card>
       </div>
 
-      {/* Upgrade Popup */}
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
