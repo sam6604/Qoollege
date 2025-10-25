@@ -230,19 +230,6 @@ export async function POST(request: NextRequest) {
 
   const coreMessages = convertToCoreMessages(currentMessages);
 
-  console.log("=== CHAT REQUEST DEBUG ===");
-  console.log("User:", session.user.email);
-  console.log("Message count:", coreMessages.length);
-  console.log("Last user message:", coreMessages[coreMessages.length - 1]);
-  console.log("Tools available:", Object.keys({
-    getRecommendations: true,
-    getUniversityInfo: true,
-    getPlatformInfo: true,
-    getTaskTypes: true,
-    proposeTask: true,
-    createTask: true,
-  }));
-
   try {
     const result = await streamText({
       model: model,
