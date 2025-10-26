@@ -207,7 +207,41 @@ export async function getAllRecommendationsForUser(userId: string) {
       };
     }
 
-    // 3. Process each recommendation
+    // 3. Fetch all recommended universities and universities in bulk
+    const recommendationIds = allRecommendations.map((r) => r.id);
+    
+    // Fetch all recommended universities in one query
+    const allRecommendedUniversities = await db
+      .select()
+      .from(recommendeduniversity)
+      .where(inArray(recommendeduniversity.recommendationId, recommendationIds));
+
+    // Group recommended universities by recommendation ID
+    const recToUnisMap = new Map<string, Array<typeof allRecommendedUniversities[0]>>();
+    for (const recUni of allRecommendedUniversities) {
+      if (!recToUnisMap.has(recUni.recommendationId)) {
+        recToUnisMap.set(recUni.recommendationId, []);
+      }
+      recToUnisMap.get(recUni.recommendationId)!.push(recUni);
+    }
+
+    // Fetch all unique university IDs
+    const uniqueUniversityIds = Array.from(
+      new Set(allRecommendedUniversities.map((ru) => ru.universityId))
+    );
+
+    // Fetch all universities in bulk
+    const allUniversities = uniqueUniversityIds.length > 0
+      ? await db
+          .select()
+          .from(universities)
+          .where(inArray(universities.id, uniqueUniversityIds))
+      : [];
+
+    // Create university lookup map
+    const universityMap = new Map(allUniversities.map((u) => [u.id, u]));
+
+    // 4. Process each recommendation using pre-fetched data
     const processedRecommendations: RecommendationEntry[] = [];
 
     for (const rec of allRecommendations) {
@@ -218,25 +252,13 @@ export async function getAllRecommendationsForUser(userId: string) {
         RecommendationStatus.COMPLETED_WITH_ENRICHMENT,
       ].includes(rec.status as any);
 
-      // Get universities for this recommendation
-      const universityRecs = await db
-        .select()
-        .from(recommendeduniversity)
-        .where(eq(recommendeduniversity.recommendationId, rec.id));
+      // Get universities for this recommendation from pre-fetched map
+      const universityRecs = recToUnisMap.get(rec.id) || [];
 
-      // Fetch university details
-      let universitiesData: any[] = [];
-      if (universityRecs.length > 0) {
-        const universityIds = universityRecs.map((ur) => ur.universityId);
-        const unis = await db
-          .select()
-          .from(universities)
-          .where(inArray(universities.id, universityIds));
-
-        const uniMap = new Map(unis.map((u) => [u.id, u]));
-
-        universitiesData = universityRecs.map((ur) => {
-          const uni = uniMap.get(ur.universityId);
+      // Map universities using pre-fetched data
+      const universitiesData = universityRecs
+        .map((ur: typeof universityRecs[0]) => {
+          const uni = universityMap.get(ur.universityId);
           if (!uni) return null;
 
           const transformedUni = transformUniversityData(uni);
@@ -254,8 +276,8 @@ export async function getAllRecommendationsForUser(userId: string) {
               website: transformedUni.website || "",
             },
           };
-        }).filter(Boolean);
-      }
+        })
+        .filter(Boolean);
 
       processedRecommendations.push({
         recommendation_id: rec.id,
