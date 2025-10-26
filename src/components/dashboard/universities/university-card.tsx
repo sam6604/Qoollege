@@ -294,7 +294,7 @@ export function UniversityCard({
                   university.isSaved ? "fill-yellow-500 stroke-yellow-600" : ""
                 }`}
               />
-              <span>{university.isSaved ? "Saved" : "Save for Later"}</span>
+              <span>{university.isSaved ? "Favorite" : "Add to Favorites"}</span>
             </button>
           )}
 

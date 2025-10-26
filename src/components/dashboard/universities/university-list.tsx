@@ -455,7 +455,7 @@ export default function UniversityListWithComparison({
                     }`}
                   />
                   <span>
-                    {isSavedOnlyActive ? "Showing Saved" : "Saved"}{" "}
+                    {isSavedOnlyActive ? "Showing favorites" : "Favorites"}{" "}
                     {!isLoadingSavedIds && `(${savedUniversities.length})`}
                   </span>
                 </Button>

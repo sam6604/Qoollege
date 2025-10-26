@@ -14,8 +14,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import AccessManagementTable from "@/components/admin/access-management/access-management-table";
-import { AssignUserRolePopover } from "@/components/admin/access-management/assign-role-popover";
+// import AccessManagementTable from "@/components/admin/access-management/access-management-table";
+// import { AssignUserRolePopover } from "@/components/admin/access-management/assign-role-popover";
 import { Badge } from "@/components/ui/badge";
 import { User, PaginationState } from "@/types/access-management";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -125,12 +125,12 @@ export default function AccessManagementLayout() {
         ];
         return (
           <div className="text-muted-foreground truncate">
-            <AssignUserRolePopover
+            {/* <AssignUserRolePopover
               userName={fullName}
               userId={row.original.id as string}
               roles={assignedRoles}
               onRoleUpdate={handleRoleUpdate}
-            />
+            /> */}
           </div>
         );
       },
@@ -229,7 +229,7 @@ export default function AccessManagementLayout() {
     <Card className="shadow-xs">
       <CardContent className="mt-9">
         <div className="space-y-4">
-          <AccessManagementTable
+          {/* <AccessManagementTable
             columns={columns}
             onSearch={handleSearch}
             searchValue={searchQuery}
@@ -237,7 +237,7 @@ export default function AccessManagementLayout() {
             totalCount={pagination.totalCount}
             rowSelection={rowSelection}
             setRowSelection={setRowSelection}
-          />
+          /> */}
 
           {/* Server-side pagination controls */}
           <div className="flex items-center justify-between mt-4">
