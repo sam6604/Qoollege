@@ -593,12 +593,6 @@ export async function deleteUser(userId: string) {
     }
 
     // 3. Delete user (cascade will handle related records)
-    // Note: Based on your schema, many tables have ON DELETE CASCADE
-    // so they will be automatically deleted
-    await db.delete(userRoles).where(eq(userRoles.userId, userId)); 
-    //above is a temporary fix to delete the user roles, we need to delete the user roles in the future.
-    console.log("Temporarily deleting user from user roles table first to avoid foreign key constraint error")
-    console.log("Todo: update the schema to delete the user roles when the user is deleted")
     await db.delete(user).where(eq(user.id, userId));
 
     revalidatePath("/admin/user-management");

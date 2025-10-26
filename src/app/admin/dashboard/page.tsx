@@ -51,66 +51,16 @@ async function DashboardData() {
     getPublishRate(),
   ]);
 
-  // Check for errors in each result
-  if (summaryResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading summary: {summaryResult.error.message}
-      </div>
-    );
-  }
-  if (userAssignmentResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading user assignment: {userAssignmentResult.error.message}
-      </div>
-    );
-  }
-  if (rawHeatmapDataResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading heatmap: {rawHeatmapDataResult.error.message}
-      </div>
-    );
-  }
-  if (stateMetricsResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading state metrics: {stateMetricsResult.error.message}
-      </div>
-    );
-  }
-  if (dailyRunRateResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading daily run rate: {dailyRunRateResult.error.message}
-      </div>
-    );
-  }
-  if (dailyAveragesResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading daily averages: {dailyAveragesResult.error.message}
-      </div>
-    );
-  }
-  if (publishRateResult.error) {
-    return (
-      <div className="p-8 text-red-500">
-        Error loading publish rate: {publishRateResult.error.message}
-      </div>
-    );
-  }
+  // Handle errors and extract data
+  const summary = summaryResult.error ? { total_scraped: 0, total_assigned: 0, requested_for_approval: 0, published_universities: 0 } : summaryResult.data;
+  const userAssignment = userAssignmentResult.error ? [] : userAssignmentResult.data;
+  const rawHeatmapData = rawHeatmapDataResult.error ? [] : rawHeatmapDataResult.data;
+  const stateMetrics = stateMetricsResult.error ? [] : stateMetricsResult.data;
+  const dailyRunRate = dailyRunRateResult.error ? [] : dailyRunRateResult.data;
+  const dailyAverages = dailyAveragesResult.error ? { new_university_daily_avg: 0, published_university_daily_avg: 0 } : dailyAveragesResult.data;
+  const publishRate = publishRateResult.error ? { publish_rate: 0, status: "Unknown" } : publishRateResult.data;
 
-  // Extract data from results and format heatmap data
-  const summary = summaryResult.data!;
-  const userAssignment = userAssignmentResult.data!;
-  const rawHeatmapData = rawHeatmapDataResult.data!;
-  const stateMetrics = stateMetricsResult.data!;
-  const dailyRunRate = dailyRunRateResult.data!;
-  const dailyAverages = dailyAveragesResult.data!;
-  const publishRate = publishRateResult.data!;
-
+  // Format heatmap data
   const assignmentHeatMap = formatHeatmapData(rawHeatmapData);
 
   return (
