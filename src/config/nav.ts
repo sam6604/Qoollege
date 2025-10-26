@@ -24,6 +24,18 @@ export const navigationItems: NavItem[] = [
     title: "Recommendations",
     href: "/recommendations",
     icon: GraduationCap,
+    children: [
+      {
+        title: "Your Recommendations",
+        href: "/recommendations",
+        icon: GraduationCap,
+      },
+      {
+        title: "Preferences",
+        href: "/preferences",
+        icon: Settings,
+      },
+    ],
   },
 
   {
@@ -77,20 +89,8 @@ export const navigationItems: NavItem[] = [
 export const accountItems: NavItem[] = [
   {
     title: "Profile",
-    href: "/profile",
+    href: "/settings",
     icon: User2,
-    children: [
-      {
-        title: "Preferences",
-        href: "/preferences",
-        icon: Settings,
-      },
-      {
-        title: "Settings",
-        href: "/settings",
-        icon: CogIcon,
-      },
-    ],
   },
   {
     title: "Linked Accounts",

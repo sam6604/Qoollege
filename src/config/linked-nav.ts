@@ -36,20 +36,25 @@ export const linkedNavigationItems: NavItem[] = [
     title: "Recommendations",
     href: "/recommendations",
     icon: GraduationCap,
-  },
-];
-
-export const linkedAccountItems: NavItem[] = [
-  {
-    title: "Profile",
-    href: "/profile",
-    icon: User2,
     children: [
+      {
+        title: "Your Recommendations",
+        href: "/recommendations",
+        icon: GraduationCap,
+      },
       {
         title: "Preferences",
         href: "/preferences",
         icon: Settings,
       },
     ],
+  },
+];
+
+export const linkedAccountItems: NavItem[] = [
+  {
+    title: "Profile",
+    href: "/settings",
+    icon: User2,
   },
 ];

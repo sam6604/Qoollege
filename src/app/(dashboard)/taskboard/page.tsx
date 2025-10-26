@@ -8,8 +8,233 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { TasksClient } from "./tasks-client";
 import { AutoRedirect } from "@/components/linked-accounts/auto-redirect";
+import { PreviewWrapper } from "./preview-wrapper";
 
 import { getTasks } from "./actions/get-tasks";
+import type { SimpleTask } from "./actions/get-tasks";
+
+// Sample task data for preview mode (2-3 tasks per category)
+const SAMPLE_TASKS: SimpleTask[] = [
+  // Academic Planning
+  {
+    id: "sample-1",
+    title: "Create Academic Plan",
+    description: "Develop a comprehensive academic plan for college preparation",
+    type_id: "sample-type-1",
+    status: "pending",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-1",
+      name: "Academic Goal Setting",
+      description: "Set and track academic objectives",
+      config: {},
+      category: {
+        id: "sample-cat-1",
+        name: "Academic Planning",
+        description: "Tasks related to academic preparation and course selection",
+        config: { priority: "high", color: "blue" },
+      },
+    },
+  },
+  {
+    id: "sample-2",
+    title: "Track GPA Progress",
+    description: "Monitor and improve academic performance throughout the year",
+    type_id: "sample-type-2",
+    status: "in_progress",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-2",
+      name: "GPA Tracking",
+      description: "Monitor and improve academic performance",
+      config: {},
+      category: {
+        id: "sample-cat-1",
+        name: "Academic Planning",
+        description: "Tasks related to academic preparation and course selection",
+        config: { priority: "high", color: "blue" },
+      },
+    },
+  },
+  {
+    id: "sample-3",
+    title: "Select AP Courses",
+    description: "Choose appropriate Advanced Placement courses for next semester",
+    type_id: "sample-type-3",
+    status: "completed",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-3",
+      name: "Course Selection",
+      description: "Choose appropriate courses for college preparation",
+      config: {},
+      category: {
+        id: "sample-cat-1",
+        name: "Academic Planning",
+        description: "Tasks related to academic preparation and course selection",
+        config: { priority: "high", color: "blue" },
+      },
+    },
+  },
+  // Testing & Assessments
+  {
+    id: "sample-4",
+    title: "SAT Practice Test",
+    description: "Complete a full-length SAT practice test to assess current level",
+    type_id: "sample-type-4",
+    status: "pending",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-4",
+      name: "SAT Preparation",
+      description: "Prepare for SAT standardized test",
+      config: {},
+      category: {
+        id: "sample-cat-2",
+        name: "Testing & Assessments",
+        description: "Standardized tests and academic assessments",
+        config: { priority: "high", color: "green" },
+      },
+    },
+  },
+  {
+    id: "sample-5",
+    title: "Register for ACT",
+    description: "Sign up for the next available ACT test date",
+    type_id: "sample-type-5",
+    status: "in_progress",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-5",
+      name: "ACT Preparation",
+      description: "Prepare for ACT standardized test",
+      config: {},
+      category: {
+        id: "sample-cat-2",
+        name: "Testing & Assessments",
+        description: "Standardized tests and academic assessments",
+        config: { priority: "high", color: "green" },
+      },
+    },
+  },
+  {
+    id: "sample-6",
+    title: "AP Exam Study Plan",
+    description: "Create a comprehensive study plan for upcoming AP exams",
+    type_id: "sample-type-6",
+    status: "pending",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-6",
+      name: "AP Exam Preparation",
+      description: "Prepare for Advanced Placement exams",
+      config: {},
+      category: {
+        id: "sample-cat-2",
+        name: "Testing & Assessments",
+        description: "Standardized tests and academic assessments",
+        config: { priority: "high", color: "green" },
+      },
+    },
+  },
+  // Application Process
+  {
+    id: "sample-7",
+    title: "Draft Personal Statement",
+    description: "Write the first draft of your college application personal statement",
+    type_id: "sample-type-7",
+    status: "pending",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-7",
+      name: "Essay Writing",
+      description: "Write compelling college application essays",
+      config: {},
+      category: {
+        id: "sample-cat-3",
+        name: "Application Process",
+        description: "College application related tasks",
+        config: { priority: "critical", color: "purple" },
+      },
+    },
+  },
+  {
+    id: "sample-8",
+    title: "Request Recommendation Letters",
+    description: "Ask teachers and counselors for college recommendation letters",
+    type_id: "sample-type-8",
+    status: "in_progress",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-8",
+      name: "Recommendation Letters",
+      description: "Request and manage recommendation letters",
+      config: {},
+      category: {
+        id: "sample-cat-3",
+        name: "Application Process",
+        description: "College application related tasks",
+        config: { priority: "critical", color: "purple" },
+      },
+    },
+  },
+  {
+    id: "sample-9",
+    title: "Complete College Applications",
+    description: "Fill out and submit applications to target colleges",
+    type_id: "sample-type-9",
+    status: "pending",
+    assigned_to: "sample-user",
+    assigned_by: "sample-user",
+    university_id: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+    task_type: {
+      id: "sample-type-9",
+      name: "Application Submission",
+      description: "Complete and submit college applications",
+      config: {},
+      category: {
+        id: "sample-cat-3",
+        name: "Application Process",
+        description: "College application related tasks",
+        config: { priority: "critical", color: "purple" },
+      },
+    },
+  },
+];
 
 export default async function StudentTasksPage({
   searchParams,
@@ -101,20 +326,19 @@ export default async function StudentTasksPage({
   }
 
   // Check if the effective user (student being viewed) has active subscription
-  if (effectiveUser.stripeSubscriptionStatus !== "active") {
-    redirect("/");
-  }
+  const isPreviewMode = effectiveUser.stripeSubscriptionStatus !== "active";
 
-  // Fetch tasks assigned to the effective user (student)
+  // Fetch tasks assigned to the effective user (student) or use sample data for preview
   try {
-    const tasks = await getTasks(effectiveUserId);
+    const tasks = isPreviewMode ? SAMPLE_TASKS : await getTasks(effectiveUserId);
 
     return (
       <div className="container mx-auto py-6">
-        <TasksClient
+        <PreviewWrapper
           tasksData={tasks}
           currentUserId={effectiveUserId}
           isLinked={isLinked}
+          isPreviewMode={isPreviewMode}
         />
       </div>
     );

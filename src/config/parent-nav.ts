@@ -60,20 +60,8 @@ export const parentNavigationItems: NavItem[] = [
 export const parentAccountItems: NavItem[] = [
   {
     title: "Profile",
-    href: "/profile",
+    href: "/settings",
     icon: User2,
-    children: [
-      {
-        title: "Preferences",
-        href: "/preferences",
-        icon: Settings,
-      },
-      {
-        title: "Settings",
-        href: "/settings",
-        icon: CogIcon,
-      },
-    ],
   },
   // {
   //   title: "Preferences",
