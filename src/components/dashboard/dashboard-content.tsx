@@ -327,6 +327,7 @@ export function DashboardContent({
       }
 
       setRecommendationsData(data);
+      console.log(data);
       setError(null);
     } catch (err) {
       console.error("Error fetching recommendations:", err);

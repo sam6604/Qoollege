@@ -108,10 +108,11 @@ export function UniversityFilters({
   currentFilters,
   onApplyFilters,
 }: UniversityFiltersProps) {
-  // Local state for filters that will be applied on submit
+  // Local state for filters that will be applied on submit (excluding search which is handled separately)
   const [filters, setFilters] = useState<UniversityFilterParams>({
     ...defaultFilters,
     ...currentFilters,
+    name_search: undefined, // Don't sync search from currentFilters
   });
 
   // Loading state for filter application
@@ -129,16 +130,19 @@ export function UniversityFilters({
   // Get selected state for display
   const selectedState = allStates.find(state => state.value === filters.state);
 
-  // Update local filters when currentFilters change
+  // Update local filters when currentFilters change (excluding search)
   useEffect(() => {
-    setFilters({ ...defaultFilters, ...currentFilters });
+    setFilters({ 
+      ...defaultFilters, 
+      ...currentFilters,
+      name_search: undefined, // Don't sync search from currentFilters
+    });
     setIsApplying(false);
   }, [currentFilters]);
 
-  // Check if filters have been modified from default
+  // Check if filters have been modified from default (excluding search which is handled separately)
   const isFiltersModified = () => {
     return (
-      filters.name_search !== defaultFilters.name_search ||
       filters.min_act_score !== defaultFilters.min_act_score ||
       filters.max_act_score !== defaultFilters.max_act_score ||
       filters.min_admission_rate !== defaultFilters.min_admission_rate ||
@@ -154,13 +158,9 @@ export function UniversityFilters({
     );
   };
 
-  // Check if current local filters are different from applied filters
+  // Check if current local filters are different from applied filters (excluding search)
   const hasChangesToApply = () => {
-    const trimmedNameSearch = (filters.name_search || "").trim();
-    const currentNameSearch = (currentFilters.name_search || "").trim();
-    
     return (
-      trimmedNameSearch !== currentNameSearch ||
       (filters.min_act_score ?? 0) !== (currentFilters.min_act_score ?? 0) ||
       (filters.max_act_score ?? 36) !== (currentFilters.max_act_score ?? 36) ||
       (filters.min_admission_rate ?? 0) !== (currentFilters.min_admission_rate ?? 0) ||
@@ -176,10 +176,9 @@ export function UniversityFilters({
     );
   };
 
-  // Check if any filters are active (excluding pagination and default values)
+  // Check if any filters are active (excluding pagination, default values, and search which is handled separately)
   const hasActiveFilters = () => {
     return !!(
-      (currentFilters.name_search && currentFilters.name_search.trim()) ||
       (currentFilters.min_act_score !== undefined && currentFilters.min_act_score !== 0) ||
       (currentFilters.max_act_score !== undefined && currentFilters.max_act_score !== 36) ||
       (currentFilters.min_admission_rate !== undefined && currentFilters.min_admission_rate !== 0) ||
@@ -193,11 +192,6 @@ export function UniversityFilters({
       currentFilters.ownership_type ||
       currentFilters.state
     );
-  };
-
-  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
-    setFilters({ ...filters, name_search: value.length > 200 ? value.substring(0, 200) : value });
   };
 
   const handleSchoolTypeChange = (type: string, checked: boolean) => {
@@ -226,10 +220,21 @@ export function UniversityFilters({
   const resetFilters = () => {
     setIsApplying(true);
     startTransition(() => {
-      // Keep the pagination limit but reset all other filters
-      const resetFilters = {
-        ...defaultFilters,
-        limit: filters.limit,
+      // Reset all filters except search (which is handled separately)
+      const resetFilters: UniversityFilterParams = {
+        min_act_score: defaultFilters.min_act_score,
+        max_act_score: defaultFilters.max_act_score,
+        min_admission_rate: defaultFilters.min_admission_rate,
+        max_admission_rate: defaultFilters.max_admission_rate,
+        min_sat_score: defaultFilters.min_sat_score,
+        max_sat_score: defaultFilters.max_sat_score,
+        min_graduation_rate: defaultFilters.min_graduation_rate,
+        max_graduation_rate: defaultFilters.max_graduation_rate,
+        min_cgpa_score: defaultFilters.min_cgpa_score,
+        max_cgpa_score: defaultFilters.max_cgpa_score,
+        ownership_type: defaultFilters.ownership_type,
+        state: defaultFilters.state,
+        skip: 0,
       };
       setFilters(resetFilters);
       onApplyFilters(resetFilters);
@@ -240,10 +245,21 @@ export function UniversityFilters({
   const applyFilters = () => {
     setIsApplying(true);
     startTransition(() => {
-      // Preserve the limit from current filters and trim text content
-      const trimmedFilters = {
-        ...filters,
-        name_search: (filters.name_search || "").trim(),
+      // Apply filters without search (search is handled separately)
+      // Build filter object without name_search
+      const trimmedFilters: UniversityFilterParams = {
+        min_act_score: filters.min_act_score,
+        max_act_score: filters.max_act_score,
+        min_admission_rate: filters.min_admission_rate,
+        max_admission_rate: filters.max_admission_rate,
+        min_sat_score: filters.min_sat_score,
+        max_sat_score: filters.max_sat_score,
+        min_graduation_rate: filters.min_graduation_rate,
+        max_graduation_rate: filters.max_graduation_rate,
+        min_cgpa_score: filters.min_cgpa_score,
+        max_cgpa_score: filters.max_cgpa_score,
+        ownership_type: filters.ownership_type,
+        state: filters.state,
         skip: 0, // Reset to first page when applying new filters
       };
       onApplyFilters(trimmedFilters);
@@ -315,17 +331,6 @@ export function UniversityFilters({
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto p-4">
         <div className="space-y-3">
-          <div className="relative pb-4">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground/70" />
-            <Input
-              placeholder="Search colleges..."
-              className="pl-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
-              value={filters.name_search || ""}
-              onChange={handleSearchChange}
-              disabled={isApplying || isPending}
-            />
-          </div>
-
           <Accordion
             type="multiple"
             defaultValue={[]}

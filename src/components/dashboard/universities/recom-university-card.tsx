@@ -16,7 +16,6 @@ import {
 import {
   GraduationCap,
   MapPin,
-  DollarSign,
   ChevronDown,
   ChevronUp,
   ExternalLink,
@@ -52,6 +51,9 @@ export function RecomUniversityCard({
   const router = useRouter();
 
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isAthleticsExpanded, setIsAthleticsExpanded] = useState(false);
+  const [isExtracurricularsExpanded, setIsExtracurricularsExpanded] =
+    useState(false);
 
   // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
@@ -256,24 +258,22 @@ export function RecomUniversityCard({
               </div>
             </div>
 
-            {/* Cost per Credit */}
+            {/* Graduation Rate */}
             <div className="bg-white rounded-lg border p-3">
               <div className="flex items-center gap-2 mb-1">
-                <DollarSign className="h-4 w-4 text-green-600" />
+                <GraduationCap className="h-4 w-4 text-purple-600" />
                 <span className="text-xs font-medium text-gray-700">
-                  Cost/Credit
+                  Graduation Rate
                 </span>
               </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-lg font-bold text-gray-900">
-                  $
-                  {safeGet(
-                    () =>
-                      university.university.academics.cost_per_credit.in_state,
-                    0
-                  )}
+                  {safeGet(() => university.university.academics.graduation_rate, 0) > 0
+                    ? formatPercentage(
+                        safeGet(() => university.university.academics.graduation_rate, 0)
+                      )
+                    : "N/A"}
                 </span>
-                <span className="text-xs text-gray-500">in-state</span>
               </div>
             </div>
 
@@ -288,7 +288,7 @@ export function RecomUniversityCard({
               <div className="flex items-baseline gap-1">
                 <span className="text-lg font-bold text-gray-900">
                   {safeGet(
-                    () => university.university.admissions.CGPA.min,
+                    () => university.university.academics.cgpa_min,
                     0
                   ) || "Open"}
                 </span>
@@ -532,47 +532,6 @@ export function RecomUniversityCard({
                 </div>
               ) : null}
 
-              {/* Athletics */}
-              {hasAthletics && (
-                <div className="mb-5">
-                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <Bookmark className="h-4 w-4 text-blue-600" />
-                    Athletic Programs
-                  </h4>
-                  <ul className="list-disc pl-5 space-y-2">
-                    {safeGetArray(() => university.extra_data.athletics).map(
-                      (athletic, index) => (
-                        <li
-                          key={index}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {athletic}
-                        </li>
-                      )
-                    )}
-                  </ul>
-                </div>
-              )}
-
-              {/* Extracurriculars */}
-              {hasExtracurriculars && (
-                <div className="mb-5">
-                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
-                    <BookOpen className="h-4 w-4 text-purple-600" />
-                    Extracurricular Activities
-                  </h4>
-                  <ul className="list-disc pl-5 space-y-2">
-                    {safeGetArray(
-                      () => university.extra_data.extracurriculars
-                    ).map((activity, index) => (
-                      <li key={index} className="text-sm text-muted-foreground">
-                        {activity}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
               {/* Suggestions */}
               {hasSuggestions ? (
                 <div>
@@ -614,6 +573,88 @@ export function RecomUniversityCard({
                   </div>
                 </div>
               ) : null}
+
+              {/* Athletics */}
+              {hasAthletics && (
+                <Collapsible
+                  open={isAthleticsExpanded}
+                  onOpenChange={setIsAthleticsExpanded}
+                  className="my-4"
+                >
+                  <CollapsibleTrigger asChild>
+                    <button className="flex items-center justify-between w-full mb-2 hover:bg-muted/30 rounded-md p-2 -ml-2">
+                      <h4 className="font-medium text-sm flex items-center gap-1.5">
+                        <Bookmark className="h-4 w-4 text-blue-600" />
+                        Athletic Programs
+                        <span className="text-xs text-muted-foreground font-normal">
+                          ({safeGetArray(() => university.extra_data.athletics).length})
+                        </span>
+                      </h4>
+                      {isAthleticsExpanded ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                    </button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="flex flex-wrap gap-2">
+                      {safeGetArray(() => university.extra_data.athletics).map(
+                        (athletic, index) => (
+                          <Badge
+                            key={index}
+                            variant="outline"
+                            className="text-xs font-normal"
+                          >
+                            {athletic}
+                          </Badge>
+                        )
+                      )}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              )}
+
+              {/* Extracurriculars */}
+              {hasExtracurriculars && (
+                <Collapsible
+                  open={isExtracurricularsExpanded}
+                  onOpenChange={setIsExtracurricularsExpanded}
+                  className="my-4"
+                >
+                  <CollapsibleTrigger asChild>
+                    <button className="flex items-center justify-between w-full mb-2 hover:bg-muted/30 rounded-md p-2 -ml-2">
+                      <h4 className="font-medium text-sm flex items-center gap-1.5">
+                        <BookOpen className="h-4 w-4 text-purple-600" />
+                        Extracurricular Activities
+                        <span className="text-xs text-muted-foreground font-normal">
+                          ({safeGetArray(() => university.extra_data.extracurriculars).length})
+                        </span>
+                      </h4>
+                      {isExtracurricularsExpanded ? (
+                        <ChevronUp className="h-4 w-4" />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" />
+                      )}
+                    </button>
+                  </CollapsibleTrigger>
+                  <CollapsibleContent>
+                    <div className="flex flex-wrap gap-2">
+                      {safeGetArray(
+                        () => university.extra_data.extracurriculars
+                      ).map((activity, index) => (
+                        <Badge
+                          key={index}
+                          variant="outline"
+                          className="text-xs font-normal"
+                        >
+                          {activity}
+                        </Badge>
+                      ))}
+                    </div>
+                  </CollapsibleContent>
+                </Collapsible>
+              )}
 
               {/* Show message when no enrichment data and not pending */}
               {!hasReason && !hasSuggestions && !showEnrichmentIndicators && (

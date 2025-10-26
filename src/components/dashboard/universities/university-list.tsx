@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition, useEffect } from "react";
+import { useState, useTransition, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
 import { UniversityFilters } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Input } from "@/components/ui/input";
 import { SlidersHorizontal, Loader2, Search, Star } from "lucide-react";
 import { useRouter, usePathname } from "next/navigation";
 import type {
@@ -68,6 +69,11 @@ export default function UniversityListWithComparison({
   // Track sheet open state for mobile filters
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
+  // Search state with debouncing
+  const [searchValue, setSearchValue] = useState(currentFilters.name_search || "");
+  const [isSearching, setIsSearching] = useState(false);
+  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
   // Fetch saved university IDs on mount
   useEffect(() => {
     const fetchSavedIds = async () => {
@@ -84,6 +90,36 @@ export default function UniversityListWithComparison({
     fetchSavedIds();
   }, []);
 
+  // Debounced search handler
+  const handleSearchChange = (value: string) => {
+    setSearchValue(value);
+    setIsSearching(true);
+
+    // Clear existing timeout
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    // Set new timeout for debouncing
+    searchTimeoutRef.current = setTimeout(() => {
+      navigateWithFilters({
+        ...currentFilters,
+        name_search: value.trim() || undefined,
+        skip: 0, // Reset to first page on search
+      });
+      setIsSearching(false);
+    }, 600);
+  };
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Apply the comparison and saved state to the university objects
   const universitiesWithState = universities.map((university) => ({
     ...university,
@@ -96,7 +132,6 @@ export default function UniversityListWithComparison({
     const {
       skip,
       limit,
-      name_search,
       min_act_score,
       max_act_score,
       min_admission_rate,
@@ -113,9 +148,9 @@ export default function UniversityListWithComparison({
       state,
     } = currentFilters;
 
-    // Check if any non-default values are set
+    // Check if any non-default values are set (excluding search which is handled separately)
     return !!(
-      name_search ||
+      searchValue ||
       (min_act_score !== undefined && min_act_score !== 0) ||
       (max_act_score !== undefined && max_act_score !== 36) ||
       (min_admission_rate !== undefined && min_admission_rate !== 0) ||
@@ -523,8 +558,26 @@ export default function UniversityListWithComparison({
 
       {/* Desktop Filters - Independent Scroll */}
       <div className="hidden md:block">
-        <div className="w-80 shrink-0 h-full">
-          <ScrollArea className="h-full pr-4">
+        <div className="w-80 shrink-0 h-full flex flex-col">
+          {/* Search Bar */}
+          <div className="p-4 pb-2 border-b border-border/60">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
+              <Input
+                placeholder="Search colleges..."
+                className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
+                value={searchValue}
+                onChange={(e) => handleSearchChange(e.target.value)}
+                disabled={isPending}
+              />
+              {isSearching && (
+                <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-primary z-10" />
+              )}
+            </div>
+          </div>
+
+          {/* Filters */}
+          <ScrollArea className="flex-1">
             <UniversityFilters
               currentFilters={currentFilters}
               onApplyFilters={handleFilterChange}
@@ -559,8 +612,26 @@ export default function UniversityListWithComparison({
               </Button>
             </div>
           </SheetTrigger>
-          <SheetContent side="right" className="w-full sm:w-[400px] p-0">
-            <ScrollArea className="h-full">
+          <SheetContent side="right" className="w-full sm:w-[400px] p-0 flex flex-col">
+            {/* Search Bar */}
+            <div className="p-4 pb-3 border-b border-border/60">
+              <div className="relative">
+                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
+                <Input
+                  placeholder="Search colleges..."
+                  className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
+                  value={searchValue}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  disabled={isPending}
+                />
+                {isSearching && (
+                  <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-primary z-10" />
+                )}
+              </div>
+            </div>
+
+            {/* Filters */}
+            <ScrollArea className="flex-1">
               <UniversityFilters
                 currentFilters={currentFilters}
                 onApplyFilters={handleFilterChangeAndCloseSheet}

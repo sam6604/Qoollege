@@ -201,6 +201,7 @@ export class UniversityRepository {
 
   /**
    * Get athletics for multiple universities in a single query (batch operation)
+   * Returns formatted athletics grouped by sport with gender and division info
    */
   async getAthleticsForUniversities(
     universityIds: string[]
@@ -214,22 +215,86 @@ export class UniversityRepository {
         .select({
           university_id: schema.athletics.universityId,
           title: schema.athletics.title,
+          gender: schema.athletics.gender,
+          division: schema.athletics.division,
         })
         .from(schema.athletics)
         .where(inArray(schema.athletics.universityId, universityIds));
 
-      // Group by university_id
-      const athleticsMap = new Map<string, string[]>();
+      // Helper function to format athletics
+      const formatAthletics = (
+        athletics: Array<{ title: string; gender: string; division: string }>
+      ): string[] => {
+        // Group by title
+        const grouped = new Map<
+          string,
+          { genders: Set<string>; divisions: Set<string> }
+        >();
+
+        for (const sport of athletics) {
+          if (!grouped.has(sport.title)) {
+            grouped.set(sport.title, { genders: new Set(), divisions: new Set() });
+          }
+          const data = grouped.get(sport.title)!;
+          data.genders.add(sport.gender);
+          data.divisions.add(sport.division);
+        }
+
+        // Format the grouped data
+        const formatted: string[] = [];
+        for (const [title, { genders, divisions }] of grouped.entries()) {
+          // Determine gender suffix
+          let genderStr = "";
+          if (genders.has("Male") && genders.has("Female")) {
+            genderStr = " (M&F)";
+          } else if (genders.has("Male")) {
+            genderStr = " (M)";
+          } else if (genders.has("Female")) {
+            genderStr = " (F)";
+          } else if (genders.has("Co-ed")) {
+            genderStr = " (Co-ed)";
+          }
+
+          // Get the first division (should be consistent for same sport)
+          const division = Array.from(divisions)[0] || "";
+
+          // Format: "Basketball (M&F) - Division I" or "Basketball (M)"
+          const formattedStr = division
+            ? `${title}${genderStr} - ${division}`
+            : `${title}${genderStr}`;
+          formatted.push(formattedStr);
+        }
+
+        return formatted.sort();
+      };
+
+      // Group athletics by university_id
+      const athleticsByUniversity = new Map<
+        string,
+        Array<{ title: string; gender: string; division: string }>
+      >();
 
       for (const row of results) {
         const universityId = row.university_id;
-        if (!athleticsMap.has(universityId)) {
-          athleticsMap.set(universityId, []);
+        if (!athleticsByUniversity.has(universityId)) {
+          athleticsByUniversity.set(universityId, []);
         }
-        athleticsMap.get(universityId)!.push(row.title);
+        athleticsByUniversity.get(universityId)!.push({
+          title: row.title,
+          gender: row.gender || "",
+          division: row.division || "",
+        });
       }
 
-      return athleticsMap;
+      // Format athletics for each university
+      const finalMap = new Map<string, string[]>();
+      for (const [universityId, athletics] of athleticsByUniversity.entries()) {
+        if (athletics.length > 0) {
+          finalMap.set(universityId, formatAthletics(athletics));
+        }
+      }
+
+      return finalMap;
     } catch (error) {
       console.error("Error fetching athletics for universities:", error);
       return new Map();

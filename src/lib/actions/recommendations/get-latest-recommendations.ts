@@ -11,6 +11,7 @@ import {
   recommendeduniversity,
   universities,
   user,
+  athletics as athleticsTable,
 } from "@/db/schema";
 import { eq, desc, and, ne, sql, inArray } from "drizzle-orm";
 import { auth } from "@/lib/auth";
@@ -207,12 +208,88 @@ async function fetchUniversitiesBatch(universityIds: string[]) {
 }
 
 /**
+ * Format athletics array to show gender and division info
+ * Groups by sport and formats as "Basketball (M&F) - Division I"
+ */
+async function formatAthleticsArray(
+  athleticsList: string[],
+  universityId: string
+): Promise<string[]> {
+  if (!athleticsList || athleticsList.length === 0) {
+    return [];
+  }
+
+  try {
+    // Fetch actual athletics data from database with gender and division
+    const results = await db
+      .select({
+        title: athleticsTable.title,
+        gender: athleticsTable.gender,
+        division: athleticsTable.division,
+      })
+      .from(athleticsTable)
+      .where(eq(athleticsTable.universityId, universityId));
+
+    if (results.length === 0) {
+      // Fallback to deduplicated original list
+      return Array.from(new Set(athleticsList)).sort();
+    }
+
+    // Group by title
+    const grouped = new Map<
+      string,
+      { genders: Set<string>; divisions: Set<string> }
+    >();
+
+    for (const sport of results) {
+      if (!grouped.has(sport.title)) {
+        grouped.set(sport.title, { genders: new Set(), divisions: new Set() });
+      }
+      const data = grouped.get(sport.title)!;
+      if (sport.gender) data.genders.add(sport.gender);
+      if (sport.division) data.divisions.add(sport.division);
+    }
+
+    // Format the grouped data
+    const formatted: string[] = [];
+    for (const [title, { genders, divisions }] of grouped.entries()) {
+      // Determine gender suffix
+      let genderStr = "";
+      if (genders.has("Male") && genders.has("Female")) {
+        genderStr = " (M&F)";
+      } else if (genders.has("Male")) {
+        genderStr = " (M)";
+      } else if (genders.has("Female")) {
+        genderStr = " (F)";
+      } else if (genders.has("Co-ed")) {
+        genderStr = " (Co-ed)";
+      }
+
+      // Get the first division (should be consistent for same sport)
+      const division = Array.from(divisions)[0] || "";
+
+      // Format: "Basketball (M&F) - Division I" or "Basketball (M)"
+      const formattedStr = division
+        ? `${title}${genderStr} - ${division}`
+        : `${title}${genderStr}`;
+      formatted.push(formattedStr);
+    }
+
+    return formatted.sort();
+  } catch (error) {
+    console.error("Error formatting athletics:", error);
+    // Fallback to deduplicated original list
+    return Array.from(new Set(athleticsList)).sort();
+  }
+}
+
+/**
  * Process university recommendations with university data
  */
-function processUniversityRecommendations(
+async function processUniversityRecommendations(
   universityRecommendations: any[],
   universityMap: Record<string, any>
-): RecommendedUniversityResponse[] {
+): Promise<RecommendedUniversityResponse[]> {
   const processed: RecommendedUniversityResponse[] = [];
 
   for (const rec of universityRecommendations) {
@@ -226,12 +303,21 @@ function processUniversityRecommendations(
     }
 
     try {
+      // Format athletics if they exist
+      const extraData = rec.extraData || {};
+      if (extraData.athletics && Array.isArray(extraData.athletics)) {
+        extraData.athletics = await formatAthleticsArray(
+          extraData.athletics,
+          rec.universityId
+        );
+      }
+
       const recommendationWithUniversity: RecommendedUniversityResponse = {
         recommendation_id: rec.recommendationId,
         university_id: rec.universityId,
         user_score: rec.userScore,
         classification: rec.classification || "Unknown",
-        extra_data: rec.extraData || {},
+        extra_data: extraData,
         min_score: rec.minScore,
         max_score: rec.maxScore,
         acceptance_rate: rec.acceptanceRate,
@@ -424,7 +510,7 @@ export async function getLatestRecommendations(
     const universityMap = await fetchUniversitiesBatch(universityIds);
 
     // Process recommendations
-    const processedRecommendations = processUniversityRecommendations(
+    const processedRecommendations = await processUniversityRecommendations(
       universityRecommendations,
       universityMap
     );
