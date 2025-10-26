@@ -12,6 +12,9 @@ import { withErrorHandling, getUserEducationData } from './server-utils';
 import { generateId, getCurrentTimestamp } from './utils';
 import { PIQRequestforUCQ, GenerateUCQResponse } from './types';
 
+// Maximum execution time for this action with Fluid Compute enabled
+// export const maxDuration = 60;
+
 export async function generateUcqAction(data: unknown) {
   return await withErrorHandling(async (): Promise<GenerateUCQResponse> => {
     // 1. Validate input data
@@ -32,25 +35,25 @@ export async function generateUcqAction(data: unknown) {
       throw new Error("PIQ ID is required");
     }
 
-    // 4. Find the PIQ
-    const piq = await db.select().from(schema.piqs)
-      .where(eq(schema.piqs.id, validatedData.piq_id))
-      .limit(1);
+    // 4. Parallelize database queries: Find PIQ and existing submission concurrently
+    const [piqResult, existingSubmissionResult] = await Promise.all([
+      db.select().from(schema.piqs).where(eq(schema.piqs.id, validatedData.piq_id)).limit(1),
+      db.select().from(schema.piqSubmissions)
+        .where(and(
+          eq(schema.piqSubmissions.userId, currentUser.id),
+          eq(schema.piqSubmissions.piqId, validatedData.piq_id)
+        ))
+        .limit(1),
+    ]);
 
-    if (!piq.length) {
+    if (!piqResult.length) {
       throw new Error("PIQ not found");
     }
 
-    const piqData = piq[0];
+    const piqData = piqResult[0];
+    let existingSubmission = existingSubmissionResult;
 
     // 5. Find or create PIQ submission
-    let existingSubmission = await db.select().from(schema.piqSubmissions)
-      .where(and(
-        eq(schema.piqSubmissions.userId, currentUser.id),
-        eq(schema.piqSubmissions.piqId, validatedData.piq_id)
-      ))
-      .limit(1);
-
     if (!existingSubmission.length) {
       // Create new submission
       const submissionId = generateId();
@@ -95,13 +98,11 @@ export async function generateUcqAction(data: unknown) {
       };
     }
 
-    // 7. Get user profile data for personalization
-    const userEducationData = await getUserEducationData(currentUser.id);
-
-    // Get user data from the session user object
-    const userProfile = await db.select().from(schema.user)
-      .where(eq(schema.user.id, currentUser.id))
-      .limit(1);
+    // 7. Get user profile data for personalization - Parallelize queries
+    const [userEducationData, userProfile] = await Promise.all([
+      getUserEducationData(currentUser.id),
+      db.select().from(schema.user).where(eq(schema.user.id, currentUser.id)).limit(1),
+    ]);
 
     const userData = userProfile[0] || {};
 
@@ -161,31 +162,37 @@ Return them in this JSON format: ["",""]
       }
     }
 
-    // 9. Store generated UCQ questions in database
-    const storedQuestions = [];
+    // 9. Store generated UCQ questions in database - Batch insert for better performance
+    let storedQuestions = [];
 
     try {
-      for (const question of ucqs) {
-        if (!question?.trim()) continue; // Skip invalid questions
-
-        const qnaId = generateId();
-        const currentTime = getCurrentTimestamp();
-
-        const [contextQna] = await db.insert(schema.userContextQnas).values({
-          id: qnaId,
-          piqSubmissionId: submission.id,
-          question: question.trim(),
-          answer: null,
-          createdAt: currentTime,
-          updatedAt: currentTime,
-        }).returning();
-
-        storedQuestions.push({
-          id: contextQna.id,
-          question: contextQna.question,
-          answer: undefined,
-        });
+      // Filter valid questions and prepare batch insert data
+      const validQuestions = ucqs.filter(q => q?.trim());
+      if (validQuestions.length === 0) {
+        throw new Error("No valid UCQ questions to store");
       }
+
+      const currentTime = getCurrentTimestamp();
+      const questionsToInsert = validQuestions.map(question => ({
+        id: generateId(),
+        piqSubmissionId: submission.id,
+        question: question.trim(),
+        answer: null,
+        createdAt: currentTime,
+        updatedAt: currentTime,
+      }));
+
+      // Batch insert all questions at once
+      const insertedQuestions = await db.insert(schema.userContextQnas)
+        .values(questionsToInsert)
+        .returning();
+
+      // Map to response format
+      storedQuestions = insertedQuestions.map(qna => ({
+        id: qna.id,
+        question: qna.question,
+        answer: undefined,
+      }));
 
       // Update submission status to processing
       await db.update(schema.piqSubmissions)
