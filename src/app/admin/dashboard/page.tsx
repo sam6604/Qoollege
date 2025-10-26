@@ -34,13 +34,13 @@ function formatHeatmapData(
 async function DashboardData() {
   // Fetch all data in parallel
   const [
-    summary,
-    userAssignment,
-    rawHeatmapData,
-    stateMetrics,
-    dailyRunRate,
-    dailyAverages,
-    publishRate,
+    summaryResult,
+    userAssignmentResult,
+    rawHeatmapDataResult,
+    stateMetricsResult,
+    dailyRunRateResult,
+    dailyAveragesResult,
+    publishRateResult,
   ] = await Promise.all([
     getUniversitySummary(),
     getUserAssignmentTable(),
@@ -51,7 +51,66 @@ async function DashboardData() {
     getPublishRate(),
   ]);
 
-  // Format heatmap data
+  // Check for errors in each result
+  if (summaryResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading summary: {summaryResult.error.message}
+      </div>
+    );
+  }
+  if (userAssignmentResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading user assignment: {userAssignmentResult.error.message}
+      </div>
+    );
+  }
+  if (rawHeatmapDataResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading heatmap: {rawHeatmapDataResult.error.message}
+      </div>
+    );
+  }
+  if (stateMetricsResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading state metrics: {stateMetricsResult.error.message}
+      </div>
+    );
+  }
+  if (dailyRunRateResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading daily run rate: {dailyRunRateResult.error.message}
+      </div>
+    );
+  }
+  if (dailyAveragesResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading daily averages: {dailyAveragesResult.error.message}
+      </div>
+    );
+  }
+  if (publishRateResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading publish rate: {publishRateResult.error.message}
+      </div>
+    );
+  }
+
+  // Extract data from results and format heatmap data
+  const summary = summaryResult.data!;
+  const userAssignment = userAssignmentResult.data!;
+  const rawHeatmapData = rawHeatmapDataResult.data!;
+  const stateMetrics = stateMetricsResult.data!;
+  const dailyRunRate = dailyRunRateResult.data!;
+  const dailyAverages = dailyAveragesResult.data!;
+  const publishRate = publishRateResult.data!;
+
   const assignmentHeatMap = formatHeatmapData(rawHeatmapData);
 
   return (

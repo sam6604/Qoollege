@@ -105,12 +105,8 @@ export function AssignRolePopover({
       toast.success(`Roles updated successfully for ${userName}`);
       setOpen(false);
       
-      // Call success callback with the updated user object containing new roles
-      const updatedUser = {
-        id: userId,
-        roles: selectedRoles
-      };
-      onRoleUpdate(rolesToAdd, rolesToRemove, true, updatedUser);
+      // Call success callback - parent will handle updating the user object
+      onRoleUpdate(rolesToAdd, rolesToRemove, true);
     } catch (error: any) {
       console.error("Error updating roles:", error);
       
