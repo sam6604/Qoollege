@@ -99,6 +99,16 @@ interface UserPreferences {
   [key: string]: any;
 }
 
+interface UniversityRec {
+  universityId: string;
+  userScore: number;
+  classification: string;
+  extraData: any;
+  recommendationId: string;
+  minScore: number;
+  maxScore: number;
+  acceptanceRate: number;
+}
 /**
  * Check if user has admin permissions
  */
@@ -196,7 +206,8 @@ export async function getAllRecommendationsForUser(userId: string) {
           ne(recommendation.status, RecommendationStatus.CANCELLED)
         )
       )
-      .orderBy(desc(recommendation.createdAt));
+      .orderBy(desc(recommendation.createdAt))
+      .limit(50);
 
     if (allRecommendations.length === 0) {
       return {
@@ -211,10 +222,18 @@ export async function getAllRecommendationsForUser(userId: string) {
     const recommendationIds = allRecommendations.map((r) => r.id);
     
     // Fetch all recommended universities in one query
-    const allRecommendedUniversities = await db
-      .select()
-      .from(recommendeduniversity)
-      .where(inArray(recommendeduniversity.recommendationId, recommendationIds));
+    const recommendedUniversitiesResult = await tryCatch(async () => {
+      return await db
+        .select()
+        .from(recommendeduniversity)
+        .where(inArray(recommendeduniversity.recommendationId, recommendationIds));
+    });
+
+    if (recommendedUniversitiesResult.error) {
+      throw new Error(`Failed to fetch recommended universities: ${recommendedUniversitiesResult.error.message}`);
+    }
+
+    const allRecommendedUniversities = recommendedUniversitiesResult.data!;
 
     // Group recommended universities by recommendation ID
     const recToUnisMap = new Map<string, Array<typeof allRecommendedUniversities[0]>>();
@@ -231,12 +250,20 @@ export async function getAllRecommendationsForUser(userId: string) {
     );
 
     // Fetch all universities in bulk
-    const allUniversities = uniqueUniversityIds.length > 0
-      ? await db
-          .select()
-          .from(universities)
-          .where(inArray(universities.id, uniqueUniversityIds))
-      : [];
+    const universitiesResult = uniqueUniversityIds.length > 0
+      ? await tryCatch(async () => {
+          return await db
+            .select()
+            .from(universities)
+            .where(inArray(universities.id, uniqueUniversityIds));
+        })
+      : { data: [], error: null };
+
+    if (universitiesResult.error) {
+      throw new Error(`Failed to fetch universities: ${universitiesResult.error.message}`);
+    }
+
+    const allUniversities = universitiesResult.data!;
 
     // Create university lookup map
     const universityMap = new Map(allUniversities.map((u) => [u.id, u]));
@@ -560,14 +587,26 @@ export async function deleteRecommendation(recommendationId: string) {
     }
 
     // 3. Delete recommended universities first (due to foreign key)
-    await db
-      .delete(recommendeduniversity)
-      .where(eq(recommendeduniversity.recommendationId, recommendationId));
+    const deleteRecommendedUniversitiesResult = await tryCatch(async () => {
+      return await db
+        .delete(recommendeduniversity)
+        .where(eq(recommendeduniversity.recommendationId, recommendationId));
+    });
+
+    if (deleteRecommendedUniversitiesResult.error) {
+      throw new Error(`Failed to delete recommended universities: ${deleteRecommendedUniversitiesResult.error.message}`);
+    }
 
     // 4. Delete recommendation
-    await db
-      .delete(recommendation)
-      .where(eq(recommendation.id, recommendationId));
+    const deleteRecommendationResult = await tryCatch(async () => {
+      return await db
+        .delete(recommendation)
+        .where(eq(recommendation.id, recommendationId));
+    });
+
+    if (deleteRecommendationResult.error) {
+      throw new Error(`Failed to delete recommendation: ${deleteRecommendationResult.error.message}`);
+    }
 
     revalidatePath("/admin/user-management");
 

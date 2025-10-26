@@ -13,7 +13,7 @@ import {
 
 // Helper function to format heatmap data
 function formatHeatmapData(
-  rawData: Array<{ validator: string; daily: number[] }>
+  rawData: Array<{ validator: string; daily: number[] }>,
 ) {
   return rawData
     .map((entry) => {
@@ -27,7 +27,7 @@ function formatHeatmapData(
     .filter(
       (entry) =>
         (entry.assigned && entry.assigned > 0) ||
-        (entry.published && entry.published > 0)
+        (entry.published && entry.published > 0),
     );
 }
 
@@ -51,66 +51,66 @@ async function DashboardData() {
     getPublishRate(),
   ]);
 
- // Check for errors in each result
- if (summaryResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading summary: {summaryResult.error.message}
-    </div>
-  );
-}
-if (userAssignmentResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading user assignment: {userAssignmentResult.error.message}
-    </div>
-  );
-}
-if (rawHeatmapDataResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading heatmap: {rawHeatmapDataResult.error.message}
-    </div>
-  );
-}
-if (stateMetricsResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading state metrics: {stateMetricsResult.error.message}
-    </div>
-  );
-}
-if (dailyRunRateResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading daily run rate: {dailyRunRateResult.error.message}
-    </div>
-  );
-}
-if (dailyAveragesResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading daily averages: {dailyAveragesResult.error.message}
-    </div>
-  );
-}
-if (publishRateResult.error) {
-  return (
-    <div className="p-8 text-red-500">
-      Error loading publish rate: {publishRateResult.error.message}
-    </div>
-  );
-}
+  // Check for errors in each result
+  if (summaryResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading summary: {summaryResult.error.message}
+      </div>
+    );
+  }
+  if (userAssignmentResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading user assignment: {userAssignmentResult.error.message}
+      </div>
+    );
+  }
+  if (rawHeatmapDataResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading heatmap: {rawHeatmapDataResult.error.message}
+      </div>
+    );
+  }
+  if (stateMetricsResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading state metrics: {stateMetricsResult.error.message}
+      </div>
+    );
+  }
+  if (dailyRunRateResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading daily run rate: {dailyRunRateResult.error.message}
+      </div>
+    );
+  }
+  if (dailyAveragesResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading daily averages: {dailyAveragesResult.error.message}
+      </div>
+    );
+  }
+  if (publishRateResult.error) {
+    return (
+      <div className="p-8 text-red-500">
+        Error loading publish rate: {publishRateResult.error.message}
+      </div>
+    );
+  }
 
-// Extract data from results and format heatmap data
-const summary = summaryResult.data!;
-const userAssignment = userAssignmentResult.data!;
-const rawHeatmapData = rawHeatmapDataResult.data!;
-const stateMetrics = stateMetricsResult.data!;
-const dailyRunRate = dailyRunRateResult.data!;
-const dailyAverages = dailyAveragesResult.data!;
-const publishRate = publishRateResult.data!;
-const assignmentHeatMap = formatHeatmapData(rawHeatmapData);
+  // Extract data from results and format heatmap data
+  const summary = summaryResult.data!;
+  const userAssignment = userAssignmentResult.data!;
+  const rawHeatmapData = rawHeatmapDataResult.data!;
+  const stateMetrics = stateMetricsResult.data!;
+  const dailyRunRate = dailyRunRateResult.data!;
+  const dailyAverages = dailyAveragesResult.data!;
+  const publishRate = publishRateResult.data!;
+  const assignmentHeatMap = formatHeatmapData(rawHeatmapData);
 
   return (
     <DashboardContent
