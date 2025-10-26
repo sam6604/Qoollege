@@ -19,8 +19,15 @@ export class UniversityRepository {
     criteria: UniversitySearchCriteria
   ): Promise<UniversityMatch[]> {
     try {
+      // Ensure preferred_states is always an array to prevent map crashes
+      const preferredStates = Array.isArray(criteria.preferred_states) 
+        ? criteria.preferred_states 
+        : criteria.preferred_states 
+          ? [criteria.preferred_states] 
+          : [];
+
       // Check if arrays are empty to handle SQL differently
-      const hasStates = criteria.preferred_states.length > 0;
+      const hasStates = preferredStates.length > 0;
       const hasAthletics = criteria.athletics_list.length > 0;
       const hasExtracurriculars = criteria.extracurriculars_list.length > 0;
 
@@ -77,7 +84,7 @@ export class UniversityRepository {
           -- Location match
           ${
             hasStates
-              ? sql`(u.state = ANY(ARRAY[${sql.join(criteria.preferred_states.map(s => sql`${s}`), sql`, `)}]))`
+              ? sql`(u.state = ANY(ARRAY[${sql.join(preferredStates.map(s => sql`${s}`), sql`, `)}]))`
               : sql`TRUE`
           } AS location_match,
           -- Course rigor match

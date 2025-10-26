@@ -39,19 +39,20 @@ async function sendFailureNotification(
   // Only send if internal notification email is configured
 
   try {
-    await resend.emails.send({
-      from: "Qoollege Alerts <alerts@qoollege.com>",
-      to: ["meet.vyas@vedteq.com", "roshan.soni@vedteq.com"],
-      subject: `[Qoollege] Recommendation Engine Failure - ${errorStatus}`,
-      html: `
-        <h2>Recommendation Engine Failure</h2>
-        <p><strong>User ID:</strong> ${userId}</p>
-        <p><strong>Error Status:</strong> ${errorStatus}</p>
-        <p><strong>Error Message:</strong> ${errorMessage}</p>
-        <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
-        ${additionalContext ? `<h3>Additional Context:</h3><pre>${JSON.stringify(additionalContext, null, 2)}</pre>` : ""}
-      `,
-    });
+    // COMMENTED OUT: Email sending code
+    // await resend.emails.send({
+    //   from: "Qoollege Alerts <alerts@qoollege.com>",
+    //   to: ["meet.vyas@vedteq.com", "roshan.soni@vedteq.com"],
+    //   subject: `[Qoollege] Recommendation Engine Failure - ${errorStatus}`,
+    //   html: `
+    //     <h2>Recommendation Engine Failure</h2>
+    //     <p><strong>User ID:</strong> ${userId}</p>
+    //     <p><strong>Error Status:</strong> ${errorStatus}</p>
+    //     <p><strong>Error Message:</strong> ${errorMessage}</p>
+    //     <p><strong>Timestamp:</strong> ${new Date().toISOString()}</p>
+    //     ${additionalContext ? `<h3>Additional Context:</h3><pre>${JSON.stringify(additionalContext, null, 2)}</pre>` : ""}
+    //   `,
+    // });
     console.log(`Sent failure notification email for user ${userId}`);
   } catch (emailError) {
     console.error("Failed to send failure notification email:", emailError);
@@ -343,6 +344,20 @@ async function handler(request: NextRequest) {
       console.error("Error calling recommendation engine:", error);
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
+      
+      // Log detailed error information for debugging
+      console.error("Detailed error information:", {
+        userId,
+        recommendationId,
+        errorMessage,
+        stack: error instanceof Error ? error.stack : undefined,
+        academicData,
+        preferences: {
+          majors: preferences.academics?.major,
+          states: preferences.geography?.state,
+        }
+      });
+      
       await updateRecommendationStatus(
         recommendationId,
         RecommendationStatus.ERROR_RECOMMENDATION_ENGINE,
@@ -365,7 +380,12 @@ async function handler(request: NextRequest) {
       );
 
       return NextResponse.json(
-        { status: "error", message: "Recommendation engine error" },
+        { 
+          status: "error", 
+          message: "Recommendation engine error",
+          error_details: errorMessage,
+          recommendation_id: recommendationId
+        },
         { status: 200 }
       );
     }
@@ -446,6 +466,13 @@ async function handler(request: NextRequest) {
   } catch (error) {
     console.error("Critical error in recommendation generation route:", error);
 
+    // Log detailed error information for debugging
+    console.error("Critical error details:", {
+      error: error instanceof Error ? error.message : "Unknown error",
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    });
+
     // Try to get userId from request to save error record
     try {
       const errorBody: RequestBody = await request
@@ -471,6 +498,8 @@ async function handler(request: NextRequest) {
           error instanceof Error
             ? error.message
             : "An unexpected error occurred",
+        error_details: error instanceof Error ? error.message : "Critical error",
+        timestamp: new Date().toISOString()
       },
       { status: 200 }
     );

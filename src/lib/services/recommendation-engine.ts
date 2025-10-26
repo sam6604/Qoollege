@@ -260,7 +260,11 @@ export class RecommendationEngine {
       academic_profile: academicProfile,
       preferences: {
         majors: preferences.academics?.major || [],
-        preferred_states: preferences.geography?.state || [],
+        preferred_states: Array.isArray(preferences.geography?.state) 
+          ? preferences.geography.state 
+          : preferences.geography?.state 
+            ? [preferences.geography.state] 
+            : [],
         campus_size: preferences.geography?.campusSize || null,
         campus_setting: preferences.geography?.campusSetting || null,
         course_rigor: preferences.is_rigor ? "true" : null,

@@ -27,11 +27,11 @@ export const adminNavigationItems: NavItem[] = [
     href: "/admin/universities",
     icon: Building2,
   },
-  // {
-  //   title: "Users Dashboard",
-  //   href: "/admin/user-dashboard",
-  //   icon: User,
-  // },
+  {
+    title: "Users Dashboard",
+    href: "/admin/user-management",
+    icon: User,
+  },
   // {
   //   title: "All Recommendations",
   //   href: "/admin/recommendations",
