@@ -16,7 +16,7 @@ const sortUniversitiesByClassification = (
   universities: UniversityRecommendation[]
 ) => {
   return universities.sort((a, b) => {
-    const classificationOrder = { safe: 1, target: 2, reach: 3 };
+    const classificationOrder = { match: 0, safety: 1, target: 2, reach: 3 };
     const aClassification = a.classification?.toLowerCase() || "";
     const bClassification = b.classification?.toLowerCase() || "";
     const aOrder =
