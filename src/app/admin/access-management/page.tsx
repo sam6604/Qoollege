@@ -200,7 +200,7 @@ export default function AccessManagementLayout() {
   useEffect(() => {
     // Reset to first page when search or status filter changes
     setPagination((prev) => {
-      if (prev.pageIndex === 0) return prev; // 🔐 Prevent unnecessary update
+      if (prev.pageIndex === 0) return prev; // Prevent unnecessary update
       return {
         ...prev,
         pageIndex: 0,

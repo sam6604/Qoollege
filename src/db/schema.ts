@@ -444,7 +444,7 @@ export const recommendation = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "recommendation_user_id_fkey",
-    }),
+    }) //.onDelete("cascade"),
   ]
 );
 
@@ -691,7 +691,8 @@ export const userRoles = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "user_roles_user_id_fkey",
-    }),
+    })
+    .onDelete("cascade"),
   ]
 );
 

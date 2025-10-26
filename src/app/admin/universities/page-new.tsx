@@ -41,7 +41,7 @@ export default async function UniversitiesPage() {
   }));
 
   // Transform staff users for assignee options
-  const assigneeOptions = staffUsers.map((user: any) => ({
+  const assigneeOptions = staffUsers.map((user) => ({
     value: user.id,
     label: `${user.firstName || "Unnamed"} ${user.lastName || "User"}`,
     checked: user.id === userData.id,

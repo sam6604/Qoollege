@@ -3,6 +3,7 @@
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { and, count, eq, gte, lt, sql } from "drizzle-orm";
+import { tryCatch } from "@/lib/try-catch";
 
 // University Status Constants
 const UniversityStatus = {
@@ -60,8 +61,8 @@ export type PublishRate = {
 /**
  * Get university summary statistics
  */
-export async function getUniversitySummary(): Promise<SummaryType> {
-  try {
+export async function getUniversitySummary() {
+  return tryCatch(async () => {
     const [totalScrapedResult] = await db
       .select({ count: count() })
       .from(schema.universities);
@@ -87,17 +88,14 @@ export async function getUniversitySummary(): Promise<SummaryType> {
       requested_for_approval: requestedForApprovalResult?.count ?? 0,
       published_universities: publishedResult?.count ?? 0,
     };
-  } catch (error) {
-    console.error("Error fetching university summary:", error);
-    throw error;
-  }
+  });
 }
 
 /**
  * Get user assignment table data
  */
-export async function getUserAssignmentTable(): Promise<UserAssignment[]> {
-  try {
+export async function getUserAssignmentTable() {
+  return tryCatch(async () => {
     // Single optimized query using aggregation
     const results = await db
       .select({
@@ -126,22 +124,14 @@ export async function getUserAssignmentTable(): Promise<UserAssignment[]> {
       in_review: Number(row.in_review) ?? 0,
       published: Number(row.published) ?? 0,
     }));
-  } catch (error) {
-    console.error("Error fetching user assignment table:", error);
-    throw error;
-  }
+  });
 }
 
 /**
  * Get assignment heatmap data
  */
-export async function getAssignmentHeatmap(days: number = 14): Promise<
-  Array<{
-    validator: string;
-    daily: number[];
-  }>
-> {
-  try {
+export async function getAssignmentHeatmap(days: number = 14) {
+  return tryCatch(async () => {
     const today = new Date();
     const startDate = new Date(today);
     startDate.setDate(today.getDate() - days);
@@ -206,17 +196,14 @@ export async function getAssignmentHeatmap(days: number = 14): Promise<
       }
       return { validator: name, daily };
     });
-  } catch (error) {
-    console.error("Error fetching assignment heatmap:", error);
-    throw error;
-  }
+  });
 }
 
 /**
  * Get state-level breakdown
  */
-export async function getStateMetrics(): Promise<StateMetrics[]> {
-  try {
+export async function getStateMetrics() {
+  return tryCatch(async () => {
     const stateData = await db
       .select({
         state: schema.universities.state,
@@ -231,19 +218,14 @@ export async function getStateMetrics(): Promise<StateMetrics[]> {
       total_scraped: row.total_scraped,
       published: Number(row.published) ?? 0,
     }));
-  } catch (error) {
-    console.error("Error fetching state metrics:", error);
-    throw error;
-  }
+  });
 }
 
 /**
  * Get daily run rate data
  */
-export async function getDailyRunRate(
-  days: number = 30
-): Promise<DailyRunRate[]> {
-  try {
+export async function getDailyRunRate(days: number = 30) {
+  return tryCatch(async () => {
     const today = new Date();
     const startDate = new Date(today);
     startDate.setDate(today.getDate() - days);
@@ -296,19 +278,14 @@ export async function getDailyRunRate(
     }
 
     return result;
-  } catch (error) {
-    console.error("Error fetching daily run rate:", error);
-    throw error;
-  }
+  });
 }
 
 /**
  * Get daily averages
  */
-export async function getDailyAverages(
-  days: number = 7
-): Promise<DailyAverages> {
-  try {
+export async function getDailyAverages(days: number = 7) {
+  return tryCatch(async () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -356,17 +333,14 @@ export async function getDailyAverages(
         publishedUniversityTotal / days
       ),
     };
-  } catch (error) {
-    console.error("Error fetching daily averages:", error);
-    throw error;
-  }
+  });
 }
 
 /**
  * Get publish rate
  */
-export async function getPublishRate(days: number = 7): Promise<PublishRate> {
-  try {
+export async function getPublishRate(days: number = 7) {
+  return tryCatch(async () => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -421,8 +395,5 @@ export async function getPublishRate(days: number = 7): Promise<PublishRate> {
       publish_rate: Math.round(publishRate * 100) / 100,
       status,
     };
-  } catch (error) {
-    console.error("Error fetching publish rate:", error);
-    throw error;
-  }
+  });
 }

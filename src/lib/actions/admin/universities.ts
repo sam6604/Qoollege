@@ -923,7 +923,14 @@ export async function rejectUniversities(universityIds: string[]) {
 /**
  * Get staff users for assignment
  */
-export async function getStaffUsers(): Promise<any[]> {
+interface StaffUser {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+}
+
+export async function getStaffUsers(): Promise<StaffUser[]> {
   try {
     const staffUsers = await db
       .select({
