@@ -13,7 +13,7 @@ import {
 
 // Helper function to format heatmap data
 function formatHeatmapData(
-  rawData: Array<{ validator: string; daily: number[] }>
+  rawData: Array<{ validator: string; daily: number[] }>,
 ) {
   return rawData
     .map((entry) => {
@@ -27,7 +27,7 @@ function formatHeatmapData(
     .filter(
       (entry) =>
         (entry.assigned && entry.assigned > 0) ||
-        (entry.published && entry.published > 0)
+        (entry.published && entry.published > 0),
     );
 }
 
@@ -110,7 +110,6 @@ async function DashboardData() {
   const dailyRunRate = dailyRunRateResult.data!;
   const dailyAverages = dailyAveragesResult.data!;
   const publishRate = publishRateResult.data!;
-
   const assignmentHeatMap = formatHeatmapData(rawHeatmapData);
 
   return (

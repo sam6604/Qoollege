@@ -99,6 +99,16 @@ interface UserPreferences {
   [key: string]: any;
 }
 
+interface UniversityRec {
+  universityId: string;
+  userScore: number;
+  classification: string;
+  extraData: any;
+  recommendationId: string;
+  minScore: number;
+  maxScore: number;
+  acceptanceRate: number;
+}
 /**
  * Check if user has admin permissions
  */
@@ -175,7 +185,7 @@ function transformUniversityData(uni: any): any {
  * Replicates: get_all_recommendations_per_user from old-backend
  */
 export async function getAllRecommendationsForUser(userId: string) {
-  return tryCatch(async () => {
+  return tryCatch((async () => {
     // 1. Authenticate and check permissions
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -196,7 +206,8 @@ export async function getAllRecommendationsForUser(userId: string) {
           ne(recommendation.status, RecommendationStatus.CANCELLED)
         )
       )
-      .orderBy(desc(recommendation.createdAt));
+      .orderBy(desc(recommendation.createdAt))
+      .limit(50);
 
     if (allRecommendations.length === 0) {
       return {
@@ -207,10 +218,65 @@ export async function getAllRecommendationsForUser(userId: string) {
       };
     }
 
-    // 3. Process each recommendation
+    // 3. Fetch all recommended universities and universities in bulk
+    const recommendationIds = allRecommendations.map((r) => r.id);
+    
+    // Fetch all recommended universities in one query
+    const recommendedUniversitiesResult = await tryCatch((async () => {
+      return await db
+        .select()
+        .from(recommendeduniversity)
+        .where(inArray(recommendeduniversity.recommendationId, recommendationIds));
+    })());
+
+    if (recommendedUniversitiesResult.error) {
+      throw new Error(`Failed to fetch recommended universities: ${recommendedUniversitiesResult.error.message}`);
+    }
+
+    const allRecommendedUniversities = recommendedUniversitiesResult.data!;
+
+    // Group recommended universities by recommendation ID
+    const recToUnisMap = new Map<string, Array<typeof allRecommendedUniversities[0]>>();
+    for (const recUni of allRecommendedUniversities) {
+      if (!recToUnisMap.has(recUni.recommendationId)) {
+        recToUnisMap.set(recUni.recommendationId, []);
+      }
+      recToUnisMap.get(recUni.recommendationId)!.push(recUni);
+    }
+
+    // Fetch all unique university IDs
+    const uniqueUniversityIds = Array.from(
+      new Set(allRecommendedUniversities.map((ru) => ru.universityId))
+    );
+
+    // Fetch all universities in bulk
+    const universitiesResult = uniqueUniversityIds.length > 0
+      ? await tryCatch((async () => {
+          return await db
+            .select()
+            .from(universities)
+            .where(inArray(universities.id, uniqueUniversityIds));
+        })())
+      : { data: [], error: null };
+
+    if (universitiesResult.error) {
+      throw new Error(`Failed to fetch universities: ${universitiesResult.error.message}`);
+    }
+
+    const allUniversities = universitiesResult.data!;
+
+    // Create university lookup map
+    const universityMap = new Map(allUniversities.map((u) => [u.id, u]));
+
+    // 4. Data validation: Filter only recommendations that exist in recToUnisMap
+    const validRecommendations = allRecommendations.filter((rec) =>
+      recToUnisMap.has(rec.id)
+    );
+
+    // 5. Process each recommendation using pre-fetched data
     const processedRecommendations: RecommendationEntry[] = [];
 
-    for (const rec of allRecommendations) {
+    for (const rec of validRecommendations) {
       const statusMessage = getUserMessage(rec.status);
       const isError = isErrorStatus(rec.status);
       const isSuccess = [
@@ -218,25 +284,13 @@ export async function getAllRecommendationsForUser(userId: string) {
         RecommendationStatus.COMPLETED_WITH_ENRICHMENT,
       ].includes(rec.status as any);
 
-      // Get universities for this recommendation
-      const universityRecs = await db
-        .select()
-        .from(recommendeduniversity)
-        .where(eq(recommendeduniversity.recommendationId, rec.id));
+      // Get universities for this recommendation from pre-fetched map
+      const universityRecs = recToUnisMap.get(rec.id) || [];
 
-      // Fetch university details
-      let universitiesData: any[] = [];
-      if (universityRecs.length > 0) {
-        const universityIds = universityRecs.map((ur) => ur.universityId);
-        const unis = await db
-          .select()
-          .from(universities)
-          .where(inArray(universities.id, universityIds));
-
-        const uniMap = new Map(unis.map((u) => [u.id, u]));
-
-        universitiesData = universityRecs.map((ur) => {
-          const uni = uniMap.get(ur.universityId);
+      // Map universities using pre-fetched data
+      const universitiesData = universityRecs
+        .map((ur: typeof universityRecs[0]) => {
+          const uni = universityMap.get(ur.universityId);
           if (!uni) return null;
 
           const transformedUni = transformUniversityData(uni);
@@ -254,8 +308,8 @@ export async function getAllRecommendationsForUser(userId: string) {
               website: transformedUni.website || "",
             },
           };
-        }).filter(Boolean);
-      }
+        })
+        .filter(Boolean);
 
       processedRecommendations.push({
         recommendation_id: rec.id,
@@ -276,17 +330,17 @@ export async function getAllRecommendationsForUser(userId: string) {
     return {
       status: "success",
       user_id: userId,
-      total_recommendations: processedRecommendations.length,
+      total_recommendations: validRecommendations.length,
       recommendations: processedRecommendations,
     };
-  });
+  })());
 }
 
 /**
  * Get user education data (admin only)
  */
 export async function getUserEducation(userId: string) {
-  return tryCatch(async () => {
+  return tryCatch((async () => {
     // 1. Authenticate and check permissions
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -333,14 +387,14 @@ export async function getUserEducation(userId: string) {
       data: formattedData,
       count: formattedData.length,
     };
-  });
+  })());
 }
 
 /**
  * Get user preferences (admin only)
  */
 export async function getUserPreferences(userId: string) {
-  return tryCatch(async () => {
+  return tryCatch((async () => {
     // 1. Authenticate and check permissions
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -378,7 +432,7 @@ export async function getUserPreferences(userId: string) {
       console.error("Error parsing user preferences:", error);
       return {};
     }
-  });
+  })());
 }
 
 /**
@@ -386,7 +440,7 @@ export async function getUserPreferences(userId: string) {
  * Note: This will need to integrate with your recommendation engine
  */
 export async function triggerRecommendationForUser(userId: string) {
-  return tryCatch(async () => {
+  return tryCatch((async () => {
     // 1. Authenticate and check permissions
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -493,14 +547,14 @@ export async function triggerRecommendationForUser(userId: string) {
       recommendation_id: newRecommendation[0].id,
       userId: userId,
     };
-  });
+  })());
 }
 
 /**
  * Delete a recommendation (admin only)
  */
 export async function deleteRecommendation(recommendationId: string) {
-  return tryCatch(async () => {
+  return tryCatch((async () => {
     // 1. Authenticate and check permissions
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -538,14 +592,26 @@ export async function deleteRecommendation(recommendationId: string) {
     }
 
     // 3. Delete recommended universities first (due to foreign key)
-    await db
-      .delete(recommendeduniversity)
-      .where(eq(recommendeduniversity.recommendationId, recommendationId));
+    const deleteRecommendedUniversitiesResult = await tryCatch((async () => {
+      return await db
+        .delete(recommendeduniversity)
+        .where(eq(recommendeduniversity.recommendationId, recommendationId));
+    })());
+
+    if (deleteRecommendedUniversitiesResult.error) {
+      throw new Error(`Failed to delete recommended universities: ${deleteRecommendedUniversitiesResult.error.message}`);
+    }
 
     // 4. Delete recommendation
-    await db
-      .delete(recommendation)
-      .where(eq(recommendation.id, recommendationId));
+    const deleteRecommendationResult = await tryCatch((async () => {
+      return await db
+        .delete(recommendation)
+        .where(eq(recommendation.id, recommendationId));
+    })());
+
+    if (deleteRecommendationResult.error) {
+      throw new Error(`Failed to delete recommendation: ${deleteRecommendationResult.error.message}`);
+    }
 
     revalidatePath("/admin/user-management");
 
@@ -553,14 +619,14 @@ export async function deleteRecommendation(recommendationId: string) {
       status: "success",
       message: "Recommendation deleted successfully",
     };
-  });
+  })());
 }
 
 /**
  * Delete user (admin only - SUPERUSER only)
  */
 export async function deleteUser(userId: string) {
-  return tryCatch(async () => {
+  return tryCatch((async () => {
     // 1. Authenticate and check permissions
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
@@ -593,12 +659,6 @@ export async function deleteUser(userId: string) {
     }
 
     // 3. Delete user (cascade will handle related records)
-    // Note: Based on your schema, many tables have ON DELETE CASCADE
-    // so they will be automatically deleted
-    await db.delete(userRoles).where(eq(userRoles.userId, userId)); 
-    //above is a temporary fix to delete the user roles, we need to delete the user roles in the future.
-    console.log("Temporarily deleting user from user roles table first to avoid foreign key constraint error")
-    console.log("Todo: update the schema to delete the user roles when the user is deleted")
     await db.delete(user).where(eq(user.id, userId));
 
     revalidatePath("/admin/user-management");
@@ -607,6 +667,6 @@ export async function deleteUser(userId: string) {
       status: "success",
       message: "User deleted successfully",
     };
-  });
+  })());
 }
 

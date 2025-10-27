@@ -444,7 +444,7 @@ export const recommendation = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "recommendation_user_id_fkey",
-    }) //.onDelete("cascade"),
+    }) .onDelete("cascade"),
   ]
 );
 
