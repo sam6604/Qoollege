@@ -2,12 +2,14 @@
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { QuestionData } from "@/lib/actions/admin/questions";
-import { Calculator, CheckCircle, BookOpen, Signal, Folder, CheckSquare, ArrowLeft, NotepadText, FileDigit, FileType2 } from "lucide-react";
+import { QuestionData, updateQuestionStatus } from "@/lib/actions/admin/questions";
+import { Calculator, CheckCircle, BookOpen, Signal, Folder, CheckSquare, ArrowLeft, NotepadText, FileDigit, FileType2, Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { LaTeXRenderer } from "@/components/latex-renderer";
 import { DeleteButton } from "@/components/DeleteButton";
+import { useState } from "react";
+import toast from "react-hot-toast";
 
 interface MCQComponentProps {
   question: QuestionData;
@@ -16,6 +18,7 @@ interface MCQComponentProps {
 export function MCQComponent({ question }: MCQComponentProps) {
   const { content } = question;
   const router = useRouter();
+  const [isUpdating, setIsUpdating] = useState(false);
 
   const getSubjectIcon = (subject: string) => {
     return subject.toLowerCase() === "math" ? Calculator : BookOpen;
@@ -44,6 +47,26 @@ export function MCQComponent({ question }: MCQComponentProps) {
         return "bg-red-100 text-red-800 border-red-200";
       default:
         return "";
+    }
+  };
+
+  const handleToggleStatus = async () => {
+    setIsUpdating(true);
+    const newStatus = question.status === "PUBLISHED" ? "DRAFT" : "PUBLISHED";
+    
+    try {
+      const result = await updateQuestionStatus(question.id, newStatus);
+      
+      if (result.success) {
+        toast.success(`Question ${newStatus === "PUBLISHED" ? "published" : "unpublished"} successfully`);
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to update question status");
+      }
+    } catch (error) {
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -97,7 +120,28 @@ export function MCQComponent({ question }: MCQComponentProps) {
                 Needs cal: {question.needsCal ? "Yes" : "False"}
               </Badge>
             </div>
-            <DeleteButton id={question.id} itemName="question" />
+            <div className="flex items-center gap-2">
+              <Button
+                variant={question.status === "PUBLISHED" ? "default" : "secondary"}
+                size="sm"
+                onClick={handleToggleStatus}
+                disabled={isUpdating}
+                className="rounded-full"
+              >
+                {question.status === "PUBLISHED" ? (
+                  <>
+                    <EyeOff className="h-4 w-4 mr-1" />
+                    Unpublish
+                  </>
+                ) : (
+                  <>
+                    <Eye className="h-4 w-4 mr-1" />
+                    Publish
+                  </>
+                )}
+              </Button>
+              <DeleteButton id={question.id} itemName="question" />
+            </div>
           </div>
 
           <CardTitle className="text-lg font-medium leading-relaxed">

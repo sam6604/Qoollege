@@ -201,3 +201,22 @@ export async function getQuestionById(id: string): Promise<QuestionData | null> 
     deletedAt: q.deletedAt,
   };
 }
+
+export async function updateQuestionStatus(id: string, status: "PUBLISHED" | "DRAFT"): Promise<{ success: boolean; error?: string }> {
+  try {
+    await db
+      .update(questions)
+      .set({ 
+        status,
+        updatedAt: new Date().toISOString()
+      })
+      .where(eq(questions.id, id));
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to update question status"
+    };
+  }
+}
