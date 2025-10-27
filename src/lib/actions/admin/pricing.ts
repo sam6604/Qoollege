@@ -3,6 +3,10 @@
 import { db } from "@/db/db";
 import { pricingRules, flatFeePricingRules } from "@/db/schema";
 import { eq, and, isNull, isNotNull } from "drizzle-orm";
+import { createHistoryEntry } from "./university-history";
+import { compareObjects } from "@/lib/utils/history-helpers";
+import getUserServer from "@/utils/get-user-server";
+import { headers } from "next/headers";
 import type {
   FlatFeePricingRule,
   CreateFlatFeePricingRuleRequest,
@@ -14,6 +18,7 @@ import type {
   CPCPricingRules,
   PricingOverride,
 } from "@/types/admin-universtiy";
+import { getDisplayName } from "@/constants/degree-types";
 
 /**
  * Get default CPC (Cost Per Credit) pricing rule for a university
@@ -97,6 +102,9 @@ export async function upsertCPCPricingOverride(
   costPerCreditInState: number,
   costPerCreditOutOfState: number
 ): Promise<PricingOverride> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
   try {
     // Check if override already exists
     const [existingRule] = await db
@@ -112,14 +120,36 @@ export async function upsertCPCPricingOverride(
 
     if (existingRule) {
       // Update existing override
+      const oldData = {
+        costPerCreditInState: existingRule.costPerCreditInState,
+        costPerCreditOutOfState: existingRule.costPerCreditOutOfState,
+      };
+      
+      const newData = {
+        costPerCreditInState,
+        costPerCreditOutOfState,
+      };
+      
+      const changes = compareObjects(oldData, newData);
+      
       const [updated] = await db
         .update(pricingRules)
-        .set({
-          costPerCreditInState: costPerCreditInState,
-          costPerCreditOutOfState: costPerCreditOutOfState,
-        })
+        .set(newData)
         .where(eq(pricingRules.id, existingRule.id))
         .returning();
+
+      // Track history for updates
+      if (Object.keys(changes).length > 0 && userData) {
+        await createHistoryEntry(
+          universityId,
+          userData.id,
+          "PRICING_RULE_UPDATE",
+          "PRICING_RULE",
+          changes,
+          updated.id,
+          { designation, designationDisplay: getDisplayName(designation), pricingType: "CPC" }
+        );
+      }
 
       return {
         id: updated.id,
@@ -142,6 +172,22 @@ export async function upsertCPCPricingOverride(
       })
       .returning();
 
+    // Track history for creation
+    if (userData) {
+      await createHistoryEntry(
+        universityId,
+        userData.id,
+        "PRICING_RULE_ADD",
+        "PRICING_RULE",
+        {
+          costPerCreditInState: { old: null, new: costPerCreditInState },
+          costPerCreditOutOfState: { old: null, new: costPerCreditOutOfState },
+        },
+        newRule.id,
+        { designation, designationDisplay: getDisplayName(designation), pricingType: "CPC" }
+      );
+    }
+
     return {
       id: newRule.id,
       university_id: newRule.universityId,
@@ -163,7 +209,38 @@ export async function deleteCPCPricingOverride(
   universityId: string,
   designation: DesignationType
 ): Promise<void> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
   try {
+    // Fetch the rule being deleted to track history
+    const [existingRule] = await db
+      .select()
+      .from(pricingRules)
+      .where(
+        and(
+          eq(pricingRules.universityId, universityId),
+          eq(pricingRules.designation, designation)
+        )
+      )
+      .limit(1);
+
+    if (existingRule && userData) {
+      // Track history for deletion
+      await createHistoryEntry(
+        universityId,
+        userData.id,
+        "PRICING_RULE_DELETE",
+        "PRICING_RULE",
+        {
+          costPerCreditInState: { old: existingRule.costPerCreditInState, new: null },
+          costPerCreditOutOfState: { old: existingRule.costPerCreditOutOfState, new: null },
+        },
+        existingRule.id,
+        { designation, designationDisplay: getDisplayName(designation), pricingType: "CPC" }
+      );
+    }
+
     await db
       .delete(pricingRules)
       .where(
@@ -187,6 +264,9 @@ export async function upsertDefaultCPCPricing(
   costPerCreditInState: number,
   costPerCreditOutOfState: number
 ): Promise<CPCPricingRules> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
   try {
     // Check if default rule already exists
     const [existingRule] = await db
@@ -201,15 +281,40 @@ export async function upsertDefaultCPCPricing(
       .limit(1);
 
     if (existingRule) {
+      // Track the old data
+      const oldData = {
+        costPerCreditInState: existingRule.costPerCreditInState,
+        costPerCreditOutOfState: existingRule.costPerCreditOutOfState,
+      };
+      
+      const newData = {
+        costPerCreditInState,
+        costPerCreditOutOfState,
+      };
+      
+      // Compare changes
+      const changes = compareObjects(oldData, newData);
+      
       // Update existing rule
       const [updated] = await db
         .update(pricingRules)
-        .set({
-          costPerCreditInState: costPerCreditInState,
-          costPerCreditOutOfState: costPerCreditOutOfState,
-        })
+        .set(newData)
         .where(eq(pricingRules.id, existingRule.id))
         .returning();
+
+      // Track history for updates only if there are changes
+      if (Object.keys(changes).length > 0 && userData) {
+        await createHistoryEntry(
+          universityId,
+          userData.id,
+          "PRICING_RULE_UPDATE",
+          "PRICING_RULE",
+          changes,
+          updated.id,
+          { designation: null, isDefault: true, pricingType: "CPC" }
+        );
+      }
+
 
       return {
         id: updated.id,
@@ -231,6 +336,22 @@ export async function upsertDefaultCPCPricing(
         costPerCreditOutOfState: costPerCreditOutOfState,
       })
       .returning();
+
+    // Track history for creation
+    if (userData) {
+      await createHistoryEntry(
+        universityId,
+        userData.id,
+        "PRICING_RULE_UPDATE",
+        "PRICING_RULE",
+        {
+          costPerCreditInState: { old: null, new: costPerCreditInState },
+          costPerCreditOutOfState: { old: null, new: costPerCreditOutOfState },
+        },
+        newRule.id,
+        { designation: null, isDefault: true }
+      );
+    }
 
     return {
       id: newRule.id,
@@ -328,6 +449,9 @@ export async function getFlatFeePricingOverrides(
 export async function upsertDefaultFlatFeePricing(
   data: CreateFlatFeePricingRuleRequest
 ): Promise<FlatFeePricingRule> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
   try {
     // Check if default rule already exists
     const [existingRule] = await db
@@ -342,16 +466,43 @@ export async function upsertDefaultFlatFeePricing(
       .limit(1);
 
     if (existingRule) {
+      // Track old data for comparison
+      const oldData = {
+        flatFeeInState: existingRule.flatFeeInState,
+        flatFeeOutOfState: existingRule.flatFeeOutOfState,
+      };
+      
+      const newData = {
+        flatFeeInState: data.flat_fee_in_state,
+        flatFeeOutOfState: data.flat_fee_out_of_state,
+      };
+      
+      // Compare changes
+      const changes = compareObjects(oldData, newData);
+      
       // Update existing rule
       const [updated] = await db
         .update(flatFeePricingRules)
         .set({
-          flatFeeInState: data.flat_fee_in_state,
-          flatFeeOutOfState: data.flat_fee_out_of_state,
+          flatFeeInState: newData.flatFeeInState,
+          flatFeeOutOfState: newData.flatFeeOutOfState,
           updatedAt: new Date().toISOString(),
         })
         .where(eq(flatFeePricingRules.id, existingRule.id))
         .returning();
+
+      // Track history for updates
+      if (Object.keys(changes).length > 0 && userData) {
+        await createHistoryEntry(
+          data.university_id,
+          userData.id,
+          "PRICING_RULE_UPDATE",
+          "PRICING_RULE",
+          changes,
+          updated.id,
+          { designation: null, isDefault: true, pricingType: "FLAT_FEE" }
+        );
+      }
 
       return {
         id: updated.id,
@@ -378,6 +529,22 @@ export async function upsertDefaultFlatFeePricing(
       })
       .returning();
 
+    // Track history for creation
+    if (userData) {
+      await createHistoryEntry(
+        data.university_id,
+        userData.id,
+        "PRICING_RULE_UPDATE",
+        "PRICING_RULE",
+        {
+          flatFeeInState: { old: null, new: newRule.flatFeeInState },
+          flatFeeOutOfState: { old: null, new: newRule.flatFeeOutOfState },
+        },
+        newRule.id,
+        { designation: null, isDefault: true, pricingType: "FLAT_FEE" }
+      );
+    }
+
     return {
       id: newRule.id,
       university_id: newRule.universityId,
@@ -402,6 +569,9 @@ export async function upsertFlatFeePricingOverride(
   designation: DesignationType,
   data: UpdateFlatFeePricingRuleRequest
 ): Promise<FlatFeePricingRule> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
   try {
     // Check if override already exists
     const [existingRule] = await db
@@ -416,17 +586,43 @@ export async function upsertFlatFeePricingOverride(
       .limit(1);
 
     if (existingRule) {
+      // Track old data for comparison
+      const oldData = {
+        flatFeeInState: existingRule.flatFeeInState,
+        flatFeeOutOfState: existingRule.flatFeeOutOfState,
+      };
+      
+      const newData = {
+        flatFeeInState: data.flat_fee_in_state ?? existingRule.flatFeeInState,
+        flatFeeOutOfState: data.flat_fee_out_of_state ?? existingRule.flatFeeOutOfState,
+      };
+      
+      // Compare changes
+      const changes = compareObjects(oldData, newData);
+      
       // Update existing override
       const [updated] = await db
         .update(flatFeePricingRules)
         .set({
-          flatFeeInState: data.flat_fee_in_state ?? existingRule.flatFeeInState,
-          flatFeeOutOfState:
-            data.flat_fee_out_of_state ?? existingRule.flatFeeOutOfState,
+          flatFeeInState: newData.flatFeeInState,
+          flatFeeOutOfState: newData.flatFeeOutOfState,
           updatedAt: new Date().toISOString(),
         })
         .where(eq(flatFeePricingRules.id, existingRule.id))
         .returning();
+
+      // Track history for updates
+      if (Object.keys(changes).length > 0 && userData) {
+        await createHistoryEntry(
+          universityId,
+          userData.id,
+          "PRICING_RULE_UPDATE",
+          "PRICING_RULE",
+          changes,
+          updated.id,
+          { designation, designationDisplay: getDisplayName(designation), pricingType: "FLAT_FEE" }
+        );
+      }
 
       return {
         id: updated.id,
@@ -453,6 +649,22 @@ export async function upsertFlatFeePricingOverride(
       })
       .returning();
 
+    // Track history for creation
+    if (userData) {
+      await createHistoryEntry(
+        universityId,
+        userData.id,
+        "PRICING_RULE_ADD",
+        "PRICING_RULE",
+        {
+          flatFeeInState: { old: null, new: newRule.flatFeeInState },
+          flatFeeOutOfState: { old: null, new: newRule.flatFeeOutOfState },
+        },
+        newRule.id,
+        { designation, designationDisplay: getDisplayName(designation), pricingType: "FLAT_FEE" }
+      );
+    }
+
     return {
       id: newRule.id,
       university_id: newRule.universityId,
@@ -476,7 +688,38 @@ export async function deleteFlatFeePricingOverride(
   universityId: string,
   designation: DesignationType
 ): Promise<void> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
   try {
+    // Fetch the rule being deleted to track history
+    const [existingRule] = await db
+      .select()
+      .from(flatFeePricingRules)
+      .where(
+        and(
+          eq(flatFeePricingRules.universityId, universityId),
+          eq(flatFeePricingRules.designation, designation)
+        )
+      )
+      .limit(1);
+
+    if (existingRule && userData) {
+      // Track history for deletion
+      await createHistoryEntry(
+        universityId,
+        userData.id,
+        "PRICING_RULE_DELETE",
+        "PRICING_RULE",
+        {
+          flatFeeInState: { old: existingRule.flatFeeInState, new: null },
+          flatFeeOutOfState: { old: existingRule.flatFeeOutOfState, new: null },
+        },
+        existingRule.id,
+        { designation, designationDisplay: getDisplayName(designation), pricingType: "FLAT_FEE" }
+      );
+    }
+
     await db
       .delete(flatFeePricingRules)
       .where(

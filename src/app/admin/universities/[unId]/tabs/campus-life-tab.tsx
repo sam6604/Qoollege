@@ -378,10 +378,9 @@ export default function CampusLifeTab({
             : athletic
         );
       } else {
-        // Add new athletic
-        const newId = Date.now();
+        // Add new athletic with temporary UUID
         const athleticToAdd: Athletic = {
-          id: newId.toString(),
+          id: `temp-${crypto.randomUUID()}`,
           title: newAthletic.title || "",
           gender: newAthletic.gender || "Male",
           division: newAthletic.division || "",
@@ -452,10 +451,9 @@ export default function CampusLifeTab({
               : extracurricular
         );
       } else {
-        // Add new extracurricular
-        const newId = Date.now();
+        // Add new extracurricular with temporary UUID
         const extracurricularToAdd: Extracurricular = {
-          id: newId.toString(),
+          id: `temp-${crypto.randomUUID()}`,
           title: newExtracurricular.title || "",
         };
         updatedExtracurriculars = [
