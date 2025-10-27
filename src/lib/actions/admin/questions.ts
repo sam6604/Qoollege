@@ -220,3 +220,158 @@ export async function updateQuestionStatus(id: string, status: "PUBLISHED" | "DR
     };
   }
 }
+
+/**
+ * Assign specific questions to a staff member
+ */
+export async function assignQuestions(
+  questionIds: string[],
+  staffId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // Update questions with staff userId
+    for (const questionId of questionIds) {
+      await db
+        .update(questions)
+        .set({ 
+          userId: staffId,
+          updatedAt: new Date().toISOString()
+        })
+        .where(eq(questions.id, questionId));
+    }
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to assign questions"
+    };
+  }
+}
+
+/**
+ * Assign questions by filter criteria to a staff member
+ */
+export async function assignQuestionsByFilter(
+  filters: QuestionFilters,
+  staffId: string
+): Promise<{ success: boolean; error?: string; count?: number }> {
+  try {
+    // Build where conditions (reuse logic from getQuestionsWithFilters)
+    const conditions = [isNull(questions.deletedAt)];
+
+    const {
+      search,
+      test_type,
+      subject,
+      category,
+      difficulty,
+      status,
+      needs_cal,
+    } = filters;
+
+    // Add search condition for question text
+    if (search) {
+      conditions.push(
+        ilike(
+          sql`CAST(${questions.content}->>'question_text' AS TEXT)`,
+          `%${search}%`
+        )
+      );
+    }
+
+    // Add filter conditions
+    if (test_type) {
+      if (Array.isArray(test_type)) {
+        if (test_type.length > 0) {
+          if (test_type.length === 1) {
+            conditions.push(eq(questions.testType, test_type[0] as any));
+          } else {
+            conditions.push(inArray(questions.testType, test_type as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.testType, test_type as any));
+      }
+    }
+    if (subject) {
+      if (Array.isArray(subject)) {
+        if (subject.length > 0) {
+          if (subject.length === 1) {
+            conditions.push(eq(questions.subject, subject[0] as any));
+          } else {
+            conditions.push(inArray(questions.subject, subject as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.subject, subject as any));
+      }
+    }
+    if (category) {
+      if (Array.isArray(category)) {
+        if (category.length > 0) {
+          if (category.length === 1) {
+            conditions.push(eq(questions.category, category[0]));
+          } else {
+            conditions.push(inArray(questions.category, category as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.category, category));
+      }
+    }
+    if (difficulty) {
+      if (Array.isArray(difficulty)) {
+        if (difficulty.length > 0) {
+          if (difficulty.length === 1) {
+            conditions.push(eq(questions.difficulty, difficulty[0] as any));
+          } else {
+            conditions.push(inArray(questions.difficulty, difficulty as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.difficulty, difficulty as any));
+      }
+    }
+    if (status) {
+      if (Array.isArray(status)) {
+        if (status.length > 0) {
+          if (status.length === 1) {
+            conditions.push(eq(questions.status, status[0] as any));
+          } else {
+            conditions.push(inArray(questions.status, status as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.status, status as any));
+      }
+    }
+    if (needs_cal !== undefined) {
+      conditions.push(eq(questions.needsCal, needs_cal));
+    }
+
+    // Update all matching questions
+    const result = await db
+      .update(questions)
+      .set({ 
+        userId: staffId,
+        updatedAt: new Date().toISOString()
+      })
+      .where(and(...conditions));
+
+    // Get count of updated questions
+    const countResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(questions)
+      .where(and(...conditions));
+
+    const count = countResult[0]?.count || 0;
+
+    return { success: true, count };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to assign questions"
+    };
+  }
+}

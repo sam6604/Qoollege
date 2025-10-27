@@ -904,6 +904,16 @@ export function QuestionsTable({
         open={isAssignDialogOpen}
         onClose={() => setIsAssignDialogOpen(false)}
         selectedQuestions={Object.keys(rowSelection)}
+        selectAll={selectAll}
+        filters={{
+          search: debouncedSearchQuery || undefined,
+          test_type: testType.length > 0 ? testType : undefined,
+          subject: subject.length > 0 ? subject : undefined,
+          category: category.length > 0 ? category : undefined,
+          difficulty: difficulty.length > 0 ? difficulty : undefined,
+          status: status.length > 0 ? status : undefined,
+          needs_cal: needsCal !== "" ? needsCal === "true" : undefined,
+        }}
         onAssignSuccess={handleAssignSuccess}
       />
     </div>
