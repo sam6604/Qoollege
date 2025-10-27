@@ -12,7 +12,7 @@ import {
   type ColumnDef,
   type SortingState,
 } from "@tanstack/react-table";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -30,6 +30,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { ChevronRight } from "lucide-react";
 
 interface QuestionData {
   id: string;
@@ -101,6 +102,12 @@ export function QuestionsTable({
   const router = useRouter();
   const pathname = usePathname();
   const [sorting, setSorting] = useState<SortingState>([]);
+  const [mounted, setMounted] = useState(false);
+  
+  // Row selection state - initialize empty to avoid hydration mismatch
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  // Track if all questions are selected (across all pages)
+  const [selectAll, setSelectAll] = useState(false);
 
   // Individual state variables for each filter - initialize from currentFilters
   const [testType, setTestType] = useState<string[]>(Array.isArray(currentFilters.test_type) ? currentFilters.test_type : currentFilters.test_type ? [currentFilters.test_type] : []);
@@ -118,6 +125,42 @@ export function QuestionsTable({
   const currentPage = Math.floor((currentFilters.skip || 0) / (currentFilters.limit || 10)) + 1;
   const pageSize = currentFilters.limit || 10;
   const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Handle localStorage persistence
+  useEffect(() => {
+    // Load from localStorage on mount
+    const storedSelection = localStorage.getItem('selectedQuestions');
+    const storedSelectAll = localStorage.getItem('selectAllQuestions');
+    
+    if (storedSelection) {
+      try {
+        const parsed = JSON.parse(storedSelection);
+        setRowSelection(parsed);
+      } catch (e) {
+        console.error('Failed to parse stored selection:', e);
+      }
+    }
+    
+    if (storedSelectAll === 'true') {
+      setSelectAll(true);
+    }
+    
+    setMounted(true);
+  }, []);
+
+  // Persist to localStorage whenever rowSelection changes (only after mount)
+  useEffect(() => {
+    if (mounted) {
+      localStorage.setItem('selectedQuestions', JSON.stringify(rowSelection));
+    }
+  }, [rowSelection, mounted]);
+
+  // Persist selectAll state
+  useEffect(() => {
+    if (mounted) {
+      localStorage.setItem('selectAllQuestions', selectAll.toString());
+    }
+  }, [selectAll, mounted]);
 
   // Update URL when filters change
   useEffect(() => {
@@ -226,8 +269,102 @@ export function QuestionsTable({
     router.push(newUrl);
   }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, pageSize, pathname, router]);
 
+  // Calculate selected count
+  const selectedCount = selectAll ? totalCount : Object.keys(rowSelection).length;
+  
+  // Check if filters are active
+  const hasActiveFilters = () => {
+    return debouncedSearchQuery || 
+           testType.length > 0 || 
+           subject.length > 0 || 
+           category.length > 0 || 
+           difficulty.length > 0 || 
+           status.length > 0 || 
+           needsCal !== "";
+  };
+
+  const handleAssignQuestions = () => {
+    const selectedIds = Object.keys(rowSelection);
+    
+    if (selectAll) {
+      // All questions across pages are selected
+      if (hasActiveFilters()) {
+        // Send filter data for filtered questions
+        const filterData = {
+          search: debouncedSearchQuery || undefined,
+          test_type: testType.length > 0 ? testType : undefined,
+          subject: subject.length > 0 ? subject : undefined,
+          category: category.length > 0 ? category : undefined,
+          difficulty: difficulty.length > 0 ? difficulty : undefined,
+          status: status.length > 0 ? status : undefined,
+          needs_cal: needsCal || undefined,
+        };
+        
+        // Remove undefined values
+        const cleanedFilters = Object.fromEntries(
+          Object.entries(filterData).filter(([_, value]) => value !== undefined)
+        );
+        
+        console.log("Assigning all filtered questions with filters:", cleanedFilters, "Total count:", totalCount);
+      } else {
+        // No filters - send "all"
+        console.log("Assigning ALL questions (no filters) - Total count:", totalCount);
+      }
+    } else {
+      // Specific questions are selected - send question IDs
+      console.log("Selected question IDs:", selectedIds, "Count:", selectedIds.length);
+    }
+    // TODO: Implement actual assignment logic
+  };
+
   const columns = useMemo<ColumnDef<QuestionData>[]>(
     () => [
+      {
+        id: "select",
+        header: ({ table }) => {
+          const currentPageSelected = table.getIsAllPageRowsSelected() || 
+                                     (table.getIsSomePageRowsSelected() && "indeterminate");
+          
+          return (
+            <Checkbox
+              checked={selectAll || currentPageSelected}
+              onCheckedChange={(value) => {
+                const isChecked = !!value;
+                setSelectAll(isChecked);
+                if (!isChecked) {
+                  // Clear all selections
+                  setRowSelection({});
+                }
+              }}
+              aria-label="Select all"
+            />
+          );
+        },
+        cell: ({ row }) => {
+          // If selectAll is true, show as selected
+          const isSelected = selectAll || row.getIsSelected();
+          
+          return (
+            <Checkbox
+              checked={isSelected}
+              onCheckedChange={(value) => {
+                const isChecked = !!value;
+                // If selectAll is true and user is unchecking, clear selectAll
+                if (selectAll && !isChecked) {
+                  setSelectAll(false);
+                  setRowSelection({});
+                }
+                // If toggling individual checkbox, update row selection
+                if (!selectAll) {
+                  row.toggleSelected(isChecked);
+                }
+              }}
+              aria-label="Select row"
+            />
+          );
+        },
+        enableSorting: false,
+      },
       {
         accessorKey: "content",
         header: "Question Text",
@@ -338,7 +475,7 @@ export function QuestionsTable({
         },
       },
     ],
-    [handleViewQuestion]
+    [handleViewQuestion, selectAll]
   );
 
   const table = useReactTable({
@@ -349,7 +486,11 @@ export function QuestionsTable({
     onSortingChange: setSorting,
     state: {
       sorting,
+      rowSelection,
     },
+    enableRowSelection: true,
+    onRowSelectionChange: setRowSelection,
+    getRowId: (row) => row.id,
   });
 
   return (
@@ -357,6 +498,17 @@ export function QuestionsTable({
       <div className="flex-1">
         <Card>
           <CardContent className="p-6">
+            {/* Assign Questions Button */}
+            {selectedCount > 0 && (
+              <div className="mb-4 flex justify-end">
+                <Button onClick={handleAssignQuestions} className="flex items-center gap-2">
+                  <ChevronRight className="h-4 w-4" />
+                  Assign {selectedCount} {selectedCount === 1 ? "Question" : "Questions"}
+
+                </Button>
+              </div>
+            )}
+            
             {/* Search and Filters */}
             <div className="flex flex-col items-center justify-between sm:flex-row gap-4 mb-6 mt-4">
               <div className="flex flex-wrap gap-2 items-center">
@@ -643,8 +795,21 @@ export function QuestionsTable({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </div>
-              <div className="text-sm text-muted-foreground">
-                {totalCount} Total Questions
+              <div className="flex items-center gap-4">
+                {hasActiveFilters() && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={clearAllFilters}
+                    className="h-8 text-xs text-muted-foreground hover:text-destructive"
+                  >
+                    <X className="h-3 w-3 mr-1" />
+                    Clear All ({getActiveFiltersCount()})
+                  </Button>
+                )}
+                <div className="text-sm text-muted-foreground">
+                  {totalCount} Total Questions
+                </div>
               </div>
             </div>
 
@@ -684,7 +849,17 @@ export function QuestionsTable({
                         key={row.id}
                         data-state={row.getIsSelected() && "selected"}
                         className="cursor-pointer hover:bg-muted/50"
-                        onClick={() => handleViewQuestion(row.original.id)}
+                        onClick={(e) => {
+                          // Don't navigate if clicking on checkbox or its wrapper
+                          const target = e.target as HTMLElement;
+                          const isCheckbox = target.closest('input[type="checkbox"]') || 
+                                            target.closest('button[role="checkbox"]') ||
+                                            target.tagName === 'BUTTON' ||
+                                            target.tagName === 'INPUT';
+                          if (!isCheckbox) {
+                            handleViewQuestion(row.original.id);
+                          }
+                        }}
                       >
                         {row.getVisibleCells().map((cell) => (
                           <TableCell key={cell.id} className="text-sm">

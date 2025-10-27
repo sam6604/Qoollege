@@ -418,6 +418,7 @@ export const questions = pgTable("questions", {
   subject: subject().notNull(),
   category: varchar({ length: 100 }),
   difficulty: difficulty().notNull(),
+  userId: uuid("user_id"),
   tags: json(),
   status: questionstatus().notNull(),
   needsCal: boolean("needs_cal").notNull(),
@@ -425,7 +426,15 @@ export const questions = pgTable("questions", {
   createdAt: timestamp("created_at", { mode: "string" }).notNull(),
   updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
   deletedAt: timestamp("deleted_at", { mode: "string" }),
-});
+}, 
+(table) => [
+  foreignKey({
+    columns: [table.userId],
+    foreignColumns: [user.id],
+    name: "questions_user_id_fkey",
+  }),
+]
+);
 
 export const recommendation = pgTable(
   "recommendation",
