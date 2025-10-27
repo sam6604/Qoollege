@@ -268,10 +268,15 @@ export async function getAllRecommendationsForUser(userId: string) {
     // Create university lookup map
     const universityMap = new Map(allUniversities.map((u) => [u.id, u]));
 
-    // 4. Process each recommendation using pre-fetched data
+    // 4. Data validation: Filter only recommendations that exist in recToUnisMap
+    const validRecommendations = allRecommendations.filter((rec) =>
+      recToUnisMap.has(rec.id)
+    );
+
+    // 5. Process each recommendation using pre-fetched data
     const processedRecommendations: RecommendationEntry[] = [];
 
-    for (const rec of allRecommendations) {
+    for (const rec of validRecommendations) {
       const statusMessage = getUserMessage(rec.status);
       const isError = isErrorStatus(rec.status);
       const isSuccess = [
@@ -325,7 +330,7 @@ export async function getAllRecommendationsForUser(userId: string) {
     return {
       status: "success",
       user_id: userId,
-      total_recommendations: processedRecommendations.length,
+      total_recommendations: validRecommendations.length,
       recommendations: processedRecommendations,
     };
   })());
