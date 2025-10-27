@@ -13,11 +13,14 @@ export default async function TestQuestionsPage({
   const search = typeof params.search === "string" ? params.search : undefined;
   const skip = params.skip ? Number(params.skip) : 0;
   const limit = params.limit ? Number(params.limit) : 100;
-  const test_type = params.test_type ? String(params.test_type) : undefined;
-  const subject = params.subject ? String(params.subject) : undefined;
-  const category = params.category ? String(params.category) : undefined;
-  const difficulty = params.difficulty ? String(params.difficulty) : undefined;
-  const status = params.status ? String(params.status) : undefined;
+  
+  // Handle array parameters for multi-select filters
+  const test_type = Array.isArray(params.test_type) ? params.test_type : params.test_type ? [params.test_type] : undefined;
+  const subject = Array.isArray(params.subject) ? params.subject : params.subject ? [params.subject] : undefined;
+  const category = Array.isArray(params.category) ? params.category : params.category ? [params.category] : undefined;
+  const difficulty = Array.isArray(params.difficulty) ? params.difficulty : params.difficulty ? [params.difficulty] : undefined;
+  const status = Array.isArray(params.status) ? params.status : params.status ? [params.status] : undefined;
+  
   const needs_cal =
     params.needs_cal === "true"
       ? true

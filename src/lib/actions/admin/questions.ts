@@ -2,17 +2,17 @@
 
 import { db } from "@/db/db";
 import { questions } from "@/db/schema";
-import { and, eq, ilike, sql, isNull, desc, asc } from "drizzle-orm";
+import { and, eq, ilike, sql, isNull, desc, asc, inArray } from "drizzle-orm";
 
 export interface QuestionFilters {
   search?: string;
   skip?: number;
   limit?: number;
-  test_type?: string;
-  subject?: string;
-  category?: string;
-  difficulty?: string;
-  status?: string;
+  test_type?: string | string[];
+  subject?: string | string[];
+  category?: string | string[];
+  difficulty?: string | string[];
+  status?: string | string[];
   needs_cal?: boolean;
 }
 
@@ -66,19 +66,70 @@ export async function getQuestionsWithFilters(
 
   // Add filter conditions
   if (test_type) {
-    conditions.push(eq(questions.testType, test_type as any));
+    if (Array.isArray(test_type)) {
+      if (test_type.length > 0) {
+        // Use inArray for multiple values, eq for single value to prevent enum errors
+        if (test_type.length === 1) {
+          conditions.push(eq(questions.testType, test_type[0] as any));
+        } else {
+          conditions.push(inArray(questions.testType, test_type as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.testType, test_type as any));
+    }
   }
   if (subject) {
-    conditions.push(eq(questions.subject, subject as any));
+    if (Array.isArray(subject)) {
+      if (subject.length > 0) {
+        if (subject.length === 1) {
+          conditions.push(eq(questions.subject, subject[0] as any));
+        } else {
+          conditions.push(inArray(questions.subject, subject as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.subject, subject as any));
+    }
   }
   if (category) {
-    conditions.push(eq(questions.category, category));
+    if (Array.isArray(category)) {
+      if (category.length > 0) {
+        if (category.length === 1) {
+          conditions.push(eq(questions.category, category[0]));
+        } else {
+          conditions.push(inArray(questions.category, category as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.category, category));
+    }
   }
   if (difficulty) {
-    conditions.push(eq(questions.difficulty, difficulty as any));
+    if (Array.isArray(difficulty)) {
+      if (difficulty.length > 0) {
+        if (difficulty.length === 1) {
+          conditions.push(eq(questions.difficulty, difficulty[0] as any));
+        } else {
+          conditions.push(inArray(questions.difficulty, difficulty as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.difficulty, difficulty as any));
+    }
   }
   if (status) {
-    conditions.push(eq(questions.status, status as any));
+    if (Array.isArray(status)) {
+      if (status.length > 0) {
+        if (status.length === 1) {
+          conditions.push(eq(questions.status, status[0] as any));
+        } else {
+          conditions.push(inArray(questions.status, status as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.status, status as any));
+    }
   }
   if (needs_cal !== undefined) {
     conditions.push(eq(questions.needsCal, needs_cal));

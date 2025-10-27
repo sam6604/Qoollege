@@ -6,11 +6,11 @@ interface QuestionsListProps {
     search?: string;
     skip?: number;
     limit?: number;
-    test_type?: string;
-    subject?: string;
-    category?: string;
-    difficulty?: string;
-    status?: string;
+    test_type?: string | string[];
+    subject?: string | string[];
+    category?: string | string[];
+    difficulty?: string | string[];
+    status?: string | string[];
     needs_cal?: boolean;
   };
 }

@@ -27,8 +27,9 @@ import {
   DropdownMenuTrigger,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 
 interface QuestionData {
   id: string;
@@ -49,11 +50,11 @@ interface QuestionFilters {
   search?: string;
   skip?: number;
   limit?: number;
-  test_type?: string;
-  subject?: string;
-  category?: string;
-  difficulty?: string;
-  status?: string;
+  test_type?: string | string[];
+  subject?: string | string[];
+  category?: string | string[];
+  difficulty?: string | string[];
+  status?: string | string[];
   needs_cal?: boolean;
 }
 
@@ -102,11 +103,11 @@ export function QuestionsTable({
   const [sorting, setSorting] = useState<SortingState>([]);
 
   // Individual state variables for each filter - initialize from currentFilters
-  const [testType, setTestType] = useState<string>(currentFilters.test_type || "");
-  const [subject, setSubject] = useState<string>(currentFilters.subject || "");
-  const [category, setCategory] = useState<string>(currentFilters.category || "");
-  const [difficulty, setDifficulty] = useState<string>(currentFilters.difficulty || "");
-  const [status, setStatus] = useState<string>(currentFilters.status || "");
+  const [testType, setTestType] = useState<string[]>(Array.isArray(currentFilters.test_type) ? currentFilters.test_type : currentFilters.test_type ? [currentFilters.test_type] : []);
+  const [subject, setSubject] = useState<string[]>(Array.isArray(currentFilters.subject) ? currentFilters.subject : currentFilters.subject ? [currentFilters.subject] : []);
+  const [category, setCategory] = useState<string[]>(Array.isArray(currentFilters.category) ? currentFilters.category : currentFilters.category ? [currentFilters.category] : []);
+  const [difficulty, setDifficulty] = useState<string[]>(Array.isArray(currentFilters.difficulty) ? currentFilters.difficulty : currentFilters.difficulty ? [currentFilters.difficulty] : []);
+  const [status, setStatus] = useState<string[]>(Array.isArray(currentFilters.status) ? currentFilters.status : currentFilters.status ? [currentFilters.status] : []);
   const [needsCal, setNeedsCal] = useState<string>(
     currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
   );
@@ -123,11 +124,11 @@ export function QuestionsTable({
     const params = new URLSearchParams();
     
     if (debouncedSearchQuery) params.set("search", debouncedSearchQuery);
-    if (testType) params.set("test_type", testType);
-    if (subject) params.set("subject", subject);
-    if (category) params.set("category", category);
-    if (difficulty) params.set("difficulty", difficulty);
-    if (status) params.set("status", status);
+    if (testType.length > 0) testType.forEach(value => params.append("test_type", value));
+    if (subject.length > 0) subject.forEach(value => params.append("subject", value));
+    if (category.length > 0) category.forEach(value => params.append("category", value));
+    if (difficulty.length > 0) difficulty.forEach(value => params.append("difficulty", value));
+    if (status.length > 0) status.forEach(value => params.append("status", value));
     if (needsCal) params.set("needs_cal", needsCal);
     
     // Reset to first page when filters change
@@ -145,19 +146,19 @@ export function QuestionsTable({
   const clearFilter = (filterType: string) => {
     switch (filterType) {
       case "test_type":
-        setTestType("");
+        setTestType([]);
         break;
       case "subject":
-        setSubject("");
+        setSubject([]);
         break;
       case "category":
-        setCategory("");
+        setCategory([]);
         break;
       case "difficulty":
-        setDifficulty("");
+        setDifficulty([]);
         break;
       case "status":
-        setStatus("");
+        setStatus([]);
         break;
       case "needs_cal":
         setNeedsCal("");
@@ -166,28 +167,31 @@ export function QuestionsTable({
   };
 
   const clearAllFilters = () => {
-    setTestType("");
-    setSubject("");
-    setCategory("");
-    setDifficulty("");
-    setStatus("");
+    setTestType([]);
+    setSubject([]);
+    setCategory([]);
+    setDifficulty([]);
+    setStatus([]);
     setNeedsCal("");
     setQuestionSearch("");
   };
 
   const getActiveFiltersCount = () => {
     let count = 0;
-    if (testType) count++;
-    if (subject) count++;
-    if (category) count++;
-    if (difficulty) count++;
-    if (status) count++;
+    if (testType.length > 0) count++;
+    if (subject.length > 0) count++;
+    if (category.length > 0) count++;
+    if (difficulty.length > 0) count++;
+    if (status.length > 0) count++;
     if (needsCal) count++;
     if (questionSearch) count++;
     return count;
   };
 
-  const getFilterCount = (filterValue: string) => {
+  const getFilterCount = (filterValue: string | string[]) => {
+    if (Array.isArray(filterValue)) {
+      return filterValue.length;
+    }
     return filterValue ? 1 : 0;
   };
 
@@ -208,11 +212,11 @@ export function QuestionsTable({
     const params = new URLSearchParams();
     
     if (debouncedSearchQuery) params.set("search", debouncedSearchQuery);
-    if (testType) params.set("test_type", testType);
-    if (subject) params.set("subject", subject);
-    if (category) params.set("category", category);
-    if (difficulty) params.set("difficulty", difficulty);
-    if (status) params.set("status", status);
+    if (testType.length > 0) testType.forEach(value => params.append("test_type", value));
+    if (subject.length > 0) subject.forEach(value => params.append("subject", value));
+    if (category.length > 0) category.forEach(value => params.append("category", value));
+    if (difficulty.length > 0) difficulty.forEach(value => params.append("difficulty", value));
+    if (status.length > 0) status.forEach(value => params.append("status", value));
     if (needsCal) params.set("needs_cal", needsCal);
     
     params.set("skip", newSkip.toString());
@@ -375,7 +379,7 @@ export function QuestionsTable({
                       className="text-xs relative"
                     >
                       Test Type
-                      {testType && (
+                      {testType.length > 0 && (
                         <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                           {getFilterCount(testType)}
                         </span>
@@ -383,20 +387,30 @@ export function QuestionsTable({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-48">
-                    <RadioGroup value={testType} onValueChange={setTestType} className="p-2">
+                    <div className="p-2">
                       {TEST_TYPE_OPTIONS.map((option) => (
                         <div key={option} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option} id={`test-type-${option}`} />
+                          <Checkbox
+                            id={`test-type-${option}`}
+                            checked={testType.includes(option)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setTestType([...testType, option]);
+                              } else {
+                                setTestType(testType.filter(v => v !== option));
+                              }
+                            }}
+                          />
                           <Label htmlFor={`test-type-${option}`} className="text-sm cursor-pointer">
                             {option}
                           </Label>
                         </div>
                       ))}
-                    </RadioGroup>
-                    {testType && (
+                    </div>
+                    {testType.length > 0 && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setTestType("")}>
+                        <DropdownMenuItem onClick={() => setTestType([])}>
                           Clear filters
                         </DropdownMenuItem>
                       </>
@@ -412,7 +426,7 @@ export function QuestionsTable({
                       className="text-xs relative"
                     >
                       Subject
-                      {subject && (
+                      {subject.length > 0 && (
                         <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                           {getFilterCount(subject)}
                         </span>
@@ -420,20 +434,30 @@ export function QuestionsTable({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-48">
-                    <RadioGroup value={subject} onValueChange={setSubject} className="p-2">
+                    <div className="p-2">
                       {SUBJECT_OPTIONS.map((option) => (
                         <div key={option} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option} id={`subject-${option}`} />
+                          <Checkbox
+                            id={`subject-${option}`}
+                            checked={subject.includes(option)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setSubject([...subject, option]);
+                              } else {
+                                setSubject(subject.filter(v => v !== option));
+                              }
+                            }}
+                          />
                           <Label htmlFor={`subject-${option}`} className="text-sm cursor-pointer">
                             {option}
                           </Label>
                         </div>
                       ))}
-                    </RadioGroup>
-                    {subject && (
+                    </div>
+                    {subject.length > 0 && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setSubject("")}>
+                        <DropdownMenuItem onClick={() => setSubject([])}>
                           Clear filters
                         </DropdownMenuItem>
                       </>
@@ -449,7 +473,7 @@ export function QuestionsTable({
                       className="text-xs relative"
                     >
                       Category
-                      {category && (
+                      {category.length > 0 && (
                         <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                           {getFilterCount(category)}
                         </span>
@@ -457,20 +481,30 @@ export function QuestionsTable({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-64 max-h-60 overflow-y-auto">
-                    <RadioGroup value={category} onValueChange={setCategory} className="p-2">
+                    <div className="p-2">
                       {CATEGORY_OPTIONS.map((option) => (
                         <div key={option} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option} id={`category-${option}`} />
+                          <Checkbox
+                            id={`category-${option}`}
+                            checked={category.includes(option)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setCategory([...category, option]);
+                              } else {
+                                setCategory(category.filter(v => v !== option));
+                              }
+                            }}
+                          />
                           <Label htmlFor={`category-${option}`} className="text-sm cursor-pointer">
                             {option}
                           </Label>
                         </div>
                       ))}
-                    </RadioGroup>
-                    {category && (
+                    </div>
+                    {category.length > 0 && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setCategory("")}>
+                        <DropdownMenuItem onClick={() => setCategory([])}>
                           Clear filters
                         </DropdownMenuItem>
                       </>
@@ -486,7 +520,7 @@ export function QuestionsTable({
                       className="text-xs relative"
                     >
                       Difficulty
-                      {difficulty && (
+                      {difficulty.length > 0 && (
                         <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                           {getFilterCount(difficulty)}
                         </span>
@@ -494,20 +528,30 @@ export function QuestionsTable({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-48">
-                    <RadioGroup value={difficulty} onValueChange={setDifficulty} className="p-2">
+                    <div className="p-2">
                       {DIFFICULTY_OPTIONS.map((option) => (
                         <div key={option} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option} id={`difficulty-${option}`} />
+                          <Checkbox
+                            id={`difficulty-${option}`}
+                            checked={difficulty.includes(option)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setDifficulty([...difficulty, option]);
+                              } else {
+                                setDifficulty(difficulty.filter(v => v !== option));
+                              }
+                            }}
+                          />
                           <Label htmlFor={`difficulty-${option}`} className="text-sm cursor-pointer">
                             {option}
                           </Label>
                         </div>
                       ))}
-                    </RadioGroup>
-                    {difficulty && (
+                    </div>
+                    {difficulty.length > 0 && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setDifficulty("")}>
+                        <DropdownMenuItem onClick={() => setDifficulty([])}>
                           Clear filters
                         </DropdownMenuItem>
                       </>
@@ -523,7 +567,7 @@ export function QuestionsTable({
                       className="text-xs relative"
                     >
                       Status
-                      {status && (
+                      {status.length > 0 && (
                         <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
                           {getFilterCount(status)}
                         </span>
@@ -531,20 +575,30 @@ export function QuestionsTable({
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-48">
-                    <RadioGroup value={status} onValueChange={setStatus} className="p-2">
+                    <div className="p-2">
                       {STATUS_OPTIONS.map((option) => (
                         <div key={option} className="flex items-center space-x-2">
-                          <RadioGroupItem value={option} id={`status-${option}`} />
+                          <Checkbox
+                            id={`status-${option}`}
+                            checked={status.includes(option)}
+                            onCheckedChange={(checked) => {
+                              if (checked) {
+                                setStatus([...status, option]);
+                              } else {
+                                setStatus(status.filter(v => v !== option));
+                              }
+                            }}
+                          />
                           <Label htmlFor={`status-${option}`} className="text-sm cursor-pointer">
                             {option}
                           </Label>
                         </div>
                       ))}
-                    </RadioGroup>
-                    {status && (
+                    </div>
+                    {status.length > 0 && (
                       <>
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => setStatus("")}>
+                        <DropdownMenuItem onClick={() => setStatus([])}>
                           Clear filters
                         </DropdownMenuItem>
                       </>
