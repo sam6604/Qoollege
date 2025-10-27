@@ -164,6 +164,10 @@ export async function getUniversityHistory(
       count: results.length,
       results: results.map((r) => ({
         ...r,
+        changeType: r.changeType as ChangeType,
+        entityType: r.entityType as EntityType,
+        fieldChanges: r.fieldChanges as Record<string, FieldChange>,
+        metadata: r.metadata as Record<string, any> | null,
         userName: r.userName || undefined,
         userEmail: r.userEmail || undefined,
       })),

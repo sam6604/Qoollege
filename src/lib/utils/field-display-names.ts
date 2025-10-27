@@ -72,7 +72,6 @@ export const FIELD_DISPLAY_NAMES: Record<string, string> = {
 
   // Athletics fields
   gender: "Gender",
-  division: "Division",
   athletics: "Athletics",
 
   // Extracurricular fields
@@ -82,8 +81,6 @@ export const FIELD_DISPLAY_NAMES: Record<string, string> = {
   designation: "Designation",
   costPerCreditInState: "Cost Per Credit In-State",
   costPerCreditOutOfState: "Cost Per Credit Out-of-State",
-  flatFeeInState: "Flat Fee In-State",
-  flatFeeOutOfState: "Flat Fee Out-of-State",
 };
 
 /**

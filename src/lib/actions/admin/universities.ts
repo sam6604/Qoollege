@@ -28,6 +28,7 @@ import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
 import { compareObjects } from "@/lib/utils/history-helpers";
+import type { ChangeType, EntityType, FieldChange } from "@/types/university-history";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -813,9 +814,9 @@ export async function updateUniversity(
     const historyEntries: Array<{
       universityId: string;
       userId: string;
-      changeType: string;
-      entityType: string;
-      fieldChanges: Record<string, { old: any; new: any }>;
+      changeType: ChangeType;
+      entityType: EntityType;
+      fieldChanges: Record<string, FieldChange>;
       entityId?: string | null;
       metadata?: Record<string, any> | null;
     }> = [];
@@ -1250,7 +1251,15 @@ export async function requestApproval(universityIds: string[]) {
   }
 
   try {
-    const historyEntries: any[] = [];
+    const historyEntries: Array<{
+      universityId: string;
+      userId: string;
+      changeType: ChangeType;
+      entityType: EntityType;
+      fieldChanges: Record<string, FieldChange>;
+      entityId?: string | null;
+      metadata?: Record<string, any> | null;
+    }> = [];
 
     for (const universityId of universityIds) {
       // Fetch current status before updating
@@ -1318,7 +1327,15 @@ export async function approveUniversities(universityIds: string[]) {
   }
 
   try {
-    const historyEntries: any[] = [];
+    const historyEntries: Array<{
+      universityId: string;
+      userId: string;
+      changeType: ChangeType;
+      entityType: EntityType;
+      fieldChanges: Record<string, FieldChange>;
+      entityId?: string | null;
+      metadata?: Record<string, any> | null;
+    }> = [];
 
     for (const universityId of universityIds) {
       // Fetch current status before updating
@@ -1388,7 +1405,15 @@ export async function rejectUniversities(universityIds: string[]) {
   }
 
   try {
-    const historyEntries: any[] = [];
+    const historyEntries: Array<{
+      universityId: string;
+      userId: string;
+      changeType: ChangeType;
+      entityType: EntityType;
+      fieldChanges: Record<string, FieldChange>;
+      entityId?: string | null;
+      metadata?: Record<string, any> | null;
+    }> = [];
 
     for (const universityId of universityIds) {
       // Fetch current status before updating
