@@ -46,6 +46,12 @@ interface QuestionData {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  assignedUser?: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
 }
 
 interface QuestionFilters {
@@ -453,6 +459,22 @@ export function QuestionsTable({
             <Badge variant="outline" className={`${className} text-xs`}>
               {needsCal ? "Yes" : "False"}
             </Badge>
+          );
+        },
+      },
+      {
+        accessorKey: "assignedUser",
+        header: "Assigned To",
+        cell: ({ getValue }) => {
+          const assignedUser = getValue() as QuestionData["assignedUser"];
+          return (
+            <div className="text-sm">
+              {assignedUser?.email ? (
+                <span className="text-muted-foreground">{assignedUser.email}</span>
+              ) : (
+                <span className="text-muted-foreground">Unassigned</span>
+              )}
+            </div>
           );
         },
       },

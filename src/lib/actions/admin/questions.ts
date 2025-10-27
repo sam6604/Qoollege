@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db/db";
-import { questions } from "@/db/schema";
+import { questions, user } from "@/db/schema";
 import { and, eq, ilike, sql, isNull, desc, asc, inArray } from "drizzle-orm";
 
 export interface QuestionFilters {
@@ -29,6 +29,12 @@ export interface QuestionData {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  assignedUser?: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
 }
 
 export interface QuestionsResponse {
@@ -143,29 +149,44 @@ export async function getQuestionsWithFilters(
 
   const totalCount = countResult[0]?.count || 0;
 
-  // Get questions data
+  // Get questions data with user join
   const questionsData = await db
-    .select()
+    .select({
+      questions: questions,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      },
+    })
     .from(questions)
+    .leftJoin(user, eq(questions.userId, user.id))
     .where(and(...conditions))
     .orderBy(desc(questions.createdAt))
     .limit(limit)
     .offset(skip);
 
   // Transform data to match expected format
-  const transformedData: QuestionData[] = questionsData.map((q) => ({
-    id: q.id,
-    content: q.content,
-    testType: q.testType,
-    subject: q.subject,
-    category: q.category,
-    difficulty: q.difficulty,
-    tags: q.tags,
-    status: q.status,
-    needsCal: q.needsCal,
-    createdAt: q.createdAt,
-    updatedAt: q.updatedAt,
-    deletedAt: q.deletedAt,
+  const transformedData: QuestionData[] = questionsData.map((row) => ({
+    id: row.questions.id,
+    content: row.questions.content,
+    testType: row.questions.testType,
+    subject: row.questions.subject,
+    category: row.questions.category,
+    difficulty: row.questions.difficulty,
+    tags: row.questions.tags,
+    status: row.questions.status,
+    needsCal: row.questions.needsCal,
+    createdAt: row.questions.createdAt,
+    updatedAt: row.questions.updatedAt,
+    deletedAt: row.questions.deletedAt,
+    assignedUser: row.user ? {
+      id: row.user.id,
+      email: row.user.email,
+      firstName: row.user.firstName,
+      lastName: row.user.lastName,
+    } : null,
   }));
 
   return {
