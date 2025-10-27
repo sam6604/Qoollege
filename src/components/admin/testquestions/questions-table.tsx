@@ -31,6 +31,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ChevronRight } from "lucide-react";
+import { AssignStaffDialog } from "@/components/admin/testquestions/assign-staff-dialog";
 
 interface QuestionData {
   id: string;
@@ -108,6 +109,9 @@ export function QuestionsTable({
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
   // Track if all questions are selected (across all pages)
   const [selectAll, setSelectAll] = useState(false);
+  
+  // Dialog state
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
 
   // Individual state variables for each filter - initialize from currentFilters
   const [testType, setTestType] = useState<string[]>(Array.isArray(currentFilters.test_type) ? currentFilters.test_type : currentFilters.test_type ? [currentFilters.test_type] : []);
@@ -284,37 +288,15 @@ export function QuestionsTable({
   };
 
   const handleAssignQuestions = () => {
-    const selectedIds = Object.keys(rowSelection);
-    
-    if (selectAll) {
-      // All questions across pages are selected
-      if (hasActiveFilters()) {
-        // Send filter data for filtered questions
-        const filterData = {
-          search: debouncedSearchQuery || undefined,
-          test_type: testType.length > 0 ? testType : undefined,
-          subject: subject.length > 0 ? subject : undefined,
-          category: category.length > 0 ? category : undefined,
-          difficulty: difficulty.length > 0 ? difficulty : undefined,
-          status: status.length > 0 ? status : undefined,
-          needs_cal: needsCal || undefined,
-        };
-        
-        // Remove undefined values
-        const cleanedFilters = Object.fromEntries(
-          Object.entries(filterData).filter(([_, value]) => value !== undefined)
-        );
-        
-        console.log("Assigning all filtered questions with filters:", cleanedFilters, "Total count:", totalCount);
-      } else {
-        // No filters - send "all"
-        console.log("Assigning ALL questions (no filters) - Total count:", totalCount);
-      }
-    } else {
-      // Specific questions are selected - send question IDs
-      console.log("Selected question IDs:", selectedIds, "Count:", selectedIds.length);
-    }
-    // TODO: Implement actual assignment logic
+    setIsAssignDialogOpen(true);
+  };
+  
+  const handleAssignSuccess = () => {
+    // Clear selection after successful assignment
+    setRowSelection({});
+    setSelectAll(false);
+    localStorage.removeItem('selectedQuestions');
+    localStorage.removeItem('selectAllQuestions');
   };
 
   const columns = useMemo<ColumnDef<QuestionData>[]>(
@@ -916,6 +898,14 @@ export function QuestionsTable({
           </CardContent>
         </Card>
       </div>
+      
+      {/* Assign Questions Dialog */}
+      <AssignStaffDialog
+        open={isAssignDialogOpen}
+        onClose={() => setIsAssignDialogOpen(false)}
+        selectedQuestions={Object.keys(rowSelection)}
+        onAssignSuccess={handleAssignSuccess}
+      />
     </div>
   );
 }
