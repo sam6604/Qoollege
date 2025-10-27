@@ -4,8 +4,9 @@ import type {
 } from "@/types/admin-universtiy";
 
 import UniversityFormWrapper from "./university-form-wrapper";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, History } from "lucide-react";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
@@ -132,6 +133,23 @@ export default async function University({
             name={university?.name || ""}
           />
         </div>
+
+        {/* History Button */}
+        <Button
+          variant="outline"
+          size="sm"
+          asChild
+          className="ml-auto"
+        >
+          <Link
+            href={`/admin/universities/${unId}/history`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <History className="size-4 mr-2" />
+            View History
+          </Link>
+        </Button>
 
         {/* Request for Approval Button */}
         {(university?.status?.toLowerCase() === "draft" ||

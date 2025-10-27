@@ -26,6 +26,8 @@ import {
 import { revalidatePath } from "next/cache";
 import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
+import { createBulkHistoryEntries } from "./university-history";
+import { compareObjects } from "@/lib/utils/history-helpers";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -514,14 +516,16 @@ export async function updateUniversity(
   }
 
   try {
-    // Get existing university and existing programs in parallel
-    const [existingUniResult, existingPrograms] = await Promise.all([
+    // Get existing university and all related data in parallel
+    const [existingUniResult, existingPrograms, existingAthletics, existingExtracurriculars] = await Promise.all([
       db
         .select()
         .from(universities)
         .where(eq(universities.id, universityId))
         .limit(1),
       db.select().from(programs).where(eq(programs.universityId, universityId)),
+      db.select().from(athletics).where(eq(athletics.universityId, universityId)),
+      db.select().from(extracurriculars).where(eq(extracurriculars.universityId, universityId)),
     ]);
 
     const [existingUni] = existingUniResult;
@@ -534,11 +538,22 @@ export async function updateUniversity(
       universityData.programs.filter((p: any) => p.id).map((p: any) => p.id)
     );
     const programsToDelete = existingPrograms
-      .filter((p) => !existingProgramIds.has(p.id))
-      .map((p) => p.id);
+      .filter((p) => !existingProgramIds.has(p.id));
 
     const programsToUpdate = universityData.programs.filter((p: any) => p.id);
     const programsToInsert = universityData.programs.filter((p: any) => !p.id);
+
+    // Prepare athletics operations
+    const athleticsData = universityData.athletics || [];
+    const athleticsToInsert = athleticsData.filter(
+      (a: any) => !a.id || a.id.startsWith('temp-')
+    );
+
+    // Prepare extracurriculars operations  
+    const extracurricularsData = universityData.extracurriculars || [];
+    const extracurricularsToInsert = extracurricularsData.filter(
+      (e: any) => !e.id || e.id.startsWith('temp-')
+    );
 
     // Prepare all operations to run in parallel
     const operations: Promise<any>[] = [];
@@ -598,7 +613,7 @@ export async function updateUniversity(
     // 2. Batch delete programs
     if (programsToDelete.length > 0) {
       operations.push(
-        db.delete(programs).where(inArray(programs.id, programsToDelete))
+        db.delete(programs).where(inArray(programs.id, programsToDelete.map(p => p.id)))
       );
     }
 
@@ -643,28 +658,48 @@ export async function updateUniversity(
       );
     }
 
-    // 5. Handle athletics - delete then conditionally insert
-    operations.push(
-      db.delete(athletics).where(eq(athletics.universityId, universityId))
+    // 5. Handle athletics - ID-based updates
+    const existingAthleticsIds = new Set(existingAthletics.map(a => a.id));
+    const incomingAthleticsIds = new Set(
+      athleticsData
+        .filter((a: any) => a.id && !a.id.startsWith('temp-'))
+        .map((a: any) => a.id)
     );
 
-    // 6. Handle extracurriculars - delete then conditionally insert
-    operations.push(
-      db
-        .delete(extracurriculars)
-        .where(eq(extracurriculars.universityId, universityId))
+    // Delete removed athletics
+    const athleticsToDelete = existingAthletics.filter(
+      a => !incomingAthleticsIds.has(a.id)
     );
+    if (athleticsToDelete.length > 0) {
+      operations.push(
+        db.delete(athletics).where(
+          inArray(athletics.id, athleticsToDelete.map(a => a.id))
+        )
+      );
+    }
 
-    // Execute all operations in parallel
-    await Promise.all(operations);
+    // Update existing athletics
+    const athleticsToUpdate = athleticsData.filter(
+      (a: any) => a.id && !a.id.startsWith('temp-') && existingAthleticsIds.has(a.id)
+    );
+    for (const athletic of athleticsToUpdate) {
+      operations.push(
+        db
+          .update(athletics)
+          .set({
+            title: athletic.title,
+            gender: athletic.gender,
+            division: athletic.division,
+          })
+          .where(eq(athletics.id, athletic.id))
+      );
+    }
 
-    // Now insert athletics and extracurriculars if needed
-    const postDeleteOperations: Promise<any>[] = [];
-
-    if (universityData.athletics && universityData.athletics.length > 0) {
-      postDeleteOperations.push(
+    // Insert new athletics
+    if (athleticsToInsert.length > 0) {
+      operations.push(
         db.insert(athletics).values(
-          universityData.athletics.map((a: any) => ({
+          athleticsToInsert.map((a: any) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: a.title,
@@ -675,13 +710,46 @@ export async function updateUniversity(
       );
     }
 
-    if (
-      universityData.extracurriculars &&
-      universityData.extracurriculars.length > 0
-    ) {
-      postDeleteOperations.push(
+    // 6. Handle extracurriculars - ID-based updates
+    const existingExtracurricularsIds = new Set(
+      existingExtracurriculars.map(e => e.id)
+    );
+    const incomingExtracurricularsIds = new Set(
+      extracurricularsData
+        .filter((e: any) => e.id && !e.id.startsWith('temp-'))
+        .map((e: any) => e.id)
+    );
+
+    // Delete removed extracurriculars
+    const extracurricularsToDelete = existingExtracurriculars.filter(
+      e => !incomingExtracurricularsIds.has(e.id)
+    );
+    if (extracurricularsToDelete.length > 0) {
+      operations.push(
+        db.delete(extracurriculars).where(
+          inArray(extracurriculars.id, extracurricularsToDelete.map(e => e.id))
+        )
+      );
+    }
+
+    // Update existing extracurriculars
+    const extracurricularsToUpdate = extracurricularsData.filter(
+      (e: any) => e.id && !e.id.startsWith('temp-') && existingExtracurricularsIds.has(e.id)
+    );
+    for (const extracurricular of extracurricularsToUpdate) {
+      operations.push(
+        db
+          .update(extracurriculars)
+          .set({ title: extracurricular.title })
+          .where(eq(extracurriculars.id, extracurricular.id))
+      );
+    }
+
+    // Insert new extracurriculars
+    if (extracurricularsToInsert.length > 0) {
+      operations.push(
         db.insert(extracurriculars).values(
-          universityData.extracurriculars.map((e: any) => ({
+          extracurricularsToInsert.map((e: any) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: e.title,
@@ -690,12 +758,11 @@ export async function updateUniversity(
       );
     }
 
-    if (postDeleteOperations.length > 0) {
-      await Promise.all(postDeleteOperations);
-    }
+    // Execute all operations in parallel
+    await Promise.all(operations);
 
     // Fetch and return updated university with all related data in parallel
-    const [updatedUni, programsData, athleticsData, extracurricularsData] =
+    const [updatedUni, fetchedPrograms, fetchedAthletics, fetchedExtracurriculars] =
       await Promise.all([
         db
           .select()
@@ -719,7 +786,7 @@ export async function updateUniversity(
 
     const data = transformUniversityData({
       ...updatedUni,
-      programs: programsData.map((p) => ({
+      programs: fetchedPrograms.map((p) => ({
         id: p.id,
         title: p.title,
         level: p.level,
@@ -730,20 +797,381 @@ export async function updateUniversity(
         flat_fee_in_state: p.flatFeeInState,
         flat_fee_out_of_state: p.flatFeeOutOfState,
       })),
-      athletics: athleticsData.map((a) => ({
+      athletics: fetchedAthletics.map((a) => ({
         id: a.id,
         title: a.title,
         gender: a.gender,
         division: a.division,
       })),
-      extracurriculars: extracurricularsData.map((e) => ({
+      extracurriculars: fetchedExtracurriculars.map((e) => ({
         id: e.id,
         title: e.title,
       })),
     });
 
+    // Track history changes
+    const historyEntries: Array<{
+      universityId: string;
+      userId: string;
+      changeType: string;
+      entityType: string;
+      fieldChanges: Record<string, { old: any; new: any }>;
+      entityId?: string | null;
+      metadata?: Record<string, any> | null;
+    }> = [];
+
+    // Compare university fields for changes
+    const oldUniData = {
+      name: existingUni.name,
+      website: existingUni.website,
+      contactPhone: existingUni.contactPhone,
+      contactEmail: existingUni.contactEmail,
+      logoUrl: existingUni.logoUrl,
+      bannerImageUrl: existingUni.bannerImageUrl,
+      city: existingUni.city,
+      state: existingUni.state,
+      region: existingUni.region,
+      division: existingUni.division,
+      address: existingUni.address,
+      latitude: existingUni.latitude,
+      longitude: existingUni.longitude,
+      ownership: existingUni.ownership,
+      commonAppUrl: existingUni.commonAppUrl,
+      institutionUrl: existingUni.institutionUrl,
+      admissionRate: existingUni.admissionRate,
+      graduationRate: existingUni.graduationRate,
+      earlyActionDeadline: existingUni.earlyActionDeadline,
+      regularDeadline: existingUni.regularDeadline,
+      transferDeadline: existingUni.transferDeadline,
+      satOptional: existingUni.satOptional,
+      satMin: existingUni.satMin,
+      satAvg: existingUni.satAvg,
+      satPerc25: existingUni.satPerc25,
+      satPerc50: existingUni.satPerc50,
+      satPerc75: existingUni.satPerc75,
+      actMin: existingUni.actMin,
+      actAvg: existingUni.actAvg,
+      actPerc25: existingUni.actPerc25,
+      actPerc50: existingUni.actPerc50,
+      actPerc75: existingUni.actPerc75,
+      cgpaMin: existingUni.cgpaMin,
+      cgpaAvg: existingUni.cgpaAvg,
+      cgpaPerc25: existingUni.cgpaPerc25,
+      cgpaPerc50: existingUni.cgpaPerc50,
+      cgpaPerc75: existingUni.cgpaPerc75,
+      campusSetting: existingUni.campusSetting,
+      schoolSize: existingUni.schoolSize,
+      universityGroup: existingUni.universityGroup,
+      isRigor: existingUni.isRigor,
+      status: existingUni.status,
+    };
+
+    const newUniData = {
+      name: updatedUni.name,
+      website: updatedUni.website,
+      contactPhone: updatedUni.contactPhone,
+      contactEmail: updatedUni.contactEmail,
+      logoUrl: updatedUni.logoUrl,
+      bannerImageUrl: updatedUni.bannerImageUrl,
+      city: updatedUni.city,
+      state: updatedUni.state,
+      region: updatedUni.region,
+      division: updatedUni.division,
+      address: updatedUni.address,
+      latitude: updatedUni.latitude,
+      longitude: updatedUni.longitude,
+      ownership: updatedUni.ownership,
+      commonAppUrl: updatedUni.commonAppUrl,
+      institutionUrl: updatedUni.institutionUrl,
+      admissionRate: updatedUni.admissionRate,
+      graduationRate: updatedUni.graduationRate,
+      earlyActionDeadline: updatedUni.earlyActionDeadline,
+      regularDeadline: updatedUni.regularDeadline,
+      transferDeadline: updatedUni.transferDeadline,
+      satOptional: updatedUni.satOptional,
+      satMin: updatedUni.satMin,
+      satAvg: updatedUni.satAvg,
+      satPerc25: updatedUni.satPerc25,
+      satPerc50: updatedUni.satPerc50,
+      satPerc75: updatedUni.satPerc75,
+      actMin: updatedUni.actMin,
+      actAvg: updatedUni.actAvg,
+      actPerc25: updatedUni.actPerc25,
+      actPerc50: updatedUni.actPerc50,
+      actPerc75: updatedUni.actPerc75,
+      cgpaMin: updatedUni.cgpaMin,
+      cgpaAvg: updatedUni.cgpaAvg,
+      cgpaPerc25: updatedUni.cgpaPerc25,
+      cgpaPerc50: updatedUni.cgpaPerc50,
+      cgpaPerc75: updatedUni.cgpaPerc75,
+      campusSetting: updatedUni.campusSetting,
+      schoolSize: updatedUni.schoolSize,
+      universityGroup: updatedUni.universityGroup,
+      isRigor: updatedUni.isRigor,
+      status: updatedUni.status,
+    };
+
+    // Check for status change
+    if (oldUniData.status !== newUniData.status) {
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "STATUS_CHANGE",
+        entityType: "UNIVERSITY",
+        fieldChanges: {
+          status: { old: oldUniData.status, new: newUniData.status },
+        },
+        entityId: null,
+        metadata: null,
+      });
+    }
+
+    // Compare all other university fields
+    const universityChanges = compareObjects(oldUniData, newUniData, [
+      "status",
+    ]);
+    if (Object.keys(universityChanges).length > 0) {
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "UNIVERSITY_UPDATE",
+        entityType: "UNIVERSITY",
+        fieldChanges: universityChanges,
+        entityId: null,
+        metadata: null,
+      });
+    }
+
+    // Track program changes
+    for (const program of programsToDelete) {
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "PROGRAM_DELETE",
+        entityType: "PROGRAM",
+        fieldChanges: {
+          title: { old: program.title, new: null },
+          level: { old: program.level, new: null },
+          duration: { old: program.duration, new: null },
+          credits: { old: program.credits, new: null },
+          cipCode: { old: program.cipCode, new: null },
+        },
+        entityId: program.id,
+        metadata: { 
+          title: program.title,
+          level: program.level,
+          duration: program.duration,
+          credits: program.credits,
+        },
+      });
+    }
+
+    for (const program of programsToUpdate) {
+      const oldProgram = existingPrograms.find((p) => p.id === program.id);
+      if (oldProgram) {
+        const programChanges = compareObjects(
+          {
+            title: oldProgram.title,
+            level: oldProgram.level,
+            duration: oldProgram.duration,
+            credits: oldProgram.credits,
+            cipCode: oldProgram.cipCode,
+            pricingType: oldProgram.pricingType,
+            flatFeeInState: oldProgram.flatFeeInState,
+            flatFeeOutOfState: oldProgram.flatFeeOutOfState,
+          },
+          {
+            title: program.title,
+            level: program.level,
+            duration: program.duration,
+            credits: program.credits,
+            cipCode: program.cip_code,
+            pricingType: program.pricing_type,
+            flatFeeInState: program.flat_fee_in_state,
+            flatFeeOutOfState: program.flat_fee_out_of_state,
+          }
+        );
+        if (Object.keys(programChanges).length > 0) {
+          historyEntries.push({
+            universityId,
+            userId: userData.id,
+            changeType: "PROGRAM_UPDATE",
+            entityType: "PROGRAM",
+            fieldChanges: programChanges,
+            entityId: program.id,
+            metadata: { title: program.title },
+          });
+        }
+      }
+    }
+
+    for (const program of programsToInsert) {
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "PROGRAM_ADD",
+        entityType: "PROGRAM",
+        fieldChanges: {
+          title: { old: null, new: program.title },
+          level: { old: null, new: program.level },
+          duration: { old: null, new: program.duration },
+          credits: { old: null, new: program.credits },
+          cipCode: { old: null, new: program.cip_code },
+        },
+        entityId: null,
+        metadata: { 
+          title: program.title,
+          level: program.level,
+          duration: program.duration,
+          credits: program.credits,
+        },
+      });
+    }
+
+    // Track athletics changes item by item (similar to programs)
+    const athleticsArray = existingAthletics || [];
+    const existingAthleticsMap = new Map(athleticsArray.map(a => [a.id, a]));
+    
+    // incomingAthleticsIds already defined above in database operations section
+
+    // Track deletes
+    for (const oldAthletic of athleticsArray) {
+      if (!incomingAthleticsIds.has(oldAthletic.id)) {
+        historyEntries.push({
+          universityId, 
+          userId: userData.id,
+          changeType: "ATHLETICS_DELETE",
+          entityType: "ATHLETICS",
+          fieldChanges: {
+            title: { old: oldAthletic.title, new: null },
+            gender: { old: oldAthletic.gender, new: null },
+            division: { old: oldAthletic.division, new: null },
+          },
+          entityId: oldAthletic.id,
+          metadata: { title: oldAthletic.title, gender: oldAthletic.gender, division: oldAthletic.division },
+        });
+      }
+    }
+
+    // Track adds
+    for (const athletic of athleticsToInsert) {
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "ATHLETICS_ADD",
+        entityType: "ATHLETICS",
+        fieldChanges: {
+          title: { old: null, new: athletic.title },
+          gender: { old: null, new: athletic.gender },
+          division: { old: null, new: athletic.division },
+        },
+        entityId: null,
+        metadata: { title: athletic.title, gender: athletic.gender, division: athletic.division },
+      });
+    }
+
+    // Track updates - only for items that exist in both old and new
+    for (const newAthletic of athleticsData) {
+      // Skip temporary IDs for history tracking
+      if (newAthletic.id?.startsWith('temp-')) continue;
+      
+      const oldAthletic = existingAthleticsMap.get(newAthletic.id);
+      
+      if (oldAthletic) {
+        // Check for field changes
+        const changes = compareObjects(
+          { title: oldAthletic.title, gender: oldAthletic.gender, division: oldAthletic.division },
+          { title: newAthletic.title, gender: newAthletic.gender, division: newAthletic.division }
+        );
+        
+        if (Object.keys(changes).length > 0) {
+          historyEntries.push({
+            universityId, 
+            userId: userData.id,
+            changeType: "ATHLETICS_UPDATE",
+            entityType: "ATHLETICS",
+            fieldChanges: changes,
+            entityId: newAthletic.id,
+            metadata: { title: newAthletic.title, gender: newAthletic.gender, division: newAthletic.division },
+          });
+        }
+      }
+    }
+
+    // Track extracurriculars changes item by item (similar to programs and athletics)
+    const extracurricularsArray = existingExtracurriculars || [];
+    const existingExtracurricularsMap = new Map(extracurricularsArray.map(e => [e.id, e]));
+    
+    // incomingExtracurricularsIds already defined above in database operations section
+
+    // Track deletes
+    for (const oldExtracurricular of extracurricularsArray) {
+      if (!incomingExtracurricularsIds.has(oldExtracurricular.id)) {
+        historyEntries.push({
+          universityId, 
+          userId: userData.id,
+          changeType: "EXTRACURRICULARS_DELETE",
+          entityType: "EXTRACURRICULAR",
+          fieldChanges: {
+            title: { old: oldExtracurricular.title, new: null },
+          },
+          entityId: oldExtracurricular.id,
+          metadata: { title: oldExtracurricular.title },
+        });
+      }
+    }
+
+    // Track adds
+    for (const extracurricular of extracurricularsToInsert) {
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "EXTRACURRICULARS_ADD",
+        entityType: "EXTRACURRICULAR",
+        fieldChanges: {
+          title: { old: null, new: extracurricular.title },
+        },
+        entityId: null,
+        metadata: { title: extracurricular.title },
+      });
+    }
+
+    // Track updates - only for items that exist in both old and new
+    for (const newExtracurricular of extracurricularsData) {
+      // Skip temporary IDs for history tracking
+      if (newExtracurricular.id?.startsWith('temp-')) continue;
+      
+      const oldExtracurricular = existingExtracurricularsMap.get(newExtracurricular.id);
+      
+      if (oldExtracurricular) {
+        // Check for field changes
+        const changes = compareObjects(
+          { title: oldExtracurricular.title },
+          { title: newExtracurricular.title }
+        );
+        
+        if (Object.keys(changes).length > 0) {
+          historyEntries.push({
+            universityId, 
+            userId: userData.id,
+            changeType: "EXTRACURRICULARS_UPDATE",
+            entityType: "EXTRACURRICULAR",
+            fieldChanges: changes,
+            entityId: newExtracurricular.id,
+            metadata: { title: newExtracurricular.title },
+          });
+        }
+      }
+    }
+    
+    // Create all history entries
+    if (historyEntries.length > 0) {
+      await createBulkHistoryEntries(historyEntries);
+    }
+
     revalidatePath(`/admin/universities/${universityId}`);
     revalidatePath("/admin/universities");
+    revalidatePath(`/admin/universities/${universityId}/history`);
 
     return data;
   } catch (error) {
@@ -822,7 +1250,31 @@ export async function requestApproval(universityIds: string[]) {
   }
 
   try {
+    const historyEntries: any[] = [];
+
     for (const universityId of universityIds) {
+      // Fetch current status before updating
+      const [existingUni] = await db
+        .select()
+        .from(universities)
+        .where(eq(universities.id, universityId))
+        .limit(1);
+
+      if (existingUni && existingUni.status !== "PENDING_APPROVAL") {
+        // Track status change
+        historyEntries.push({
+          universityId,
+          userId: userData.id,
+          changeType: "STATUS_CHANGE",
+          entityType: "UNIVERSITY",
+          fieldChanges: {
+            status: { old: existingUni.status, new: "PENDING_APPROVAL" },
+          },
+          entityId: null,
+          metadata: { action: "request_approval" },
+        });
+      }
+
       await db
         .update(universities)
         .set({
@@ -831,6 +1283,11 @@ export async function requestApproval(universityIds: string[]) {
           updatedAt: new Date().toISOString(),
         })
         .where(eq(universities.id, universityId));
+    }
+
+    // Create history entries
+    if (historyEntries.length > 0) {
+      await createBulkHistoryEntries(historyEntries);
     }
 
     revalidatePath("/admin/universities");
@@ -861,7 +1318,31 @@ export async function approveUniversities(universityIds: string[]) {
   }
 
   try {
+    const historyEntries: any[] = [];
+
     for (const universityId of universityIds) {
+      // Fetch current status before updating
+      const [existingUni] = await db
+        .select()
+        .from(universities)
+        .where(eq(universities.id, universityId))
+        .limit(1);
+
+      if (existingUni && existingUni.status !== "PUBLISHED") {
+        // Track status change
+        historyEntries.push({
+          universityId,
+          userId: userData.id,
+          changeType: "STATUS_CHANGE",
+          entityType: "UNIVERSITY",
+          fieldChanges: {
+            status: { old: existingUni.status, new: "PUBLISHED" },
+          },
+          entityId: null,
+          metadata: { action: "approve" },
+        });
+      }
+
       await db
         .update(universities)
         .set({
@@ -872,6 +1353,11 @@ export async function approveUniversities(universityIds: string[]) {
           updatedAt: new Date().toISOString(),
         })
         .where(eq(universities.id, universityId));
+    }
+
+    // Create history entries
+    if (historyEntries.length > 0) {
+      await createBulkHistoryEntries(historyEntries);
     }
 
     revalidatePath("/admin/universities");
@@ -902,7 +1388,31 @@ export async function rejectUniversities(universityIds: string[]) {
   }
 
   try {
+    const historyEntries: any[] = [];
+
     for (const universityId of universityIds) {
+      // Fetch current status before updating
+      const [existingUni] = await db
+        .select()
+        .from(universities)
+        .where(eq(universities.id, universityId))
+        .limit(1);
+
+      if (existingUni && existingUni.status !== "REJECTED") {
+        // Track status change
+        historyEntries.push({
+          universityId,
+          userId: userData.id,
+          changeType: "STATUS_CHANGE",
+          entityType: "UNIVERSITY",
+          fieldChanges: {
+            status: { old: existingUni.status, new: "REJECTED" },
+          },
+          entityId: null,
+          metadata: { action: "reject" },
+        });
+      }
+
       await db
         .update(universities)
         .set({
@@ -910,6 +1420,11 @@ export async function rejectUniversities(universityIds: string[]) {
           updatedAt: new Date().toISOString(),
         })
         .where(eq(universities.id, universityId));
+    }
+
+    // Create history entries
+    if (historyEntries.length > 0) {
+      await createBulkHistoryEntries(historyEntries);
     }
 
     revalidatePath("/admin/universities");

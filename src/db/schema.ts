@@ -1066,3 +1066,44 @@ export const savedUniversities = pgTable(
     unique("unique_user_university_saved").on(table.userId, table.universityId),
   ]
 );
+
+export const universityEditHistory = pgTable(
+  "university_edit_history",
+  {
+    id: uuid().primaryKey().notNull(),
+    universityId: uuid("university_id")
+      .notNull()
+      .references(() => universities.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    changeType: varchar("change_type").notNull(),
+    entityType: varchar("entity_type").notNull(),
+    entityId: varchar("entity_id"),
+    fieldChanges: jsonb("field_changes").notNull(),
+    metadata: jsonb("metadata"),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    index("ix_university_edit_history_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_university_edit_history_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_university_edit_history_change_type").using(
+      "btree",
+      table.changeType.asc().nullsLast().op("text_ops")
+    ),
+    index("ix_university_edit_history_created_at").using(
+      "btree",
+      table.createdAt.asc().nullsLast()
+    ),
+    index("ix_university_edit_history_entity_type").using(
+      "btree",
+      table.entityType.asc().nullsLast().op("text_ops")
+    ),
+  ]
+);
