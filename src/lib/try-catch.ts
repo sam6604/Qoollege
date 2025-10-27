@@ -11,20 +11,12 @@ type Failure<E> = {
 
 type Result<T, E = Error> = Success<T> | Failure<E>;
 
-// Main wrapper function with overloads to support both Promise and Function
-export async function tryCatch<T, E = Error>(
-  fn: () => Promise<T>
-): Promise<Result<T, E>>;
+// Main wrapper function
 export async function tryCatch<T, E = Error>(
   promise: Promise<T>
-): Promise<Result<T, E>>;
-export async function tryCatch<T, E = Error>(
-  promiseOrFn: Promise<T> | (() => Promise<T>)
 ): Promise<Result<T, E>> {
   try {
-    const data = promiseOrFn instanceof Promise
-      ? await promiseOrFn
-      : await promiseOrFn();
+    const data = await promise;
     return { data, error: null };
   } catch (error) {
     return { data: null, error: error as E };

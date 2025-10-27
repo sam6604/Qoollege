@@ -67,7 +67,7 @@ async function wouldRemoveLastSuperuser(userId: string, role: string): Promise<b
  * Assign a role to a user
  */
 export async function assignUserRole(userId: string, role: string) {
-  return await tryCatch(async () => {
+  return await tryCatch((async () => {
     // Role-specific validation: Valid roles
     if (!validateRole(role)) {
       throw new Error(`Invalid role: ${role}. Valid roles are: ${VALID_ROLES.join(", ")}`);
@@ -119,14 +119,14 @@ export async function assignUserRole(userId: string, role: string) {
 
     revalidatePath("/admin/users");
     return { message: "Role assigned successfully" };
-  });
+  })());
 }
 
 /**
  * Remove a role from a user
  */
 export async function removeUserRole(userId: string, role: string) {
-  return await tryCatch(async () => {
+  return await tryCatch((async () => {
     // Role-specific validation: Valid roles
     if (!validateRole(role)) {
       throw new Error(`Invalid role: ${role}. Valid roles are: ${VALID_ROLES.join(", ")}`);
@@ -170,7 +170,7 @@ export async function removeUserRole(userId: string, role: string) {
 
     revalidatePath("/admin/users");
     return { message: "Role removed successfully" };
-  });
+  })());
 }
 
 /**
@@ -181,7 +181,7 @@ export async function updateUserRoles(
   rolesToAdd: string[],
   rolesToRemove: string[]
 ) {
-  return await tryCatch(async () => {
+  return await tryCatch((async () => {
     // Role-specific validation: Valid roles
     const allRoles = [...rolesToAdd, ...rolesToRemove];
     const invalidRoles = allRoles.filter(role => !validateRole(role));
@@ -247,5 +247,5 @@ export async function updateUserRoles(
       added: rolesToAdd.length,
       removed: rolesToRemove.length
     };
-  });
+  })());
 }
