@@ -1,19 +1,22 @@
 "use server";
 
 import { db } from "@/db/db";
-import { questions } from "@/db/schema";
-import { and, eq, ilike, sql, isNull, desc, asc } from "drizzle-orm";
+import { questions, user } from "@/db/schema";
+import { and, eq, ilike, sql, isNull, desc, asc, inArray, exists } from "drizzle-orm";
+import { headers } from "next/headers";
+import getUserServer from "@/utils/get-user-server";
 
 export interface QuestionFilters {
   search?: string;
   skip?: number;
   limit?: number;
-  test_type?: string;
-  subject?: string;
-  category?: string;
-  difficulty?: string;
-  status?: string;
+  test_type?: string | string[];
+  subject?: string | string[];
+  category?: string | string[];
+  difficulty?: string | string[];
+  status?: string | string[];
   needs_cal?: boolean;
+  assignee?: string | string[];
 }
 
 export interface QuestionData {
@@ -29,6 +32,12 @@ export interface QuestionData {
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
+  assignedUser?: {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
 }
 
 export interface QuestionsResponse {
@@ -49,6 +58,7 @@ export async function getQuestionsWithFilters(
     difficulty,
     status,
     needs_cal,
+    assignee,
   } = filters;
 
   // Build where conditions
@@ -66,22 +76,86 @@ export async function getQuestionsWithFilters(
 
   // Add filter conditions
   if (test_type) {
-    conditions.push(eq(questions.testType, test_type as any));
+    if (Array.isArray(test_type)) {
+      if (test_type.length > 0) {
+        // Use inArray for multiple values, eq for single value to prevent enum errors
+        if (test_type.length === 1) {
+          conditions.push(eq(questions.testType, test_type[0] as any));
+        } else {
+          conditions.push(inArray(questions.testType, test_type as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.testType, test_type as any));
+    }
   }
   if (subject) {
-    conditions.push(eq(questions.subject, subject as any));
+    if (Array.isArray(subject)) {
+      if (subject.length > 0) {
+        if (subject.length === 1) {
+          conditions.push(eq(questions.subject, subject[0] as any));
+        } else {
+          conditions.push(inArray(questions.subject, subject as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.subject, subject as any));
+    }
   }
   if (category) {
-    conditions.push(eq(questions.category, category));
+    if (Array.isArray(category)) {
+      if (category.length > 0) {
+        if (category.length === 1) {
+          conditions.push(eq(questions.category, category[0]));
+        } else {
+          conditions.push(inArray(questions.category, category as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.category, category));
+    }
   }
   if (difficulty) {
-    conditions.push(eq(questions.difficulty, difficulty as any));
+    if (Array.isArray(difficulty)) {
+      if (difficulty.length > 0) {
+        if (difficulty.length === 1) {
+          conditions.push(eq(questions.difficulty, difficulty[0] as any));
+        } else {
+          conditions.push(inArray(questions.difficulty, difficulty as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.difficulty, difficulty as any));
+    }
   }
   if (status) {
-    conditions.push(eq(questions.status, status as any));
+    if (Array.isArray(status)) {
+      if (status.length > 0) {
+        if (status.length === 1) {
+          conditions.push(eq(questions.status, status[0] as any));
+        } else {
+          conditions.push(inArray(questions.status, status as any));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.status, status as any));
+    }
   }
   if (needs_cal !== undefined) {
     conditions.push(eq(questions.needsCal, needs_cal));
+  }
+  if (assignee) {
+    if (Array.isArray(assignee)) {
+      if (assignee.length > 0) {
+        if (assignee.length === 1) {
+          conditions.push(eq(questions.userId, assignee[0]));
+        } else {
+          conditions.push(inArray(questions.userId, assignee));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.userId, assignee));
+    }
   }
 
   // Get total count
@@ -92,29 +166,44 @@ export async function getQuestionsWithFilters(
 
   const totalCount = countResult[0]?.count || 0;
 
-  // Get questions data
+  // Get questions data with user join
   const questionsData = await db
-    .select()
+    .select({
+      questions: questions,
+      user: {
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      },
+    })
     .from(questions)
+    .leftJoin(user, eq(questions.userId, user.id))
     .where(and(...conditions))
     .orderBy(desc(questions.createdAt))
     .limit(limit)
     .offset(skip);
 
   // Transform data to match expected format
-  const transformedData: QuestionData[] = questionsData.map((q) => ({
-    id: q.id,
-    content: q.content,
-    testType: q.testType,
-    subject: q.subject,
-    category: q.category,
-    difficulty: q.difficulty,
-    tags: q.tags,
-    status: q.status,
-    needsCal: q.needsCal,
-    createdAt: q.createdAt,
-    updatedAt: q.updatedAt,
-    deletedAt: q.deletedAt,
+  const transformedData: QuestionData[] = questionsData.map((row) => ({
+    id: row.questions.id,
+    content: row.questions.content,
+    testType: row.questions.testType,
+    subject: row.questions.subject,
+    category: row.questions.category,
+    difficulty: row.questions.difficulty,
+    tags: row.questions.tags,
+    status: row.questions.status,
+    needsCal: row.questions.needsCal,
+    createdAt: row.questions.createdAt,
+    updatedAt: row.questions.updatedAt,
+    deletedAt: row.questions.deletedAt,
+    assignedUser: row.user ? {
+      id: row.user.id,
+      email: row.user.email,
+      firstName: row.user.firstName,
+      lastName: row.user.lastName,
+    } : null,
   }));
 
   return {
@@ -149,4 +238,232 @@ export async function getQuestionById(id: string): Promise<QuestionData | null> 
     updatedAt: q.updatedAt,
     deletedAt: q.deletedAt,
   };
+}
+
+export async function updateQuestionStatus(id: string, status: "PUBLISHED" | "DRAFT"): Promise<{ success: boolean; error?: string }> {
+  try {
+    await db
+      .update(questions)
+      .set({ 
+        status,
+        updatedAt: new Date().toISOString()
+      })
+      .where(eq(questions.id, id));
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to update question status"
+    };
+  }
+}
+
+/**
+ * Assign specific questions to a staff member
+ */
+export async function assignQuestions(
+  questionIds: string[],
+  staffId: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    // Update questions with staff userId
+    for (const questionId of questionIds) {
+      await db
+        .update(questions)
+        .set({ 
+          userId: staffId,
+          updatedAt: new Date().toISOString()
+        })
+        .where(eq(questions.id, questionId));
+    }
+
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to assign questions"
+    };
+  }
+}
+
+/**
+ * Get staff and superuser users with their question counts
+ */
+export async function getStaffWithQuestionCounts(): Promise<{
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  questionCount: number;
+}[]> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+
+  try {
+    const result = await db
+      .select({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        questionCount: sql<number>`COUNT(${questions.id})`,
+      })
+      .from(user)
+      .leftJoin(questions, eq(questions.userId, user.id))
+      .where(
+        and(
+          exists(
+            db
+              .select()
+              .from(sql`user_roles`)
+              .where(
+                and(
+                  sql`user_roles.user_id = ${user.id}`,
+                  sql`user_roles.role IN ('STAFF', 'SUPERUSER')`
+                )
+              )
+          ),
+          isNull(questions.deletedAt)
+        )
+      )
+      .groupBy(user.id, user.email, user.firstName, user.lastName)
+      .orderBy(desc(sql<number>`COUNT(${questions.id})`));
+
+    return result;
+  } catch (error) {
+    console.error("Error fetching staff with question counts:", error);
+    return [];
+  }
+}
+
+/**
+ * Assign questions by filter criteria to a staff member
+ */
+export async function assignQuestionsByFilter(
+  filters: QuestionFilters,
+  staffId: string
+): Promise<{ success: boolean; error?: string; count?: number }> {
+  try {
+    // Build where conditions (reuse logic from getQuestionsWithFilters)
+    const conditions = [isNull(questions.deletedAt)];
+
+    const {
+      search,
+      test_type,
+      subject,
+      category,
+      difficulty,
+      status,
+      needs_cal,
+    } = filters;
+
+    // Add search condition for question text
+    if (search) {
+      conditions.push(
+        ilike(
+          sql`CAST(${questions.content}->>'question_text' AS TEXT)`,
+          `%${search}%`
+        )
+      );
+    }
+
+    // Add filter conditions
+    if (test_type) {
+      if (Array.isArray(test_type)) {
+        if (test_type.length > 0) {
+          if (test_type.length === 1) {
+            conditions.push(eq(questions.testType, test_type[0] as any));
+          } else {
+            conditions.push(inArray(questions.testType, test_type as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.testType, test_type as any));
+      }
+    }
+    if (subject) {
+      if (Array.isArray(subject)) {
+        if (subject.length > 0) {
+          if (subject.length === 1) {
+            conditions.push(eq(questions.subject, subject[0] as any));
+          } else {
+            conditions.push(inArray(questions.subject, subject as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.subject, subject as any));
+      }
+    }
+    if (category) {
+      if (Array.isArray(category)) {
+        if (category.length > 0) {
+          if (category.length === 1) {
+            conditions.push(eq(questions.category, category[0]));
+          } else {
+            conditions.push(inArray(questions.category, category as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.category, category));
+      }
+    }
+    if (difficulty) {
+      if (Array.isArray(difficulty)) {
+        if (difficulty.length > 0) {
+          if (difficulty.length === 1) {
+            conditions.push(eq(questions.difficulty, difficulty[0] as any));
+          } else {
+            conditions.push(inArray(questions.difficulty, difficulty as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.difficulty, difficulty as any));
+      }
+    }
+    if (status) {
+      if (Array.isArray(status)) {
+        if (status.length > 0) {
+          if (status.length === 1) {
+            conditions.push(eq(questions.status, status[0] as any));
+          } else {
+            conditions.push(inArray(questions.status, status as any));
+          }
+        }
+      } else {
+        conditions.push(eq(questions.status, status as any));
+      }
+    }
+    if (needs_cal !== undefined) {
+      conditions.push(eq(questions.needsCal, needs_cal));
+    }
+
+    // Update all matching questions
+    const result = await db
+      .update(questions)
+      .set({ 
+        userId: staffId,
+        updatedAt: new Date().toISOString()
+      })
+      .where(and(...conditions));
+
+    // Get count of updated questions
+    const countResult = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(questions)
+      .where(and(...conditions));
+
+    const count = countResult[0]?.count || 0;
+
+    return { success: true, count };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to assign questions"
+    };
+  }
 }
