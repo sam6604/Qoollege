@@ -1283,7 +1283,9 @@ export default function RecommendationPlayground({
                             }
                           >
                             <span className="text-muted-foreground">
-                              Select interests...
+                              {selectedInterests.length > 0 
+                                ? `${selectedInterests.length} selected` 
+                                : 'Select interests...'}
                             </span>
                             <svg
                               className="w-4 h-4 opacity-50"
@@ -1323,7 +1325,11 @@ export default function RecommendationPlayground({
                                     .map((interest) => (
                                       <div
                                         key={interest.id}
-                                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between"
+                                        className={`px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between ${
+                                          selectedInterests.includes(interest.name) 
+                                            ? 'bg-blue-50 text-blue-700' 
+                                            : ''
+                                        }`}
                                         onClick={() => {
                                           if (
                                             !selectedInterests.includes(
@@ -1343,6 +1349,11 @@ export default function RecommendationPlayground({
                                         }}
                                       >
                                         <span>{interest.name}</span>
+                                        {selectedInterests.includes(interest.name) && (
+                                          <svg className="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                          </svg>
+                                        )}
                                       </div>
                                     ))
                                 ) : (
@@ -1391,7 +1402,9 @@ export default function RecommendationPlayground({
                             }
                           >
                             <span className="text-muted-foreground">
-                              Select sports...
+                              {selectedSports.length > 0 
+                                ? `${selectedSports.length} selected` 
+                                : 'Select sports...'}
                             </span>
                             <svg
                               className="w-4 h-4 opacity-50"
@@ -1429,7 +1442,11 @@ export default function RecommendationPlayground({
                                     .map((sport) => (
                                       <div
                                         key={sport.value}
-                                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between"
+                                        className={`px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between ${
+                                          selectedSports.includes(sport.value) 
+                                            ? 'bg-blue-50 text-blue-700' 
+                                            : ''
+                                        }`}
                                         onClick={() => {
                                           if (
                                             !selectedSports.includes(
@@ -1461,6 +1478,11 @@ export default function RecommendationPlayground({
                                         }}
                                       >
                                         <span>{sport.label}</span>
+                                        {selectedSports.includes(sport.value) && (
+                                          <svg className="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                          </svg>
+                                        )}
                                       </div>
                                     ))
                                 ) : (
