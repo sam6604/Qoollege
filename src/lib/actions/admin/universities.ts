@@ -11,6 +11,7 @@ import {
   universitiesExtraData,
   pricingRules,
   flatFeePricingRules,
+  userRoles,
 } from "@/db/schema";
 import {
   eq,
@@ -1487,8 +1488,8 @@ export async function getStaffUsers(): Promise<StaffUser[]> {
             .from(sql`user_roles`)
             .where(
               and(
-                sql`user_roles.user_id = ${user.id}`,
-                sql`user_roles.role IN ('STAFF', 'SUPERUSER')`
+                eq(userRoles.userId, user.id),
+                inArray(userRoles.role, ['STAFF', 'SUPERUSER'])
               )
             )
         )
