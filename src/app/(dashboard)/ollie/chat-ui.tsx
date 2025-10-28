@@ -25,6 +25,15 @@ interface ChatUiProps {
   initialMessages: InitialChatMessage[];
   userId: string;
 }
+interface TaskProposalArgs {
+  title: string;
+  description?: string;
+  taskTypeName: string;
+  categoryName: string;
+  taskTypeId: string;
+  universityName?: string;
+  universityId?: string;
+}
 
 const FREE_USER_MESSAGE_LIMIT = 10;
 
@@ -73,7 +82,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
         setTaskError(null); // Clear any previous errors
 
         if (toolCall.args) {
-          const args = toolCall.args as any;
+          const args = toolCall.args as TaskProposalArgs;
 
           const proposal: TaskProposalData & { _metadata?: any } = {
             title: args.title,
