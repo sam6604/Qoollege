@@ -249,27 +249,38 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [isCreatingTask, setIsCreatingTask] = useState(false);
   const [pendingProposal, setPendingProposal] =
     useState<TaskProposalData | null>(null);
+  const [proposalFromTool, setProposalFromTool] = useState<boolean>(false);
 
+  // Handle pending proposal display after chat response is complete
   useEffect(() => {
     if (!chatLoading && pendingProposal) {
-      setTimeout(() => {
+      // Use requestAnimationFrame for better timing than arbitrary timeout
+      const frameId = requestAnimationFrame(() => {
         setTaskProposal(pendingProposal);
         setPendingProposal(null);
-      }, 100);
+        setProposalFromTool(true);
+      });
+
+      return () => cancelAnimationFrame(frameId);
     }
   }, [chatLoading, pendingProposal]);
 
+  // Fallback: Parse text-based proposals only if tool call didn't work
   useEffect(() => {
-    if (!chatLoading && messages.length > 0) {
+    // Skip if we already got a proposal from tool call
+    if (proposalFromTool || (!chatLoading && messages.length > 0)) {
       const lastMessage = messages[messages.length - 1];
 
       if (lastMessage.role !== "assistant") return;
 
       const content = lastMessage.content;
 
+      // Only attempt text parsing if no tool-based proposal exists
       if (
-        content.toLowerCase().includes("task proposal") ||
-        content.toLowerCase().includes("i've prepared a task")
+        !pendingProposal &&
+        !taskProposal &&
+        (content.toLowerCase().includes("task proposal") ||
+          content.toLowerCase().includes("i've prepared a task"))
       ) {
         const titleMatch = content.match(/(?:task title|title):\s*([^\n]+)/i);
         const descMatch = content.match(/(?:description):\s*([^\n]+)/i);
@@ -295,10 +306,11 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
           };
 
           setTaskProposal(parsedProposal);
+          setProposalFromTool(false);
         }
       }
     }
-  }, [chatLoading, messages]);
+  }, [chatLoading, messages, pendingProposal, taskProposal, proposalFromTool]);
 
   const userMessagesCount = hasActiveSubscription
     ? 0
@@ -316,14 +328,18 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, []);
 
+  // Auto-scroll to bottom with proper cleanup
   useEffect(() => {
-    const timers = [
-      setTimeout(() => scrollToBottom(), 50),
-      setTimeout(() => scrollToBottom(), 200),
-      setTimeout(() => scrollToBottom(), 500),
-    ];
+    const timers: NodeJS.Timeout[] = [];
 
-    return () => timers.forEach(clearTimeout);
+    // Stagger scroll attempts for better reliability
+    timers.push(setTimeout(() => scrollToBottom(), 50));
+    timers.push(setTimeout(() => scrollToBottom(), 200));
+    timers.push(setTimeout(() => scrollToBottom(), 500));
+
+    return () => {
+      timers.forEach(clearTimeout);
+    };
   }, [messages, scrollToBottom]);
 
   useEffect(() => {
@@ -347,8 +363,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || chatLoading) return;
 
+    // Clear any existing proposals and reset tool tracking
     setTaskProposal(null);
     setPendingProposal(null);
+    setProposalFromTool(false);
     setTimeout(() => scrollToBottom(true), 0);
 
     handleSubmit(e);
@@ -376,6 +394,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
   const handleTaskProposalCancel = () => {
     setTaskProposal(null);
+    setProposalFromTool(false);
 
     const cancelMessage = "No, I don't want to create this task right now.";
     append({
