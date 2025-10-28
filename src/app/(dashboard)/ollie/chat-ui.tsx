@@ -1,27 +1,13 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { format } from "date-fns";
-import {
-  Send,
-  AlertCircle,
-  User,
-  Sparkles,
-  Loader2,
-  Crown,
-  ArrowDown,
-} from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useChat } from "@ai-sdk/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Progress } from "@/components/ui/progress";
 import type { InitialChatMessage } from "./page";
 import Image from "next/image";
-import { Markdown } from "@/components/chat/markdown";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -29,6 +15,11 @@ import {
   type TaskProposalData,
 } from "@/components/chat/task-proposal-card";
 import { motion, AnimatePresence } from "framer-motion";
+import { WelcomeMessage } from "@/components/chat/welcome-message";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { MessageLimitIndicator } from "@/components/chat/message-limit-indicator";
+import { MessageBubble } from "@/components/chat/message-bubble";
+import { ChatInput } from "@/components/chat/chat-input";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -37,146 +28,6 @@ interface ChatUiProps {
 
 // Message limit for free users
 const FREE_USER_MESSAGE_LIMIT = 10;
-
-const WelcomeMessage = ({ userName }: { userName?: string }) => (
-  <div className="flex items-start gap-3 mb-4">
-    <div className="shrink-0 w-10 h-10 rounded-full overflow-hidden shadow-md">
-      <Image
-        src="/Ollie-logo1.png"
-        alt="Ollie"
-        width={40}
-        height={40}
-        className="w-full h-full object-cover"
-      />
-    </div>
-    <Card className="p-4 max-w-md bg-muted/50 border border-border">
-      <div className="text-sm">
-        <p className="font-medium text-foreground mb-2">
-          👋 Hey {userName || "there"}! I'm Ollie, your college advisor!
-        </p>
-        <p className="text-muted-foreground text-xs leading-relaxed">
-          I'm here to help you discover amazing universities, explore programs,
-          and plan your college journey. Ask me about specific schools, or let
-          me recommend some perfect matches for you!
-        </p>
-      </div>
-    </Card>
-  </div>
-);
-
-const TypingIndicator = () => (
-  <div className="flex items-start gap-3">
-    <div className="shrink-0 w-8 h-8 rounded-full overflow-hidden">
-      <Image
-        src="/Ollie-logo1.png"
-        alt="Ollie"
-        width={32}
-        height={32}
-        className="w-full h-full object-cover"
-      />
-    </div>
-    <div className="bg-muted rounded-2xl rounded-bl-sm px-4 py-3 max-w-xs">
-      <div className="flex items-center gap-1">
-        <div className="flex gap-1">
-          <div className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce [animation-delay:-0.3s]"></div>
-          <div className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce [animation-delay:-0.15s]"></div>
-          <div className="w-2 h-2 bg-muted-foreground/50 rounded-full animate-bounce"></div>
-        </div>
-        <span className="text-xs text-muted-foreground ml-2">
-          Ollie is thinking...
-        </span>
-      </div>
-    </div>
-  </div>
-);
-
-const MessageLimitIndicator = ({
-  currentMessages,
-  maxMessages,
-  isLimitExceeded,
-  onUpgradeClick,
-}: {
-  currentMessages: number;
-  maxMessages: number;
-  isLimitExceeded: boolean;
-  onUpgradeClick: () => void;
-}) => {
-  const remainingMessages = Math.max(0, maxMessages - currentMessages);
-  const progressPercentage = Math.min(
-    100,
-    (currentMessages / maxMessages) * 100
-  );
-
-  if (isLimitExceeded) {
-    return (
-      <Alert className="mb-4">
-        <Crown className="h-4 w-4 text-amber-600" />
-        <AlertTitle className="text-foreground">
-          Message Limit Reached
-        </AlertTitle>
-        <AlertDescription className="text-muted-foreground">
-          <div className="space-y-3">
-            <p className="text-sm">
-              You've used all {maxMessages} free messages.
-            </p>
-            <div className="flex items-center gap-2">
-              <div className="flex-1">
-                <Progress value={100} className="h-2" />
-              </div>
-              <span className="text-xs font-medium">
-                {maxMessages}/{maxMessages}
-              </span>
-            </div>
-            <Button
-              onClick={onUpgradeClick}
-              className="bg-main hover:bg-main/90 text-white font-medium"
-              size="sm"
-            >
-              <Crown className="h-4 w-4 mr-2" />
-              Upgrade to keep chatting
-            </Button>
-          </div>
-        </AlertDescription>
-      </Alert>
-    );
-  }
-
-  return (
-    <Alert className="mb-4">
-      <Sparkles className="h-4 w-4 text-primary" />
-      <AlertTitle className="text-foreground">Free Plan</AlertTitle>
-      <AlertDescription className="text-muted-foreground">
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-sm">
-            <span>{remainingMessages} messages remaining</span>
-            <span className="font-medium">
-              {currentMessages}/{maxMessages}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
-              <Progress value={progressPercentage} className="h-2" />
-            </div>
-            <span className="text-xs font-medium">
-              {Math.round(progressPercentage)}%
-            </span>
-          </div>
-          <div className="flex items-center justify-end">
-            <Button
-              onClick={onUpgradeClick}
-              variant="outline"
-              size="sm"
-              className="hover:bg-accent"
-            >
-              <Crown className="h-3 w-3 mr-1" />
-              Upgrade
-            </Button>
-          </div>
-        </div>
-      </AlertDescription>
-    </Alert>
-  );
-};
 
 export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [session, setSession] = useState<any>(null);
@@ -200,7 +51,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     session?.user?.stripeSubscriptionStatus === "active";
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const {
     messages,
@@ -451,6 +302,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
               )}
 
               {messages.map((message, index) => {
+                // Skip rendering the last assistant message if chat is loading
                 if (
                   chatLoading &&
                   message.role === "assistant" &&
@@ -460,70 +312,18 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                 }
 
                 return (
-                  <motion.div
+                  <MessageBubble
                     key={message.id || `msg-${index}`}
-                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={{
-                      duration: 0.3,
-                      ease: "easeOut",
-                      delay: index === messages.length - 1 ? 0 : 0,
+                    message={{
+                      ...message,
+                      createdAt:
+                        message.createdAt instanceof Date
+                          ? message.createdAt.toISOString()
+                          : message.createdAt,
                     }}
-                    className={`flex items-start gap-3 ${
-                      message.role === "user" ? "flex-row-reverse" : ""
-                    }`}
-                  >
-                    <div
-                      className={`shrink-0 w-8 h-8 rounded-full ${
-                        message.role === "user"
-                          ? "bg-muted flex items-center justify-center"
-                          : "overflow-hidden"
-                      }`}
-                    >
-                      {message.role === "user" ? (
-                        <User className="w-4 h-4" />
-                      ) : (
-                        <Image
-                          src="/Ollie-logo1.png"
-                          alt="Ollie"
-                          width={32}
-                          height={32}
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                    </div>
-
-                    <div
-                      className={`group max-w-[85%] md:max-w-[70%] min-w-0 ${
-                        message.role === "user" ? "text-right" : ""
-                      }`}
-                    >
-                      <div
-                        className={`rounded-2xl px-4 py-3 break-words overflow-wrap-anywhere ${
-                          message.role === "user"
-                            ? "bg-primary text-primary-foreground rounded-br-sm"
-                            : "bg-muted text-foreground rounded-bl-sm border border-border"
-                        }`}
-                      >
-                        <div className="text-sm leading-relaxed min-w-0 max-w-full overflow-hidden">
-                          <Markdown>{message.content}</Markdown>
-                        </div>
-                      </div>
-
-                      <div
-                        className={`text-xs text-muted-foreground mt-1 px-1 ${
-                          message.role === "user" ? "text-right" : "text-left"
-                        }`}
-                      >
-                        {(message as any).createdAt
-                          ? format(
-                              new Date((message as any).createdAt),
-                              "HH:mm"
-                            )
-                          : format(new Date(), "HH:mm")}
-                      </div>
-                    </div>
-                  </motion.div>
+                    index={index}
+                    chatLoading={false}
+                  />
                 );
               })}
 
@@ -591,54 +391,14 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
         </Card>
       </div>
 
-      <div className="shrink-0 h-auto">
-        <Card className="border border-border bg-card shadow-sm">
-          <div className="p-4">
-            <form onSubmit={handleFormSubmit} className="flex items-end gap-3">
-              <div className="flex-1 relative">
-                <Input
-                  ref={inputRef}
-                  placeholder={
-                    isLimitExceeded
-                      ? "Message limit reached. Upgrade to continue chatting..."
-                      : "Ask me about universities, programs, or get personalized recommendations..."
-                  }
-                  value={input}
-                  onChange={handleInputChange}
-                  disabled={chatLoading || isLimitExceeded}
-                  className="pr-12 py-3 text-sm resize-none"
-                  maxLength={1000}
-                />
-                {input.length > 800 && (
-                  <Badge
-                    variant="secondary"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs"
-                  >
-                    {1000 - input.length}
-                  </Badge>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                size="icon"
-                disabled={chatLoading || !input.trim() || isLimitExceeded}
-                className="shrink-0 h-10 w-10 rounded-full bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200"
-              >
-                {chatLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
-            </form>
-
-            <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
-              <span>Press Enter to send • Shift+Enter for new line</span>
-            </div>
-          </div>
-        </Card>
-      </div>
+      <ChatInput
+        ref={inputRef}
+        input={input}
+        onInputChange={handleInputChange}
+        onSubmit={handleFormSubmit}
+        chatLoading={chatLoading}
+        isLimitExceeded={isLimitExceeded}
+      />
 
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
