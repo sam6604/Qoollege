@@ -448,22 +448,17 @@ export async function assignQuestionsByFilter(
     // Build where conditions using shared helper
     const conditions = applyQuestionFilters(filters);
 
-    // Update all matching questions
-    const result = await db
+    // Update all matching questions and return the affected rows
+    const updatedQuestions = await db
       .update(questions)
       .set({ 
         userId: staffId,
         updatedAt: new Date().toISOString()
       })
-      .where(and(...conditions));
+      .where(and(...conditions))
+      .returning({ id: questions.id });
 
-    // Get count of updated questions
-    const countResult = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(questions)
-      .where(and(...conditions));
-
-    const count = countResult[0]?.count || 0;
+    const count = updatedQuestions.length;
 
     return { success: true, count };
   } catch (error) {
