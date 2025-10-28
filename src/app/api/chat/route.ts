@@ -193,14 +193,21 @@ export async function POST(request: NextRequest) {
     const sanitizeUserData = (data: any) => {
       if (!data || typeof data !== "object") return {};
       const { basicInfo, education, interests, subscription } = data;
-      // Only include non-sensitive fields
-      return {
-        basicInfo: {
-          name: safeGet(() => basicInfo?.name, ""),
-          about: safeGet(() => basicInfo?.about, ""),
 
-          // Exclude email,dateOfBirth, gender
-        },
+      // Explicitly filter out PII fields
+      const sanitizedBasicInfo: { name?: string; about?: string } = {};
+
+      if (basicInfo) {
+        // Only include name and about - EXPLICITLY exclude email, dateOfBirth, gender
+        const name = safeGet(() => basicInfo.name, "");
+        const about = safeGet(() => basicInfo.about, "");
+
+        if (name) sanitizedBasicInfo.name = name;
+        if (about) sanitizedBasicInfo.about = about;
+      }
+
+      return {
+        basicInfo: sanitizedBasicInfo,
         education: Array.isArray(education)
           ? education.map((edu: any) => ({
             degree: safeGet(() => edu.degree, ""),
