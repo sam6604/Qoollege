@@ -5,7 +5,9 @@ import { AlertCircle, Loader2 } from "lucide-react";
 import { useChat } from "@ai-sdk/react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Progress } from "@/components/ui/progress";
 import type { InitialChatMessage } from "./page";
 import Image from "next/image";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
@@ -15,11 +17,11 @@ import {
   type TaskProposalData,
 } from "@/components/chat/task-proposal-card";
 import { motion, AnimatePresence } from "framer-motion";
-import { WelcomeMessage } from "@/components/chat/welcome-message";
-import { TypingIndicator } from "@/components/chat/typing-indicator";
-import { MessageLimitIndicator } from "@/components/chat/message-limit-indicator";
 import { MessageBubble } from "@/components/chat/message-bubble";
 import { ChatInput } from "@/components/chat/chat-input";
+import { TypingIndicator } from "@/components/chat/typing-indicator";
+import { WelcomeMessage } from "@/components/chat/welcome-message";
+import { MessageLimitIndicator } from "@/components/chat/message-limit-indicator";
 
 interface ChatUiProps {
   initialMessages: InitialChatMessage[];
@@ -99,31 +101,17 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [isCreatingTask, setIsCreatingTask] = useState(false);
   const [pendingProposal, setPendingProposal] =
     useState<TaskProposalData | null>(null);
-  const [proposalFromTool, setProposalFromTool] = useState<boolean>(false);
-  const [taskProposalDismissed, setTaskProposalDismissed] =
-    useState<boolean>(false);
 
   useEffect(() => {
     if (!chatLoading && pendingProposal) {
-      const frameId = requestAnimationFrame(() => {
+      setTimeout(() => {
         setTaskProposal(pendingProposal);
         setPendingProposal(null);
-        setProposalFromTool(true);
-      });
-
-      return () => cancelAnimationFrame(frameId);
+      }, 100);
     }
   }, [chatLoading, pendingProposal]);
 
   useEffect(() => {
-    if (
-      proposalFromTool ||
-      taskProposal ||
-      pendingProposal ||
-      taskProposalDismissed
-    )
-      return;
-
     if (!chatLoading && messages.length > 0) {
       const lastMessage = messages[messages.length - 1];
 
@@ -145,6 +133,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
             return text
               .replace(/\*\*/g, "")
               .replace(/\*/g, "")
+              .replace(/`/g, "")
               .replace(/#{1,6}\s/g, "")
               .trim();
           };
@@ -158,18 +147,11 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
           };
 
           setTaskProposal(parsedProposal);
-          setProposalFromTool(false);
         }
       }
     }
-  }, [
-    chatLoading,
-    messages,
-    pendingProposal,
-    taskProposal,
-    proposalFromTool,
-    taskProposalDismissed,
-  ]);
+  }, [chatLoading, messages]);
+
   const userMessagesCount = hasActiveSubscription
     ? 0
     : messages.filter((m) => m.role === "user").length;
@@ -187,15 +169,13 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   }, []);
 
   useEffect(() => {
-    const timers: NodeJS.Timeout[] = [];
+    const timers = [
+      setTimeout(() => scrollToBottom(), 50),
+      setTimeout(() => scrollToBottom(), 200),
+      setTimeout(() => scrollToBottom(), 500),
+    ];
 
-    timers.push(setTimeout(() => scrollToBottom(), 50));
-    timers.push(setTimeout(() => scrollToBottom(), 200));
-    timers.push(setTimeout(() => scrollToBottom(), 500));
-
-    return () => {
-      timers.forEach(clearTimeout);
-    };
+    return () => timers.forEach(clearTimeout);
   }, [messages, scrollToBottom]);
 
   useEffect(() => {
@@ -221,8 +201,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
     setTaskProposal(null);
     setPendingProposal(null);
-    setProposalFromTool(false);
-    setTaskProposalDismissed(false);
     setTimeout(() => scrollToBottom(true), 0);
 
     handleSubmit(e);
@@ -235,9 +213,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
     try {
       setTaskProposal(null);
-      setPendingProposal(null);
-      setProposalFromTool(false);
-      setTaskProposalDismissed(true);
 
       const confirmMessage = "Yes, please create this task.";
       await append({
@@ -253,9 +228,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
   const handleTaskProposalCancel = () => {
     setTaskProposal(null);
-    setPendingProposal(null);
-    setProposalFromTool(false);
-    setTaskProposalDismissed(true);
 
     const cancelMessage = "No, I don't want to create this task right now.";
     append({
