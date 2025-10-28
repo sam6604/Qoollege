@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { QuestionsList } from "@/components/admin/testquestions/questions-list";
 import { Loader2 } from "lucide-react";
+import { getStaffWithQuestionCounts } from "@/lib/actions/admin/questions";
 
 export default async function TestQuestionsPage({
   searchParams,
@@ -9,6 +10,9 @@ export default async function TestQuestionsPage({
 }) {
 
   const params = await searchParams;
+  
+  // Fetch staff data for assignee filter
+  const staffData = await getStaffWithQuestionCounts();
 
   const search = typeof params.search === "string" ? params.search : undefined;
   const skip = params.skip ? Number(params.skip) : 0;
@@ -28,6 +32,8 @@ export default async function TestQuestionsPage({
         ? false
         : undefined;
 
+  const assignee = Array.isArray(params.assignee) ? params.assignee : params.assignee ? [params.assignee] : undefined;
+
   const filterParams = {
     search,
     skip,
@@ -38,7 +44,17 @@ export default async function TestQuestionsPage({
     difficulty,
     status,
     needs_cal,
+    assignee,
   };
+
+  // Transform staff data for assignee options
+  const assigneeOptions = staffData.map((staff) => ({
+    value: staff.id,
+    label: `${staff.firstName || ""} ${staff.lastName || ""}`.trim() || "Unnamed User",
+    email: staff.email,
+    questionCount: staff.questionCount,
+    checked: false,
+  }));
 
   return (
     <div>
@@ -49,7 +65,7 @@ export default async function TestQuestionsPage({
           </div>
         }
       >
-        <QuestionsList filters={filterParams} />
+        <QuestionsList filters={filterParams} assigneeOptions={assigneeOptions} />
       </Suspense>
     </div>
   );

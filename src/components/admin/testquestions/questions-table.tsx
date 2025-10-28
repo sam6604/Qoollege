@@ -64,12 +64,22 @@ interface QuestionFilters {
   difficulty?: string | string[];
   status?: string | string[];
   needs_cal?: boolean;
+  assignee?: string | string[];
+}
+
+interface AssigneeOption {
+  value: string;
+  label: string;
+  email: string;
+  questionCount: number;
+  checked: boolean;
 }
 
 interface QuestionsTableProps {
   questionsData: QuestionData[];
   currentFilters: QuestionFilters;
   totalCount: number;
+  assigneeOptions?: AssigneeOption[];
 }
 
 const columnHelper = createColumnHelper<QuestionData>();
@@ -105,6 +115,7 @@ export function QuestionsTable({
   questionsData,
   currentFilters,
   totalCount,
+  assigneeOptions = [],
 }: QuestionsTableProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -128,6 +139,7 @@ export function QuestionsTable({
   const [needsCal, setNeedsCal] = useState<string>(
     currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
   );
+  const [assignee, setAssignee] = useState<string[]>(Array.isArray(currentFilters.assignee) ? currentFilters.assignee : currentFilters.assignee ? [currentFilters.assignee] : []);
   const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "");
   const debouncedSearchQuery = useDebounce(questionSearch, 500);
 
@@ -183,6 +195,7 @@ export function QuestionsTable({
     if (difficulty.length > 0) difficulty.forEach(value => params.append("difficulty", value));
     if (status.length > 0) status.forEach(value => params.append("status", value));
     if (needsCal) params.set("needs_cal", needsCal);
+    if (assignee.length > 0) assignee.forEach(value => params.append("assignee", value));
     
     // Reset to first page when filters change
     params.set("skip", "0");
@@ -190,7 +203,7 @@ export function QuestionsTable({
 
     const newUrl = `${pathname}?${params.toString()}`;
     router.push(newUrl);
-  }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, pathname, router]);
+  }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, assignee, pathname, router]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuestionSearch(e.target.value);
@@ -216,6 +229,9 @@ export function QuestionsTable({
       case "needs_cal":
         setNeedsCal("");
         break;
+      case "assignee":
+        setAssignee([]);
+        break;
     }
   };
 
@@ -226,6 +242,7 @@ export function QuestionsTable({
     setDifficulty([]);
     setStatus([]);
     setNeedsCal("");
+    setAssignee([]);
     setQuestionSearch("");
   };
 
@@ -237,6 +254,7 @@ export function QuestionsTable({
     if (difficulty.length > 0) count++;
     if (status.length > 0) count++;
     if (needsCal) count++;
+    if (assignee.length > 0) count++;
     if (questionSearch) count++;
     return count;
   };
@@ -798,6 +816,69 @@ export function QuestionsTable({
                     )}
                   </DropdownMenuContent>
                 </DropdownMenu>
+
+                {/* Assignee Filter */}
+                {assigneeOptions.length > 0 && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="text-xs relative"
+                      >
+                        Assignee
+                        {assignee.length > 0 && (
+                          <span className="ml-2 bg-primary text-primary-foreground text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                            {getFilterCount(assignee)}
+                          </span>
+                        )}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-80 max-h-[400px] overflow-y-auto">
+                      <div className="p-2 space-y-1">
+                        {assigneeOptions.map((option) => (
+                          <div
+                            key={option.value}
+                            className="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-muted"
+                          >
+                            <div className="flex items-center space-x-2 flex-1 min-w-0">
+                              <Checkbox
+                                id={`assignee-${option.value}`}
+                                checked={assignee.includes(option.value)}
+                                onCheckedChange={(checked) => {
+                                  if (checked) {
+                                    setAssignee([...assignee, option.value]);
+                                  } else {
+                                    setAssignee(assignee.filter(v => v !== option.value));
+                                  }
+                                }}
+                              />
+                              <div className="flex-1 min-w-0">
+                                <Label htmlFor={`assignee-${option.value}`} className="text-sm cursor-pointer truncate block">
+                                  {option.label}
+                                </Label>
+                                <div className="text-xs text-muted-foreground truncate">
+                                  {option.email}
+                                </div>
+                              </div>
+                            </div>
+                            <Badge variant="outline" className="text-xs whitespace-nowrap ml-2">
+                              {option.questionCount}
+                            </Badge>
+                          </div>
+                        ))}
+                      </div>
+                      {assignee.length > 0 && (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => setAssignee([])}>
+                            Clear filters
+                          </DropdownMenuItem>
+                        </>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
               <div className="flex items-center gap-4">
                 {hasActiveFilters() && (

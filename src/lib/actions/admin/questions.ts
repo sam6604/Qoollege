@@ -2,7 +2,9 @@
 
 import { db } from "@/db/db";
 import { questions, user } from "@/db/schema";
-import { and, eq, ilike, sql, isNull, desc, asc, inArray } from "drizzle-orm";
+import { and, eq, ilike, sql, isNull, desc, asc, inArray, exists } from "drizzle-orm";
+import { headers } from "next/headers";
+import getUserServer from "@/utils/get-user-server";
 
 export interface QuestionFilters {
   search?: string;
@@ -14,6 +16,7 @@ export interface QuestionFilters {
   difficulty?: string | string[];
   status?: string | string[];
   needs_cal?: boolean;
+  assignee?: string | string[];
 }
 
 export interface QuestionData {
@@ -55,6 +58,7 @@ export async function getQuestionsWithFilters(
     difficulty,
     status,
     needs_cal,
+    assignee,
   } = filters;
 
   // Build where conditions
@@ -139,6 +143,19 @@ export async function getQuestionsWithFilters(
   }
   if (needs_cal !== undefined) {
     conditions.push(eq(questions.needsCal, needs_cal));
+  }
+  if (assignee) {
+    if (Array.isArray(assignee)) {
+      if (assignee.length > 0) {
+        if (assignee.length === 1) {
+          conditions.push(eq(questions.userId, assignee[0]));
+        } else {
+          conditions.push(inArray(questions.userId, assignee));
+        }
+      }
+    } else {
+      conditions.push(eq(questions.userId, assignee));
+    }
   }
 
   // Get total count
@@ -267,6 +284,60 @@ export async function assignQuestions(
       success: false,
       error: error instanceof Error ? error.message : "Failed to assign questions"
     };
+  }
+}
+
+/**
+ * Get staff users with their question counts
+ */
+export async function getStaffWithQuestionCounts(): Promise<{
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  questionCount: number;
+}[]> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+
+  try {
+    const result = await db
+      .select({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        questionCount: sql<number>`COUNT(${questions.id})`,
+      })
+      .from(user)
+      .leftJoin(questions, eq(questions.userId, user.id))
+      .where(
+        and(
+          exists(
+            db
+              .select()
+              .from(sql`user_roles`)
+              .where(
+                and(
+                  sql`user_roles.user_id = ${user.id}`,
+                  sql`user_roles.role = 'STAFF'`
+                )
+              )
+          ),
+          isNull(questions.deletedAt)
+        )
+      )
+      .groupBy(user.id, user.email, user.firstName, user.lastName)
+      .orderBy(desc(sql<number>`COUNT(${questions.id})`));
+
+    return result;
+  } catch (error) {
+    console.error("Error fetching staff with question counts:", error);
+    return [];
   }
 }
 

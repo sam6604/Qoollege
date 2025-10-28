@@ -1,6 +1,14 @@
 import { getQuestionsWithFilters } from "@/lib/actions/admin/questions";
 import { QuestionsTable } from "./questions-table";
 
+interface AssigneeOption {
+  value: string;
+  label: string;
+  email: string;
+  questionCount: number;
+  checked: boolean;
+}
+
 interface QuestionsListProps {
   filters: {
     search?: string;
@@ -13,9 +21,10 @@ interface QuestionsListProps {
     status?: string | string[];
     needs_cal?: boolean;
   };
+  assigneeOptions?: AssigneeOption[];
 }
 
-export async function QuestionsList({ filters }: QuestionsListProps) {
+export async function QuestionsList({ filters, assigneeOptions = [] }: QuestionsListProps) {
   const questionsData = await getQuestionsWithFilters(filters);
 
   if (!questionsData) {
@@ -42,6 +51,7 @@ export async function QuestionsList({ filters }: QuestionsListProps) {
       questionsData={questionsData.data}
       currentFilters={filters}
       totalCount={questionsData.count}
+      assigneeOptions={assigneeOptions}
     />
   );
 }
