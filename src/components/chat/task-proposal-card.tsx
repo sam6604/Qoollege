@@ -10,7 +10,14 @@ import {
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Clock, Tag, Building2, FileText } from "lucide-react";
+import {
+  CheckCircle2,
+  Clock,
+  Tag,
+  Building2,
+  FileText,
+  Loader2,
+} from "lucide-react";
 import { motion } from "framer-motion";
 
 export interface TaskProposalData {
@@ -140,7 +147,7 @@ export function TaskProposalCard({
           >
             {isLoading ? (
               <>
-                <Clock className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 Creating...
               </>
             ) : (
