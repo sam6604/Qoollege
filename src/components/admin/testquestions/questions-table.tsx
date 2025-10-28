@@ -30,7 +30,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { AssignStaffDialog } from "@/components/admin/testquestions/assign-staff-dialog";
 
 interface QuestionData {
@@ -133,6 +133,10 @@ export function QuestionsTable({
   
   // Dialog state
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  
+  // Loading states
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
+  const [isAssigning, setIsAssigning] = useState(false);
 
   // Individual state variables for each filter - initialize from currentFilters
   const [testType, setTestType] = useState<string[]>(Array.isArray(currentFilters.test_type) ? currentFilters.test_type : currentFilters.test_type ? [currentFilters.test_type] : []);
@@ -206,8 +210,18 @@ export function QuestionsTable({
     params.set("limit", "10");
 
     const newUrl = `${pathname}?${params.toString()}`;
+    
+    // Show loading state during filter changes
+    setIsFilterLoading(true);
     router.push(newUrl);
   }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, assignee, pathname, router]);
+
+  // Clear filter loading state when new data arrives
+  useEffect(() => {
+    if (questionsData && questionsData.length >= 0) {
+      setIsFilterLoading(false);
+    }
+  }, [questionsData]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuestionSearch(e.target.value);
@@ -325,6 +339,15 @@ export function QuestionsTable({
     setSelectAll(false);
     localStorage.removeItem('selectedQuestions');
     localStorage.removeItem('selectAllQuestions');
+    
+    // Show loading state and refresh the page to get updated data
+    setIsAssigning(true);
+    router.refresh();
+    
+    // Clear loading state after a short delay to allow for refresh
+    setTimeout(() => {
+      setIsAssigning(false);
+    }, 1000);
   };
 
   const columns = useMemo<ColumnDef<QuestionData>[]>(
@@ -528,10 +551,13 @@ export function QuestionsTable({
             {/* Assign Questions Button - only show for non-Staff users */}
             {!isStaff && selectedCount > 0 && (
               <div className="mb-4 flex justify-end">
-                <Button onClick={handleAssignQuestions} className="flex items-center gap-2">
+                <Button 
+                  onClick={handleAssignQuestions} 
+                  className="flex items-center gap-2"
+                  disabled={isFilterLoading || isAssigning}
+                >
                   <ChevronRight className="h-4 w-4" />
                   Assign {selectedCount} {selectedCount === 1 ? "Question" : "Questions"}
-
                 </Button>
               </div>
             )}
@@ -933,7 +959,21 @@ export function QuestionsTable({
                   ))}
                 </TableHeader>
                 <TableBody>
-                  {table.getRowModel().rows?.length ? (
+                  {(isFilterLoading || isAssigning) ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={columns.length}
+                        className="h-24 text-center"
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="text-sm text-muted-foreground">
+                            {isAssigning ? "Updating assignments..." : "Loading questions..."}
+                          </span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : table.getRowModel().rows?.length ? (
                     table.getRowModel().rows.map((row) => (
                       <TableRow
                         key={row.id}
@@ -986,7 +1026,7 @@ export function QuestionsTable({
                   variant="outline"
                   size="sm"
                   onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage === 1}
+                  disabled={currentPage === 1 || isFilterLoading || isAssigning}
                 >
                   Previous
                 </Button>
@@ -997,7 +1037,7 @@ export function QuestionsTable({
                   variant="outline"
                   size="sm"
                   onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage === totalPages}
+                  disabled={currentPage === totalPages || isFilterLoading || isAssigning}
                 >
                   Next
                 </Button>
