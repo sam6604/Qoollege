@@ -399,6 +399,51 @@ export async function assignQuestionsByFilter(
   filters: QuestionFilters,
   staffId: string
 ): Promise<{ success: boolean; error?: string; count?: number }> {
+
+  // 1. Authorization check - verify current user has STAFF/SUPERUSER role
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+  
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles.map((role: { role: string }) => role.role)
+    : [];
+
+  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+    throw new Error("Not authorized to assign questions");
+  }
+
+  // 2. Target user verification - verify staffId user exists and has STAFF role
+  const [targetUser] = await db
+    .select({
+      id: user.id,
+      roles: userRoles.role,
+    })
+    .from(user)
+    .leftJoin(userRoles, eq(userRoles.userId, user.id))
+    .where(eq(user.id, staffId))
+    .limit(1);
+
+  if (!targetUser) {
+    throw new Error("Target user not found");
+  }
+
+  // Check if target user has STAFF role
+  const targetUserRoles = await db
+    .select({ role: userRoles.role })
+    .from(userRoles)
+    .where(eq(userRoles.userId, staffId));
+
+  const hasStaffRole = targetUserRoles.some(role => role.role === "STAFF");
+  
+  if (!hasStaffRole) {
+    throw new Error("Target user must have STAFF role to receive question assignments");
+  }
+
+  // 3. Proceed with assignment
   try {
     // Build where conditions using shared helper
     const conditions = applyQuestionFilters(filters);
