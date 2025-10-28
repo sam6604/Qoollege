@@ -71,7 +71,15 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     onToolCall: ({ toolCall }) => {
       if (toolCall.toolName === "proposeTask") {
         if (toolCall.args) {
-          const args = toolCall.args as any;
+          const args = toolCall.args as {
+            title: string;
+            description?: string;
+            taskTypeName: string;
+            categoryName: string;
+            universityName: string;
+            taskTypeId?: string;
+            universityId?: string;
+          };
 
           const proposal: TaskProposalData & { _metadata?: any } = {
             title: args.title,
