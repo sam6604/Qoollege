@@ -35,9 +35,18 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
                   value={input}
                   onChange={onInputChange}
                   disabled={chatLoading || isLimitExceeded || disabled}
-                  className="pr-12 py-3 text-sm resize-none min-h-[2.5rem] max-h-32"
+                  className="pr-12 py-3 text-sm resize-none min-h-[2.5rem] max-h-32 overflow-y-auto"
                   maxLength={1000}
-                  rows={1}
+                  style={{
+                    height: "auto",
+                    minHeight: "2.5rem",
+                  }}
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement;
+                    target.style.height = "auto";
+                    target.style.height =
+                      Math.min(target.scrollHeight, 128) + "px";
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
