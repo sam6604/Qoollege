@@ -1488,7 +1488,7 @@ export async function getStaffUsers(): Promise<StaffUser[]> {
             .where(
               and(
                 sql`user_roles.user_id = ${user.id}`,
-                sql`user_roles.role = 'STAFF'`
+                sql`user_roles.role IN ('STAFF', 'SUPERUSER')`
               )
             )
         )

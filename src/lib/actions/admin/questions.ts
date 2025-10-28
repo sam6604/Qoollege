@@ -288,7 +288,7 @@ export async function assignQuestions(
 }
 
 /**
- * Get staff users with their question counts
+ * Get staff and superuser users with their question counts
  */
 export async function getStaffWithQuestionCounts(): Promise<{
   id: string;
@@ -324,7 +324,7 @@ export async function getStaffWithQuestionCounts(): Promise<{
               .where(
                 and(
                   sql`user_roles.user_id = ${user.id}`,
-                  sql`user_roles.role = 'STAFF'`
+                  sql`user_roles.role IN ('STAFF', 'SUPERUSER')`
                 )
               )
           ),
