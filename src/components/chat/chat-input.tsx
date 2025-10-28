@@ -41,7 +41,6 @@ export const ChatInput = forwardRef<HTMLTextAreaElement, ChatInputProps>(
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
-                      // Trigger form submission
                       const form = e.currentTarget.closest("form");
                       if (form) {
                         const submitEvent = new Event("submit", {

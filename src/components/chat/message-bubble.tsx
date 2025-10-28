@@ -20,12 +20,10 @@ export const MessageBubble = ({
   index,
   chatLoading,
 }: MessageBubbleProps) => {
-  // Don't render the last assistant message if chat is loading
   if (chatLoading) {
     return null;
   }
 
-  // Only render user and assistant messages
   if (message.role !== "user" && message.role !== "assistant") {
     return null;
   }

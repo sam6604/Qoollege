@@ -26,7 +26,6 @@ interface ChatUiProps {
   userId: string;
 }
 
-// Message limit for free users
 const FREE_USER_MESSAGE_LIMIT = 10;
 
 export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
@@ -104,10 +103,8 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [taskProposalDismissed, setTaskProposalDismissed] =
     useState<boolean>(false);
 
-  // Handle pending proposal display after chat response is complete
   useEffect(() => {
     if (!chatLoading && pendingProposal) {
-      // Use requestAnimationFrame for better timing than arbitrary timeout
       const frameId = requestAnimationFrame(() => {
         setTaskProposal(pendingProposal);
         setPendingProposal(null);
@@ -118,9 +115,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, [chatLoading, pendingProposal]);
 
-  // Fallback: Parse text-based proposals only if tool call didn't work
   useEffect(() => {
-    // Skip if we already got a proposal from tool call, have any proposal showing, or user dismissed it
     if (
       proposalFromTool ||
       taskProposal ||
@@ -136,12 +131,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
       const content = lastMessage.content;
 
-      // Only attempt text parsing if no tool-based proposal exists
       if (
         content.toLowerCase().includes("task proposal") ||
         content.toLowerCase().includes("i've prepared a task")
       ) {
-        console.log("Text parsing triggered for:", content);
         const titleMatch = content.match(/(?:task title|title):\s*([^\n]+)/i);
         const descMatch = content.match(/(?:description):\s*([^\n]+)/i);
         const categoryMatch = content.match(/(?:category):\s*([^\n]+)/i);
@@ -164,7 +157,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
             status: "Pending",
           };
 
-          console.log("Setting parsed proposal:", parsedProposal);
           setTaskProposal(parsedProposal);
           setProposalFromTool(false);
         }
@@ -194,11 +186,9 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, []);
 
-  // Auto-scroll to bottom with proper cleanup
   useEffect(() => {
     const timers: NodeJS.Timeout[] = [];
 
-    // Stagger scroll attempts for better reliability
     timers.push(setTimeout(() => scrollToBottom(), 50));
     timers.push(setTimeout(() => scrollToBottom(), 200));
     timers.push(setTimeout(() => scrollToBottom(), 500));
@@ -229,11 +219,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || chatLoading) return;
 
-    // Clear any existing proposals and reset all tracking states
     setTaskProposal(null);
     setPendingProposal(null);
     setProposalFromTool(false);
-    setTaskProposalDismissed(false); // Reset for new conversations
+    setTaskProposalDismissed(false);
     setTimeout(() => scrollToBottom(true), 0);
 
     handleSubmit(e);
@@ -242,15 +231,13 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const handleTaskProposalConfirm = async () => {
     if (!taskProposal) return;
 
-    console.log("Confirming task proposal - clearing states");
     setIsCreatingTask(true);
 
     try {
-      // Clear the card immediately and prevent it from reappearing
       setTaskProposal(null);
       setPendingProposal(null);
       setProposalFromTool(false);
-      setTaskProposalDismissed(true); // Mark as dismissed to prevent recreation
+      setTaskProposalDismissed(true);
 
       const confirmMessage = "Yes, please create this task.";
       await append({
@@ -265,12 +252,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   };
 
   const handleTaskProposalCancel = () => {
-    console.log("Canceling task proposal - clearing states");
-    // Clear the card immediately and prevent it from reappearing
     setTaskProposal(null);
     setPendingProposal(null);
     setProposalFromTool(false);
-    setTaskProposalDismissed(true); // Mark as dismissed to prevent recreation
+    setTaskProposalDismissed(true);
 
     const cancelMessage = "No, I don't want to create this task right now.";
     append({
@@ -327,7 +312,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
               )}
 
               {messages.map((message, index) => {
-                // Skip rendering the last assistant message if chat is loading
                 if (
                   chatLoading &&
                   message.role === "assistant" &&
@@ -352,7 +336,6 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                 );
               })}
 
-              {/* Task Proposal Card */}
               <AnimatePresence mode="wait">
                 {taskProposal && (
                   <motion.div
