@@ -69,10 +69,6 @@ const formatUserDataForAI = (userData: any): object | null => {
         ""
       )}`.trim(),
       about: safeGet(() => userData.about, ""),
-      // email: safeGet(() => userData.email, ""),
-      // Remove this for security purposes
-      // dateOfBirth: safeGet(() => userData.dateOfBirth, ""),
-      // gender: safeGet(() => userData.gender, ""),
     };
 
     const education = safeGet(() => userData.educations, []).map(
