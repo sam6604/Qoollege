@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { QuestionsList } from "@/components/admin/testquestions/questions-list";
 import { Loader2 } from "lucide-react";
 import { getStaffWithQuestionCounts } from "@/lib/actions/admin/questions";
+import { headers } from "next/headers";
+import getUserServer from "@/utils/get-user-server";
 
 export default async function TestQuestionsPage({
   searchParams,
@@ -10,6 +12,21 @@ export default async function TestQuestionsPage({
 }) {
 
   const params = await searchParams;
+  
+  // Get current user data
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+  
+  // Extract user roles
+  const roles: string[] = userData?.roles
+    ? Array.isArray(userData.roles)
+      ? userData.roles.map((role: { role: string }) => role.role)
+      : [userData.roles].map((role: { role: string }) => role.role)
+    : [];
+  
+  // Determine if user is Staff (has STAFF role but not SUPERUSER)
+  const isStaff = roles.includes("STAFF") && !roles.includes("SUPERUSER");
+  const currentUserId = userData?.id;
   
   // Fetch staff data for assignee filter
   const staffData = await getStaffWithQuestionCounts();
@@ -32,7 +49,13 @@ export default async function TestQuestionsPage({
         ? false
         : undefined;
 
-  const assignee = Array.isArray(params.assignee) ? params.assignee : params.assignee ? [params.assignee] : undefined;
+  // For Staff users, auto-filter by their user ID if no assignee filter is set
+  let assignee = Array.isArray(params.assignee) ? params.assignee : params.assignee ? [params.assignee] : undefined;
+  
+  if (isStaff && currentUserId && !assignee) {
+    // Auto-filter to current user's questions if no assignee filter exists
+    assignee = [currentUserId];
+  }
 
   const filterParams = {
     search,
@@ -65,7 +88,12 @@ export default async function TestQuestionsPage({
           </div>
         }
       >
-        <QuestionsList filters={filterParams} assigneeOptions={assigneeOptions} />
+        <QuestionsList 
+          filters={filterParams} 
+          assigneeOptions={assigneeOptions}
+          isStaff={isStaff}
+          currentUserId={currentUserId}
+        />
       </Suspense>
     </div>
   );

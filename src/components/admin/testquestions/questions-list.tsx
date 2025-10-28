@@ -20,11 +20,19 @@ interface QuestionsListProps {
     difficulty?: string | string[];
     status?: string | string[];
     needs_cal?: boolean;
+    assignee?: string | string[];
   };
   assigneeOptions?: AssigneeOption[];
+  isStaff?: boolean;
+  currentUserId?: string;
 }
 
-export async function QuestionsList({ filters, assigneeOptions = [] }: QuestionsListProps) {
+export async function QuestionsList({ 
+  filters, 
+  assigneeOptions = [],
+  isStaff = false,
+  currentUserId,
+}: QuestionsListProps) {
   const questionsData = await getQuestionsWithFilters(filters);
 
   if (!questionsData) {
@@ -52,6 +60,8 @@ export async function QuestionsList({ filters, assigneeOptions = [] }: Questions
       currentFilters={filters}
       totalCount={questionsData.count}
       assigneeOptions={assigneeOptions}
+      isStaff={isStaff}
+      currentUserId={currentUserId}
     />
   );
 }

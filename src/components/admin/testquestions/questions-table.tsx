@@ -80,6 +80,8 @@ interface QuestionsTableProps {
   currentFilters: QuestionFilters;
   totalCount: number;
   assigneeOptions?: AssigneeOption[];
+  isStaff?: boolean;
+  currentUserId?: string;
 }
 
 const columnHelper = createColumnHelper<QuestionData>();
@@ -116,6 +118,8 @@ export function QuestionsTable({
   currentFilters,
   totalCount,
   assigneeOptions = [],
+  isStaff = false,
+  currentUserId,
 }: QuestionsTableProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -325,7 +329,8 @@ export function QuestionsTable({
 
   const columns = useMemo<ColumnDef<QuestionData>[]>(
     () => [
-      {
+      // Only show select column if user is not Staff
+      ...(isStaff ? [] : [{
         id: "select",
         header: ({ table }) => {
           const currentPageSelected = table.getIsAllPageRowsSelected() || 
@@ -370,7 +375,7 @@ export function QuestionsTable({
           );
         },
         enableSorting: false,
-      },
+      } as ColumnDef<QuestionData>]),
       {
         accessorKey: "content",
         header: "Question Text",
@@ -497,7 +502,7 @@ export function QuestionsTable({
         },
       },
     ],
-    [handleViewQuestion, selectAll]
+    [handleViewQuestion, selectAll, isStaff]
   );
 
   const table = useReactTable({
@@ -510,7 +515,7 @@ export function QuestionsTable({
       sorting,
       rowSelection,
     },
-    enableRowSelection: true,
+    enableRowSelection: !isStaff, // Disable row selection for Staff users
     onRowSelectionChange: setRowSelection,
     getRowId: (row) => row.id,
   });
@@ -520,8 +525,8 @@ export function QuestionsTable({
       <div className="flex-1">
         <Card>
           <CardContent className="p-6">
-            {/* Assign Questions Button */}
-            {selectedCount > 0 && (
+            {/* Assign Questions Button - only show for non-Staff users */}
+            {!isStaff && selectedCount > 0 && (
               <div className="mb-4 flex justify-end">
                 <Button onClick={handleAssignQuestions} className="flex items-center gap-2">
                   <ChevronRight className="h-4 w-4" />
@@ -1002,23 +1007,25 @@ export function QuestionsTable({
         </Card>
       </div>
       
-      {/* Assign Questions Dialog */}
-      <AssignStaffDialog
-        open={isAssignDialogOpen}
-        onClose={() => setIsAssignDialogOpen(false)}
-        selectedQuestions={Object.keys(rowSelection)}
-        selectAll={selectAll}
-        filters={{
-          search: debouncedSearchQuery || undefined,
-          test_type: testType.length > 0 ? testType : undefined,
-          subject: subject.length > 0 ? subject : undefined,
-          category: category.length > 0 ? category : undefined,
-          difficulty: difficulty.length > 0 ? difficulty : undefined,
-          status: status.length > 0 ? status : undefined,
-          needs_cal: needsCal !== "" ? needsCal === "true" : undefined,
-        }}
-        onAssignSuccess={handleAssignSuccess}
-      />
+      {/* Assign Questions Dialog - only show for non-Staff users */}
+      {!isStaff && (
+        <AssignStaffDialog
+          open={isAssignDialogOpen}
+          onClose={() => setIsAssignDialogOpen(false)}
+          selectedQuestions={Object.keys(rowSelection)}
+          selectAll={selectAll}
+          filters={{
+            search: debouncedSearchQuery || undefined,
+            test_type: testType.length > 0 ? testType : undefined,
+            subject: subject.length > 0 ? subject : undefined,
+            category: category.length > 0 ? category : undefined,
+            difficulty: difficulty.length > 0 ? difficulty : undefined,
+            status: status.length > 0 ? status : undefined,
+            needs_cal: needsCal !== "" ? needsCal === "true" : undefined,
+          }}
+          onAssignSuccess={handleAssignSuccess}
+        />
+      )}
     </div>
   );
 }
