@@ -70,16 +70,10 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     },
     onToolCall: ({ toolCall }) => {
       if (toolCall.toolName === "proposeTask") {
+        setTaskError(null); // Clear any previous errors
+
         if (toolCall.args) {
-          const args = toolCall.args as {
-            title: string;
-            description?: string;
-            taskTypeName: string;
-            categoryName: string;
-            universityName: string;
-            taskTypeId?: string;
-            universityId?: string;
-          };
+          const args = toolCall.args as any;
 
           const proposal: TaskProposalData & { _metadata?: any } = {
             title: args.title,
@@ -107,6 +101,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
   const [isCreatingTask, setIsCreatingTask] = useState(false);
   const [pendingProposal, setPendingProposal] =
     useState<TaskProposalData | null>(null);
+  const [taskError, setTaskError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!chatLoading && pendingProposal) {
@@ -201,21 +196,32 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
     }
   }, [chatLoading, scrollToBottom]);
 
-  const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isLimitExceeded || !input.trim() || chatLoading) return;
 
     setTaskProposal(null);
     setPendingProposal(null);
+    setTaskError(null); // Clear any previous errors
     setTimeout(() => scrollToBottom(true), 0);
 
-    handleSubmit(e);
+    try {
+      handleSubmit(e);
+    } catch (error) {
+      console.error("Error submitting message:", error);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to send message. Please try again.";
+      setTaskError(errorMessage);
+    }
   };
 
   const handleTaskProposalConfirm = async () => {
     if (!taskProposal) return;
 
     setIsCreatingTask(true);
+    setTaskError(null); // Clear any previous errors
 
     try {
       setTaskProposal(null);
@@ -227,6 +233,11 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
       });
     } catch (error) {
       console.error("Error creating task:", error);
+      const errorMessage =
+        error instanceof Error
+          ? error.message
+          : "Failed to create task. Please try again.";
+      setTaskError(errorMessage);
     } finally {
       setIsCreatingTask(false);
     }
@@ -234,6 +245,7 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
 
   const handleTaskProposalCancel = () => {
     setTaskProposal(null);
+    setTaskError(null); // Clear any errors when canceling
 
     const cancelMessage = "No, I don't want to create this task right now.";
     append({
@@ -353,6 +365,59 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
                         onCancel={handleTaskProposalCancel}
                         isLoading={isCreatingTask}
                       />
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence mode="wait">
+                {taskError && (
+                  <motion.div
+                    key="task-error"
+                    initial={{ opacity: 0, y: 20, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -10, scale: 0.95 }}
+                    transition={{
+                      duration: 0.3,
+                      ease: [0.4, 0, 0.2, 1],
+                    }}
+                    className="flex items-start gap-3"
+                  >
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.1, duration: 0.3 }}
+                      className="shrink-0 w-8 h-8 rounded-full overflow-hidden"
+                    >
+                      <Image
+                        src="/Ollie-logo1.png"
+                        alt="Ollie"
+                        width={32}
+                        height={32}
+                        className="w-full h-full object-cover"
+                      />
+                    </motion.div>
+                    <motion.div
+                      initial={{ opacity: 0, x: -20 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.2, duration: 0.3 }}
+                      className="flex-1"
+                    >
+                      <div className="bg-red-50 border border-red-200 rounded-lg p-4 max-w-md">
+                        <div className="flex items-center gap-2 mb-2">
+                          <AlertCircle className="w-5 h-5 text-red-600" />
+                          <span className="text-red-800 font-medium text-sm">
+                            Task Creation Failed
+                          </span>
+                        </div>
+                        <p className="text-red-700 text-sm mb-3">{taskError}</p>
+                        <button
+                          onClick={() => setTaskError(null)}
+                          className="text-red-600 hover:text-red-800 text-sm font-medium transition-colors"
+                        >
+                          Dismiss
+                        </button>
+                      </div>
                     </motion.div>
                   </motion.div>
                 )}
