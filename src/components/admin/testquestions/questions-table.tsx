@@ -380,7 +380,8 @@ export function QuestionsTable({
                   setRowSelection({});
                 }
               }}
-              aria-label="Select all"
+              aria-label={`Select all questions (${totalCount} total)`}
+              aria-describedby="select-all-description"
             />
           );
         },
@@ -941,6 +942,10 @@ export function QuestionsTable({
 
             {/* Table */}
             <div className="rounded-md border">
+              {/* Hidden description for select-all checkbox accessibility */}
+              <div id="select-all-description" className="sr-only">
+                Select or deselect all {totalCount} questions in the table
+              </div>
               <Table>
                 <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (

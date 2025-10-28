@@ -124,16 +124,10 @@ export function AssignStaffDialog({
       // Handle network/API errors
       if (error instanceof TypeError && error.message.includes("fetch")) {
         toast.error("Network error. Please check your connection and try again.");
-      } else if (error instanceof Error) {
-        if (error.message.includes("timeout")) {
-          toast.error("Request timed out. Please try again.");
-        } else if (error.message.includes("network")) {
-          toast.error("Network error. Please check your connection and try again.");
-        } else {
-          toast.error("An unexpected error occurred. Please try again.");
-        }
+      } else if (error instanceof Error && error.message.includes("timeout")) {
+        toast.error("Request timed out. Please try again.");
       } else {
-        toast.error("An unexpected error occurred. Please try again.");
+        toast.error("Something went wrong. Please try again.");
       }
     } finally {
       setIsAssigning(false);
