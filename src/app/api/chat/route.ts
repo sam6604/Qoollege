@@ -68,10 +68,7 @@ const formatUserDataForAI = (userData: any): object | null => {
         () => userData.lastName,
         ""
       )}`.trim(),
-      email: safeGet(() => userData.email, ""),
       about: safeGet(() => userData.about, ""),
-      dateOfBirth: safeGet(() => userData.dateOfBirth, ""),
-      gender: safeGet(() => userData.gender, ""),
     };
 
     const education = safeGet(() => userData.educations, []).map(
@@ -193,14 +190,21 @@ export async function POST(request: NextRequest) {
     const sanitizeUserData = (data: any) => {
       if (!data || typeof data !== "object") return {};
       const { basicInfo, education, interests, subscription } = data;
-      // Only include non-sensitive fields
-      return {
-        basicInfo: {
-          name: safeGet(() => basicInfo?.name, ""),
-          about: safeGet(() => basicInfo?.about, ""),
 
-          // Exclude email,dateOfBirth, gender
-        },
+      // Explicitly filter out PII fields
+      const sanitizedBasicInfo: { name?: string; about?: string } = {};
+
+      if (basicInfo) {
+        // Only include name and about - EXPLICITLY exclude email, dateOfBirth, gender
+        const name = safeGet(() => basicInfo.name, "");
+        const about = safeGet(() => basicInfo.about, "");
+
+        if (name) sanitizedBasicInfo.name = name;
+        if (about) sanitizedBasicInfo.about = about;
+      }
+
+      return {
+        basicInfo: sanitizedBasicInfo,
         education: Array.isArray(education)
           ? education.map((edu: any) => ({
             degree: safeGet(() => edu.degree, ""),
@@ -603,6 +607,290 @@ export async function POST(request: NextRequest) {
               return {
                 error: "Unable to access platform documentation at this time.",
                 query_context: query || "Platform information request",
+              };
+            }
+          },
+        }),
+
+        getTaskTypes: tool({
+          description:
+            "Get available task types and categories for creating tasks. Only available for premium users.",
+          parameters: z.object({}),
+          execute: async () => {
+            try {
+              // Check if user has premium access
+              const isPremium = formattedUserData &&
+                (formattedUserData as any).subscription?.plan === "premium";
+
+              if (!isPremium) {
+                return {
+                  error: "Task types are part of the premium taskboard feature. Please upgrade your subscription to access task management.",
+                  requiresUpgrade: true,
+                };
+              }
+
+              // Get task types with categories
+              const { data: taskTypesWithCategories, error: taskTypesError } = await tryCatch(
+                db
+                  .select({
+                    id: schema.taskTypes.id,
+                    name: schema.taskTypes.name,
+                    description: schema.taskTypes.description,
+                    categoryId: schema.taskCategories.id,
+                    categoryName: schema.taskCategories.name,
+                    categoryDescription: schema.taskCategories.description,
+                  })
+                  .from(schema.taskTypes)
+                  .leftJoin(
+                    schema.taskCategories,
+                    eq(schema.taskTypes.categoryId, schema.taskCategories.id)
+                  )
+                  .orderBy(schema.taskCategories.name, schema.taskTypes.name)
+              );
+
+              if (taskTypesError) {
+                console.error("Error fetching task types:", taskTypesError);
+                return {
+                  error: "Unable to fetch available task types at this time.",
+                };
+              }
+
+              // Group task types by category
+              const categoriesMap = new Map();
+
+              taskTypesWithCategories?.forEach((item) => {
+                const categoryId = item.categoryId;
+                const categoryName = item.categoryName || "Uncategorized";
+
+                if (!categoriesMap.has(categoryId)) {
+                  categoriesMap.set(categoryId, {
+                    id: categoryId,
+                    name: categoryName,
+                    description: item.categoryDescription,
+                    taskTypes: [],
+                  });
+                }
+
+                categoriesMap.get(categoryId).taskTypes.push({
+                  id: item.id,
+                  name: item.name,
+                  description: item.description,
+                });
+              });
+
+              const categories = Array.from(categoriesMap.values());
+
+              return {
+                success: true,
+                categories,
+                totalTaskTypes: taskTypesWithCategories?.length || 0,
+                message: "Available task types and categories retrieved successfully.",
+              };
+            } catch (error) {
+              console.error("Unexpected error fetching task types:", error);
+              return {
+                error: "An unexpected error occurred while fetching task types.",
+              };
+            }
+          },
+        }),
+
+        proposeTask: tool({
+          description:
+            "⚠️ REQUIRED TOOL FOR TASK CREATION ⚠️ - You MUST call this tool when creating tasks. DO NOT write about creating a task without calling this tool. This tool displays a UI card to the user. Call this tool BEFORE telling the user you've prepared a task proposal. Only available for premium users.",
+          parameters: z.object({
+            title: z
+              .string()
+              .min(1, "Task title is required")
+              .max(255, "Title must be under 255 characters")
+              .describe("The title/name of the proposed task"),
+            description: z
+              .string()
+              .optional()
+              .describe("Optional detailed description of the task"),
+            taskTypeName: z
+              .string()
+              .describe("The name of the task type (e.g., 'SAT Preparation', 'Essay Writing')"),
+            categoryName: z
+              .string()
+              .describe("The name of the category (e.g., 'Testing & Assessments', 'Application Process')"),
+            taskTypeId: z
+              .string()
+              .uuid("Invalid task type ID format")
+              .describe("The ID of the task type for this task"),
+            universityName: z
+              .string()
+              .optional()
+              .describe("Optional university name if task is related to a specific university"),
+            universityId: z
+              .string()
+              .uuid("Invalid university ID format")
+              .optional()
+              .describe("Optional university ID if task is related to a specific university"),
+          }),
+          execute: async ({ title, description, taskTypeName, categoryName, taskTypeId, universityName, universityId }) => {
+            try {
+              // Check if user has premium access
+              const isPremium = formattedUserData &&
+                (formattedUserData as any).subscription?.plan === "premium";
+
+              if (!isPremium) {
+                return {
+                  error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
+                  requiresUpgrade: true,
+                };
+              }
+
+              // Return structured data for the UI component
+              return {
+                type: "task_proposal",
+                taskProposal: {
+                  title,
+                  description: description || undefined,
+                  taskType: taskTypeName,
+                  category: categoryName,
+                  universityName: universityName || undefined,
+                  status: "Pending",
+                  // Store these for later use when user confirms
+                  _metadata: {
+                    taskTypeId,
+                    universityId: universityId || undefined,
+                  }
+                },
+                message: "Task proposal created. Awaiting user confirmation.",
+              };
+            } catch (error) {
+              console.error("Unexpected error proposing task:", error);
+              return {
+                error: "An unexpected error occurred while proposing the task.",
+              };
+            }
+          },
+        }),
+
+        createTask: tool({
+          description:
+            "Create a new task for the user in their taskboard. Only available for premium users.",
+          parameters: z.object({
+            title: z
+              .string()
+              .min(1, "Task title is required")
+              .max(255, "Title must be under 255 characters")
+              .describe("The title/name of the task"),
+            description: z
+              .string()
+              .optional()
+              .describe("Optional detailed description of the task"),
+            taskTypeId: z
+              .string()
+              .uuid("Invalid task type ID format")
+              .describe("The ID of the task type/category for this task"),
+            universityId: z
+              .string()
+              .uuid("Invalid university ID format")
+              .optional()
+              .describe("Optional university ID if task is related to a specific university"),
+          }),
+          execute: async ({ title, description, taskTypeId, universityId }) => {
+            try {
+              // Check if user has premium access (taskboard is premium-only)
+              const isPremium = formattedUserData &&
+                (formattedUserData as any).subscription?.plan === "premium";
+
+              if (!isPremium) {
+                return {
+                  error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
+                  requiresUpgrade: true,
+                };
+              }
+
+              // Verify the task type exists
+              const { data: taskTypeData, error: taskTypeError } = await tryCatch(
+                db
+                  .select({
+                    id: schema.taskTypes.id,
+                    name: schema.taskTypes.name,
+                    categoryName: schema.taskCategories.name,
+                  })
+                  .from(schema.taskTypes)
+                  .leftJoin(
+                    schema.taskCategories,
+                    eq(schema.taskTypes.categoryId, schema.taskCategories.id)
+                  )
+                  .where(eq(schema.taskTypes.id, taskTypeId))
+                  .limit(1)
+              );
+
+              if (taskTypeError || !taskTypeData || taskTypeData.length === 0) {
+                return {
+                  error: "Invalid task type specified. Please choose a valid task type.",
+                };
+              }
+
+              // If university ID is provided, verify it exists
+              if (universityId) {
+                const { data: universityData, error: universityError } = await tryCatch(
+                  db
+                    .select({ id: schema.universities.id, name: schema.universities.name })
+                    .from(schema.universities)
+                    .where(eq(schema.universities.id, universityId))
+                    .limit(1)
+                );
+
+                if (universityError || !universityData || universityData.length === 0) {
+                  return {
+                    error: "Invalid university specified. Please choose a valid university.",
+                  };
+                }
+              }
+
+              // Create the task
+              const taskId = randomUUID();
+              const now = new Date().toISOString();
+
+              const { data: newTask, error: createError } = await tryCatch(
+                db.insert(schema.tasks).values({
+                  id: taskId,
+                  title: title.trim(),
+                  description: description?.trim() || null,
+                  typeId: taskTypeId,
+                  status: "pending",
+                  assignedBy: session.user.id,
+                  assignedTo: session.user.id,
+                  universityId: universityId || null,
+                  createdAt: now,
+                  updatedAt: now,
+                }).returning()
+              );
+
+              if (createError) {
+                console.error("Error creating task:", createError);
+                return {
+                  error: "Failed to create task. Please try again.",
+                };
+              }
+
+              const taskType = taskTypeData[0];
+
+              return {
+                success: true,
+                task: {
+                  id: taskId,
+                  title: title.trim(),
+                  description: description?.trim() || null,
+                  status: "pending",
+                  taskType: {
+                    name: taskType.name,
+                    category: taskType.categoryName,
+                  },
+                  createdAt: now,
+                },
+                message: `Task "${title}" has been created successfully in your taskboard!`,
+              };
+            } catch (error) {
+              console.error("Unexpected error creating task:", error);
+              return {
+                error: "An unexpected error occurred while creating the task.",
               };
             }
           },
