@@ -787,15 +787,18 @@ export default function RecommendationPlayground({
               </div>
 
               <div className="min-w-20">
-                <Label className="text-xs">Max Universities</Label>
+                <div className="flex flex-col gap-1">
+                  <Label className="text-xs">University Count</Label>
+                  <span className="text-xs text-muted-foreground">(Allowed range: 5-200)</span>
+                </div>
                 <Input
                   type="number"
                   value={maxUniversities}
                   onChange={(e) =>
                     setMaxUniversities(parseInt(e.target.value) || 50)
                   }
-                  min={1}
-                  max={500}
+                  min={5}
+                  max={200}
                   className="h-8 text-xs"
                 />
               </div>
