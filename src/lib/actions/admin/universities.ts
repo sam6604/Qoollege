@@ -1233,6 +1233,179 @@ export async function assignUniversities(
 }
 
 /**
+ * Assign universities by filter criteria (for select all functionality)
+ */
+export async function assignUniversitiesByFilter(
+  filters: {
+    universityName?: string;
+    status?: string;
+    assignedTo?: string;
+    state?: string;
+    hasPrograms?: boolean;
+    hasAthletics?: boolean;
+    universityGroup?: string;
+  },
+  userId: string
+): Promise<{ success: boolean; error?: string; count?: number }> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles.map((role: { role: string }) => role.role)
+    : [];
+
+  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+    return { success: false, error: "Not authorized to assign universities" };
+  }
+
+  try {
+    // Verify user exists
+    const [targetUser] = await db
+      .select()
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+
+    if (!targetUser) {
+      return { success: false, error: "User not found" };
+    }
+
+    // Build where conditions (same logic as getUniversitiesGrid)
+    const conditions = [];
+    const isStaffOrSuperuser =
+      roles.includes("STAFF") || roles.includes("SUPERUSER");
+
+    // Role-based filtering
+    if (!isStaffOrSuperuser) {
+      conditions.push(eq(universities.status, "PUBLISHED"));
+    }
+
+    // Name search
+    if (filters.universityName) {
+      conditions.push(ilike(universities.name, `%${filters.universityName}%`));
+    }
+
+    // Status filter
+    if (filters.status) {
+      const statuses = filters.status.split(",");
+      conditions.push(inArray(universities.status, statuses));
+    }
+
+    // State filter
+    if (filters.state) {
+      const states = filters.state.split(",");
+      conditions.push(inArray(universities.state, states));
+    }
+
+    // Assigned to filter
+    if (filters.assignedTo) {
+      conditions.push(eq(universities.assignedTo, filters.assignedTo));
+    }
+
+    // University group filter
+    if (filters.universityGroup) {
+      conditions.push(eq(universities.universityGroup, filters.universityGroup.trim()));
+    }
+
+    // Build base query for update
+    let updateQuery = db
+      .update(universities)
+      .set({ assignedTo: userId })
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .$dynamic();
+
+    // Programs filter (using subquery)
+    if (filters.hasPrograms === true) {
+      updateQuery = updateQuery.where(
+        exists(
+          db
+            .select()
+            .from(programs)
+            .where(eq(programs.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasPrograms === false) {
+      updateQuery = updateQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${programs} WHERE ${programs.universityId} = ${universities.id})`
+      );
+    }
+
+    // Athletics filter (using subquery)
+    if (filters.hasAthletics === true) {
+      updateQuery = updateQuery.where(
+        exists(
+          db
+            .select()
+            .from(athletics)
+            .where(eq(athletics.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasAthletics === false) {
+      updateQuery = updateQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${athletics} WHERE ${athletics.universityId} = ${universities.id})`
+      );
+    }
+
+    // Execute update
+    await updateQuery;
+
+    // Get count of updated universities (build same conditions for count query)
+    const countConditions = [...conditions];
+    let countQuery = db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(universities)
+      .where(countConditions.length > 0 ? and(...countConditions) : undefined)
+      .$dynamic();
+
+    if (filters.hasPrograms === true) {
+      countQuery = countQuery.where(
+        exists(
+          db
+            .select()
+            .from(programs)
+            .where(eq(programs.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasPrograms === false) {
+      countQuery = countQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${programs} WHERE ${programs.universityId} = ${universities.id})`
+      );
+    }
+
+    if (filters.hasAthletics === true) {
+      countQuery = countQuery.where(
+        exists(
+          db
+            .select()
+            .from(athletics)
+            .where(eq(athletics.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasAthletics === false) {
+      countQuery = countQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${athletics} WHERE ${athletics.universityId} = ${universities.id})`
+      );
+    }
+
+    const countResult = await countQuery;
+    const count = Number(countResult[0]?.count || 0);
+
+    revalidatePath("/admin/universities");
+    return { success: true, count };
+  } catch (error) {
+    console.error("Error assigning universities by filter:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to assign universities"
+    };
+  }
+}
+
+/**
  * Request approval for universities
  */
 export async function requestApproval(universityIds: string[]) {
