@@ -102,7 +102,7 @@ export default function UniversitiesGridClient({
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   // Status filter state
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
-    { value: "draft", label: "Draft", checked: false },
+    { value: "draft", label: "Draft/In Progress", checked: false },
     { value: "pending_approval", label: "Approval Pending", checked: false },
     { value: "published", label: "Published", checked: false },
     { value: "rejected", label: "Rejected", checked: false },
@@ -271,7 +271,7 @@ export default function UniversitiesGridClient({
             updated_at: university.updated_at,
             status: university.status
               ? university.status.toLowerCase()
-              : "draft",
+              : "draft/in_progress",
             university_group: university.university_group,
             created_by: university.created_by,
             assigned_to: university.assigned_to,
