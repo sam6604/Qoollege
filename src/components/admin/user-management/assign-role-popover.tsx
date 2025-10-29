@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -101,12 +102,23 @@ export function AssignRolePopover({
       if (result?.error) {
         throw new Error(result.error.message || "Failed to update roles");
       }
-
       toast.success(`Roles updated successfully for ${userName}`);
       setOpen(false);
       
-      // Call success callback - parent will handle updating the user object
-      onRoleUpdate(rolesToAdd, rolesToRemove, true);
+      // Build updated user object with new roles
+      const updatedUser: UserForAdmin | undefined = result?.data?.updatedRoles
+        ? {
+            ...currentRoles.reduce((acc, role, index) => {
+              // Create a minimal user object from current context
+              // The parent component will merge this with full user data
+              return acc;
+            }, {} as UserForAdmin),
+            roles: result.data.updatedRoles.map(r => r.toUpperCase()),
+          }
+        : undefined;
+      
+      // Call success callback with updated roles from server
+      onRoleUpdate(rolesToAdd, rolesToRemove, true, updatedUser);
     } catch (error: any) {
       console.error("Error updating roles:", error);
       
@@ -175,18 +187,17 @@ export function AssignRolePopover({
                 </SelectTrigger>
                 <SelectContent>
                   {AVAILABLE_ROLES.map((role) => (
-                    <SelectItem 
-                      key={role} 
-                      value={role}
-                      disabled={selectedRoles.includes(role)}
-                    >
-                      <div className="flex flex-col">
+                        <SelectItem 
+                          key={role} 
+                          value={role}
+                          disabled={selectedRoles.includes(role)}
+                          className="flex-col items-start py-2"
+                        >
                         <span className="font-medium">{role}</span>
                         <span className="text-xs text-muted-foreground">
                           {ROLE_DESCRIPTIONS[role as keyof typeof ROLE_DESCRIPTIONS]}
                         </span>
-                      </div>
-                    </SelectItem>
+                      </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -243,3 +254,11 @@ export function AssignRolePopover({
     </>
   );
 }
+
+
+
+
+
+
+
+

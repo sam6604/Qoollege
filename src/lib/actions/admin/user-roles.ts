@@ -117,7 +117,7 @@ export async function assignUserRole(userId: string, role: string) {
       role,
     });
 
-    revalidatePath("/admin/users");
+    revalidatePath("/admin/user-management");
     return { message: "Role assigned successfully" };
   })());
 }
@@ -168,7 +168,7 @@ export async function removeUserRole(userId: string, role: string) {
         )
       );
 
-    revalidatePath("/admin/users");
+    revalidatePath("/admin/user-management");
     return { message: "Role removed successfully" };
   })());
 }
@@ -241,11 +241,21 @@ export async function updateUserRoles(
     // Execute all operations
     await Promise.all([...addPromises, ...removePromises]);
 
-    revalidatePath("/admin/users");
+    // Fetch updated user roles to return in response
+    const updatedRoles = await db
+      .select({ role: schema.userRoles.role })
+      .from(schema.userRoles)
+      .where(eq(schema.userRoles.userId, userId));
+
+    const updatedRolesArray = updatedRoles.map(r => r.role);
+
+    revalidatePath("/admin/user-management");
     return { 
       message: "User roles updated successfully",
       added: rolesToAdd.length,
-      removed: rolesToRemove.length
+      removed: rolesToRemove.length,
+      updatedRoles: updatedRolesArray
     };
   })());
 }
+
