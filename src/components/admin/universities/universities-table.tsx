@@ -263,22 +263,18 @@ export default function AdminUniversityTable<TData, TValue>({
                   />
                 </div>
                 <div className="max-h-[200px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-                  <RadioGroup
-                    value={stateOptions.find((option) => option.checked)?.value || ""}
-                    onValueChange={(value) => {
-                      stateOptions.forEach((option) =>
-                        handleStateFilterChange(option.value, option.value === value)
-                      );
-                    }}
-                    className="p-2 space-y-2"
-                  >
+                  <div className="p-2 space-y-2">
                     {getFilteredStateOptions().map((option) => (
                       <div
                         key={option.value}
                         className="flex items-center justify-between w-full px-2 py-1 gap-2 rounded-md hover:bg-muted transition"
                       >
                         <div className="flex items-center gap-2">
-                          <RadioGroupItem value={option.value} id={`state-${option.value}`} />
+                          <Checkbox
+                            checked={option.checked}
+                            onCheckedChange={(checked) => handleStateFilterChange(option.value, checked as boolean)}
+                            id={`state-${option.value}`}
+                          />
                           <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
                             {option.label}
                           </label>
@@ -289,7 +285,7 @@ export default function AdminUniversityTable<TData, TValue>({
                         </div>
                       </div>
                     ))}
-                  </RadioGroup>
+                  </div>
                 </div>
                 {stateOptions.filter((opt) => opt.checked).length > 0 && (
                   <div className="p-2 border-t">
