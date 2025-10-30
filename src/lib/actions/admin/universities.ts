@@ -30,6 +30,12 @@ import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
 import { compareObjects } from "@/lib/utils/history-helpers";
 import type { ChangeType, EntityType, FieldChange } from "@/types/university-history";
+import type {
+  UniversityUpdatePayload,
+  ProgramUpdateInput,
+  AthleticUpdateInput,
+  ExtracurricularUpdateInput,
+} from "@/types/admin/universities";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -38,77 +44,7 @@ type ProgramInsert = typeof programs.$inferInsert;
 type AthleticInsert = typeof athletics.$inferInsert;
 type ExtracurricularInsert = typeof extracurriculars.$inferInsert;
 
-// Strongly-typed update payloads for university update flow
-export type ProgramUpdateInput = {
-  id?: string;
-  title: string;
-  cip_code?: string | null;
-  level?: string | null;
-  duration?: number | null;
-  credits?: number | null;
-  pricing_type?: string | null;
-  flat_fee_in_state?: number | null;
-  flat_fee_out_of_state?: number | null;
-};
-
-export type AthleticUpdateInput = {
-  id?: string;
-  title: string;
-  gender?: string | null;
-  division?: string | null;
-};
-
-export type ExtracurricularUpdateInput = {
-  id?: string;
-  title: string;
-};
-
-export type UniversityUpdatePayload = {
-  name?: string;
-  website?: string | null;
-  contact_phone?: string | null;
-  contact_email?: string | null;
-  logo_url?: string | null;
-  banner_image_url?: string | null;
-  city?: string | null;
-  state?: string | null;
-  region?: string | null;
-  division?: string | null;
-  address?: string | null;
-  latitude?: number | null;
-  longitude?: number | null;
-  ownership?: string | null;
-  common_app_url?: string | null;
-  institution_url?: string | null;
-  admission_rate?: number | null;
-  graduation_rate?: number | null;
-  early_action_deadline?: string | null;
-  regular_deadline?: string | null;
-  transfer_deadline?: string | null;
-  sat_optional?: boolean | null;
-  sat_min?: number | null;
-  sat_avg?: number | null;
-  sat_perc25?: number | null;
-  sat_perc50?: number | null;
-  sat_perc75?: number | null;
-  act_min?: number | null;
-  act_avg?: number | null;
-  act_perc25?: number | null;
-  act_perc50?: number | null;
-  act_perc75?: number | null;
-  cgpa_min?: number | null;
-  cgpa_avg?: number | null;
-  cgpa_perc25?: number | null;
-  cgpa_perc50?: number | null;
-  cgpa_perc75?: number | null;
-  campus_setting?: string | null;
-  school_size?: number | null;
-  university_group?: string | null;
-  is_rigor?: boolean | null;
-  programs: ProgramUpdateInput[]; // required by update flow
-  athletics?: AthleticUpdateInput[];
-  extracurriculars?: ExtracurricularUpdateInput[];
-};
+// Types moved to @/types/admin/universities
 
 // Helper function to transform university data to match API format
 function transformUniversityData(uni: any) {
@@ -609,28 +545,32 @@ export async function updateUniversity(
 
     // Prepare program operations
     const existingProgramIds = new Set(
-      universityData.programs.filter((p: any) => p.id).map((p: any) => p.id)
+      universityData.programs
+        .filter((p): p is ProgramUpdateInput & { id: string } => !!p.id && typeof p.id === 'string')
+        .map((p) => p.id)
     );
     const programsToDelete = existingPrograms
       .filter((p) => !existingProgramIds.has(p.id));
 
-    const programsToUpdate = universityData.programs.filter((p: any) => p.id);
-    const programsToInsert = universityData.programs.filter((p: any) => !p.id);
+    const programsToUpdate = universityData.programs.filter(
+      (p): p is ProgramUpdateInput & { id: string } => !!p.id && typeof p.id === 'string'
+    );
+    const programsToInsert = universityData.programs.filter((p): p is ProgramUpdateInput => !p.id);
 
     // Prepare athletics operations
-    const athleticsData = universityData.athletics || [];
+    const athleticsData: AthleticUpdateInput[] = universityData.athletics || [];
     const athleticsToInsert = athleticsData.filter(
-      (a: any) => !a.id || a.id.startsWith('temp-')
+      (a) => !a.id || a.id.startsWith('temp-')
     );
 
     // Prepare extracurriculars operations  
-    const extracurricularsData = universityData.extracurriculars || [];
+    const extracurricularsData: ExtracurricularUpdateInput[] = universityData.extracurriculars || [];
     const extracurricularsToInsert = extracurricularsData.filter(
-      (e: any) => !e.id || e.id.startsWith('temp-')
+      (e) => !e.id || e.id.startsWith('temp-')
     );
 
     // Prepare all operations to run in parallel
-    const operations: Promise<any>[] = [];
+    const operations: Promise<unknown>[] = [];
 
     // 1. Update university main fields
     operations.push(
@@ -680,7 +620,7 @@ export async function updateUniversity(
           isRigor: universityData.is_rigor ?? undefined,
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
-        })
+        } as Partial<UniversityInsert>)
         .where(eq(universities.id, universityId))
     );
 
@@ -694,7 +634,7 @@ export async function updateUniversity(
     // 3. Batch update programs
     if (programsToUpdate.length > 0) {
       operations.push(
-        ...programsToUpdate.map((program: any) =>
+        ...programsToUpdate.map((program) =>
           db
             .update(programs)
             .set({
@@ -706,7 +646,7 @@ export async function updateUniversity(
               pricingType: program.pricing_type,
               flatFeeInState: program.flat_fee_in_state,
               flatFeeOutOfState: program.flat_fee_out_of_state,
-            })
+            } as Partial<ProgramInsert>)
             .where(eq(programs.id, program.id))
         )
       );
@@ -716,7 +656,7 @@ export async function updateUniversity(
     if (programsToInsert.length > 0) {
       operations.push(
         db.insert(programs).values(
-          programsToInsert.map((program: any) => ({
+          programsToInsert.map((program) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: program.title,
@@ -727,7 +667,7 @@ export async function updateUniversity(
             pricingType: program.pricing_type || "UNKNOWN",
             flatFeeInState: program.flat_fee_in_state,
             flatFeeOutOfState: program.flat_fee_out_of_state,
-          }))
+          })) as unknown as ProgramInsert[]
         )
       );
     }
@@ -736,8 +676,8 @@ export async function updateUniversity(
     const existingAthleticsIds = new Set(existingAthletics.map(a => a.id));
     const incomingAthleticsIds = new Set(
       athleticsData
-        .filter((a: any) => a.id && !a.id.startsWith('temp-'))
-        .map((a: any) => a.id)
+        .filter((a): a is AthleticUpdateInput & { id: string } => !!a.id && !a.id.startsWith('temp-'))
+        .map((a) => a.id)
     );
 
     // Delete removed athletics
@@ -773,13 +713,13 @@ export async function updateUniversity(
     if (athleticsToInsert.length > 0) {
       operations.push(
         db.insert(athletics).values(
-          athleticsToInsert.map((a: any) => ({
+          athleticsToInsert.map((a) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: a.title,
             gender: a.gender,
             division: a.division,
-          }))
+          })) as unknown as AthleticInsert[]
         )
       );
     }
@@ -790,8 +730,8 @@ export async function updateUniversity(
     );
     const incomingExtracurricularsIds = new Set(
       extracurricularsData
-        .filter((e: any) => e.id && !e.id.startsWith('temp-'))
-        .map((e: any) => e.id)
+        .filter((e): e is ExtracurricularUpdateInput & { id: string } => !!e.id && !e.id.startsWith('temp-'))
+        .map((e) => e.id)
     );
 
     // Delete removed extracurriculars
@@ -808,7 +748,7 @@ export async function updateUniversity(
 
     // Update existing extracurriculars
     const extracurricularsToUpdate = extracurricularsData.filter(
-      (e: any) => e.id && !e.id.startsWith('temp-') && existingExtracurricularsIds.has(e.id)
+      (e): e is ExtracurricularUpdateInput & { id: string } => !!e.id && !e.id.startsWith('temp-') && existingExtracurricularsIds.has(e.id)
     );
     for (const extracurricular of extracurricularsToUpdate) {
       operations.push(
