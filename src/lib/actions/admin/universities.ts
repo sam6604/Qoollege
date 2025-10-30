@@ -38,6 +38,78 @@ type ProgramInsert = typeof programs.$inferInsert;
 type AthleticInsert = typeof athletics.$inferInsert;
 type ExtracurricularInsert = typeof extracurriculars.$inferInsert;
 
+// Strongly-typed update payloads for university update flow
+export type ProgramUpdateInput = {
+  id?: string;
+  title: string;
+  cip_code?: string | null;
+  level?: string | null;
+  duration?: number | null;
+  credits?: number | null;
+  pricing_type?: string | null;
+  flat_fee_in_state?: number | null;
+  flat_fee_out_of_state?: number | null;
+};
+
+export type AthleticUpdateInput = {
+  id?: string;
+  title: string;
+  gender?: string | null;
+  division?: string | null;
+};
+
+export type ExtracurricularUpdateInput = {
+  id?: string;
+  title: string;
+};
+
+export type UniversityUpdatePayload = {
+  name?: string;
+  website?: string | null;
+  contact_phone?: string | null;
+  contact_email?: string | null;
+  logo_url?: string | null;
+  banner_image_url?: string | null;
+  city?: string | null;
+  state?: string | null;
+  region?: string | null;
+  division?: string | null;
+  address?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  ownership?: string | null;
+  common_app_url?: string | null;
+  institution_url?: string | null;
+  admission_rate?: number | null;
+  graduation_rate?: number | null;
+  early_action_deadline?: string | null;
+  regular_deadline?: string | null;
+  transfer_deadline?: string | null;
+  sat_optional?: boolean | null;
+  sat_min?: number | null;
+  sat_avg?: number | null;
+  sat_perc25?: number | null;
+  sat_perc50?: number | null;
+  sat_perc75?: number | null;
+  act_min?: number | null;
+  act_avg?: number | null;
+  act_perc25?: number | null;
+  act_perc50?: number | null;
+  act_perc75?: number | null;
+  cgpa_min?: number | null;
+  cgpa_avg?: number | null;
+  cgpa_perc25?: number | null;
+  cgpa_perc50?: number | null;
+  cgpa_perc75?: number | null;
+  campus_setting?: string | null;
+  school_size?: number | null;
+  university_group?: string | null;
+  is_rigor?: boolean | null;
+  programs: ProgramUpdateInput[]; // required by update flow
+  athletics?: AthleticUpdateInput[];
+  extracurriculars?: ExtracurricularUpdateInput[];
+};
+
 // Helper function to transform university data to match API format
 function transformUniversityData(uni: any) {
   return {
@@ -500,7 +572,7 @@ export async function getUniversitySources(
  */
 export async function updateUniversity(
   universityId: string,
-  universityData: any
+  universityData: UniversityUpdatePayload
 ) {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
@@ -586,7 +658,7 @@ export async function updateUniversity(
           earlyActionDeadline: universityData.early_action_deadline,
           regularDeadline: universityData.regular_deadline,
           transferDeadline: universityData.transfer_deadline,
-          satOptional: universityData.sat_optional,
+          satOptional: universityData.sat_optional ?? undefined,
           satMin: universityData.sat_min,
           satAvg: universityData.sat_avg,
           satPerc25: universityData.sat_perc25,
@@ -605,7 +677,7 @@ export async function updateUniversity(
           campusSetting: universityData.campus_setting,
           schoolSize: universityData.school_size,
           universityGroup: universityData.university_group,
-          isRigor: universityData.is_rigor,
+          isRigor: universityData.is_rigor ?? undefined,
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
         })
@@ -690,10 +762,10 @@ export async function updateUniversity(
           .update(athletics)
           .set({
             title: athletic.title,
-            gender: athletic.gender,
-            division: athletic.division,
+            gender: athletic.gender ?? undefined,
+            division: athletic.division ?? undefined,
           })
-          .where(eq(athletics.id, athletic.id))
+          .where(eq(athletics.id, athletic.id as string))
       );
     }
 
@@ -743,7 +815,7 @@ export async function updateUniversity(
         db
           .update(extracurriculars)
           .set({ title: extracurricular.title })
-          .where(eq(extracurriculars.id, extracurricular.id))
+          .where(eq(extracurriculars.id, extracurricular.id as string))
       );
     }
 
@@ -1077,7 +1149,7 @@ export async function updateUniversity(
       // Skip temporary IDs for history tracking
       if (newAthletic.id?.startsWith('temp-')) continue;
       
-      const oldAthletic = existingAthleticsMap.get(newAthletic.id);
+      const oldAthletic = existingAthleticsMap.get(newAthletic.id as string);
       
       if (oldAthletic) {
         // Check for field changes
@@ -1143,7 +1215,7 @@ export async function updateUniversity(
       // Skip temporary IDs for history tracking
       if (newExtracurricular.id?.startsWith('temp-')) continue;
       
-      const oldExtracurricular = existingExtracurricularsMap.get(newExtracurricular.id);
+      const oldExtracurricular = existingExtracurricularsMap.get(newExtracurricular.id as string);
       
       if (oldExtracurricular) {
         // Check for field changes
