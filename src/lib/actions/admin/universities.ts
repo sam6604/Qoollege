@@ -35,19 +35,31 @@ import type {
   ProgramUpdateInput,
   AthleticUpdateInput,
   ExtracurricularUpdateInput,
+  UniversityDTO,
+  StateWithCounts,
 } from "@/types/admin/universities";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
 type UniversitySelect = typeof universities.$inferSelect;
 type ProgramInsert = typeof programs.$inferInsert;
+type ProgramSelect = typeof programs.$inferSelect;
 type AthleticInsert = typeof athletics.$inferInsert;
+type AthleticSelect = typeof athletics.$inferSelect;
 type ExtracurricularInsert = typeof extracurriculars.$inferInsert;
+type ExtracurricularSelect = typeof extracurriculars.$inferSelect;
+type SourceSelect = typeof sources.$inferSelect;
 
 // Types moved to @/types/admin/universities
 
 // Helper function to transform university data to match API format
-function transformUniversityData(uni: any) {
+type TransformInput = UniversitySelect & {
+  programs?: Array<ProgramUpdateInput & { id: string }>;
+  athletics?: Array<AthleticUpdateInput & { id: string }>;
+  extracurriculars?: Array<ExtracurricularUpdateInput & { id: string }>;
+};
+
+function transformUniversityData(uni: TransformInput): UniversityDTO {
   return {
     id: uni.id,
     version: uni.version,
@@ -145,7 +157,7 @@ export async function getUniversityGroups(): Promise<string[]> {
 /**
  * Get all states with university counts
  */
-export async function getStatesWithCounts(): Promise<any[]> {
+export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -414,7 +426,7 @@ export async function getUniversitiesGrid({
 /**
  * Get university by ID
  */
-export async function getUniversityById(universityId: string): Promise<any> {
+export async function getUniversityById(universityId: string): Promise<UniversityDTO> {
   try {
     const [university] = await db
       .select()
@@ -478,7 +490,7 @@ export async function getUniversityById(universityId: string): Promise<any> {
  */
 export async function getUniversitySources(
   universityId: string
-): Promise<any[]> {
+): Promise<SourceSelect[]> {
   try {
     // Check if university exists
     const [university] = await db
@@ -763,11 +775,11 @@ export async function updateUniversity(
     if (extracurricularsToInsert.length > 0) {
       operations.push(
         db.insert(extracurriculars).values(
-          extracurricularsToInsert.map((e: any) => ({
+          extracurricularsToInsert.map((e) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: e.title,
-          }))
+          })) as unknown as ExtracurricularInsert[]
         )
       );
     }
