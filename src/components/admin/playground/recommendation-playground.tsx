@@ -32,7 +32,7 @@ import {
   calculateUniversityScore,
   getClassificationColor,
 } from "@/utils/university-scoring";
-
+import { RECOMMENDATION_DEFAULTS, DATASET_LIMITS, LABELS, TEST_SCORE_BOUNDS, WEIGHTS, CLASSIFICATION_THRESHOLDS } from "@/constants/recommendation";
 interface Theme {
   category: string;
   theme: string;
@@ -371,9 +371,9 @@ export default function RecommendationPlayground({
 
   // Student Profile State
   const [studentProfile, setStudentProfile] = useState<StudentProfile>({
-    gpa: 3.5,
-    sat_composite: 1200,
-    act_composite: 26,
+    gpa: RECOMMENDATION_DEFAULTS.profile.gpa,
+    sat_composite: RECOMMENDATION_DEFAULTS.profile.satComposite,
+    act_composite: RECOMMENDATION_DEFAULTS.profile.actComposite,
   });
 
   // Data State
@@ -416,7 +416,7 @@ export default function RecommendationPlayground({
 
   // Compute dynamic filter presets
   const filterPresets = useMemo(() => {
-    const groupPresets = universityGroups.slice(0, 4).map((group) => ({
+    const groupPresets = universityGroups.slice(0, DATASET_LIMITS.presetGroupCap).map((group) => ({
       name: group.label,
       type: "group" as const,
       value: group.value,
@@ -789,16 +789,16 @@ export default function RecommendationPlayground({
               <div className="min-w-20">
                 <div className="flex flex-col gap-1">
                   <Label className="text-xs">University Count</Label>
-                  <span className="text-xs text-muted-foreground">(Allowed range: 5-200)</span>
+                  <span className="text-xs text-muted-foreground">{LABELS.datasetRange()}</span>
                 </div>
                 <Input
                   type="number"
                   value={maxUniversities}
                   onChange={(e) =>
-                    setMaxUniversities(parseInt(e.target.value) || 50)
+                    setMaxUniversities(parseInt(e.target.value) || RECOMMENDATION_DEFAULTS.maxUniversitiesFallback)
                   }
-                  min={5}
-                  max={200}
+                  min={DATASET_LIMITS.minUniversities}
+                  max={DATASET_LIMITS.maxUniversities}
                   className="h-8 text-xs"
                 />
               </div>
@@ -851,13 +851,13 @@ export default function RecommendationPlayground({
                 {/* Section 1: Academic Profile */}
                 <div className="space-y-3">
                   <Label className="text-xs font-medium">
-                    1. Academic Profile (40%)
+                    {LABELS.sections.academic()}
                   </Label>
                   <div className="border rounded-lg p-3">
                     <div className="space-y-3 mb-3">
                       {/* GPA - Full Width */}
                       <div>
-                        <Label className="text-xs">GPA (50%)</Label>
+                        <Label className="text-xs">{LABELS.academic.gpa()}</Label>
                         <Input
                           type="number"
                           value={studentProfile.gpa}
@@ -877,7 +877,7 @@ export default function RecommendationPlayground({
                       {/* SAT/ACT Combined - Side by Side */}
                       <div>
                         <Label className="text-xs mb-2 block">
-                          SAT/ACT Combined (20%)
+                          {LABELS.academic.tests()}
                         </Label>
                         <div className="grid grid-cols-2 gap-3">
                           <div>
@@ -891,8 +891,8 @@ export default function RecommendationPlayground({
                                   sat_composite: parseInt(e.target.value) || 0,
                                 }))
                               }
-                              min={400}
-                              max={1600}
+                              min={TEST_SCORE_BOUNDS.sat.min}
+                              max={TEST_SCORE_BOUNDS.sat.max}
                               className="h-6 text-xs font-semibold"
                             />
                           </div>
@@ -907,8 +907,8 @@ export default function RecommendationPlayground({
                                   act_composite: parseInt(e.target.value) || 0,
                                 }))
                               }
-                              min={1}
-                              max={36}
+                              min={TEST_SCORE_BOUNDS.act.min}
+                              max={TEST_SCORE_BOUNDS.act.max}
                               className="h-6 text-xs font-semibold"
                             />
                           </div>
@@ -919,7 +919,7 @@ export default function RecommendationPlayground({
                     <div className="space-y-3">
                       <div>
                         <Label className="text-xs">
-                          Preferred Majors (20%)
+                          {LABELS.academic.majors()}
                         </Label>
                         <div className="relative" ref={majorDropdownRef}>
                           <button
@@ -1093,13 +1093,13 @@ export default function RecommendationPlayground({
                 {/* Section 2: Institutional & Personal Preferences */}
                 <div className="space-y-3">
                   <Label className="text-xs font-medium">
-                    2. Institutional & Personal Preferences (20%)
+                    {LABELS.sections.institutional()}
                   </Label>
                   <div className="border rounded-lg p-3">
                     <div className="space-y-3">
                       {/* States Multi-select */}
                       <div>
-                        <Label className="text-xs">States (50%)</Label>
+                        <Label className="text-xs">{LABELS.institutional.states()}</Label>
                         <div className="relative" ref={stateDropdownRef}>
                           <Input
                             placeholder="Type to search and select states..."
@@ -1120,7 +1120,7 @@ export default function RecommendationPlayground({
                                       .toLowerCase()
                                       .includes(stateSearchTerm.toLowerCase()))
                               )
-                                .slice(0, 10) // Limit to 10 results for performance
+                                .slice(0, DATASET_LIMITS.stateSuggestionCap) // Limit to 10 results for performance
                                 .map((state) => (
                                   <div
                                     key={state.value}
@@ -1198,7 +1198,7 @@ export default function RecommendationPlayground({
 
                       {/* Campus Setting */}
                       <div>
-                        <Label className="text-xs">Campus Setting (10%)</Label>
+                        <Label className="text-xs">{LABELS.institutional.campusSetting()}</Label>
                         <Select
                           value={campusSetting}
                           onValueChange={setCampusSetting}
@@ -1222,7 +1222,7 @@ export default function RecommendationPlayground({
 
                       {/* School Size */}
                       <div>
-                        <Label className="text-xs">School Size (30%)</Label>
+                        <Label className="text-xs">{LABELS.institutional.schoolSize()}</Label>
                         <Select
                           value={schoolSize}
                           onValueChange={setSchoolSize}
@@ -1243,7 +1243,7 @@ export default function RecommendationPlayground({
 
                       {/* School Type */}
                       <div>
-                        <Label className="text-xs">School Type (10%)</Label>
+                        <Label className="text-xs">{LABELS.institutional.schoolType()}</Label>
                         <Select
                           value={schoolType}
                           onValueChange={setSchoolType}
@@ -1268,14 +1268,14 @@ export default function RecommendationPlayground({
                 {/* Section 3: Extracurricular Activities & Sports */}
                 <div className="space-y-3">
                   <Label className="text-xs font-medium">
-                    3. Extracurricular Activities & Sports (40%)
+                    {LABELS.sections.activities()}
                   </Label>
                   <div className="border rounded-lg p-3">
                     <div className="space-y-3">
                       {/* Non Academic Interests */}
                       <div>
                         <Label className="text-xs">
-                          Extracurricular Activities (50%)
+                          {LABELS.activities.extracurriculars()}
                         </Label>
                         <div className="relative" ref={interestDropdownRef}>
                           <button
@@ -1395,7 +1395,7 @@ export default function RecommendationPlayground({
 
                       {/* Sports Multi-select */}
                       <div>
-                        <Label className="text-xs">Sports (50%)</Label>
+                        <Label className="text-xs">{LABELS.activities.sports()}</Label>
                         <div className="relative" ref={sportDropdownRef}>
                           <button
                             type="button"
@@ -1591,7 +1591,7 @@ export default function RecommendationPlayground({
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1">
                     <Badge className="bg-green-100 text-green-800 text-xs px-2 py-1">
-                      Match (100%)
+                      {LABELS.classificationBadges.match()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Match}
@@ -1599,7 +1599,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-blue-100 text-blue-800 text-xs px-2 py-1">
-                      Safety (80-99%)
+                      {LABELS.classificationBadges.safety()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Safety}
@@ -1607,7 +1607,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1">
-                      Target (50-79%)
+                      {LABELS.classificationBadges.target()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Target}
@@ -1615,7 +1615,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-red-100 text-red-800 text-xs px-2 py-1">
-                      Reach (&lt;50%)
+                      {LABELS.classificationBadges.reach()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Reach}
@@ -1765,20 +1765,20 @@ export default function RecommendationPlayground({
                 </p>
                 <div className="grid grid-cols-3 gap-4 mt-4">
                   <div className="bg-blue-50 p-4 rounded-lg text-center">
-                    <div className="text-2xl font-bold text-blue-600">40%</div>
+                    <div className="text-2xl font-bold text-blue-600">{Math.round(WEIGHTS.sections.academic * 100)}%</div>
                     <div className="text-sm text-blue-800">
                       Academic Profile
                     </div>
                   </div>
                   <div className="bg-green-50 p-4 rounded-lg text-center">
-                    <div className="text-2xl font-bold text-green-600">20%</div>
+                    <div className="text-2xl font-bold text-green-600">{Math.round(WEIGHTS.sections.institutional * 100)}%</div>
                     <div className="text-sm text-green-800">
                       Institutional Preferences
                     </div>
                   </div>
                   <div className="bg-purple-50 p-4 rounded-lg text-center">
                     <div className="text-2xl font-bold text-purple-600">
-                      40%
+                      {Math.round(WEIGHTS.sections.activities * 100)}%
                     </div>
                     <div className="text-sm text-purple-800">
                       Activities & Sports
@@ -1790,12 +1790,12 @@ export default function RecommendationPlayground({
               {/* Academic Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  📚 Academic Profile Scoring (40%)
+                  📚 Academic Profile Scoring ({Math.round(WEIGHTS.sections.academic * 100)}%)
                 </h3>
                 <div className="space-y-3">
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      1. GPA Requirements (50% of academic score)
+                      1. GPA Requirements ({Math.round(WEIGHTS.academic.gpa * 100)}% of academic score)
                     </h4>
                     <p className="text-sm text-gray-700">
                       Your GPA is compared against the university's minimum GPA
@@ -1806,7 +1806,7 @@ export default function RecommendationPlayground({
 
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      2. Test Scores (30% of academic score)
+                      2. Test Scores ({Math.round(WEIGHTS.academic.tests * 100)}% of academic score)
                     </h4>
                     <p className="text-sm text-gray-700">
                       Your SAT or ACT scores are compared against university
@@ -1818,7 +1818,7 @@ export default function RecommendationPlayground({
 
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      3. Major Matching (20% of academic score)
+                      3. Major Matching ({Math.round(WEIGHTS.academic.majors * 100)}% of academic score)
                     </h4>
                     <p className="text-sm text-gray-700">
                       Uses sophisticated CIP (Classification of Instructional
@@ -1838,7 +1838,7 @@ export default function RecommendationPlayground({
               {/* Institutional Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  🏫 Institutional Preferences (20%)
+                  🏫 Institutional Preferences ({Math.round(WEIGHTS.sections.institutional * 100)}%)
                 </h3>
                 <div className="space-y-3">
                   <div className="bg-gray-50 p-4 rounded-lg">
@@ -1847,19 +1847,19 @@ export default function RecommendationPlayground({
                     </h4>
                     <ul className="text-sm text-gray-700 space-y-1 ml-4 list-disc">
                       <li>
-                        <strong>States (50%):</strong> Empty selection = matches
+                        <strong>States ({Math.round(WEIGHTS.institutional.states * 100)}%):</strong> Empty selection = matches
                         all states. Selected states must match exactly.
                       </li>
                       <li>
-                        <strong>Campus Setting (10%):</strong> Empty selection =
+                        <strong>Campus Setting ({Math.round(WEIGHTS.institutional.campusSetting * 100)}%):</strong> Empty selection =
                         matches all. Options: Urban, Suburban, Rural.
                       </li>
                       <li>
-                        <strong>School Size (30%):</strong> Empty selection =
+                        <strong>School Size ({Math.round(WEIGHTS.institutional.schoolSize * 100)}%):</strong> Empty selection =
                         matches all. Calculated from enrollment numbers.
                       </li>
                       <li>
-                        <strong>School Type (10%):</strong> Empty selection =
+                        <strong>School Type ({Math.round(WEIGHTS.institutional.schoolType * 100)}%):</strong> Empty selection =
                         matches all. Options: Public, Private, etc.
                       </li>
                     </ul>
@@ -1870,12 +1870,12 @@ export default function RecommendationPlayground({
               {/* Activities Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  🎭 Activities & Sports (40%)
+                  🎭 Activities & Sports ({Math.round(WEIGHTS.sections.activities * 100)}%)
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      Extracurricular Activities (50%)
+                      {LABELS.activities.extracurriculars()}
                     </h4>
                     <p className="text-sm text-gray-700">
                       <strong>Empty selection = no match (0 points).</strong>{" "}
@@ -1887,7 +1887,7 @@ export default function RecommendationPlayground({
 
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      Athletics/Sports (50%)
+                      {LABELS.activities.sports()}
                     </h4>
                     <p className="text-sm text-gray-700">
                       <strong>Empty selection = no match (0 points).</strong>{" "}
@@ -1913,7 +1913,7 @@ export default function RecommendationPlayground({
                       <Badge className="bg-green-100 text-green-800">
                         Match
                       </Badge>
-                      <span className="font-semibold">100%</span>
+                      <span className="font-semibold">{`${Math.round(CLASSIFICATION_THRESHOLDS.match * 100)}%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Perfect alignment with all your preferences and
@@ -1926,7 +1926,7 @@ export default function RecommendationPlayground({
                       <Badge className="bg-blue-100 text-blue-800">
                         Safety
                       </Badge>
-                      <span className="font-semibold">80-99%</span>
+                      <span className="font-semibold">{`${Math.round(CLASSIFICATION_THRESHOLDS.safetyMin * 100)}-99%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Strong match with high likelihood of admission and
@@ -1939,7 +1939,7 @@ export default function RecommendationPlayground({
                       <Badge className="bg-yellow-100 text-yellow-800">
                         Target
                       </Badge>
-                      <span className="font-semibold">50-79%</span>
+                      <span className="font-semibold">{`${Math.round(CLASSIFICATION_THRESHOLDS.targetMin * 100)}-79%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Moderate match with some misalignment in preferences.
@@ -1949,7 +1949,7 @@ export default function RecommendationPlayground({
                   <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
                     <div className="flex items-center gap-2 mb-2">
                       <Badge className="bg-red-100 text-red-800">Reach</Badge>
-                      <span className="font-semibold">&lt;50%</span>
+                      <span className="font-semibold">{`<${Math.round(CLASSIFICATION_THRESHOLDS.reachMax * 100)}%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Significant misalignment or challenging admission
@@ -2023,8 +2023,8 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="bg-purple-50 p-3 rounded border-l-4 border-purple-400">
                     <p className="text-sm text-purple-800">
-                      <strong>Academic vs. Fit:</strong> Academic profile (40%)
-                      focuses on admissions likelihood, while activities (40%)
+                      <strong>Academic vs. Fit:</strong> Academic profile ({WEIGHTS.sections.academic * 100}%)
+                      focuses on admissions likelihood, while activities ({WEIGHTS.sections.activities * 100}%)
                       focus on campus life fit.
                     </p>
                   </div>
