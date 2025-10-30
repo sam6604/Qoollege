@@ -1675,3 +1675,59 @@ export async function getStaffUsers(): Promise<StaffUser[]> {
     return [];
   }
 }
+
+/**
+ * Get staff and superuser users with their university counts
+ * Returns all users who have been assigned at least one university, regardless of filters
+ */
+export async function getStaffWithUniversityCounts(): Promise<{
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  universityCount: number;
+}[]> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+
+  try {
+    // Show only staff and superuser users who are responsible for validating uni data 
+    const result = await db
+      .select({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        universityCount: sql<number>`COUNT(${universities.id})`,
+      })
+      .from(user)
+      .leftJoin(universities, eq(universities.assignedTo, user.id))
+      .where(
+        and(
+          exists(
+            db
+              .select()
+              .from(sql`user_roles`)
+              .where(
+                and(
+                  eq(userRoles.userId, user.id),
+                  inArray(userRoles.role, ['STAFF', 'SUPERUSER'])
+                )
+              )
+          )
+        )
+      )
+      .groupBy(user.id, user.email, user.firstName, user.lastName)
+      .having(sql`COUNT(${universities.id}) > 0`)
+      .orderBy(desc(sql<number>`COUNT(${universities.id})`));
+
+    return result;
+  } catch (error) {
+    console.error("Error fetching staff with university counts:", error);
+    return [];
+  }
+}

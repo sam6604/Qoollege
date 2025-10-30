@@ -44,6 +44,14 @@ interface StatusOption {
   checked: boolean;
 }
 
+interface AssigneeOption {
+  value: string;
+  label: string;
+  email: string;
+  universityCount: number;
+  checked: boolean;
+}
+
 interface StateOption {
   value: string;
   label: string;
@@ -71,7 +79,7 @@ interface TransformedUniversity {
 interface UniversitiesGridClientProps {
   initialStateOptions: StateOption[];
   initialGroupOptions: StatusOption[];
-  initialAssigneeOptions: StatusOption[];
+  initialAssigneeOptions: AssigneeOption[];
   currentUserId?: string;
 }
 
@@ -114,7 +122,7 @@ export default function UniversitiesGridClient({
     useState<StateOption[]>(initialStateOptions);
   const [groupOptions, setGroupOptions] =
     useState<StatusOption[]>(initialGroupOptions);
-  const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>(
+  const [assigneeOptions, setAssigneeOptions] = useState<AssigneeOption[]>(
     initialAssigneeOptions
   );
   const [programsOptions, setProgramsOptions] = useState([
@@ -929,3 +937,4 @@ export default function UniversitiesGridClient({
     </Card>
   );
 }
+
