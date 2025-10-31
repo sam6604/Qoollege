@@ -706,7 +706,7 @@ export async function updateUniversity(
 
     // Update existing athletics
     const athleticsToUpdate = athleticsData.filter(
-      (a: any) => a.id && !a.id.startsWith('temp-') && existingAthleticsIds.has(a.id)
+      (a: AthleticUpdateInput) => a.id && !a.id.startsWith('temp-') && existingAthleticsIds.has(a.id)
     );
     for (const athletic of athleticsToUpdate) {
       operations.push(
