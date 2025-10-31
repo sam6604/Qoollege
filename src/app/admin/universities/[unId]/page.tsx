@@ -110,8 +110,12 @@ export default async function University({
     is_rigor: university?.is_rigor || false,
   } as University;
 
-  const universitySourceData = (universitySources ||
-    []) as UniversityFieldSource[];
+  const universitySourceData: UniversityFieldSource[] = (universitySources || []).map((source) => ({
+    id: source.id,
+    university_id: source.universityId,
+    field: source.field,
+    source: Array.isArray(source.source) ? source.source : [],
+  }));
   return (
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}

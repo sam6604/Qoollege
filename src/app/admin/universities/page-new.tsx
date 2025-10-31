@@ -52,7 +52,7 @@ export default async function UniversitiesPage() {
       <UniversitiesGridClient
         initialStateOptions={stateOptions}
         initialGroupOptions={groupOptions}
-        initialAssigneeOptions={assigneeOptions}
+        initialAssigneeOptions={assigneeOptions as any}
         currentUserId={userData.id}
       />
     </div>
