@@ -36,8 +36,6 @@ const CHANGE_TYPES: ChangeType[] = [
   "PRICING_RULE_ADD",
   "PRICING_RULE_UPDATE",
   "PRICING_RULE_DELETE",
-  "FLAT_FEE_UPDATE",
-  "FLAT_FEE_DELETE",
 ];
 
 const getActiveFilterCount = (filters: HistoryFilters): number => {
@@ -66,20 +64,25 @@ export function HistoryFilters({ filters, onFiltersChange }: HistoryFiltersProps
   };
 
   const handleStartDateChange = (date: Date) => {
+    // Set start date to beginning of day (00:00:00.000) in local time
+    const startOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
     onFiltersChange({
       ...filters,
-      startDate: format(date, "yyyy-MM-dd"),
+      startDate: startOfDay.toISOString(),
     });
   };
 
   const handleEndDateChange = (date: Date) => {
+    // Set end date to end of day (23:59:59.999) in local time to include all changes on that day
+    const endOfDay = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
     onFiltersChange({
       ...filters,
-      endDate: format(date, "yyyy-MM-dd"),
+      endDate: endOfDay.toISOString(),
     });
   };
   
-  // Convert string dates to Date objects for the DatePicker
+  // Convert ISO date strings to Date objects for the DatePicker
+  // Handle both "yyyy-MM-dd" format (legacy) and ISO format
   const startDate = filters.startDate ? new Date(filters.startDate) : null;
   const endDate = filters.endDate ? new Date(filters.endDate) : null;
 
@@ -162,7 +165,7 @@ export function HistoryFilters({ filters, onFiltersChange }: HistoryFiltersProps
           )}
           {filters.startDate && (
             <Badge variant="secondary" className="flex items-center gap-1">
-              From: {filters.startDate}
+              From: {format(new Date(filters.startDate), "MMM d, yyyy")}
               <Button
                 variant="ghost"
                 size="sm"
@@ -175,7 +178,7 @@ export function HistoryFilters({ filters, onFiltersChange }: HistoryFiltersProps
           )}
           {filters.endDate && (
             <Badge variant="secondary" className="flex items-center gap-1">
-              To: {filters.endDate}
+              To: {format(new Date(filters.endDate), "MMM d, yyyy")}
               <Button
                 variant="ghost"
                 size="sm"

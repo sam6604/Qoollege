@@ -390,15 +390,37 @@ interface AppSidebarProps {
   subscriptionActive?: boolean;
   userRoles: string[];
   scid?: string;
+  currentUser?: {
+    id: string;
+    name: string;
+    email: string;
+    image: string | null;
+  };
 }
 
 export function AppSidebar({
   subscriptionActive = true,
   userRoles,
   scid,
+  currentUser,
 }: AppSidebarProps) {
+  const searchParams = useSearchParams();
+  const { selectedStudentId } = useLinkedAccount();
+  
   const isParent = userRoles.includes("PARENT");
   const isLinked = userRoles.includes("LINKED");
+  const hasStudentRole = userRoles.includes("STUDENT");
+  
+  // Determine if user is viewing as themselves or a linked account
+  // For STUDENT+LINKED users: viewing as self = normal student experience
+  // For LINKED-only users: always viewing a linked account
+  const urlStudentId = searchParams.get("studentId");
+  const effectiveStudentId = urlStudentId || selectedStudentId;
+  
+  const isViewingAsLinkedAccount = isLinked && 
+    (hasStudentRole 
+      ? Boolean(effectiveStudentId && effectiveStudentId !== currentUser?.id)
+      : true); // LINKED-only users are always viewing linked accounts
 
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
@@ -426,7 +448,12 @@ export function AppSidebar({
             />
           </>
         </Link>
-        {isLinked && <AccountSwitcher />}
+        {isLinked && (
+          <AccountSwitcher 
+            hasStudentRole={hasStudentRole}
+            currentUser={currentUser}
+          />
+        )}
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
@@ -434,7 +461,8 @@ export function AppSidebar({
           <SidebarGroupContent>
             <SidebarMenu>
               {(() => {
-                const navItems = isLinked
+                // Determine which navigation to show based on current view context
+                const navItems = isViewingAsLinkedAccount
                   ? linkedNavigationItems
                   : isParent
                     ? parentNavigationItems
@@ -458,7 +486,7 @@ export function AppSidebar({
                       key={item.href}
                       item={item as NavItemType}
                       subscriptionActive={effectiveSubscriptionActive}
-                      isLinked={isLinked}
+                      isLinked={isViewingAsLinkedAccount}
                     />
                   ) : (
                     <NavItem
@@ -467,7 +495,7 @@ export function AppSidebar({
                       icon={item.icon}
                       title={item.title}
                       subscriptionActive={effectiveSubscriptionActive}
-                      isLinked={isLinked}
+                      isLinked={isViewingAsLinkedAccount}
                     />
                   )
                 );
@@ -475,13 +503,13 @@ export function AppSidebar({
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        {!isLinked && (
+        {!isViewingAsLinkedAccount && (
           <SidebarGroup>
             <SidebarGroupLabel>ACCOUNT</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {(() => {
-                  const accountItemsList = isLinked
+                  const accountItemsList = isViewingAsLinkedAccount
                     ? linkedAccountItems
                     : isParent
                       ? parentAccountItems
@@ -503,7 +531,7 @@ export function AppSidebar({
                           key={item.href}
                           item={item as NavItemType}
                           subscriptionActive={effectiveSubscriptionActive}
-                          isLinked={isLinked}
+                          isLinked={isViewingAsLinkedAccount}
                         />
                       ) : (
                         <NavItem
@@ -512,7 +540,7 @@ export function AppSidebar({
                           icon={item.icon}
                           title={item.title}
                           subscriptionActive={effectiveSubscriptionActive}
-                          isLinked={isLinked}
+                          isLinked={isViewingAsLinkedAccount}
                         />
                       )
                   );

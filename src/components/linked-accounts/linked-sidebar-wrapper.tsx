@@ -10,6 +10,12 @@ interface LinkedSidebarWrapperProps {
   userRoles: string[];
   scid?: string;
   currentUserId: string;
+  currentUser?: {
+    id: string;
+    name: string;
+    email: string;
+    image: string | null;
+  };
 }
 
 export function LinkedSidebarWrapper({
@@ -17,6 +23,7 @@ export function LinkedSidebarWrapper({
   userRoles,
   scid,
   currentUserId,
+  currentUser,
 }: LinkedSidebarWrapperProps) {
   const searchParams = useSearchParams();
   const { selectedStudentId } = useLinkedAccount();
@@ -24,18 +31,23 @@ export function LinkedSidebarWrapper({
     useState(defaultSubscriptionActive);
   const [effectiveScid, setEffectiveScid] = useState(scid);
   const isLinked = userRoles.includes("LINKED");
+  const hasStudentRole = userRoles.includes("STUDENT");
 
   useEffect(() => {
     // Get studentId from URL (preferred) or context
     const urlStudentId = searchParams.get("studentId");
     const effectiveStudentId = urlStudentId || selectedStudentId;
 
-    // If user is LINKED and has selected a student, fetch that student's subscription
-    if (
-      isLinked &&
-      effectiveStudentId &&
-      effectiveStudentId !== currentUserId
-    ) {
+    // Determine if we're viewing a linked account
+    // For STUDENT+LINKED users: only fetch if viewing someone else
+    // For LINKED-only users: always fetch linked account subscription
+    const isViewingLinkedAccount = isLinked && 
+      (hasStudentRole 
+        ? (effectiveStudentId && effectiveStudentId !== currentUserId)
+        : (effectiveStudentId !== null));
+
+    // If user is viewing a linked account, fetch that student's subscription
+    if (isViewingLinkedAccount && effectiveStudentId) {
       const fetchStudentSubscription = async () => {
         try {
           const response = await fetch(
@@ -53,7 +65,7 @@ export function LinkedSidebarWrapper({
 
       fetchStudentSubscription();
     } else {
-      // Reset to default if viewing own account or not linked
+      // Reset to default if viewing own account or not viewing linked account
       setEffectiveSubscriptionActive(defaultSubscriptionActive);
       setEffectiveScid(scid);
     }
@@ -61,6 +73,7 @@ export function LinkedSidebarWrapper({
     searchParams,
     selectedStudentId,
     isLinked,
+    hasStudentRole,
     currentUserId,
     defaultSubscriptionActive,
     scid,
@@ -71,6 +84,7 @@ export function LinkedSidebarWrapper({
       subscriptionActive={effectiveSubscriptionActive}
       userRoles={userRoles}
       scid={effectiveScid}
+      currentUser={currentUser}
     />
   );
 }

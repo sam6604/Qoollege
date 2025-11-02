@@ -126,6 +126,14 @@ export default async function RootLayout({
     lastName: userData.lastName,
   };
 
+  // Prepare current user info for sidebar/account switcher
+  const currentUser = {
+    id: userData.id,
+    name: headerUser.name,
+    email: userData.email,
+    image: userData.image,
+  };
+
   return (
     <LinkedAccountProvider>
       <SidebarProvider>
@@ -135,6 +143,7 @@ export default async function RootLayout({
           userRoles={roles}
           scid={userData.stripeCustomerId || ""}
           currentUserId={userData.id}
+          currentUser={currentUser}
         />
         <SidebarInset>
           <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
