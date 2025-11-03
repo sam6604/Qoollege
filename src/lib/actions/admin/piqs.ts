@@ -1,1 +1,290 @@
 // server action for admin to manage piqs
+"use server";
+
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq, and, isNull, desc } from "drizzle-orm";
+import { headers } from "next/headers";
+import { tryCatch } from "@/lib/try-catch";
+import { revalidatePath } from "next/cache";
+import { randomUUID } from "crypto";
+import getUserServer from "@/utils/get-user-server";
+
+export interface PIQ {
+  id: string;
+  question: string;
+  word_limit: number | null;
+  is_active: boolean;
+  created_at: string;
+  extra_data: Record<string, any>;
+}
+
+export interface CreatePIQRequest {
+  question: string;
+  word_limit: number | null;
+  is_active: boolean;
+  extra_data: Record<string, any>;
+}
+
+/**
+ * Check if user has admin permissions
+ */
+async function checkAdminPermissions() {
+  const headersList = await headers();
+  const currentUser = await getUserServer(headersList);
+
+  if (!currentUser) {
+    throw new Error("Unauthorized - Please sign in again");
+  }
+
+  const currentUserRoles = Array.isArray(currentUser.roles)
+    ? currentUser.roles.map((r: { role: string }) => r.role)
+    : [];
+
+  if (!currentUserRoles.includes("STAFF") && !currentUserRoles.includes("SUPERUSER")) {
+    throw new Error("Unauthorized - Staff or Superuser privileges required");
+  }
+
+  return currentUser;
+}
+
+/**
+ * Get all standalone PIQs (universityId and programId are both null)
+ */
+export async function getAllStandalonePiqs() {
+  return await tryCatch(
+    (async () => {
+      const piqs = await db
+        .select()
+        .from(schema.piqs)
+        .where(
+          and(
+            isNull(schema.piqs.universityId),
+            isNull(schema.piqs.programId)
+          )
+        )
+        .orderBy(desc(schema.piqs.createdAt));
+
+      return piqs.map((piq) => ({
+        id: piq.id,
+        question: piq.question,
+        word_limit: piq.wordLimit,
+        is_active: piq.isActive,
+        created_at: piq.createdAt,
+        extra_data: (piq.extraData as Record<string, any>) || {},
+      }));
+    })()
+  );
+}
+
+/**
+ * Create a single PIQ (admin only)
+ */
+export async function createPIQ(data: CreatePIQRequest) {
+  return await tryCatch(
+    (async () => {
+      await checkAdminPermissions();
+
+      // Validate input
+      if (!data.question || data.question.trim().length === 0) {
+        throw new Error("Question is required");
+      }
+
+      // Create new PIQ
+      const newPIQ = await db
+        .insert(schema.piqs)
+        .values({
+          id: randomUUID(),
+          question: data.question.trim(),
+          wordLimit: data.word_limit || null,
+          isActive: data.is_active,
+          extraData: data.extra_data || {},
+          universityId: null,
+          programId: null,
+          createdAt: new Date().toISOString(),
+        })
+        .returning();
+
+      revalidatePath("/admin/piqs");
+
+      return {
+        id: newPIQ[0].id,
+        question: newPIQ[0].question,
+        word_limit: newPIQ[0].wordLimit,
+        is_active: newPIQ[0].isActive,
+        created_at: newPIQ[0].createdAt,
+        extra_data: (newPIQ[0].extraData as Record<string, any>) || {},
+      };
+    })()
+  );
+}
+
+export interface BulkPIQResult {
+  successCount: number;
+  failureCount: number;
+  created: PIQ[];
+  errors: string[];
+}
+
+/**
+ * Create multiple PIQs in bulk (admin only)
+ */
+export async function createBulkPIQs(
+  questions: string[],
+  config: Omit<CreatePIQRequest, "question">
+) {
+  return await tryCatch(
+    (async (): Promise<BulkPIQResult> => {
+      await checkAdminPermissions();
+
+      if (!questions || questions.length === 0) {
+        throw new Error("At least one question is required");
+      }
+
+      // Filter out empty or very short questions
+      const validQuestions = questions
+        .map((q) => q.trim())
+        .filter((q) => q.length > 3);
+
+      if (validQuestions.length === 0) {
+        throw new Error("Please provide at least one valid question");
+      }
+
+      const results: BulkPIQResult = {
+        successCount: 0,
+        failureCount: 0,
+        created: [],
+        errors: [],
+      };
+
+      // Create PIQs one by one
+      for (const question of validQuestions) {
+        try {
+          const newPIQ = await db
+            .insert(schema.piqs)
+            .values({
+              id: randomUUID(),
+              question: question,
+              wordLimit: config.word_limit || null,
+              isActive: config.is_active,
+              extraData: config.extra_data || {},
+              universityId: null,
+              programId: null,
+              createdAt: new Date().toISOString(),
+            })
+            .returning();
+
+          results.successCount++;
+          results.created.push({
+            id: newPIQ[0].id,
+            question: newPIQ[0].question,
+            word_limit: newPIQ[0].wordLimit,
+            is_active: newPIQ[0].isActive,
+            created_at: newPIQ[0].createdAt,
+            extra_data: (newPIQ[0].extraData as Record<string, any>) || {},
+          });
+        } catch (error) {
+          results.failureCount++;
+          results.errors.push(
+            `Failed to create PIQ "${question}": ${error instanceof Error ? error.message : "Unknown error"}`
+          );
+        }
+      }
+
+      revalidatePath("/admin/piqs");
+
+      return results;
+    })()
+  );
+}
+
+/**
+ * Update an existing PIQ (admin only)
+ */
+export async function updatePIQ(id: string, data: CreatePIQRequest) {
+  return await tryCatch(
+    (async () => {
+      await checkAdminPermissions();
+
+      // Validate input
+      if (!data.question || data.question.trim().length === 0) {
+        throw new Error("Question is required");
+      }
+
+      // Check if PIQ exists and is standalone
+      const existingPIQ = await db
+        .select()
+        .from(schema.piqs)
+        .where(
+          and(
+            eq(schema.piqs.id, id),
+            isNull(schema.piqs.universityId),
+            isNull(schema.piqs.programId)
+          )
+        )
+        .limit(1);
+
+      if (existingPIQ.length === 0) {
+        throw new Error("PIQ not found");
+      }
+
+      // Update PIQ
+      const updatedPIQ = await db
+        .update(schema.piqs)
+        .set({
+          question: data.question.trim(),
+          wordLimit: data.word_limit || null,
+          isActive: data.is_active,
+          extraData: data.extra_data || {},
+        })
+        .where(eq(schema.piqs.id, id))
+        .returning();
+
+      revalidatePath("/admin/piqs");
+
+      return {
+        id: updatedPIQ[0].id,
+        question: updatedPIQ[0].question,
+        word_limit: updatedPIQ[0].wordLimit,
+        is_active: updatedPIQ[0].isActive,
+        created_at: updatedPIQ[0].createdAt,
+        extra_data: (updatedPIQ[0].extraData as Record<string, any>) || {},
+      };
+    })()
+  );
+}
+
+/**
+ * Delete a PIQ (admin only)
+ */
+export async function deletePIQ(id: string) {
+  return await tryCatch(
+    (async () => {
+      await checkAdminPermissions();
+
+      // Check if PIQ exists and is standalone
+      const existingPIQ = await db
+        .select()
+        .from(schema.piqs)
+        .where(
+          and(
+            eq(schema.piqs.id, id),
+            isNull(schema.piqs.universityId),
+            isNull(schema.piqs.programId)
+          )
+        )
+        .limit(1);
+
+      if (existingPIQ.length === 0) {
+        throw new Error("PIQ not found");
+      }
+
+      // Delete PIQ (cascade will handle related submissions, drafts, and context questions)
+      await db.delete(schema.piqs).where(eq(schema.piqs.id, id));
+
+      revalidatePath("/admin/piqs");
+
+      return { message: "PIQ deleted successfully" };
+    })()
+  );
+}
