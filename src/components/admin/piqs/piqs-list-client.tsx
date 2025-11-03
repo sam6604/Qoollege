@@ -1,0 +1,1 @@
+// client component for admin to manage piqs

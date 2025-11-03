@@ -1,3 +1,4 @@
+// convert to server component
 "use client";
 
 import { useEffect, useState } from "react";
