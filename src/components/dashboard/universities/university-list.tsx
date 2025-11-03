@@ -120,7 +120,7 @@ export default function UniversityListWithComparison({
       setTimeout(() => {
         isTypingRef.current = false;
       }, 100);
-    }, 600);
+    }, 800);
   };
 
   // Cleanup timeout on unmount
@@ -615,7 +615,7 @@ export default function UniversityListWithComparison({
                 className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
                 value={searchValue}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                disabled={isPending}
+                // disabled={isPending}
               />
               {isSearching && (
                 <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-primary z-10" />
@@ -670,7 +670,7 @@ export default function UniversityListWithComparison({
                   className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
                   value={searchValue}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  disabled={isPending}
+                  // disabled={isPending}
                 />
                 {isSearching && (
                   <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-primary z-10" />

@@ -181,7 +181,7 @@ export default function GeographyTab({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2 ">
+        <div className="space-y-2">
           <Label htmlFor="state" className="text-sm font-medium">
             Preferred State
           </Label>
@@ -193,7 +193,11 @@ export default function GeographyTab({
             }}
             placeholder="Select states..."
             maxCount={3}
-            className="h-10 rounded-md"
+            className="h-15 rounded-md"
+            animationConfig={{
+              badgeAnimation: "fade",
+              popoverAnimation: "scale",
+            }}
           />
         </div>
 
