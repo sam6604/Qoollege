@@ -5,6 +5,7 @@ import { CheckIcon, ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { MultiSelect } from "@/components/ui/multi-select";
 import {
   Command,
   CommandEmpty,
@@ -18,7 +19,6 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-  usePopoverClose,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
@@ -159,43 +159,6 @@ export default function GeographyTab({
   //     // enabled: false,
   //   });
 
-  const [open, setOpen] = React.useState(false);
-  const [commandValue, setCommandValue] = React.useState("");
-
-  function StateCommandItem({
-    state,
-    selectedState,
-  }: {
-    state: { value: string; label: string };
-    selectedState: string[];
-  }) {
-    // Get the close function from our hook
-    const closePopover = usePopoverClose();
-
-    return (
-      <CommandItem
-        value={`${state.label} ${state.value}`}
-        className="text-sm"
-        onMouseDown={(e) => {
-          e.preventDefault();
-
-          const current = preferences.state || [];
-          const newStates = current.includes(state.value)
-            ? current.filter((s) => s !== state.value)
-            : [...current, state.value];
-          updatePreferences("geography", "state", newStates);
-          // Close the popover after selection
-          // closePopover()
-        }}
-      >
-        {state.label}
-        {preferences.state.includes(state.value) && (
-          <CheckIcon className="ml-auto h-4 w-4" />
-        )}
-      </CommandItem>
-    );
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
@@ -218,47 +181,20 @@ export default function GeographyTab({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="space-y-2">
+        <div className="space-y-2 ">
           <Label htmlFor="state" className="text-sm font-medium">
             Preferred State
           </Label>
-          <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                variant="outline"
-                role="combobox"
-                className="w-full justify-between items-center text-sm h-10 rounded-md"
-              >
-                <span className="truncate">
-                  {Array.isArray(preferences.state) &&
-                  preferences.state.length > 0
-                    ? preferences.state
-                        .map((code) => stateMap.get(code))
-                        .filter(Boolean)
-                        .join(", ")
-                    : "Select states..."}
-                </span>
-                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="p-0" align="start">
-              <Command className="w-full">
-                <CommandInput placeholder="Search state..." />
-                <CommandList>
-                  <CommandEmpty>No state found.</CommandEmpty>
-                  <CommandGroup className="max-h-60 overflow-y-auto">
-                    {STATES.map((state) => (
-                      <StateCommandItem
-                        key={state.value}
-                        state={state}
-                        selectedState={preferences.state}
-                      />
-                    ))}
-                  </CommandGroup>
-                </CommandList>
-              </Command>
-            </PopoverContent>
-          </Popover>
+          <MultiSelect
+            options={STATES}
+            defaultValue={preferences.state || []}
+            onValueChange={(value) => {
+              updatePreferences("geography", "state", value);
+            }}
+            placeholder="Select states..."
+            maxCount={3}
+            className="h-10 rounded-md"
+          />
         </div>
 
         <div className="space-y-2">
