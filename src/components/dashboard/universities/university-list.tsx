@@ -73,6 +73,13 @@ export default function UniversityListWithComparison({
   const [searchValue, setSearchValue] = useState(currentFilters.name_search || "");
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  // Refs for search inputs to restore focus after navigation
+  const desktopSearchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  
+  // Track if user is currently typing to avoid restoring focus during typing
+  const isTypingRef = useRef(false);
 
   // Fetch saved university IDs on mount
   useEffect(() => {
@@ -94,6 +101,7 @@ export default function UniversityListWithComparison({
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
     setIsSearching(true);
+    isTypingRef.current = true;
 
     // Clear existing timeout
     if (searchTimeoutRef.current) {
@@ -108,6 +116,10 @@ export default function UniversityListWithComparison({
         skip: 0, // Reset to first page on search
       });
       setIsSearching(false);
+      // Reset typing flag after debounce completes
+      setTimeout(() => {
+        isTypingRef.current = false;
+      }, 100);
     }, 600);
   };
 
@@ -119,6 +131,40 @@ export default function UniversityListWithComparison({
       }
     };
   }, []);
+
+  // Sync searchValue with currentFilters.name_search when it changes externally
+  // (e.g., from URL navigation, back button, etc.)
+  useEffect(() => {
+    const externalValue = currentFilters.name_search || "";
+    // Only sync if the user is not currently typing and values differ
+    if (!isTypingRef.current && searchValue !== externalValue) {
+      setSearchValue(externalValue);
+    }
+  }, [currentFilters.name_search]); // Only depend on currentFilters.name_search
+
+  // Restore focus to search input after navigation updates
+  useEffect(() => {
+    // Only restore focus if user is not currently typing
+    if (!isTypingRef.current) {
+      // Small delay to ensure DOM is ready after navigation
+      const timeoutId = setTimeout(() => {
+        // Check which input should be focused based on viewport and visibility
+        // Desktop input: check if it's visible (not hidden by md:hidden)
+        const desktopInput = desktopSearchInputRef.current;
+        const mobileInput = mobileSearchInputRef.current;
+        
+        // Check if desktop input is visible by checking if its parent container is visible
+        if (desktopInput && desktopInput.offsetParent !== null) {
+          desktopInput.focus();
+        } 
+        // Mobile input: only focus if sheet is open and input is visible
+        else if (mobileInput && isFilterSheetOpen && mobileInput.offsetParent !== null) {
+          mobileInput.focus();
+        }
+      }, 50);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [currentFilters.name_search, isFilterSheetOpen]);
 
   // Apply the comparison and saved state to the university objects
   const universitiesWithState = universities.map((university) => ({
@@ -564,6 +610,7 @@ export default function UniversityListWithComparison({
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
               <Input
+                ref={desktopSearchInputRef}
                 placeholder="Search colleges..."
                 className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
                 value={searchValue}
@@ -618,6 +665,7 @@ export default function UniversityListWithComparison({
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
                 <Input
+                  ref={mobileSearchInputRef}
                   placeholder="Search colleges..."
                   className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
                   value={searchValue}
