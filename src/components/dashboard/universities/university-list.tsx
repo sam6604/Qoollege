@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useRef } from "react";
+import { useState, useTransition, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
@@ -73,6 +73,15 @@ export default function UniversityListWithComparison({
   const [searchValue, setSearchValue] = useState(currentFilters.name_search || "");
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchSequenceRef = useRef(0); // Track search sequence to prevent race conditions
+  const abortControllerRef = useRef<AbortController | undefined>(undefined);
+  
+  // Refs for search inputs to restore focus after navigation
+  const desktopSearchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  
+  // Track if user is currently typing to avoid restoring focus during typing
+  const isTypingRef = useRef(false);
 
   // Fetch saved university IDs on mount
   useEffect(() => {
@@ -94,31 +103,114 @@ export default function UniversityListWithComparison({
   const handleSearchChange = (value: string) => {
     setSearchValue(value);
     setIsSearching(true);
+    isTypingRef.current = true;
+
+    // Abort previous search request
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = new AbortController();
 
     // Clear existing timeout
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
 
+    // Increment search sequence to invalidate previous searches
+    searchSequenceRef.current += 1;
+    const currentSearchSequence = searchSequenceRef.current;
+    const trimmedValue = value.trim() || undefined;
+
     // Set new timeout for debouncing
     searchTimeoutRef.current = setTimeout(() => {
-      navigateWithFilters({
-        ...currentFilters,
-        name_search: value.trim() || undefined,
-        skip: 0, // Reset to first page on search
-      });
-      setIsSearching(false);
-    }, 600);
+      // Only proceed if this is still the latest search
+      if (currentSearchSequence === searchSequenceRef.current) {
+        // pass abortControllerRef.current.signal to fetch/API calls
+        navigateWithFilters({
+          ...currentFilters,
+          name_search: trimmedValue,
+          skip: 0, // Reset to first page on search
+        });
+        setIsSearching(false);
+        // Reset typing flag after debounce completes
+        setTimeout(() => {
+          isTypingRef.current = false;
+        }, 100);
+      }
+    }, 800);
   };
 
-  // Cleanup timeout on unmount
+  // Cleanup timeout and abort controller on unmount
   useEffect(() => {
     return () => {
       if (searchTimeoutRef.current) {
         clearTimeout(searchTimeoutRef.current);
       }
+      abortControllerRef.current?.abort();
     };
   }, []);
+
+  // Sync searchValue with currentFilters.name_search when it changes externally
+  // (e.g., from URL navigation, back button, etc.)
+  useEffect(() => {
+    const externalValue = currentFilters.name_search || "";
+    // Only sync if the user is not currently typing and values differ
+    if (!isTypingRef.current && searchValue !== externalValue) {
+      setSearchValue(externalValue);
+    }
+  }, [currentFilters.name_search]); // Only depend on currentFilters.name_search
+
+  // Helper function to check if element is actually visible
+  const isElementVisible = (element: HTMLInputElement | null): boolean => {
+    if (!element) return false;
+    
+    // Check offsetParent (handles display: none, visibility: hidden, etc.)
+    if (element.offsetParent === null) return false;
+    
+    // Check computed style
+    const style = window.getComputedStyle(element);
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+      return false;
+    }
+    
+    // Check if element has dimensions using getBoundingClientRect
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+      return false;
+    }
+    
+    // Check if element intersects with viewport (more lenient than full containment)
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+    
+    return (
+      rect.top < viewportHeight &&
+      rect.left < viewportWidth &&
+      rect.bottom > 0 &&
+      rect.right > 0
+    );
+  };
+
+  // Restore focus to search input after navigation updates
+  useEffect(() => {
+    // Only restore focus if user is not currently typing
+    if (!isTypingRef.current) {
+      // Small delay to ensure DOM is ready after navigation
+      const timeoutId = setTimeout(() => {
+        // Check which input should be focused based on viewport and visibility
+        const desktopInput = desktopSearchInputRef.current;
+        const mobileInput = mobileSearchInputRef.current;
+        
+        // Desktop input: check if it's visible and should receive focus
+        if (desktopInput && isElementVisible(desktopInput)) {
+          desktopInput.focus();
+        } 
+        // Mobile input: only focus if sheet is open and input is visible
+        else if (mobileInput && isFilterSheetOpen && isElementVisible(mobileInput)) {
+          mobileInput.focus();
+        }
+      }, 50);
+      return () => clearTimeout(timeoutId);
+    }
+  }, [currentFilters.name_search, isFilterSheetOpen]);
 
   // Apply the comparison and saved state to the university objects
   const universitiesWithState = universities.map((university) => ({
@@ -128,10 +220,8 @@ export default function UniversityListWithComparison({
   }));
 
   // Check if any filters are active (excluding pagination and default values)
-  const hasActiveFilters = () => {
+  const hasActiveFilters = useMemo(() => {
     const {
-      skip,
-      limit,
       min_act_score,
       max_act_score,
       min_admission_rate,
@@ -167,7 +257,23 @@ export default function UniversityListWithComparison({
       ownership_type ||
       state
     );
-  };
+  }, [
+    searchValue,
+    currentFilters.min_act_score,
+    currentFilters.max_act_score,
+    currentFilters.min_admission_rate,
+    currentFilters.max_admission_rate,
+    currentFilters.min_sat_score,
+    currentFilters.max_sat_score,
+    currentFilters.min_student_population,
+    currentFilters.max_student_population,
+    currentFilters.min_graduation_rate,
+    currentFilters.max_graduation_rate,
+    currentFilters.min_cgpa_score,
+    currentFilters.max_cgpa_score,
+    currentFilters.ownership_type,
+    currentFilters.state,
+  ]);
 
   // Check if saved_only filter is active
   const isSavedOnlyActive = currentFilters.saved_only === true;
@@ -430,7 +536,7 @@ export default function UniversityListWithComparison({
                 <h2 className="text-lg sm:text-xl font-medium flex items-center">
                   <span className="whitespace-nowrap">College List</span>
                   <Badge variant="secondary" className="ml-2 font-normal">
-                    {hasActiveFilters() || isSavedOnlyActive ? (
+                    {hasActiveFilters || isSavedOnlyActive ? (
                       <>
                         {universities.length} of {pagination.totalCount} results
                       </>
@@ -523,12 +629,12 @@ export default function UniversityListWithComparison({
                       <Search className="h-7 w-7 text-muted-foreground" />
                     </div>
                     <h3 className="text-xl font-semibold text-foreground mb-3">
-                      {hasActiveFilters()
+                      {hasActiveFilters
                         ? "No colleges match your filters"
                         : "No colleges found"}
                     </h3>
                     <p className="text-muted-foreground mb-6 max-w-md mx-auto leading-relaxed">
-                      {hasActiveFilters()
+                      {hasActiveFilters
                         ? "We couldn't find any colleges that match your current search criteria. Try adjusting your filters or search terms to see more results."
                         : "No colleges are currently available. Please try again later or contact support if this issue persists."}
                     </p>
@@ -564,11 +670,12 @@ export default function UniversityListWithComparison({
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
               <Input
+                ref={desktopSearchInputRef}
                 placeholder="Search colleges..."
                 className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
                 value={searchValue}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                disabled={isPending}
+                // disabled={isPending}
               />
               {isSearching && (
                 <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-primary z-10" />
@@ -591,7 +698,7 @@ export default function UniversityListWithComparison({
         <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
           <SheetTrigger asChild>
             <div className="fixed bottom-4 right-4 z-[60]">
-              {hasActiveFilters() && (
+              {hasActiveFilters && (
                 <Badge
                   variant="outline"
                   className="border-primary/50 text-primary mb-1 block text-xs"
@@ -607,7 +714,7 @@ export default function UniversityListWithComparison({
               >
                 <SlidersHorizontal className="h-5 w-5" />
                 <span className="sr-only">
-                  {hasActiveFilters() ? "Active Filters" : "Filters"}
+                  {hasActiveFilters ? "Active Filters" : "Filters"}
                 </span>
               </Button>
             </div>
@@ -618,11 +725,12 @@ export default function UniversityListWithComparison({
               <div className="relative">
                 <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground z-10" />
                 <Input
+                  ref={mobileSearchInputRef}
                   placeholder="Search colleges..."
                   className="pl-10 pr-10 h-10 rounded-xl border-border/50 bg-background/50 backdrop-blur-sm focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all duration-200"
                   value={searchValue}
                   onChange={(e) => handleSearchChange(e.target.value)}
-                  disabled={isPending}
+                  // disabled={isPending}
                 />
                 {isSearching && (
                   <Loader2 className="absolute right-3 top-3 h-4 w-4 animate-spin text-primary z-10" />
