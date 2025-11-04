@@ -30,17 +30,21 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Loader2 } from "lucide-react";
 import { AssignStaffDialog } from "@/components/admin/testquestions/assign-staff-dialog";
 
 interface QuestionData {
   id: string;
-  content: any;
+  content: {
+    question_text: string;
+    choices?: Array<{ text: string; is_correct: boolean }>;
+    [key: string]: unknown;
+  };
   testType: string;
   subject: string;
   category: string | null;
   difficulty: string;
-  tags: any;
+  tags: string[] | null;
   status: string;
   needsCal: boolean;
   createdAt: string;
@@ -113,6 +117,12 @@ const STATUS_OPTIONS = ["PUBLISHED", "DRAFT"];
 // Needs Cal options
 const NEEDS_CAL_OPTIONS = ["true", "false"];
 
+// Helper function to normalize filter values
+const normalizeFilter = (value: string | string[] | undefined): string[] => {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+};
+
 export function QuestionsTable({
   questionsData,
   currentFilters,
@@ -133,17 +143,21 @@ export function QuestionsTable({
   
   // Dialog state
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  
+  // Loading states
+  const [isFilterLoading, setIsFilterLoading] = useState(false);
+  const [isAssigning, setIsAssigning] = useState(false);
 
   // Individual state variables for each filter - initialize from currentFilters
-  const [testType, setTestType] = useState<string[]>(Array.isArray(currentFilters.test_type) ? currentFilters.test_type : currentFilters.test_type ? [currentFilters.test_type] : []);
-  const [subject, setSubject] = useState<string[]>(Array.isArray(currentFilters.subject) ? currentFilters.subject : currentFilters.subject ? [currentFilters.subject] : []);
-  const [category, setCategory] = useState<string[]>(Array.isArray(currentFilters.category) ? currentFilters.category : currentFilters.category ? [currentFilters.category] : []);
-  const [difficulty, setDifficulty] = useState<string[]>(Array.isArray(currentFilters.difficulty) ? currentFilters.difficulty : currentFilters.difficulty ? [currentFilters.difficulty] : []);
-  const [status, setStatus] = useState<string[]>(Array.isArray(currentFilters.status) ? currentFilters.status : currentFilters.status ? [currentFilters.status] : []);
+  const [testType, setTestType] = useState<string[]>(normalizeFilter(currentFilters.test_type));
+  const [subject, setSubject] = useState<string[]>(normalizeFilter(currentFilters.subject));
+  const [category, setCategory] = useState<string[]>(normalizeFilter(currentFilters.category));
+  const [difficulty, setDifficulty] = useState<string[]>(normalizeFilter(currentFilters.difficulty));
+  const [status, setStatus] = useState<string[]>(normalizeFilter(currentFilters.status));
   const [needsCal, setNeedsCal] = useState<string>(
     currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
   );
-  const [assignee, setAssignee] = useState<string[]>(Array.isArray(currentFilters.assignee) ? currentFilters.assignee : currentFilters.assignee ? [currentFilters.assignee] : []);
+  const [assignee, setAssignee] = useState<string[]>(normalizeFilter(currentFilters.assignee));
   const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "");
   const debouncedSearchQuery = useDebounce(questionSearch, 500);
 
@@ -206,8 +220,18 @@ export function QuestionsTable({
     params.set("limit", "10");
 
     const newUrl = `${pathname}?${params.toString()}`;
+    
+    // Show loading state during filter changes
+    setIsFilterLoading(true);
     router.push(newUrl);
   }, [debouncedSearchQuery, testType, subject, category, difficulty, status, needsCal, assignee, pathname, router]);
+
+  // Clear filter loading state when new data arrives
+  useEffect(() => {
+    if (questionsData && questionsData.length >= 0) {
+      setIsFilterLoading(false);
+    }
+  }, [questionsData]);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setQuestionSearch(e.target.value);
@@ -325,6 +349,15 @@ export function QuestionsTable({
     setSelectAll(false);
     localStorage.removeItem('selectedQuestions');
     localStorage.removeItem('selectAllQuestions');
+    
+    // Show loading state and refresh the page to get updated data
+    setIsAssigning(true);
+    router.refresh();
+    
+    // Clear loading state after a short delay to allow for refresh
+    setTimeout(() => {
+      setIsAssigning(false);
+    }, 1000);
   };
 
   const columns = useMemo<ColumnDef<QuestionData>[]>(
@@ -347,7 +380,8 @@ export function QuestionsTable({
                   setRowSelection({});
                 }
               }}
-              aria-label="Select all"
+              aria-label={`Select all questions (${totalCount} total)`}
+              aria-describedby="select-all-description"
             />
           );
         },
@@ -380,7 +414,7 @@ export function QuestionsTable({
         accessorKey: "content",
         header: "Question Text",
         cell: ({ getValue }) => {
-          const content = getValue() as any;
+          const content = getValue() as QuestionData["content"];
           const questionText = content?.question_text || "No question text";
           // Truncate to match the screenshot
           const truncatedText = questionText.length > 80 ? questionText.substring(0, 80) + "..." : questionText;
@@ -528,10 +562,13 @@ export function QuestionsTable({
             {/* Assign Questions Button - only show for non-Staff users */}
             {!isStaff && selectedCount > 0 && (
               <div className="mb-4 flex justify-end">
-                <Button onClick={handleAssignQuestions} className="flex items-center gap-2">
+                <Button 
+                  onClick={handleAssignQuestions} 
+                  className="flex items-center gap-2"
+                  disabled={isFilterLoading || isAssigning}
+                >
                   <ChevronRight className="h-4 w-4" />
                   Assign {selectedCount} {selectedCount === 1 ? "Question" : "Questions"}
-
                 </Button>
               </div>
             )}
@@ -905,6 +942,10 @@ export function QuestionsTable({
 
             {/* Table */}
             <div className="rounded-md border">
+              {/* Hidden description for select-all checkbox accessibility */}
+              <div id="select-all-description" className="sr-only">
+                Select or deselect all {totalCount} questions in the table
+              </div>
               <Table>
                 <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (
@@ -933,7 +974,21 @@ export function QuestionsTable({
                   ))}
                 </TableHeader>
                 <TableBody>
-                  {table.getRowModel().rows?.length ? (
+                  {(isFilterLoading || isAssigning) ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={columns.length}
+                        className="h-24 text-center"
+                      >
+                        <div className="flex items-center justify-center gap-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span className="text-sm text-muted-foreground">
+                            {isAssigning ? "Updating assignments..." : "Loading questions..."}
+                          </span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ) : table.getRowModel().rows?.length ? (
                     table.getRowModel().rows.map((row) => (
                       <TableRow
                         key={row.id}
@@ -986,7 +1041,7 @@ export function QuestionsTable({
                   variant="outline"
                   size="sm"
                   onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage === 1}
+                  disabled={currentPage === 1 || isFilterLoading || isAssigning}
                 >
                   Previous
                 </Button>
@@ -997,7 +1052,7 @@ export function QuestionsTable({
                   variant="outline"
                   size="sm"
                   onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage === totalPages}
+                  disabled={currentPage === totalPages || isFilterLoading || isAssigning}
                 >
                   Next
                 </Button>
