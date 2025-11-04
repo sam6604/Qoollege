@@ -418,26 +418,19 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
         >("desktop");
 
         React.useEffect(() => {
-            if (typeof window === "undefined") return;
+            if (typeof window === "undefined") return; // SSR safe guard
           
             const handleResize = () => {
               const width = window.innerWidth;
-              if (width < 640) {
-                setScreenSize("mobile");
-              } else if (width < 1024) {
-                setScreenSize("tablet");
-              } else {
-                setScreenSize("desktop");
-              }
+              setScreenSize(width < 640 ? "mobile" : width < 1024 ? "tablet" : "desktop");
             };
           
-            // Run once on mount
             handleResize();
           
-            // Add and clean up listener
             window.addEventListener("resize", handleResize);
             return () => window.removeEventListener("resize", handleResize);
           }, []);
+          
           
 
         const getResponsiveSettings = () => {
@@ -563,7 +556,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                         `MultiSelect: Option with value "${value}" not found in options list`
                     );
                 }
-                return option;
+                return undefined;
             },
             [getAllOptions]
         );
