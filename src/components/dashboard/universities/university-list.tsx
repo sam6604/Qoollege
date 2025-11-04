@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useRef } from "react";
+import { useState, useTransition, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
@@ -174,7 +174,7 @@ export default function UniversityListWithComparison({
   }));
 
   // Check if any filters are active (excluding pagination and default values)
-  const hasActiveFilters = () => {
+  const hasActiveFilters = useMemo (() => {
     const {
       skip,
       limit,
@@ -213,7 +213,7 @@ export default function UniversityListWithComparison({
       ownership_type ||
       state
     );
-  };
+  }, [currentFilters, searchValue]);
 
   // Check if saved_only filter is active
   const isSavedOnlyActive = currentFilters.saved_only === true;
@@ -476,7 +476,7 @@ export default function UniversityListWithComparison({
                 <h2 className="text-lg sm:text-xl font-medium flex items-center">
                   <span className="whitespace-nowrap">College List</span>
                   <Badge variant="secondary" className="ml-2 font-normal">
-                    {hasActiveFilters() || isSavedOnlyActive ? (
+                    {hasActiveFilters || isSavedOnlyActive ? (
                       <>
                         {universities.length} of {pagination.totalCount} results
                       </>
@@ -569,12 +569,12 @@ export default function UniversityListWithComparison({
                       <Search className="h-7 w-7 text-muted-foreground" />
                     </div>
                     <h3 className="text-xl font-semibold text-foreground mb-3">
-                      {hasActiveFilters()
+                      {hasActiveFilters
                         ? "No colleges match your filters"
                         : "No colleges found"}
                     </h3>
                     <p className="text-muted-foreground mb-6 max-w-md mx-auto leading-relaxed">
-                      {hasActiveFilters()
+                      {hasActiveFilters
                         ? "We couldn't find any colleges that match your current search criteria. Try adjusting your filters or search terms to see more results."
                         : "No colleges are currently available. Please try again later or contact support if this issue persists."}
                     </p>
@@ -638,7 +638,7 @@ export default function UniversityListWithComparison({
         <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
           <SheetTrigger asChild>
             <div className="fixed bottom-4 right-4 z-[60]">
-              {hasActiveFilters() && (
+              {hasActiveFilters && (
                 <Badge
                   variant="outline"
                   className="border-primary/50 text-primary mb-1 block text-xs"
@@ -654,7 +654,7 @@ export default function UniversityListWithComparison({
               >
                 <SlidersHorizontal className="h-5 w-5" />
                 <span className="sr-only">
-                  {hasActiveFilters() ? "Active Filters" : "Filters"}
+                  {hasActiveFilters ? "Active Filters" : "Filters"}
                 </span>
               </Button>
             </div>

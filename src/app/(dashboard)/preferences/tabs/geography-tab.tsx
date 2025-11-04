@@ -79,7 +79,6 @@ const STATES = [
   { value: "WY", label: "Wyoming" },
   { value: "DC", label: "District of Columbia" },
   { value: "PR", label: "Puerto Rico" },
-  { value: "CL", label: "California" },
 ];
 
 const URBAN_RURAL_OPTIONS = [
