@@ -5,52 +5,8 @@ import { useRouter } from "next/navigation";
 import { TaskCard } from "./task-card";
 import { TaskDetailDialog } from "./task-detail-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import {
-  Save,
-  Loader2,
-  Check,
-  ChevronsUpDown,
-  Plus,
-  Sparkles,
-} from "lucide-react";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { Plus, Sparkles } from "lucide-react";
+
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
 import { createTask } from "./actions/create-task";
@@ -59,6 +15,7 @@ import { createDefaultTasks } from "./actions/create-default-tasks";
 import type { SimpleTask } from "./actions/get-tasks";
 import type { TaskTypeWithCategory } from "./actions/get-task-types";
 import type { CreateTaskResult, CreateDefaultTasksResult } from "./types";
+import TaskboardFormPanel from "@/components/taskboard/taskboard-form-panel";
 
 interface TasksClientProps {
   tasksData: SimpleTask[];
@@ -166,43 +123,6 @@ export function TasksClient({
     setTitle("");
     setDescription("");
     setTaskTypeId(null);
-  };
-
-  const handleCreateTask = async () => {
-    if (!title.trim()) {
-      toast.error("Title is required");
-      return;
-    }
-
-    if (!taskTypeId) {
-      toast.error("Task type is required");
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const result: CreateTaskResult = await createTask({
-        title: title.trim(),
-        description: description.trim(),
-        type_id: taskTypeId,
-        status: "pending",
-        assigned_to: currentUserId, // Student assigns task to themselves
-      });
-
-      if (result.success) {
-        toast.success("Task created successfully");
-        handleCreateTaskClose();
-        router.refresh();
-      } else {
-        toast.error(result.error || "Failed to create task");
-      }
-    } catch (error) {
-      console.error("Error creating task:", error);
-      toast.error("Failed to create task");
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   // Get category color for visual distinction
@@ -333,10 +253,6 @@ export function TasksClient({
     }
   };
 
-  const selectedTaskType = Array.isArray(taskTypes)
-    ? taskTypes.find((type) => type.id === taskTypeId)
-    : null;
-
   return (
     <>
       {/* Header with Create Task Button */}
@@ -354,8 +270,8 @@ export function TasksClient({
             {isPreviewMode
               ? "See what you can accomplish with our task management system"
               : isLinked
-              ? "View assigned tasks"
-              : "Manage your assigned tasks and create new ones"}
+                ? "View assigned tasks"
+                : "Manage your assigned tasks and create new ones"}
           </p>
         </div>
         {!isLinked && !isPreviewMode && (
@@ -594,168 +510,23 @@ export function TasksClient({
       )}
 
       {/* Task Detail Dialog */}
-      <TaskDetailDialog
+      {/* <TaskDetailDialog
         task={selectedTask || null}
         isOpen={isDialogOpen}
         onClose={handleCloseDialog}
         currentUserId={currentUserId}
         onTaskUpdate={handleTaskUpdate}
-        isLinked={isLinked}
-      />
+      isLinked={isLinked}
+      /> */}
 
       {/* Create Task Sidebar */}
-      <Sheet open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
-        <SheetContent className="w-full sm:w-[540px] sm:max-w-[540px] flex flex-col">
-          <SheetHeader>
-            <SheetTitle>Create New Task</SheetTitle>
-            <SheetDescription>
-              Create a new task for yourself to track your goals and progress.
-            </SheetDescription>
-          </SheetHeader>
-
-          <div className="grow overflow-y-auto pr-4 space-y-4 py-4">
-            <div className="space-y-2 px-2">
-              <Label htmlFor="title" className="flex items-center gap-1">
-                Title <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Enter task title"
-              />
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Enter task description (optional)"
-                rows={3}
-              />
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="taskType" className="flex items-center gap-1">
-                Task Type <span className="text-red-500">*</span>
-              </Label>
-              <Popover
-                open={openTaskTypeCombobox}
-                onOpenChange={setOpenTaskTypeCombobox}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    className="w-full justify-between"
-                    disabled={isLoadingTaskTypes}
-                  >
-                    {isLoadingTaskTypes ? (
-                      <div className="flex items-center">
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading task types...
-                      </div>
-                    ) : selectedTaskType ? (
-                      selectedTaskType.name
-                    ) : (
-                      "Select task type..."
-                    )}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                  <Command>
-                    <CommandInput placeholder="Search task types..." />
-                    <CommandList>
-                      <CommandEmpty>No task type found.</CommandEmpty>
-                      <CommandGroup>
-                        {Array.isArray(taskTypes) &&
-                          taskTypes.map((taskType) => (
-                            <CommandItem
-                              key={taskType.id}
-                              value={taskType.name}
-                              onSelect={() => {
-                                setTaskTypeId(taskType.id);
-                                setOpenTaskTypeCombobox(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  taskTypeId === taskType.id
-                                    ? "opacity-100"
-                                    : "opacity-0"
-                                )}
-                              />
-                              {taskType.name}
-                              {taskType.category && (
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  ({taskType.category.name})
-                                </span>
-                              )}
-                            </CommandItem>
-                          ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="status">Status</Label>
-              <Input
-                id="status"
-                value="pending"
-                disabled
-                className="bg-muted"
-              />
-              <p className="text-xs text-muted-foreground">
-                New tasks are automatically set to pending status
-              </p>
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="assignedTo">Assigned To</Label>
-              <Input
-                id="assignedTo"
-                value="Yourself"
-                disabled
-                className="bg-muted"
-              />
-              <p className="text-xs text-muted-foreground">
-                You are creating this task for yourself
-              </p>
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-4 border-t">
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={handleCreateTaskClose}
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleCreateTask}
-                disabled={isLoading}
-                className="flex items-center gap-2"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {isLoading ? "Creating..." : "Create Task"}
-              </Button>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
+      <TaskboardFormPanel
+        taskTypes={taskTypes}
+        open={isCreateTaskOpen}
+        setOpen={setIsCreateTaskOpen}
+        isLoadingTaskTypes={isLoadingTaskTypes}
+        currentUserId={currentUserId}
+      />
     </>
   );
 }
