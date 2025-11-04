@@ -151,6 +151,37 @@ export default function UniversityListWithComparison({
     }
   }, [currentFilters.name_search]); // Only depend on currentFilters.name_search
 
+  // Helper function to check if element is actually visible
+  const isElementVisible = (element: HTMLInputElement | null): boolean => {
+    if (!element) return false;
+    
+    // Check offsetParent (handles display: none, visibility: hidden, etc.)
+    if (element.offsetParent === null) return false;
+    
+    // Check computed style
+    const style = window.getComputedStyle(element);
+    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+      return false;
+    }
+    
+    // Check if element has dimensions using getBoundingClientRect
+    const rect = element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) {
+      return false;
+    }
+    
+    // Check if element intersects with viewport (more lenient than full containment)
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
+    
+    return (
+      rect.top < viewportHeight &&
+      rect.left < viewportWidth &&
+      rect.bottom > 0 &&
+      rect.right > 0
+    );
+  };
+
   // Restore focus to search input after navigation updates
   useEffect(() => {
     // Only restore focus if user is not currently typing
@@ -158,16 +189,15 @@ export default function UniversityListWithComparison({
       // Small delay to ensure DOM is ready after navigation
       const timeoutId = setTimeout(() => {
         // Check which input should be focused based on viewport and visibility
-        // Desktop input: check if it's visible (not hidden by md:hidden)
         const desktopInput = desktopSearchInputRef.current;
         const mobileInput = mobileSearchInputRef.current;
         
-        // Check if desktop input is visible by checking if its parent container is visible
-        if (desktopInput && desktopInput.offsetParent !== null) {
+        // Desktop input: check if it's visible and should receive focus
+        if (desktopInput && isElementVisible(desktopInput)) {
           desktopInput.focus();
         } 
         // Mobile input: only focus if sheet is open and input is visible
-        else if (mobileInput && isFilterSheetOpen && mobileInput.offsetParent !== null) {
+        else if (mobileInput && isFilterSheetOpen && isElementVisible(mobileInput)) {
           mobileInput.focus();
         }
       }, 50);
