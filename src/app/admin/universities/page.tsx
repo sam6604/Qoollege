@@ -5,7 +5,7 @@ import UniversitiesGridClient from "@/components/admin/universities/universities
 import {
   getStatesWithCounts,
   getUniversityGroups,
-  getStaffUsers,
+  getStaffWithUniversityCounts,
 } from "@/lib/actions/admin/universities";
 
 export default async function UniversitiesPage() {
@@ -21,10 +21,10 @@ export default async function UniversitiesPage() {
   // This is achieved by setting the current user's assignee option as checked
 
   // Fetch initial data server-side
-  const [statesData, groupsData, staffUsers] = await Promise.all([
+  const [statesData, groupsData, staffUsersWithCounts] = await Promise.all([
     getStatesWithCounts(),
     getUniversityGroups(),
-    getStaffUsers(),
+    getStaffWithUniversityCounts(),
   ]);
 
   // Transform states data
@@ -46,26 +46,23 @@ export default async function UniversitiesPage() {
   );
 
   // Transform staff users for assignee options
-  // Ensure current user is always in the list and checked by default
-  const staffUsersList = staffUsers || [];
+  // Format: UserName (count) - same as Questions module
+  // Only includes users who have been assigned at least one university
+  const staffUsersList = staffUsersWithCounts || [];
   const currentUserInList = staffUsersList.find(
     (user) => user.id === userData.id
   );
 
-  const assigneeOptions = staffUsersList.map((user) => ({
-    value: user.id,
-    label: `${user.firstName || "Unnamed"} ${user.lastName || "User"}`,
-    checked: user.id === userData.id, // Check current user by default
-  }));
-
-  // If current user is not in staff list, add them
-  if (!currentUserInList) {
-    assigneeOptions.unshift({
-      value: userData.id,
-      label: `${userData.firstName || "Unnamed"} ${userData.lastName || "User"} (You)`,
-      checked: true,
-    });
-  }
+  const assigneeOptions = staffUsersList.map((user) => {
+    const userName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Unnamed User";
+    return {
+      value: user.id,
+      label: userName,
+      email: user.email,
+      universityCount: user.universityCount,
+      checked: user.id === userData.id, // Check current user by default
+    };
+  });
 
   return (
     <div className="container mx-auto">

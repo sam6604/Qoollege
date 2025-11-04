@@ -28,11 +28,12 @@ import type { PlaygroundDatasetFilter } from "@/lib/actions/admin/playground";
 
 import type { UniversityData } from "@/types/playground";
 import { UniversityResultItem } from "./university-result-item";
-import {
-  calculateUniversityScore,
-  getClassificationColor,
-} from "@/utils/university-scoring";
-
+import { getClassificationColor } from "@/utils/university-scoring";
+import { RECOMMENDATION_DEFAULTS, DATASET_LIMITS, LABELS, TEST_SCORE_BOUNDS, WEIGHTS, CLASSIFICATION_THRESHOLDS } from "@/constants/recommendation";
+import AcademicProfileSection from "./sections/AcademicProfileSection";
+import InstitutionalPreferencesSection from "./sections/InstitutionalPreferencesSection";
+import ActivitiesSportsSection from "./sections/ActivitiesSportsSection";
+import { useRecommendationScoring } from "./hooks/useRecommendationScoring";
 interface Theme {
   category: string;
   theme: string;
@@ -371,9 +372,9 @@ export default function RecommendationPlayground({
 
   // Student Profile State
   const [studentProfile, setStudentProfile] = useState<StudentProfile>({
-    gpa: 3.5,
-    sat_composite: 1200,
-    act_composite: 26,
+    gpa: RECOMMENDATION_DEFAULTS.profile.gpa,
+    sat_composite: RECOMMENDATION_DEFAULTS.profile.satComposite,
+    act_composite: RECOMMENDATION_DEFAULTS.profile.actComposite,
   });
 
   // Data State
@@ -390,21 +391,9 @@ export default function RecommendationPlayground({
   const [sports] = useState(initialData.sports);
 
   const [selectedMajors, setSelectedMajors] = useState<string[]>([]);
-  const [majorSearchTerm, setMajorSearchTerm] = useState<string>("");
-  const [showMajorDropdown, setShowMajorDropdown] = useState<boolean>(false);
-  const [interestSearchTerm, setInterestSearchTerm] = useState<string>("");
-  const [showInterestDropdown, setShowInterestDropdown] =
-    useState<boolean>(false);
-  const [sportSearchTerm, setSportSearchTerm] = useState<string>("");
-  const [showSportDropdown, setShowSportDropdown] = useState<boolean>(false);
   const [showExplanationDialog, setShowExplanationDialog] =
     useState<boolean>(false);
-  const majorDropdownRef = useRef<HTMLDivElement>(null);
-  const interestDropdownRef = useRef<HTMLDivElement>(null);
-  const sportDropdownRef = useRef<HTMLDivElement>(null);
-  const [stateSearchTerm, setStateSearchTerm] = useState<string>("");
-  const [showStateDropdown, setShowStateDropdown] = useState<boolean>(false);
-  const stateDropdownRef = useRef<HTMLDivElement>(null);
+  // removed local state dropdown handling; moved into InstitutionalPreferencesSection
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const [selectedSports, setSelectedSports] = useState<string[]>([]);
 
@@ -416,7 +405,7 @@ export default function RecommendationPlayground({
 
   // Compute dynamic filter presets
   const filterPresets = useMemo(() => {
-    const groupPresets = universityGroups.slice(0, 4).map((group) => ({
+    const groupPresets = universityGroups.slice(0, DATASET_LIMITS.presetGroupCap).map((group) => ({
       name: group.label,
       type: "group" as const,
       value: group.value,
@@ -534,156 +523,13 @@ export default function RecommendationPlayground({
   // Data is now provided via props from server component - no need to fetch on mount
 
   // Handle clicks outside of dropdowns
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        stateDropdownRef.current &&
-        !stateDropdownRef.current.contains(event.target as Node)
-      ) {
-        setShowStateDropdown(false);
-      }
-      if (
-        majorDropdownRef.current &&
-        !majorDropdownRef.current.contains(event.target as Node)
-      ) {
-        setShowMajorDropdown(false);
-      }
-      if (
-        interestDropdownRef.current &&
-        !interestDropdownRef.current.contains(event.target as Node)
-      ) {
-        setShowInterestDropdown(false);
-      }
-      if (
-        sportDropdownRef.current &&
-        !sportDropdownRef.current.contains(event.target as Node)
-      ) {
-        setShowSportDropdown(false);
-      }
-    };
+  // state dropdown outside-click handling is encapsulated within the section component
 
-    if (
-      showStateDropdown ||
-      showMajorDropdown ||
-      showInterestDropdown ||
-      showSportDropdown
-    ) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
-  }, [
-    showStateDropdown,
-    showMajorDropdown,
-    showInterestDropdown,
-    showSportDropdown,
-  ]);
-
-  // Filter recommendations based on search and published status, then sort by score
-  const filteredRecommendations = useMemo(() => {
-    let filtered = recommendations;
-
-    // Filter by published status if toggle is enabled
-    if (showOnlyPublished) {
-      filtered = filtered.filter((rec) => rec.status === "active");
-    }
-
-    // Filter by search term
-    if (searchTerm) {
-      filtered = filtered.filter(
-        (rec) =>
-          rec.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          rec.state?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-          rec.city?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-    }
-
-    // Sort by calculated score (highest first)
-    // Calculate profile config once for all universities
-    const profileConfig = {
-      gpa: studentProfile.gpa,
-      sat_composite: studentProfile.sat_composite,
-      act_composite: studentProfile.act_composite,
-      selectedStates,
-      campusSetting,
-      schoolSize,
-      schoolType,
-      selectedInterests,
-      selectedSports,
-      selectedMajors,
-      selectedMajorCipPrefixes: selectedMajors
-        .map((major) => {
-          const theme = themes.find((t) => t.theme === major);
-          const cipCode =
-            theme && theme.cip_codes && theme.cip_codes.length > 0
-              ? String(theme.cip_codes[0])
-              : "";
-          return cipCode.split(".")[0];
-        })
-        .filter((prefix) => prefix !== ""),
-    };
-
-    // Sort by percentage score descending (best matches first)
-    const sorted = [...filtered].sort((a, b) => {
-      const scoreA = calculateUniversityScore(
-        a,
-        profileConfig
-      ).overallMatchPercentage;
-      const scoreB = calculateUniversityScore(
-        b,
-        profileConfig
-      ).overallMatchPercentage;
-      return scoreB - scoreA; // Descending order (highest score first)
-    });
-
-    return sorted;
-  }, [
-    recommendations,
-    searchTerm,
-    showOnlyPublished,
-    studentProfile,
-    selectedStates,
-    campusSetting,
-    schoolSize,
-    schoolType,
-    selectedInterests,
-    selectedSports,
-    selectedMajors,
-    themes,
-  ]);
-
-  // Helper function to calculate custom classification based on our scoring system
-  const getCustomClassification = useCallback(
-    (university: UniversityData): "Match" | "Safety" | "Target" | "Reach" => {
-      const profileConfig = {
-        gpa: studentProfile.gpa,
-        sat_composite: studentProfile.sat_composite,
-        act_composite: studentProfile.act_composite,
-        selectedStates,
-        campusSetting,
-        schoolSize,
-        schoolType,
-        selectedInterests,
-        selectedSports,
-        selectedMajors,
-        selectedMajorCipPrefixes: selectedMajors
-          .map((major) => {
-            const theme = themes.find((t) => t.theme === major);
-            const cipCode =
-              theme && theme.cip_codes && theme.cip_codes.length > 0
-                ? String(theme.cip_codes[0])
-                : "";
-            return cipCode.split(".")[0];
-          })
-          .filter((prefix) => prefix !== ""),
-      };
-
-      const result = calculateUniversityScore(university, profileConfig);
-      return result.classification;
-    },
-    [
+  const { profileConfig, filteredRecommendations, getCustomClassification, matchCriteriaCounts } =
+    useRecommendationScoring({
+      recommendations,
+      searchTerm,
+      showOnlyPublished,
       studentProfile,
       selectedStates,
       campusSetting,
@@ -693,25 +539,13 @@ export default function RecommendationPlayground({
       selectedSports,
       selectedMajors,
       themes,
-    ]
-  );
-
-  // Calculate match criteria breakdown using our custom classification
-  const matchCriteriaCounts = useMemo(() => {
-    const counts = {
-      Match: 0,
-      Safety: 0,
-      Target: 0,
-      Reach: 0,
-    };
-
-    filteredRecommendations.forEach((university) => {
-      const customClassification = getCustomClassification(university);
-      counts[customClassification]++;
     });
 
-    return counts;
-  }, [filteredRecommendations, getCustomClassification]);
+  // Helper function to calculate custom classification based on our scoring system
+  // classification now comes from hook
+
+  // Calculate match criteria breakdown using our custom classification
+  // counts now from hook
 
   const getRequirementIcon = (met: boolean) => {
     return met ? (
@@ -787,15 +621,18 @@ export default function RecommendationPlayground({
               </div>
 
               <div className="min-w-20">
-                <Label className="text-xs">Max Universities</Label>
+                <div className="flex flex-col gap-1">
+                  <Label className="text-xs">University Count</Label>
+                  <span className="text-xs text-muted-foreground">{LABELS.datasetRange()}</span>
+                </div>
                 <Input
                   type="number"
                   value={maxUniversities}
                   onChange={(e) =>
-                    setMaxUniversities(parseInt(e.target.value) || 50)
+                    setMaxUniversities(parseInt(e.target.value) || RECOMMENDATION_DEFAULTS.maxUniversitiesFallback)
                   }
-                  min={1}
-                  max={500}
+                  min={DATASET_LIMITS.minUniversities}
+                  max={DATASET_LIMITS.maxUniversities}
                   className="h-8 text-xs"
                 />
               </div>
@@ -846,664 +683,59 @@ export default function RecommendationPlayground({
             <div className="w-full sticky top-0 z-10 bg-white pb-4">
               <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-3 gap-4">
                 {/* Section 1: Academic Profile */}
-                <div className="space-y-3">
-                  <Label className="text-xs font-medium">
-                    1. Academic Profile (40%)
-                  </Label>
-                  <div className="border rounded-lg p-3">
-                    <div className="space-y-3 mb-3">
-                      {/* GPA - Full Width */}
-                      <div>
-                        <Label className="text-xs">GPA (50%)</Label>
-                        <Input
-                          type="number"
-                          value={studentProfile.gpa}
-                          onChange={(e) =>
-                            setStudentProfile((prev) => ({
-                              ...prev,
-                              gpa: parseFloat(e.target.value) || 0,
-                            }))
-                          }
-                          min={0}
-                          max={4.0}
-                          step={0.1}
-                          className="h-6 text-xs font-semibold"
-                        />
-                      </div>
-
-                      {/* SAT/ACT Combined - Side by Side */}
-                      <div>
-                        <Label className="text-xs mb-2 block">
-                          SAT/ACT Combined (20%)
-                        </Label>
-                        <div className="grid grid-cols-2 gap-3">
-                          <div>
-                            <Label className="text-xs">SAT</Label>
-                            <Input
-                              type="number"
-                              value={studentProfile.sat_composite}
-                              onChange={(e) =>
-                                setStudentProfile((prev) => ({
-                                  ...prev,
-                                  sat_composite: parseInt(e.target.value) || 0,
-                                }))
-                              }
-                              min={400}
-                              max={1600}
-                              className="h-6 text-xs font-semibold"
-                            />
-                          </div>
-                          <div>
-                            <Label className="text-xs">ACT</Label>
-                            <Input
-                              type="number"
-                              value={studentProfile.act_composite}
-                              onChange={(e) =>
-                                setStudentProfile((prev) => ({
-                                  ...prev,
-                                  act_composite: parseInt(e.target.value) || 0,
-                                }))
-                              }
-                              min={1}
-                              max={36}
-                              className="h-6 text-xs font-semibold"
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      <div>
-                        <Label className="text-xs">
-                          Preferred Majors (20%)
-                        </Label>
-                        <div className="relative" ref={majorDropdownRef}>
-                          <button
-                            type="button"
-                            className="w-full h-7 px-3 text-xs text-left bg-white border border-input rounded-md hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 flex items-center justify-between"
-                            onClick={() =>
-                              setShowMajorDropdown(!showMajorDropdown)
-                            }
-                          >
-                            <span className="text-muted-foreground">
-                              Select majors...
-                            </span>
-                            <svg
-                              className="w-4 h-4 opacity-50"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <polyline points="6,9 12,15 18,9"></polyline>
-                            </svg>
-                          </button>
-                          {showMajorDropdown && (
-                            <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg">
-                              <div className="p-2 border-b">
-                                <Input
-                                  placeholder="Search majors..."
-                                  value={majorSearchTerm}
-                                  onChange={(e) =>
-                                    setMajorSearchTerm(e.target.value)
-                                  }
-                                  className="h-7 text-xs"
-                                />
-                              </div>
-                              <div className="max-h-48 overflow-y-auto">
-                                {[...themes]
-                                  .filter(
-                                    (theme) =>
-                                      !selectedMajors.includes(theme.theme) &&
-                                      (theme.theme
-                                        .toLowerCase()
-                                        .includes(
-                                          majorSearchTerm.toLowerCase()
-                                        ) ||
-                                        (theme.cip_codes &&
-                                          theme.cip_codes.some((code) =>
-                                            String(code)
-                                              .toLowerCase()
-                                              .includes(
-                                                majorSearchTerm.toLowerCase()
-                                              )
-                                          )))
-                                  )
-                                  .sort((a, b) => {
-                                    // Sort by CIP code first, then by theme name
-                                    const aCip =
-                                      a.cip_codes && a.cip_codes.length > 0
-                                        ? String(a.cip_codes[0])
-                                        : "";
-                                    const bCip =
-                                      b.cip_codes && b.cip_codes.length > 0
-                                        ? String(b.cip_codes[0])
-                                        : "";
-                                    if (aCip && bCip) {
-                                      return aCip.localeCompare(bCip);
-                                    }
-                                    if (aCip && !bCip) return -1;
-                                    if (!aCip && bCip) return 1;
-                                    return a.theme.localeCompare(b.theme);
-                                  })
-                                  .map((theme, index) => (
-                                    <div
-                                      key={index}
-                                      className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between"
-                                      onClick={() => {
-                                        if (
-                                          !selectedMajors.includes(theme.theme)
-                                        ) {
-                                          setSelectedMajors([
-                                            ...selectedMajors,
-                                            theme.theme,
-                                          ]);
-                                        }
-                                        setMajorSearchTerm("");
-                                      }}
-                                    >
-                                      <div className="font-medium">
-                                        {theme.theme}
-                                      </div>
-                                      <div className="text-gray-500">
-                                        {theme.cip_codes &&
-                                          theme.cip_codes.length > 0 &&
-                                          `(${theme.cip_codes[0]})`}
-                                      </div>
-                                    </div>
-                                  ))}
-                                {[...themes].filter(
-                                  (theme) =>
-                                    !selectedMajors.includes(theme.theme) &&
-                                    (theme.theme
-                                      .toLowerCase()
-                                      .includes(
-                                        majorSearchTerm.toLowerCase()
-                                      ) ||
-                                      (theme.cip_codes &&
-                                        theme.cip_codes.some((code) =>
-                                          String(code)
-                                            .toLowerCase()
-                                            .includes(
-                                              majorSearchTerm.toLowerCase()
-                                            )
-                                        )))
-                                ).length === 0 && (
-                                  <div className="px-3 py-2 text-gray-500 text-xs">
-                                    No matching majors found
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                        {selectedMajors.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {selectedMajors.map((major, index) => {
-                              const theme = themes.find(
-                                (t) => t.theme === major
-                              );
-                              const cipCode =
-                                theme &&
-                                theme.cip_codes &&
-                                theme.cip_codes.length > 0
-                                  ? theme.cip_codes[0]
-                                  : null;
-                              return (
-                                <Badge
-                                  key={index}
-                                  variant="secondary"
-                                  className="text-xs"
-                                >
-                                  {major} {cipCode && `(${cipCode})`}
-                                  <X
-                                    className="h-3 w-3 ml-1 cursor-pointer"
-                                    onClick={() =>
-                                      setSelectedMajors(
-                                        selectedMajors.filter(
-                                          (m) => m !== major
-                                        )
-                                      )
-                                    }
-                                  />
-                                </Badge>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="checkbox"
-                          id="isRigor"
-                          className="h-3 w-3"
-                        />
-                        <Label htmlFor="isRigor" className="text-xs">
-                          Is Rigor (10%)
-                        </Label>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <AcademicProfileSection
+                  labels={{
+                    sectionTitle: LABELS.sections.academic(),
+                    gpa: LABELS.academic.gpa(),
+                    tests: LABELS.academic.tests(),
+                    majors: LABELS.academic.majors(),
+                  }}
+                  testBounds={TEST_SCORE_BOUNDS}
+                  studentProfile={studentProfile}
+                  onChangeStudentProfile={(profile) => setStudentProfile(profile)}
+                  themes={themes}
+                  selectedMajors={selectedMajors}
+                  onChangeSelectedMajors={(majors) => setSelectedMajors(majors)}
+                />
 
                 {/* Section 2: Institutional & Personal Preferences */}
-                <div className="space-y-3">
-                  <Label className="text-xs font-medium">
-                    2. Institutional & Personal Preferences (20%)
-                  </Label>
-                  <div className="border rounded-lg p-3">
-                    <div className="space-y-3">
-                      {/* States Multi-select */}
-                      <div>
-                        <Label className="text-xs">States (50%)</Label>
-                        <div className="relative" ref={stateDropdownRef}>
-                          <Input
-                            placeholder="Type to search and select states..."
-                            value={stateSearchTerm}
-                            onChange={(e) => setStateSearchTerm(e.target.value)}
-                            onFocus={() => setShowStateDropdown(true)}
-                            className="h-7 text-xs"
-                          />
-                          {showStateDropdown && stateSearchTerm && (
-                            <div className="absolute z-50 w-full mt-1 max-h-48 overflow-y-auto bg-white border rounded-lg shadow-lg">
-                              {US_STATES_FULL.filter(
-                                (state) =>
-                                  !selectedStates.includes(state.value) &&
-                                  (state.label
-                                    .toLowerCase()
-                                    .includes(stateSearchTerm.toLowerCase()) ||
-                                    state.value
-                                      .toLowerCase()
-                                      .includes(stateSearchTerm.toLowerCase()))
-                              )
-                                .slice(0, 10) // Limit to 10 results for performance
-                                .map((state) => (
-                                  <div
-                                    key={state.value}
-                                    className="px-3 py-2 text-xs hover:bg-gray-100 cursor-pointer border-b last:border-b-0"
-                                    onClick={() => {
-                                      if (
-                                        !selectedStates.includes(state.value)
-                                      ) {
-                                        setSelectedStates([
-                                          ...selectedStates,
-                                          state.value,
-                                        ]);
-                                      }
-                                      setStateSearchTerm("");
-                                      setShowStateDropdown(false);
-                                    }}
-                                  >
-                                    <div className="font-medium">
-                                      {state.label}
-                                    </div>
-                                    <div className="text-gray-500">
-                                      ({state.value})
-                                    </div>
-                                  </div>
-                                ))}
-                              {US_STATES_FULL.filter(
-                                (state) =>
-                                  !selectedStates.includes(state.value) &&
-                                  (state.label
-                                    .toLowerCase()
-                                    .includes(stateSearchTerm.toLowerCase()) ||
-                                    state.value
-                                      .toLowerCase()
-                                      .includes(stateSearchTerm.toLowerCase()))
-                              ).length === 0 && (
-                                <div className="px-3 py-2 text-xs text-gray-500">
-                                  No states found
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                        {selectedStates.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {selectedStates.map((state, index) => {
-                              const stateData = US_STATES_FULL.find(
-                                (s) => s.value === state
-                              );
-                              const stateLabel = stateData
-                                ? `${stateData.label} (${stateData.value})`
-                                : state;
-                              return (
-                                <Badge
-                                  key={index}
-                                  variant="secondary"
-                                  className="text-xs"
-                                >
-                                  {stateLabel}
-                                  <X
-                                    className="h-3 w-3 ml-1 cursor-pointer"
-                                    onClick={() =>
-                                      setSelectedStates(
-                                        selectedStates.filter(
-                                          (s) => s !== state
-                                        )
-                                      )
-                                    }
-                                  />
-                                </Badge>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Campus Setting */}
-                      <div>
-                        <Label className="text-xs">Campus Setting (10%)</Label>
-                        <Select
-                          value={campusSetting}
-                          onValueChange={setCampusSetting}
-                        >
-                          <SelectTrigger className="h-7 text-xs">
-                            <SelectValue placeholder="Select campus setting" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">No Preference</SelectItem>
-                            {CAMPUS_SETTINGS.map((setting) => (
-                              <SelectItem
-                                key={setting.value}
-                                value={setting.value}
-                              >
-                                {setting.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {/* School Size */}
-                      <div>
-                        <Label className="text-xs">School Size (30%)</Label>
-                        <Select
-                          value={schoolSize}
-                          onValueChange={setSchoolSize}
-                        >
-                          <SelectTrigger className="h-7 text-xs">
-                            <SelectValue placeholder="Select school size" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">No Preference</SelectItem>
-                            {SCHOOL_SIZES.map((size) => (
-                              <SelectItem key={size.value} value={size.value}>
-                                {size.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {/* School Type */}
-                      <div>
-                        <Label className="text-xs">School Type (10%)</Label>
-                        <Select
-                          value={schoolType}
-                          onValueChange={setSchoolType}
-                        >
-                          <SelectTrigger className="h-7 text-xs">
-                            <SelectValue placeholder="Select school type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="none">No Preference</SelectItem>
-                            {SCHOOL_TYPES.map((type) => (
-                              <SelectItem key={type.value} value={type.value}>
-                                {type.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <InstitutionalPreferencesSection
+                  labels={{
+                    sectionTitle: LABELS.sections.institutional(),
+                    states: LABELS.institutional.states(),
+                    campusSetting: LABELS.institutional.campusSetting(),
+                    schoolSize: LABELS.institutional.schoolSize(),
+                    schoolType: LABELS.institutional.schoolType(),
+                  }}
+                  statesDirectory={US_STATES_FULL}
+                  campusSettings={CAMPUS_SETTINGS}
+                  schoolSizes={SCHOOL_SIZES}
+                  schoolTypes={SCHOOL_TYPES}
+                  selectedStates={selectedStates}
+                  onChangeSelectedStates={(states) => setSelectedStates(states)}
+                  campusSetting={campusSetting}
+                  onChangeCampusSetting={(v) => setCampusSetting(v)}
+                  schoolSize={schoolSize}
+                  onChangeSchoolSize={(v) => setSchoolSize(v)}
+                  schoolType={schoolType}
+                  onChangeSchoolType={(v) => setSchoolType(v)}
+                  stateSuggestionCap={DATASET_LIMITS.stateSuggestionCap}
+                />
 
                 {/* Section 3: Extracurricular Activities & Sports */}
-                <div className="space-y-3">
-                  <Label className="text-xs font-medium">
-                    3. Extracurricular Activities & Sports (40%)
-                  </Label>
-                  <div className="border rounded-lg p-3">
-                    <div className="space-y-3">
-                      {/* Non Academic Interests */}
-                      <div>
-                        <Label className="text-xs">
-                          Extracurricular Activities (50%)
-                        </Label>
-                        <div className="relative" ref={interestDropdownRef}>
-                          <button
-                            type="button"
-                            className="w-full h-7 px-3 text-xs text-left bg-white border border-input rounded-md hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 flex items-center justify-between"
-                            onClick={() =>
-                              setShowInterestDropdown(!showInterestDropdown)
-                            }
-                          >
-                            <span className="text-muted-foreground">
-                              Select interests...
-                            </span>
-                            <svg
-                              className="w-4 h-4 opacity-50"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <polyline points="6,9 12,15 18,9"></polyline>
-                            </svg>
-                          </button>
-                          {showInterestDropdown && (
-                            <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg">
-                              <div className="p-2 border-b">
-                                <Input
-                                  placeholder="Search interests..."
-                                  value={interestSearchTerm}
-                                  onChange={(e) =>
-                                    setInterestSearchTerm(e.target.value)
-                                  }
-                                  className="h-7 text-xs"
-                                />
-                              </div>
-                              <div className="max-h-48 overflow-y-auto">
-                                {interests.filter((interest) =>
-                                  interest.name
-                                    .toLowerCase()
-                                    .includes(interestSearchTerm.toLowerCase())
-                                ).length > 0 ? (
-                                  interests
-                                    .filter((interest) =>
-                                      interest.name
-                                        .toLowerCase()
-                                        .includes(
-                                          interestSearchTerm.toLowerCase()
-                                        )
-                                    )
-                                    .map((interest) => (
-                                      <div
-                                        key={interest.id}
-                                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between"
-                                        onClick={() => {
-                                          if (
-                                            !selectedInterests.includes(
-                                              interest.name
-                                            )
-                                          ) {
-                                            setSelectedInterests(
-                                              [
-                                                ...selectedInterests,
-                                                interest.name,
-                                              ].sort((a, b) =>
-                                                a.localeCompare(b)
-                                              )
-                                            );
-                                          }
-                                          setInterestSearchTerm("");
-                                        }}
-                                      >
-                                        <span>{interest.name}</span>
-                                      </div>
-                                    ))
-                                ) : (
-                                  <div className="px-3 py-2 text-gray-500 text-xs">
-                                    No matching interests found
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                        {selectedInterests.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {selectedInterests.map((interest, index) => (
-                              <Badge
-                                key={index}
-                                variant="secondary"
-                                className="text-xs"
-                              >
-                                {interest}
-                                <X
-                                  className="h-3 w-3 ml-1 cursor-pointer"
-                                  onClick={() =>
-                                    setSelectedInterests(
-                                      selectedInterests.filter(
-                                        (i) => i !== interest
-                                      )
-                                    )
-                                  }
-                                />
-                              </Badge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Sports Multi-select */}
-                      <div>
-                        <Label className="text-xs">Sports (50%)</Label>
-                        <div className="relative" ref={sportDropdownRef}>
-                          <button
-                            type="button"
-                            className="w-full h-7 px-3 text-xs text-left bg-white border border-input rounded-md hover:bg-accent hover:text-accent-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 flex items-center justify-between"
-                            onClick={() =>
-                              setShowSportDropdown(!showSportDropdown)
-                            }
-                          >
-                            <span className="text-muted-foreground">
-                              Select sports...
-                            </span>
-                            <svg
-                              className="w-4 h-4 opacity-50"
-                              fill="none"
-                              stroke="currentColor"
-                              viewBox="0 0 24 24"
-                            >
-                              <polyline points="6,9 12,15 18,9"></polyline>
-                            </svg>
-                          </button>
-                          {showSportDropdown && (
-                            <div className="absolute z-50 w-full mt-1 bg-white border rounded-lg shadow-lg">
-                              <div className="p-2 border-b">
-                                <Input
-                                  placeholder="Search sports..."
-                                  value={sportSearchTerm}
-                                  onChange={(e) =>
-                                    setSportSearchTerm(e.target.value)
-                                  }
-                                  className="h-7 text-xs"
-                                />
-                              </div>
-                              <div className="max-h-48 overflow-y-auto">
-                                {sports.filter((sport) =>
-                                  sport.label
-                                    .toLowerCase()
-                                    .includes(sportSearchTerm.toLowerCase())
-                                ).length > 0 ? (
-                                  sports
-                                    .filter((sport) =>
-                                      sport.label
-                                        .toLowerCase()
-                                        .includes(sportSearchTerm.toLowerCase())
-                                    )
-                                    .map((sport) => (
-                                      <div
-                                        key={sport.value}
-                                        className="px-3 py-2 hover:bg-gray-100 cursor-pointer text-xs flex items-center justify-between"
-                                        onClick={() => {
-                                          if (
-                                            !selectedSports.includes(
-                                              sport.value
-                                            )
-                                          ) {
-                                            const newSports = [
-                                              ...selectedSports,
-                                              sport.value,
-                                            ];
-                                            const sortedSports = newSports.sort(
-                                              (a, b) => {
-                                                const sportA =
-                                                  sports.find(
-                                                    (s) => s.value === a
-                                                  )?.label || a;
-                                                const sportB =
-                                                  sports.find(
-                                                    (s) => s.value === b
-                                                  )?.label || b;
-                                                return sportA.localeCompare(
-                                                  sportB
-                                                );
-                                              }
-                                            );
-                                            setSelectedSports(sortedSports);
-                                          }
-                                          setSportSearchTerm("");
-                                        }}
-                                      >
-                                        <span>{sport.label}</span>
-                                      </div>
-                                    ))
-                                ) : (
-                                  <div className="px-3 py-2 text-gray-500 text-xs">
-                                    No matching sports found
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                        {selectedSports.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {selectedSports.map((sport, index) => {
-                              const sportLabel =
-                                sports.find((s) => s.value === sport)?.label ||
-                                sport;
-                              return (
-                                <Badge
-                                  key={index}
-                                  variant="secondary"
-                                  className="text-xs"
-                                >
-                                  {sportLabel}
-                                  <X
-                                    className="h-3 w-3 ml-1 cursor-pointer"
-                                    onClick={() =>
-                                      setSelectedSports(
-                                        selectedSports.filter(
-                                          (s) => s !== sport
-                                        )
-                                      )
-                                    }
-                                  />
-                                </Badge>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <ActivitiesSportsSection
+                  labels={{
+                    sectionTitle: LABELS.sections.activities(),
+                    extracurriculars: LABELS.activities.extracurriculars(),
+                    sports: LABELS.activities.sports(),
+                  }}
+                  interests={interests}
+                  sports={sports}
+                  selectedInterests={selectedInterests}
+                  onChangeSelectedInterests={(v) => setSelectedInterests(v)}
+                  selectedSports={selectedSports}
+                  onChangeSelectedSports={(v) => setSelectedSports(v)}
+                />
               </div>
             </div>
           </div>
@@ -1566,7 +798,7 @@ export default function RecommendationPlayground({
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1">
                     <Badge className="bg-green-100 text-green-800 text-xs px-2 py-1">
-                      Match (100%)
+                      {LABELS.classificationBadges.match()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Match}
@@ -1574,7 +806,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-blue-100 text-blue-800 text-xs px-2 py-1">
-                      Safety (80-99%)
+                      {LABELS.classificationBadges.safety()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Safety}
@@ -1582,7 +814,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1">
-                      Target (50-79%)
+                      {LABELS.classificationBadges.target()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Target}
@@ -1590,7 +822,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-red-100 text-red-800 text-xs px-2 py-1">
-                      Reach (&lt;50%)
+                      {LABELS.classificationBadges.reach()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Reach}
@@ -1608,37 +840,6 @@ export default function RecommendationPlayground({
             {/* Compact University Rows */}
             <div className="divide-y">
               {filteredRecommendations.map((university) => {
-                // Prepare profile configuration object
-                const profileConfig = {
-                  // Academic Profile
-                  gpa: studentProfile.gpa,
-                  sat_composite: studentProfile.sat_composite,
-                  act_composite: studentProfile.act_composite,
-
-                  // Institutional & Personal Preferences
-                  selectedStates,
-                  campusSetting,
-                  schoolSize,
-                  schoolType,
-
-                  // Interests and Activities
-                  selectedInterests,
-                  selectedSports,
-
-                  // Major preferences
-                  selectedMajors,
-                  selectedMajorCipPrefixes: selectedMajors
-                    .map((major) => {
-                      const theme = themes.find((t) => t.theme === major);
-                      const cipCode =
-                        theme && theme.cip_codes && theme.cip_codes.length > 0
-                          ? String(theme.cip_codes[0])
-                          : "";
-                      return cipCode.split(".")[0]; // Get the prefix (before the dot)
-                    })
-                    .filter((prefix) => prefix !== ""), // Remove empty prefixes
-                };
-
                 return (
                   <UniversityResultItem
                     key={university.id}
@@ -1740,20 +941,20 @@ export default function RecommendationPlayground({
                 </p>
                 <div className="grid grid-cols-3 gap-4 mt-4">
                   <div className="bg-blue-50 p-4 rounded-lg text-center">
-                    <div className="text-2xl font-bold text-blue-600">40%</div>
+                    <div className="text-2xl font-bold text-blue-600">{Math.round(WEIGHTS.sections.academic * 100)}%</div>
                     <div className="text-sm text-blue-800">
                       Academic Profile
                     </div>
                   </div>
                   <div className="bg-green-50 p-4 rounded-lg text-center">
-                    <div className="text-2xl font-bold text-green-600">20%</div>
+                    <div className="text-2xl font-bold text-green-600">{Math.round(WEIGHTS.sections.institutional * 100)}%</div>
                     <div className="text-sm text-green-800">
                       Institutional Preferences
                     </div>
                   </div>
                   <div className="bg-purple-50 p-4 rounded-lg text-center">
                     <div className="text-2xl font-bold text-purple-600">
-                      40%
+                      {Math.round(WEIGHTS.sections.activities * 100)}%
                     </div>
                     <div className="text-sm text-purple-800">
                       Activities & Sports
@@ -1765,12 +966,12 @@ export default function RecommendationPlayground({
               {/* Academic Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  📚 Academic Profile Scoring (40%)
+                  📚 Academic Profile Scoring ({Math.round(WEIGHTS.sections.academic * 100)}%)
                 </h3>
                 <div className="space-y-3">
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      1. GPA Requirements (50% of academic score)
+                      1. GPA Requirements ({Math.round(WEIGHTS.academic.gpa * 100)}% of academic score)
                     </h4>
                     <p className="text-sm text-gray-700">
                       Your GPA is compared against the university's minimum GPA
@@ -1781,7 +982,7 @@ export default function RecommendationPlayground({
 
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      2. Test Scores (30% of academic score)
+                      2. Test Scores ({Math.round(WEIGHTS.academic.tests * 100)}% of academic score)
                     </h4>
                     <p className="text-sm text-gray-700">
                       Your SAT or ACT scores are compared against university
@@ -1793,7 +994,7 @@ export default function RecommendationPlayground({
 
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      3. Major Matching (20% of academic score)
+                      3. Major Matching ({Math.round(WEIGHTS.academic.majors * 100)}% of academic score)
                     </h4>
                     <p className="text-sm text-gray-700">
                       Uses sophisticated CIP (Classification of Instructional
@@ -1813,7 +1014,7 @@ export default function RecommendationPlayground({
               {/* Institutional Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  🏫 Institutional Preferences (20%)
+                  🏫 Institutional Preferences ({Math.round(WEIGHTS.sections.institutional * 100)}%)
                 </h3>
                 <div className="space-y-3">
                   <div className="bg-gray-50 p-4 rounded-lg">
@@ -1822,19 +1023,19 @@ export default function RecommendationPlayground({
                     </h4>
                     <ul className="text-sm text-gray-700 space-y-1 ml-4 list-disc">
                       <li>
-                        <strong>States (50%):</strong> Empty selection = matches
+                        <strong>States ({Math.round(WEIGHTS.institutional.states * 100)}%):</strong> Empty selection = matches
                         all states. Selected states must match exactly.
                       </li>
                       <li>
-                        <strong>Campus Setting (10%):</strong> Empty selection =
+                        <strong>Campus Setting ({Math.round(WEIGHTS.institutional.campusSetting * 100)}%):</strong> Empty selection =
                         matches all. Options: Urban, Suburban, Rural.
                       </li>
                       <li>
-                        <strong>School Size (30%):</strong> Empty selection =
+                        <strong>School Size ({Math.round(WEIGHTS.institutional.schoolSize * 100)}%):</strong> Empty selection =
                         matches all. Calculated from enrollment numbers.
                       </li>
                       <li>
-                        <strong>School Type (10%):</strong> Empty selection =
+                        <strong>School Type ({Math.round(WEIGHTS.institutional.schoolType * 100)}%):</strong> Empty selection =
                         matches all. Options: Public, Private, etc.
                       </li>
                     </ul>
@@ -1845,12 +1046,12 @@ export default function RecommendationPlayground({
               {/* Activities Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  🎭 Activities & Sports (40%)
+                  🎭 Activities & Sports ({Math.round(WEIGHTS.sections.activities * 100)}%)
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      Extracurricular Activities (50%)
+                      {LABELS.activities.extracurriculars()}
                     </h4>
                     <p className="text-sm text-gray-700">
                       <strong>Empty selection = no match (0 points).</strong>{" "}
@@ -1862,7 +1063,7 @@ export default function RecommendationPlayground({
 
                   <div className="bg-gray-50 p-4 rounded-lg">
                     <h4 className="font-medium text-gray-900 mb-2">
-                      Athletics/Sports (50%)
+                      {LABELS.activities.sports()}
                     </h4>
                     <p className="text-sm text-gray-700">
                       <strong>Empty selection = no match (0 points).</strong>{" "}
@@ -1888,7 +1089,7 @@ export default function RecommendationPlayground({
                       <Badge className="bg-green-100 text-green-800">
                         Match
                       </Badge>
-                      <span className="font-semibold">100%</span>
+                      <span className="font-semibold">{`${Math.round(CLASSIFICATION_THRESHOLDS.match * 100)}%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Perfect alignment with all your preferences and
@@ -1901,7 +1102,7 @@ export default function RecommendationPlayground({
                       <Badge className="bg-blue-100 text-blue-800">
                         Safety
                       </Badge>
-                      <span className="font-semibold">80-99%</span>
+                      <span className="font-semibold">{`${Math.round(CLASSIFICATION_THRESHOLDS.safetyMin * 100)}-99%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Strong match with high likelihood of admission and
@@ -1914,7 +1115,7 @@ export default function RecommendationPlayground({
                       <Badge className="bg-yellow-100 text-yellow-800">
                         Target
                       </Badge>
-                      <span className="font-semibold">50-79%</span>
+                      <span className="font-semibold">{`${Math.round(CLASSIFICATION_THRESHOLDS.targetMin * 100)}-79%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Moderate match with some misalignment in preferences.
@@ -1924,7 +1125,7 @@ export default function RecommendationPlayground({
                   <div className="bg-red-50 border border-red-200 p-4 rounded-lg">
                     <div className="flex items-center gap-2 mb-2">
                       <Badge className="bg-red-100 text-red-800">Reach</Badge>
-                      <span className="font-semibold">&lt;50%</span>
+                      <span className="font-semibold">{`<${Math.round(CLASSIFICATION_THRESHOLDS.reachMax * 100)}%`}</span>
                     </div>
                     <p className="text-sm text-gray-700">
                       Significant misalignment or challenging admission
@@ -1998,8 +1199,8 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="bg-purple-50 p-3 rounded border-l-4 border-purple-400">
                     <p className="text-sm text-purple-800">
-                      <strong>Academic vs. Fit:</strong> Academic profile (40%)
-                      focuses on admissions likelihood, while activities (40%)
+                      <strong>Academic vs. Fit:</strong> Academic profile ({WEIGHTS.sections.academic * 100}%)
+                      focuses on admissions likelihood, while activities ({WEIGHTS.sections.activities * 100}%)
                       focus on campus life fit.
                     </p>
                   </div>

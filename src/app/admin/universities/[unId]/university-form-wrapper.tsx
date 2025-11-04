@@ -9,6 +9,7 @@ import type {
 } from "@/types/admin-universtiy";
 import { updateUniversity } from "@/lib/actions/admin/universities";
 import { useRouter } from "next/navigation";
+import { UniversityUpdatePayload } from "@/types/admin/universities";
 
 export default function UniversityFormWrapper({
   university,
@@ -28,7 +29,7 @@ export default function UniversityFormWrapper({
     try {
       startTransition(async () => {
         try {
-          await updateUniversity(data.id, data);
+          await updateUniversity(data.id, data as UniversityUpdatePayload);
           toast.success("College data saved successfully!");
           router.refresh();
         } catch (error) {

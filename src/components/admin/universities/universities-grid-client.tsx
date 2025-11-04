@@ -44,6 +44,14 @@ interface StatusOption {
   checked: boolean;
 }
 
+interface AssigneeOption {
+  value: string;
+  label: string;
+  email: string;
+  universityCount: number;
+  checked: boolean;
+}
+
 interface StateOption {
   value: string;
   label: string;
@@ -71,7 +79,7 @@ interface TransformedUniversity {
 interface UniversitiesGridClientProps {
   initialStateOptions: StateOption[];
   initialGroupOptions: StatusOption[];
-  initialAssigneeOptions: StatusOption[];
+  initialAssigneeOptions: AssigneeOption[];
   currentUserId?: string;
 }
 
@@ -99,10 +107,13 @@ export default function UniversitiesGridClient({
   const [statusFilterSearch, setStatusFilterSearch] = useState("");
   // Row selection state
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
+  // Track if all universities are selected (across all pages)
+  const [selectAll, setSelectAll] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   // Status filter state
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
-    { value: "draft", label: "Draft", checked: false },
+    { value: "draft", label: "Draft/In Progress", checked: false },
     { value: "pending_approval", label: "Approval Pending", checked: false },
     { value: "published", label: "Published", checked: false },
     { value: "rejected", label: "Rejected", checked: false },
@@ -111,7 +122,7 @@ export default function UniversitiesGridClient({
     useState<StateOption[]>(initialStateOptions);
   const [groupOptions, setGroupOptions] =
     useState<StatusOption[]>(initialGroupOptions);
-  const [assigneeOptions, setAssigneeOptions] = useState<StatusOption[]>(
+  const [assigneeOptions, setAssigneeOptions] = useState<AssigneeOption[]>(
     initialAssigneeOptions
   );
   const [programsOptions, setProgramsOptions] = useState([
@@ -126,6 +137,42 @@ export default function UniversitiesGridClient({
   // Search state
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  // Handle localStorage persistence
+  useEffect(() => {
+    // Load from localStorage on mount
+    const storedSelection = localStorage.getItem('selectedUniversities');
+    const storedSelectAll = localStorage.getItem('selectAllUniversities');
+    
+    if (storedSelection) {
+      try {
+        const parsed = JSON.parse(storedSelection);
+        setRowSelection(parsed);
+      } catch (e) {
+        console.error('Failed to parse stored selection:', e);
+      }
+    }
+    
+    if (storedSelectAll === 'true') {
+      setSelectAll(true);
+    }
+    
+    setMounted(true);
+  }, []);
+
+  // Persist to localStorage whenever rowSelection changes (only after mount)
+  useEffect(() => {
+    if (mounted) {
+      localStorage.setItem('selectedUniversities', JSON.stringify(rowSelection));
+    }
+  }, [rowSelection, mounted]);
+
+  // Persist selectAll state
+  useEffect(() => {
+    if (mounted) {
+      localStorage.setItem('selectAllUniversities', selectAll.toString());
+    }
+  }, [selectAll, mounted]);     
 
   // Pagination state
   const [pagination, setPagination] = useState<PaginationState>({
@@ -271,7 +318,7 @@ export default function UniversitiesGridClient({
             updated_at: university.updated_at,
             status: university.status
               ? university.status.toLowerCase()
-              : "draft",
+              : "draft/in_progress",
             university_group: university.university_group,
             created_by: university.created_by,
             assigned_to: university.assigned_to,
@@ -287,6 +334,9 @@ export default function UniversitiesGridClient({
         }));
 
         setRowSelection({});
+        setSelectAll(false);
+        localStorage.removeItem('selectedUniversities');
+        localStorage.removeItem('selectAllUniversities');
       } catch (err) {
         console.error("Failed to fetch colleges:", err);
         setError(
@@ -542,6 +592,12 @@ export default function UniversitiesGridClient({
 
   // Handle assign success
   const handleAssignSuccess = () => {
+    // Clear selection after successful assignment
+    setRowSelection({});
+    setSelectAll(false);
+    localStorage.removeItem('selectedUniversities');
+    localStorage.removeItem('selectAllUniversities');
+    
     fetchUniversities(
       pagination.pageIndex,
       pagination.pageSize,
@@ -550,26 +606,51 @@ export default function UniversitiesGridClient({
   };
 
   // Define the columns for your university table
-  const columns: ColumnDef<TransformedUniversity, any>[] = [
+  const columns: ColumnDef<TransformedUniversity, any>[] = useMemo(() => [
     {
       id: "select",
-      header: ({ table }) => (
-        <Checkbox
-          checked={
-            table.getIsAllPageRowsSelected() ||
-            (table.getIsSomePageRowsSelected() && "indeterminate")
-          }
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label="Select all"
-        />
-      ),
-      cell: ({ row }) => (
-        <Checkbox
-          checked={row.getIsSelected()}
-          onCheckedChange={(value) => row.toggleSelected(!!value)}
-          aria-label="Select row"
-        />
-      ),
+      header: ({ table }) => {
+        const currentPageSelected = table.getIsAllPageRowsSelected() || 
+                                   (table.getIsSomePageRowsSelected() && "indeterminate");
+        
+        return (
+          <Checkbox
+            checked={selectAll || currentPageSelected}
+            onCheckedChange={(value) => {
+              const isChecked = !!value;
+              setSelectAll(isChecked);
+              if (!isChecked) {
+                // Clear all selections
+                setRowSelection({});
+              }
+            }}
+            aria-label="Select all"
+          />
+        );
+      },
+      cell: ({ row }) => {
+        // If selectAll is true, show as selected
+        const isSelected = selectAll || row.getIsSelected();
+        
+        return (
+          <Checkbox
+            checked={isSelected}
+            onCheckedChange={(value) => {
+              const isChecked = !!value;
+              // If selectAll is true and user is unchecking, clear selectAll
+              if (selectAll && !isChecked) {
+                setSelectAll(false);
+                setRowSelection({});
+              }
+              // If toggling individual checkbox, update row selection
+              if (!selectAll) {
+                row.toggleSelected(isChecked);
+              }
+            }}
+            aria-label="Select row"
+          />
+        );
+      },
       enableSorting: false,
     },
     {
@@ -664,7 +745,7 @@ export default function UniversitiesGridClient({
         </div>
       ),
     },
-  ];
+  ], [selectAll]);
 
   // Loading state for initial load
   if (isLoading && pagination.pageIndex === 0 && !debouncedSearchQuery) {
@@ -696,7 +777,8 @@ export default function UniversitiesGridClient({
     );
   }
 
-  const selectedCount = Object.keys(rowSelection).length;
+  // Calculate selected count
+  const selectedCount = selectAll ? pagination.totalCount : Object.keys(rowSelection).length;
 
   return (
     <Card className="shadow-xs">
@@ -824,9 +906,35 @@ export default function UniversitiesGridClient({
           isOpen={isAssignDialogOpen}
           onClose={() => setIsAssignDialogOpen(false)}
           selectedUniversities={getSelectedUniversityIds()}
+          selectAll={selectAll}
+          filters={{
+            universityName: debouncedSearchQuery || undefined,
+            status: statusOptions
+              .filter((opt) => opt.checked)
+              .map((opt) => opt.value.toUpperCase())
+              .join(",") || undefined,
+            state: stateOptions
+              .filter((opt) => opt.checked)
+              .map((opt) => opt.value)
+              .join(",") || undefined,
+            assignedTo: assigneeOptions.find((opt) => opt.checked)?.value || undefined,
+            universityGroup: groupOptions.find((opt) => opt.checked)?.value || undefined,
+            hasPrograms: programsOptions.find((opt) => opt.checked && opt.value === "has_programs")
+              ? true
+              : programsOptions.find((opt) => opt.checked && opt.value === "has_no_programs")
+              ? false
+              : undefined,
+            hasAthletics: athleticsOptions.find((opt) => opt.checked && opt.value === "has_athletics")
+              ? true
+              : athleticsOptions.find((opt) => opt.checked && opt.value === "has_no_athletics")
+              ? false
+              : undefined,
+          }}
+          selectedCount={selectedCount}
           onAssignSuccess={handleAssignSuccess}
         />
       )}
     </Card>
   );
 }
+

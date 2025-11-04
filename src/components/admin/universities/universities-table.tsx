@@ -37,6 +37,14 @@ interface StatusOption {
   checked: boolean
 }
 
+interface AssigneeOption {
+  value: string;
+  label: string;
+  email: string;
+  universityCount: number;
+  checked: boolean;
+}
+
 interface StateOption {
   value: string;
   label: string;
@@ -58,7 +66,7 @@ interface AdminUniversityTableProps<TData, TValue> {
   groupOptions: StatusOption[]
   handleGroupFilterChange: (value: string) => void
   clearGroupFilters: () => void
-  assigneeOptions: StatusOption[]
+  assigneeOptions: AssigneeOption[]
   handleAssigneeFilterChange: (value: string, checked: boolean) => void
   clearAssigneeFilters: () => void
   assigneeFilterOpen: boolean
@@ -263,22 +271,18 @@ export default function AdminUniversityTable<TData, TValue>({
                   />
                 </div>
                 <div className="max-h-[200px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
-                  <RadioGroup
-                    value={stateOptions.find((option) => option.checked)?.value || ""}
-                    onValueChange={(value) => {
-                      stateOptions.forEach((option) =>
-                        handleStateFilterChange(option.value, option.value === value)
-                      );
-                    }}
-                    className="p-2 space-y-2"
-                  >
+                  <div className="p-2 space-y-2">
                     {getFilteredStateOptions().map((option) => (
                       <div
                         key={option.value}
                         className="flex items-center justify-between w-full px-2 py-1 gap-2 rounded-md hover:bg-muted transition"
                       >
                         <div className="flex items-center gap-2">
-                          <RadioGroupItem value={option.value} id={`state-${option.value}`} />
+                          <Checkbox
+                            checked={option.checked}
+                            onCheckedChange={(checked) => handleStateFilterChange(option.value, checked as boolean)}
+                            id={`state-${option.value}`}
+                          />
                           <label htmlFor={`state-${option.value}`} className="text-sm cursor-pointer">
                             {option.label}
                           </label>
@@ -289,7 +293,7 @@ export default function AdminUniversityTable<TData, TValue>({
                         </div>
                       </div>
                     ))}
-                  </RadioGroup>
+                  </div>
                 </div>
                 {stateOptions.filter((opt) => opt.checked).length > 0 && (
                   <div className="p-2 border-t">
@@ -313,7 +317,7 @@ export default function AdminUniversityTable<TData, TValue>({
                   )}
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-56 p-0" align="start">
+              <PopoverContent className="w-80 max-h-[400px] overflow-y-auto p-0" align="start">
                 <div className="p-2">
                   <Input
                     placeholder="Search assignees..."
@@ -322,7 +326,7 @@ export default function AdminUniversityTable<TData, TValue>({
                     className="h-8 text-sm"
                   />
                 </div>
-                <div className="max-h-[200px] overflow-auto">
+                <div className="max-h-[350px] overflow-auto">
                   <RadioGroup
                     value={assigneeOptions.find(option => option.checked)?.value || ""}
                     onValueChange={(value) => {
@@ -330,14 +334,27 @@ export default function AdminUniversityTable<TData, TValue>({
                         handleAssigneeFilterChange(option.value, option.value === value)
                       );
                     }}
-                    className="max-h-[200px] overflow-auto p-2 space-y-2"
+                    className="p-2 space-y-1"
                   >
                     {getFilteredAssigneeOptions().map((option) => (
-                      <div key={option.value} className="flex items-center space-x-2">
-                        <RadioGroupItem value={option.value} id={`assignee-${option.value}`} />
-                        <label htmlFor={`assignee-${option.value}`} className="text-sm cursor-pointer">
-                          {option.label}
-                        </label>
+                      <div
+                        key={option.value}
+                        className="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-muted"
+                      >
+                        <div className="flex items-center space-x-2 flex-1 min-w-0">
+                          <RadioGroupItem value={option.value} id={`assignee-${option.value}`} />
+                          <div className="flex-1 min-w-0">
+                            <label htmlFor={`assignee-${option.value}`} className="text-sm cursor-pointer truncate block">
+                              {option.label}
+                            </label>
+                            <div className="text-xs text-muted-foreground truncate">
+                              {option.email}
+                            </div>
+                          </div>
+                        </div>
+                        <Badge variant="outline" className="text-xs whitespace-nowrap ml-2">
+                          {option.universityCount}
+                        </Badge>
                       </div>
                     ))}
                   </RadioGroup>

@@ -30,16 +30,36 @@ import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
 import { compareObjects } from "@/lib/utils/history-helpers";
 import type { ChangeType, EntityType, FieldChange } from "@/types/university-history";
+import type {
+  UniversityUpdatePayload,
+  ProgramUpdateInput,
+  AthleticUpdateInput,
+  ExtracurricularUpdateInput,
+  UniversityDTO,
+  StateWithCounts,
+} from "@/types/admin/universities";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
 type UniversitySelect = typeof universities.$inferSelect;
 type ProgramInsert = typeof programs.$inferInsert;
+type ProgramSelect = typeof programs.$inferSelect;
 type AthleticInsert = typeof athletics.$inferInsert;
+type AthleticSelect = typeof athletics.$inferSelect;
 type ExtracurricularInsert = typeof extracurriculars.$inferInsert;
+type ExtracurricularSelect = typeof extracurriculars.$inferSelect;
+type SourceSelect = typeof sources.$inferSelect;
+
+// Types moved to @/types/admin/universities
 
 // Helper function to transform university data to match API format
-function transformUniversityData(uni: any) {
+type TransformInput = UniversitySelect & {
+  programs?: Array<ProgramUpdateInput & { id: string }>;
+  athletics?: Array<AthleticUpdateInput & { id: string }>;
+  extracurriculars?: Array<ExtracurricularUpdateInput & { id: string }>;
+};
+
+function transformUniversityData(uni: TransformInput): UniversityDTO {
   return {
     id: uni.id,
     version: uni.version,
@@ -137,7 +157,7 @@ export async function getUniversityGroups(): Promise<string[]> {
 /**
  * Get all states with university counts
  */
-export async function getStatesWithCounts(): Promise<any[]> {
+export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -406,7 +426,7 @@ export async function getUniversitiesGrid({
 /**
  * Get university by ID
  */
-export async function getUniversityById(universityId: string): Promise<any> {
+export async function getUniversityById(universityId: string): Promise<UniversityDTO> {
   try {
     const [university] = await db
       .select()
@@ -470,7 +490,7 @@ export async function getUniversityById(universityId: string): Promise<any> {
  */
 export async function getUniversitySources(
   universityId: string
-): Promise<any[]> {
+): Promise<SourceSelect[]> {
   try {
     // Check if university exists
     const [university] = await db
@@ -500,7 +520,7 @@ export async function getUniversitySources(
  */
 export async function updateUniversity(
   universityId: string,
-  universityData: any
+  universityData: UniversityUpdatePayload
 ) {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
@@ -537,28 +557,32 @@ export async function updateUniversity(
 
     // Prepare program operations
     const existingProgramIds = new Set(
-      universityData.programs.filter((p: any) => p.id).map((p: any) => p.id)
+      universityData.programs
+        .filter((p): p is ProgramUpdateInput & { id: string } => !!p.id && typeof p.id === 'string')
+        .map((p) => p.id)
     );
     const programsToDelete = existingPrograms
       .filter((p) => !existingProgramIds.has(p.id));
 
-    const programsToUpdate = universityData.programs.filter((p: any) => p.id);
-    const programsToInsert = universityData.programs.filter((p: any) => !p.id);
+    const programsToUpdate = universityData.programs.filter(
+      (p): p is ProgramUpdateInput & { id: string } => !!p.id && typeof p.id === 'string'
+    );
+    const programsToInsert = universityData.programs.filter((p): p is ProgramUpdateInput => !p.id);
 
     // Prepare athletics operations
-    const athleticsData = universityData.athletics || [];
+    const athleticsData: AthleticUpdateInput[] = universityData.athletics || [];
     const athleticsToInsert = athleticsData.filter(
-      (a: any) => !a.id || a.id.startsWith('temp-')
+      (a) => !a.id || a.id.startsWith('temp-')
     );
 
     // Prepare extracurriculars operations  
-    const extracurricularsData = universityData.extracurriculars || [];
+    const extracurricularsData: ExtracurricularUpdateInput[] = universityData.extracurriculars || [];
     const extracurricularsToInsert = extracurricularsData.filter(
-      (e: any) => !e.id || e.id.startsWith('temp-')
+      (e) => !e.id || e.id.startsWith('temp-')
     );
 
     // Prepare all operations to run in parallel
-    const operations: Promise<any>[] = [];
+    const operations: Promise<unknown>[] = [];
 
     // 1. Update university main fields
     operations.push(
@@ -586,7 +610,7 @@ export async function updateUniversity(
           earlyActionDeadline: universityData.early_action_deadline,
           regularDeadline: universityData.regular_deadline,
           transferDeadline: universityData.transfer_deadline,
-          satOptional: universityData.sat_optional,
+          satOptional: universityData.sat_optional ?? undefined,
           satMin: universityData.sat_min,
           satAvg: universityData.sat_avg,
           satPerc25: universityData.sat_perc25,
@@ -605,10 +629,10 @@ export async function updateUniversity(
           campusSetting: universityData.campus_setting,
           schoolSize: universityData.school_size,
           universityGroup: universityData.university_group,
-          isRigor: universityData.is_rigor,
+          isRigor: universityData.is_rigor ?? undefined,
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
-        })
+        } as Partial<UniversityInsert>)
         .where(eq(universities.id, universityId))
     );
 
@@ -622,7 +646,7 @@ export async function updateUniversity(
     // 3. Batch update programs
     if (programsToUpdate.length > 0) {
       operations.push(
-        ...programsToUpdate.map((program: any) =>
+        ...programsToUpdate.map((program) =>
           db
             .update(programs)
             .set({
@@ -634,7 +658,7 @@ export async function updateUniversity(
               pricingType: program.pricing_type,
               flatFeeInState: program.flat_fee_in_state,
               flatFeeOutOfState: program.flat_fee_out_of_state,
-            })
+            } as Partial<ProgramInsert>)
             .where(eq(programs.id, program.id))
         )
       );
@@ -644,7 +668,7 @@ export async function updateUniversity(
     if (programsToInsert.length > 0) {
       operations.push(
         db.insert(programs).values(
-          programsToInsert.map((program: any) => ({
+          programsToInsert.map((program) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: program.title,
@@ -655,7 +679,7 @@ export async function updateUniversity(
             pricingType: program.pricing_type || "UNKNOWN",
             flatFeeInState: program.flat_fee_in_state,
             flatFeeOutOfState: program.flat_fee_out_of_state,
-          }))
+          })) as unknown as ProgramInsert[]
         )
       );
     }
@@ -664,8 +688,8 @@ export async function updateUniversity(
     const existingAthleticsIds = new Set(existingAthletics.map(a => a.id));
     const incomingAthleticsIds = new Set(
       athleticsData
-        .filter((a: any) => a.id && !a.id.startsWith('temp-'))
-        .map((a: any) => a.id)
+        .filter((a): a is AthleticUpdateInput & { id: string } => !!a.id && !a.id.startsWith('temp-'))
+        .map((a) => a.id)
     );
 
     // Delete removed athletics
@@ -682,7 +706,7 @@ export async function updateUniversity(
 
     // Update existing athletics
     const athleticsToUpdate = athleticsData.filter(
-      (a: any) => a.id && !a.id.startsWith('temp-') && existingAthleticsIds.has(a.id)
+      (a: AthleticUpdateInput) => a.id && !a.id.startsWith('temp-') && existingAthleticsIds.has(a.id)
     );
     for (const athletic of athleticsToUpdate) {
       operations.push(
@@ -690,10 +714,10 @@ export async function updateUniversity(
           .update(athletics)
           .set({
             title: athletic.title,
-            gender: athletic.gender,
-            division: athletic.division,
+            gender: athletic.gender ?? undefined,
+            division: athletic.division ?? undefined,
           })
-          .where(eq(athletics.id, athletic.id))
+          .where(eq(athletics.id, athletic.id as string))
       );
     }
 
@@ -701,13 +725,13 @@ export async function updateUniversity(
     if (athleticsToInsert.length > 0) {
       operations.push(
         db.insert(athletics).values(
-          athleticsToInsert.map((a: any) => ({
+          athleticsToInsert.map((a) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: a.title,
             gender: a.gender,
             division: a.division,
-          }))
+          })) as unknown as AthleticInsert[]
         )
       );
     }
@@ -718,8 +742,8 @@ export async function updateUniversity(
     );
     const incomingExtracurricularsIds = new Set(
       extracurricularsData
-        .filter((e: any) => e.id && !e.id.startsWith('temp-'))
-        .map((e: any) => e.id)
+        .filter((e): e is ExtracurricularUpdateInput & { id: string } => !!e.id && !e.id.startsWith('temp-'))
+        .map((e) => e.id)
     );
 
     // Delete removed extracurriculars
@@ -736,14 +760,14 @@ export async function updateUniversity(
 
     // Update existing extracurriculars
     const extracurricularsToUpdate = extracurricularsData.filter(
-      (e: any) => e.id && !e.id.startsWith('temp-') && existingExtracurricularsIds.has(e.id)
+      (e): e is ExtracurricularUpdateInput & { id: string } => !!e.id && !e.id.startsWith('temp-') && existingExtracurricularsIds.has(e.id)
     );
     for (const extracurricular of extracurricularsToUpdate) {
       operations.push(
         db
           .update(extracurriculars)
           .set({ title: extracurricular.title })
-          .where(eq(extracurriculars.id, extracurricular.id))
+          .where(eq(extracurriculars.id, extracurricular.id as string))
       );
     }
 
@@ -751,11 +775,11 @@ export async function updateUniversity(
     if (extracurricularsToInsert.length > 0) {
       operations.push(
         db.insert(extracurriculars).values(
-          extracurricularsToInsert.map((e: any) => ({
+          extracurricularsToInsert.map((e) => ({
             id: crypto.randomUUID(),
             universityId: universityId,
             title: e.title,
-          }))
+          })) as unknown as ExtracurricularInsert[]
         )
       );
     }
@@ -1077,7 +1101,7 @@ export async function updateUniversity(
       // Skip temporary IDs for history tracking
       if (newAthletic.id?.startsWith('temp-')) continue;
       
-      const oldAthletic = existingAthleticsMap.get(newAthletic.id);
+      const oldAthletic = existingAthleticsMap.get(newAthletic.id as string);
       
       if (oldAthletic) {
         // Check for field changes
@@ -1143,7 +1167,7 @@ export async function updateUniversity(
       // Skip temporary IDs for history tracking
       if (newExtracurricular.id?.startsWith('temp-')) continue;
       
-      const oldExtracurricular = existingExtracurricularsMap.get(newExtracurricular.id);
+      const oldExtracurricular = existingExtracurricularsMap.get(newExtracurricular.id as string);
       
       if (oldExtracurricular) {
         // Check for field changes
@@ -1229,6 +1253,179 @@ export async function assignUniversities(
   } catch (error) {
     console.error("Error assigning universities:", error);
     throw error;
+  }
+}
+
+/**
+ * Assign universities by filter criteria (for select all functionality)
+ */
+export async function assignUniversitiesByFilter(
+  filters: {
+    universityName?: string;
+    status?: string;
+    assignedTo?: string;
+    state?: string;
+    hasPrograms?: boolean;
+    hasAthletics?: boolean;
+    universityGroup?: string;
+  },
+  userId: string
+): Promise<{ success: boolean; error?: string; count?: number }> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    return { success: false, error: "Unauthorized" };
+  }
+
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles.map((role: { role: string }) => role.role)
+    : [];
+
+  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+    return { success: false, error: "Not authorized to assign universities" };
+  }
+
+  try {
+    // Verify user exists
+    const [targetUser] = await db
+      .select()
+      .from(user)
+      .where(eq(user.id, userId))
+      .limit(1);
+
+    if (!targetUser) {
+      return { success: false, error: "User not found" };
+    }
+
+    // Build where conditions (same logic as getUniversitiesGrid)
+    const conditions = [];
+    const isStaffOrSuperuser =
+      roles.includes("STAFF") || roles.includes("SUPERUSER");
+
+    // Role-based filtering
+    if (!isStaffOrSuperuser) {
+      conditions.push(eq(universities.status, "PUBLISHED"));
+    }
+
+    // Name search
+    if (filters.universityName) {
+      conditions.push(ilike(universities.name, `%${filters.universityName}%`));
+    }
+
+    // Status filter
+    if (filters.status) {
+      const statuses = filters.status.split(",");
+      conditions.push(inArray(universities.status, statuses));
+    }
+
+    // State filter
+    if (filters.state) {
+      const states = filters.state.split(",");
+      conditions.push(inArray(universities.state, states));
+    }
+
+    // Assigned to filter
+    if (filters.assignedTo) {
+      conditions.push(eq(universities.assignedTo, filters.assignedTo));
+    }
+
+    // University group filter
+    if (filters.universityGroup) {
+      conditions.push(eq(universities.universityGroup, filters.universityGroup.trim()));
+    }
+
+    // Build base query for update
+    let updateQuery = db
+      .update(universities)
+      .set({ assignedTo: userId })
+      .where(conditions.length > 0 ? and(...conditions) : undefined)
+      .$dynamic();
+
+    // Programs filter (using subquery)
+    if (filters.hasPrograms === true) {
+      updateQuery = updateQuery.where(
+        exists(
+          db
+            .select()
+            .from(programs)
+            .where(eq(programs.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasPrograms === false) {
+      updateQuery = updateQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${programs} WHERE ${programs.universityId} = ${universities.id})`
+      );
+    }
+
+    // Athletics filter (using subquery)
+    if (filters.hasAthletics === true) {
+      updateQuery = updateQuery.where(
+        exists(
+          db
+            .select()
+            .from(athletics)
+            .where(eq(athletics.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasAthletics === false) {
+      updateQuery = updateQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${athletics} WHERE ${athletics.universityId} = ${universities.id})`
+      );
+    }
+
+    // Execute update
+    await updateQuery;
+
+    // Get count of updated universities (build same conditions for count query)
+    const countConditions = [...conditions];
+    let countQuery = db
+      .select({ count: sql<number>`COUNT(*)` })
+      .from(universities)
+      .where(countConditions.length > 0 ? and(...countConditions) : undefined)
+      .$dynamic();
+
+    if (filters.hasPrograms === true) {
+      countQuery = countQuery.where(
+        exists(
+          db
+            .select()
+            .from(programs)
+            .where(eq(programs.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasPrograms === false) {
+      countQuery = countQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${programs} WHERE ${programs.universityId} = ${universities.id})`
+      );
+    }
+
+    if (filters.hasAthletics === true) {
+      countQuery = countQuery.where(
+        exists(
+          db
+            .select()
+            .from(athletics)
+            .where(eq(athletics.universityId, universities.id))
+        )
+      );
+    } else if (filters.hasAthletics === false) {
+      countQuery = countQuery.where(
+        sql`NOT EXISTS (SELECT 1 FROM ${athletics} WHERE ${athletics.universityId} = ${universities.id})`
+      );
+    }
+
+    const countResult = await countQuery;
+    const count = Number(countResult[0]?.count || 0);
+
+    revalidatePath("/admin/universities");
+    return { success: true, count };
+  } catch (error) {
+    console.error("Error assigning universities by filter:", error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to assign universities"
+    };
   }
 }
 
@@ -1499,6 +1696,62 @@ export async function getStaffUsers(): Promise<StaffUser[]> {
     return staffUsers;
   } catch (error) {
     console.error("Error fetching staff users:", error);
+    return [];
+  }
+}
+
+/**
+ * Get staff and superuser users with their university counts
+ * Returns all users who have been assigned at least one university, regardless of filters
+ */
+export async function getStaffWithUniversityCounts(): Promise<{
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  universityCount: number;
+}[]> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+
+  try {
+    // Show only staff and superuser users who are responsible for validating uni data 
+    const result = await db
+      .select({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        universityCount: sql<number>`COUNT(${universities.id})`,
+      })
+      .from(user)
+      .leftJoin(universities, eq(universities.assignedTo, user.id))
+      .where(
+        and(
+          exists(
+            db
+              .select()
+              .from(sql`user_roles`)
+              .where(
+                and(
+                  eq(userRoles.userId, user.id),
+                  inArray(userRoles.role, ['STAFF', 'SUPERUSER'])
+                )
+              )
+          )
+        )
+      )
+      .groupBy(user.id, user.email, user.firstName, user.lastName)
+      .having(sql`COUNT(${universities.id}) > 0`)
+      .orderBy(desc(sql<number>`COUNT(${universities.id})`));
+
+    return result;
+  } catch (error) {
+    console.error("Error fetching staff with university counts:", error);
     return [];
   }
 }

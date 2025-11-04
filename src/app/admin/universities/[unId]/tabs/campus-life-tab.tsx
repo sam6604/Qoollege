@@ -203,7 +203,29 @@ export default function CampusLifeTab({
     shouldNavigate = false
   ) => {
     try {
-      await updateUniversity(updatedUniversity.id, updatedUniversity);
+      // Transform University to UniversityUpdatePayload
+      const schoolSizeNum = updatedUniversity.school_size
+        ? Number(updatedUniversity.school_size)
+        : null;
+      const payload = {
+        ...updatedUniversity,
+        school_size: isNaN(schoolSizeNum as number) ? null : schoolSizeNum,
+        programs: updatedUniversity.programs.map((p) => ({
+          ...p,
+          id: p.id ?? undefined,
+        })),
+        athletics: updatedUniversity.athletics?.map((a) => ({
+          id: a.id,
+          title: a.title,
+          gender: a.gender ?? null,
+          division: a.division ?? null,
+        })),
+        extracurriculars: updatedUniversity.extracurriculars?.map((e) => ({
+          id: e.id,
+          title: e.title,
+        })),
+      };
+      await updateUniversity(updatedUniversity.id, payload);
 
       // Refresh the router to get latest data
       router.refresh();

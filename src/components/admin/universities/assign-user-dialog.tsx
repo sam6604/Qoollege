@@ -16,6 +16,7 @@ import { toast } from "react-hot-toast";
 import {
   getStaffUsers,
   assignUniversities,
+  assignUniversitiesByFilter,
 } from "@/lib/actions/admin/universities";
 
 interface User {
@@ -25,10 +26,23 @@ interface User {
   lastName: string | null;
 }
 
+interface UniversityFilters {
+  universityName?: string;
+  status?: string;
+  assignedTo?: string;
+  state?: string;
+  hasPrograms?: boolean;
+  hasAthletics?: boolean;
+  universityGroup?: string;
+}
+
 interface AssignUserDialogProps {
   isOpen: boolean;
   onClose: () => void;
   selectedUniversities: string[];
+  selectAll?: boolean;
+  filters?: UniversityFilters;
+  selectedCount?: number;
   onAssignSuccess: () => void;
 }
 
@@ -36,6 +50,9 @@ export function AssignUserDialog({
   isOpen,
   onClose,
   selectedUniversities,
+  selectAll = false,
+  filters,
+  selectedCount,
   onAssignSuccess,
 }: AssignUserDialogProps) {
   const [users, setUsers] = useState<User[]>([]);
@@ -64,7 +81,7 @@ export function AssignUserDialog({
     }
   };
 
-  const handleAssign = () => {
+  const handleAssign = async () => {
     if (!selectedUserId) {
       toast.error("Please select a user to assign colleges to");
       return;
@@ -72,10 +89,26 @@ export function AssignUserDialog({
 
     startTransition(async () => {
       try {
-        await assignUniversities(selectedUniversities, selectedUserId);
-        toast.success("Colleges assigned successfully");
-        onAssignSuccess();
-        onClose();
+        let result;
+        
+        if (selectAll && filters) {
+          // Assign all universities matching filters
+          result = await assignUniversitiesByFilter(filters, selectedUserId);
+        } else {
+          // Assign specific selected universities
+          await assignUniversities(selectedUniversities, selectedUserId);
+          result = { success: true };
+        }
+
+        if (result.success) {
+          const count = selectAll && 'count' in result ? result.count : selectedUniversities.length;
+          toast.success(`${count} ${count === 1 ? 'college' : 'colleges'} assigned successfully`);
+          onAssignSuccess();
+          onClose();
+        } else {
+          const errorMessage = result.error || "Failed to assign colleges";
+          toast.error(errorMessage);
+        }
       } catch (error) {
         console.error("Error assigning colleges:", error);
         toast.error(
@@ -103,8 +136,8 @@ export function AssignUserDialog({
         <DialogHeader>
           <DialogTitle>Assign Colleges to User</DialogTitle>
           <DialogDescription>
-            Select a user to assign {selectedUniversities.length} selected{" "}
-            {selectedUniversities.length === 1 ? "college" : "colleges"} to.
+            Select a user to assign {selectedCount ?? selectedUniversities.length} selected{" "}
+            {(selectedCount ?? selectedUniversities.length) === 1 ? "college" : "colleges"} to.
           </DialogDescription>
         </DialogHeader>
 
