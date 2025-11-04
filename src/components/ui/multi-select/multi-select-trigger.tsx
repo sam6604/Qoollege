@@ -160,19 +160,16 @@ export const MultiSelectTrigger = React.forwardRef<
                                                     }s`,
                                                     animationDelay: `${animationConfig?.delay || 0}s`,
                                                 }}>
-                                                {IconComponent && !responsiveSettings.hideIcons && (
-                                                    <IconComponent
-                                                        className={cn(
+                                                {IconComponent && !responsiveSettings.hideIcons && React.isValidElement(IconComponent) &&
+                                                    React.cloneElement(IconComponent as React.ReactElement<{ className?: string }>, {
+                                                        className: cn(
                                                             "h-4 w-4 mr-2",
-                                                            responsiveSettings.compactMode &&
-                                                                "h-3 w-3 mr-1",
+                                                            responsiveSettings.compactMode && "h-3 w-3 mr-1",
                                                             customStyle?.iconColor && "text-current"
-                                                        )}
-                                                        {...(customStyle?.iconColor && {
-                                                            style: { color: customStyle.iconColor },
-                                                        })}
-                                                    />
-                                                )}
+                                                        ),
+                                                        ...(customStyle?.iconColor && { style: { color: customStyle.iconColor } }),
+                                                    })
+                                                }
                                                 <span
                                                     className={cn(
                                                         screenSize === "mobile" && "truncate"

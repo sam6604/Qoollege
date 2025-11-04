@@ -74,6 +74,7 @@ export default function UniversityListWithComparison({
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchSequenceRef = useRef(0); // Track search sequence to prevent race conditions
+  const abortControllerRef = useRef<AbortController | undefined>(undefined);
   
   // Refs for search inputs to restore focus after navigation
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
@@ -104,6 +105,10 @@ export default function UniversityListWithComparison({
     setIsSearching(true);
     isTypingRef.current = true;
 
+    // Abort previous search request
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = new AbortController();
+
     // Clear existing timeout
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
@@ -118,6 +123,7 @@ export default function UniversityListWithComparison({
     searchTimeoutRef.current = setTimeout(() => {
       // Only proceed if this is still the latest search
       if (currentSearchSequence === searchSequenceRef.current) {
+        // pass abortControllerRef.current.signal to fetch/API calls
         navigateWithFilters({
           ...currentFilters,
           name_search: trimmedValue,
@@ -132,12 +138,13 @@ export default function UniversityListWithComparison({
     }, 800);
   };
 
-  // Cleanup timeout on unmount
+  // Cleanup timeout and abort controller on unmount
   useEffect(() => {
     return () => {
       if (searchTimeoutRef.current) {
         clearTimeout(searchTimeoutRef.current);
       }
+      abortControllerRef.current?.abort();
     };
   }, []);
 

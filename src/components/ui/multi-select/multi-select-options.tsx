@@ -142,12 +142,12 @@ export const MultiSelectOptions: React.FC<MultiSelectOptionsProps> = ({
                                             aria-hidden="true">
                                             <CheckIcon className="h-4 w-4" />
                                         </div>
-                                        {option.icon && (
-                                            <option.icon
-                                                className="mr-2 h-4 w-4 text-muted-foreground"
-                                                aria-hidden="true"
-                                            />
-                                        )}
+                                        {option.icon && React.isValidElement(option.icon) &&
+                                            React.cloneElement(option.icon as React.ReactElement<{ className?: string; "aria-hidden"?: string }>, {
+                                                className: "mr-2 h-4 w-4 text-muted-foreground",
+                                                "aria-hidden": "true",
+                                            })
+                                        }
                                         <span>{option.label}</span>
                                     </CommandItem>
                                 );
@@ -183,12 +183,12 @@ export const MultiSelectOptions: React.FC<MultiSelectOptionsProps> = ({
                                         aria-hidden="true">
                                         <CheckIcon className="h-4 w-4" />
                                     </div>
-                                    {option.icon && (
-                                        <option.icon
-                                            className="mr-2 h-4 w-4 text-muted-foreground"
-                                            aria-hidden="true"
-                                        />
-                                    )}
+                                    {option.icon && React.isValidElement(option.icon) &&
+                                        React.cloneElement(option.icon as React.ReactElement<{ className?: string; "aria-hidden"?: string }>, {
+                                            className: "mr-2 h-4 w-4 text-muted-foreground",
+                                            "aria-hidden": "true",
+                                        })
+                                    }
                                     <span>{option.label}</span>
                                 </CommandItem>
                             );
