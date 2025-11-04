@@ -34,6 +34,7 @@ import { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateTaskSchema, createTaskSchema } from "@/types/create-task";
 import { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
+import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
 
 export default function TaskboardFormPanel({
   taskTypes,
@@ -100,14 +101,21 @@ export default function TaskboardFormPanel({
       return;
     }
     try {
-      const result: CreateTaskResult = await createTask({
-        ...values,
-        title: values.title.trim(),
-        description: values.description.trim(),
-      });
+      const result: CreateTaskResult =
+        task && task.id
+          ? await updateTask(task.id, {
+              ...values,
+              title: values.title.trim(),
+              description: values.description.trim(),
+            })
+          : await createTask({
+              ...values,
+              title: values.title.trim(),
+              description: values.description.trim(),
+            });
 
       if (result.success) {
-        toast.success("Task created successfully");
+        toast.success(`Task ${task ? "updated" : "created"} successfully`);
         setOpen(false);
         form.reset({
           title: "",
@@ -118,11 +126,13 @@ export default function TaskboardFormPanel({
         });
         router.refresh();
       } else {
-        toast.error(result.error || "Failed to create task");
+        toast.error(
+          result.error || `Failed to ${task ? "update" : "create"} task`
+        );
       }
     } catch (error) {
-      console.error("Error creating task:", error);
-      toast.error("Failed to create task");
+      console.error(`Error ${task ? "updating" : "creating task"}:`, error);
+      toast.error(`Failed to ${task ? "update" : "create"} task`);
     }
   });
 
@@ -130,9 +140,11 @@ export default function TaskboardFormPanel({
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="w-full sm:w-[540px] sm:max-w-[540px] flex flex-col">
         <SheetHeader>
-          <SheetTitle>Create New Task</SheetTitle>
+          <SheetTitle>{task ? "Edit Task" : "Create New Task"}</SheetTitle>
           <SheetDescription>
-            Create a new task for yourself to track your goals and progress.
+            {task
+              ? "Edit the details of your task."
+              : "Create a new task for yourself to track your goals and progress."}
           </SheetDescription>
         </SheetHeader>
 
@@ -262,7 +274,13 @@ export default function TaskboardFormPanel({
                 <Save className="h-4 w-4" />
               )}
 
-              {isSubmitting ? "Creating..." : "Create Task"}
+              {isSubmitting
+                ? task
+                  ? "Updating"
+                  : "Creating..."
+                : task
+                  ? "Update Task"
+                  : "Create Task"}
             </Button>
           </div>
         </div>
