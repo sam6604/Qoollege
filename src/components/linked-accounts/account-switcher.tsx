@@ -21,7 +21,17 @@ interface Student {
   image: string | null;
 }
 
-export function AccountSwitcher() {
+interface AccountSwitcherProps {
+  hasStudentRole?: boolean;
+  currentUser?: {
+    id: string;
+    name: string;
+    email: string;
+    image: string | null;
+  };
+}
+
+export function AccountSwitcher({ hasStudentRole = false, currentUser }: AccountSwitcherProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -45,22 +55,32 @@ export function AccountSwitcher() {
       // Check URL for studentId first
       const urlStudentId = searchParams.get("studentId");
 
-      if (
-        urlStudentId &&
-        studentsData.some((s: Student) => s.id === urlStudentId)
-      ) {
-        // Use student ID from URL
-        setSelectedStudentId(urlStudentId);
+      if (urlStudentId) {
+        // Check if urlStudentId is the current user or a linked student
+        const isCurrentUser = currentUser && urlStudentId === currentUser.id;
+        const isValidLinkedStudent = studentsData.some((s: Student) => s.id === urlStudentId);
+        
+        if (isCurrentUser || isValidLinkedStudent) {
+          setSelectedStudentId(urlStudentId);
+        } else if (hasStudentRole && currentUser) {
+          // Default to viewing as self for users with STUDENT role
+          setSelectedStudentId(currentUser.id);
+        } else if (studentsData.length > 0) {
+          // Default to first linked student for LINKED-only users
+          setSelectedStudentId(studentsData[0].id);
+        }
+      } else if (hasStudentRole && currentUser) {
+        // No studentId in URL - default to viewing as self for users with STUDENT role
+        setSelectedStudentId(currentUser.id);
       } else if (studentsData.length > 0) {
-        // Auto-select first student only in context, don't update URL
-        // Let the page handle redirects
+        // Default to first linked student for LINKED-only users
         const firstStudentId = studentsData[0].id;
         setSelectedStudentId(firstStudentId);
       }
     };
 
     fetchStudents();
-  }, [searchParams]);
+  }, [searchParams, hasStudentRole, currentUser]);
 
   if (isLoading) {
     return (
@@ -70,25 +90,41 @@ export function AccountSwitcher() {
     );
   }
 
-  if (students.length === 0) {
+  // Build accounts list: current user (if has STUDENT role) + linked students
+  const accounts: Student[] = [];
+  
+  if (hasStudentRole && currentUser) {
+    accounts.push(currentUser);
+  }
+  
+  accounts.push(...students);
+
+  if (accounts.length === 0) {
     return (
       <div className="px-3 py-2 text-sm text-muted-foreground">
-        No accessible students
+        No accessible accounts
       </div>
     );
   }
 
-  const selectedStudent = students.find((s) => s.id === selectedStudentId);
+  const selectedAccount = accounts.find((s) => s.id === selectedStudentId);
 
   const handleStudentChange = (studentId: string) => {
     setSelectedStudentId(studentId);
 
     // Update URL with new studentId
     const params = new URLSearchParams(searchParams.toString());
-    params.set("studentId", studentId);
+    
+    // If viewing as self (and user has STUDENT role), remove studentId from URL
+    if (hasStudentRole && currentUser && studentId === currentUser.id) {
+      params.delete("studentId");
+    } else {
+      params.set("studentId", studentId);
+    }
 
     // Use replace to update URL and refresh to force server component re-render
-    router.replace(`${pathname}?${params.toString()}`);
+    const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+    router.replace(newUrl);
     router.refresh();
   };
 
@@ -101,33 +137,36 @@ export function AccountSwitcher() {
       >
         <SelectTrigger className="w-full">
           <SelectValue>
-            {selectedStudent ? (
+            {selectedAccount ? (
               <div className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
-                  <AvatarImage src={selectedStudent.image || undefined} />
+                  <AvatarImage src={selectedAccount.image || undefined} />
                   <AvatarFallback className="text-xs">
-                    {selectedStudent.name
+                    {selectedAccount.name
                       .split(" ")
                       .map((n) => n[0])
                       .join("")
                       .toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
-                <span className="truncate">{selectedStudent.name}</span>
+                <span className="truncate">
+                  {selectedAccount.name}
+                  {hasStudentRole && currentUser && selectedAccount.id === currentUser.id ? " (You)" : ""}
+                </span>
               </div>
             ) : (
-              <span className="text-muted-foreground">Select a student</span>
+              <span className="text-muted-foreground">Select an account</span>
             )}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          {students.map((student) => (
-            <SelectItem key={student.id} value={student.id}>
+          {accounts.map((account) => (
+            <SelectItem key={account.id} value={account.id}>
               <div className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
-                  <AvatarImage src={student.image || undefined} />
+                  <AvatarImage src={account.image || undefined} />
                   <AvatarFallback className="text-xs">
-                    {student.name
+                    {account.name
                       .split(" ")
                       .map((n) => n[0])
                       .join("")
@@ -135,9 +174,12 @@ export function AccountSwitcher() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex flex-col">
-                  <span className="font-medium">{student.name}</span>
+                  <span className="font-medium">
+                    {account.name}
+                    {hasStudentRole && currentUser && account.id === currentUser.id ? " (You)" : ""}
+                  </span>
                   <span className="text-xs text-muted-foreground">
-                    {student.email}
+                    {account.email}
                   </span>
                 </div>
               </div>

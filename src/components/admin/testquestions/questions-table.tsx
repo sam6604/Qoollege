@@ -35,12 +35,16 @@ import { AssignStaffDialog } from "@/components/admin/testquestions/assign-staff
 
 interface QuestionData {
   id: string;
-  content: any;
+  content: {
+    question_text: string;
+    choices?: Array<{ text: string; is_correct: boolean }>;
+    [key: string]: unknown;
+  };
   testType: string;
   subject: string;
   category: string | null;
   difficulty: string;
-  tags: any;
+  tags: string[] | null;
   status: string;
   needsCal: boolean;
   createdAt: string;
@@ -113,6 +117,12 @@ const STATUS_OPTIONS = ["PUBLISHED", "DRAFT"];
 // Needs Cal options
 const NEEDS_CAL_OPTIONS = ["true", "false"];
 
+// Helper function to normalize filter values
+const normalizeFilter = (value: string | string[] | undefined): string[] => {
+  if (!value) return [];
+  return Array.isArray(value) ? value : [value];
+};
+
 export function QuestionsTable({
   questionsData,
   currentFilters,
@@ -139,15 +149,15 @@ export function QuestionsTable({
   const [isAssigning, setIsAssigning] = useState(false);
 
   // Individual state variables for each filter - initialize from currentFilters
-  const [testType, setTestType] = useState<string[]>(Array.isArray(currentFilters.test_type) ? currentFilters.test_type : currentFilters.test_type ? [currentFilters.test_type] : []);
-  const [subject, setSubject] = useState<string[]>(Array.isArray(currentFilters.subject) ? currentFilters.subject : currentFilters.subject ? [currentFilters.subject] : []);
-  const [category, setCategory] = useState<string[]>(Array.isArray(currentFilters.category) ? currentFilters.category : currentFilters.category ? [currentFilters.category] : []);
-  const [difficulty, setDifficulty] = useState<string[]>(Array.isArray(currentFilters.difficulty) ? currentFilters.difficulty : currentFilters.difficulty ? [currentFilters.difficulty] : []);
-  const [status, setStatus] = useState<string[]>(Array.isArray(currentFilters.status) ? currentFilters.status : currentFilters.status ? [currentFilters.status] : []);
+  const [testType, setTestType] = useState<string[]>(normalizeFilter(currentFilters.test_type));
+  const [subject, setSubject] = useState<string[]>(normalizeFilter(currentFilters.subject));
+  const [category, setCategory] = useState<string[]>(normalizeFilter(currentFilters.category));
+  const [difficulty, setDifficulty] = useState<string[]>(normalizeFilter(currentFilters.difficulty));
+  const [status, setStatus] = useState<string[]>(normalizeFilter(currentFilters.status));
   const [needsCal, setNeedsCal] = useState<string>(
     currentFilters.needs_cal !== undefined && currentFilters.needs_cal !== null ? currentFilters.needs_cal.toString() : "",
   );
-  const [assignee, setAssignee] = useState<string[]>(Array.isArray(currentFilters.assignee) ? currentFilters.assignee : currentFilters.assignee ? [currentFilters.assignee] : []);
+  const [assignee, setAssignee] = useState<string[]>(normalizeFilter(currentFilters.assignee));
   const [questionSearch, setQuestionSearch] = useState(currentFilters.search || "");
   const debouncedSearchQuery = useDebounce(questionSearch, 500);
 
@@ -370,7 +380,8 @@ export function QuestionsTable({
                   setRowSelection({});
                 }
               }}
-              aria-label="Select all"
+              aria-label={`Select all questions (${totalCount} total)`}
+              aria-describedby="select-all-description"
             />
           );
         },
@@ -403,7 +414,7 @@ export function QuestionsTable({
         accessorKey: "content",
         header: "Question Text",
         cell: ({ getValue }) => {
-          const content = getValue() as any;
+          const content = getValue() as QuestionData["content"];
           const questionText = content?.question_text || "No question text";
           // Truncate to match the screenshot
           const truncatedText = questionText.length > 80 ? questionText.substring(0, 80) + "..." : questionText;
@@ -931,6 +942,10 @@ export function QuestionsTable({
 
             {/* Table */}
             <div className="rounded-md border">
+              {/* Hidden description for select-all checkbox accessibility */}
+              <div id="select-all-description" className="sr-only">
+                Select or deselect all {totalCount} questions in the table
+              </div>
               <Table>
                 <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (

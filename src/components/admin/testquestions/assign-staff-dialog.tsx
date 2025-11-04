@@ -61,7 +61,20 @@ export function AssignStaffDialog({
       setUsers(staffUsers);
     } catch (error) {
       console.error("Error fetching staff:", error);
-      toast.error(mapErrorToUserMessage(error, "loadStaff"));
+      
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        toast.error("Network error while loading staff. Please check your connection.");
+      } else if (error instanceof Error) {
+        if (error.message.includes("timeout")) {
+          toast.error("Request timed out while loading staff. Please try again.");
+        } else if (error.message.includes("Unauthorized")) {
+          toast.error("You don't have permission to view staff members.");
+        } else {
+          toast.error("Failed to load staff members. Please try again.");
+        }
+      } else {
+        toast.error("Failed to load staff members. Please try again.");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -91,12 +104,32 @@ export function AssignStaffDialog({
         onAssignSuccess?.();
         onClose();
       } else {
+        // Handle specific error types with distinct messages
         const errorMessage = result.error || "Failed to assign questions";
-        toast.error(mapErrorToUserMessage(errorMessage, "assignQuestions", "Failed to assign questions"));
+        
+        if (errorMessage.includes("Unauthorized") || errorMessage.includes("Not authorized")) {
+          toast.error("You don't have permission to assign questions. Please contact an administrator.");
+        } else if (errorMessage.includes("Target user not found")) {
+          toast.error("Selected staff member no longer exists. Please refresh and try again.");
+        } else if (errorMessage.includes("must have STAFF role")) {
+          toast.error("Selected user is not authorized to receive question assignments.");
+        } else if (errorMessage.includes("database") || errorMessage.includes("connection") || errorMessage.includes("constraint")) {
+          toast.error("Database error occurred. Please try again in a moment.");
+        } else {
+          toast.error(errorMessage);
+        }
       }
     } catch (error) {
       console.error("Error assigning questions:", error);
-      toast.error(mapErrorToUserMessage(error, "assignQuestions"));
+      
+      // Handle network/API errors
+      if (error instanceof TypeError && error.message.includes("fetch")) {
+        toast.error("Network error. Please check your connection and try again.");
+      } else if (error instanceof Error && error.message.includes("timeout")) {
+        toast.error("Request timed out. Please try again.");
+      } else {
+        toast.error("Something went wrong. Please try again.");
+      }
     } finally {
       setIsAssigning(false);
     }
