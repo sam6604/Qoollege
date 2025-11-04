@@ -3,18 +3,15 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { TaskCard } from "./task-card";
-import { TaskDetailDialog } from "./task-detail-dialog";
 import { Button } from "@/components/ui/button";
 import { Plus, Sparkles } from "lucide-react";
-
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
-import { createTask } from "./actions/create-task";
 import { getTaskTypes } from "./actions/get-task-types";
 import { createDefaultTasks } from "./actions/create-default-tasks";
 import type { SimpleTask } from "./actions/get-tasks";
 import type { TaskTypeWithCategory } from "./actions/get-task-types";
-import type { CreateTaskResult, CreateDefaultTasksResult } from "./types";
+import type { CreateDefaultTasksResult } from "./types";
 import TaskboardFormPanel from "@/components/taskboard/taskboard-form-panel";
 
 interface TasksClientProps {
