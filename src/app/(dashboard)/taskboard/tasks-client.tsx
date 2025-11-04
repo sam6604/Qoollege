@@ -33,19 +33,13 @@ export function TasksClient({
   onUpgradeClick,
 }: TasksClientProps) {
   const router = useRouter();
-  const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [tasks, setTasks] = useState<SimpleTask[]>(tasksData);
+  const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
 
   // Task creation state
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [taskTypeId, setTaskTypeId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [taskTypes, setTaskTypes] = useState<TaskTypeWithCategory[]>([]);
   const [isLoadingTaskTypes, setIsLoadingTaskTypes] = useState(false);
-  const [openTaskTypeCombobox, setOpenTaskTypeCombobox] = useState(false);
 
   // Default tasks state
   const [isCreatingDefaultTasks, setIsCreatingDefaultTasks] = useState(false);
@@ -101,28 +95,7 @@ export function TasksClient({
       return;
     }
     setSelectedTask(task);
-    setIsDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setIsDialogOpen(false);
-    setSelectedTask(null);
-  };
-
-  const handleCreateTaskOpen = () => {
     setIsCreateTaskOpen(true);
-    // Reset form
-    setTitle("");
-    setDescription("");
-    setTaskTypeId(null);
-  };
-
-  const handleCreateTaskClose = () => {
-    setIsCreateTaskOpen(false);
-    // Reset form
-    setTitle("");
-    setDescription("");
-    setTaskTypeId(null);
   };
 
   // Get category color for visual distinction
@@ -277,7 +250,10 @@ export function TasksClient({
         {!isLinked && !isPreviewMode && (
           <div className="flex justify-end">
             <Button
-              onClick={handleCreateTaskOpen}
+              onClick={() => {
+                setSelectedTask(null);
+                setIsCreateTaskOpen(true);
+              }}
               className="flex items-center gap-2 w-full sm:w-auto"
             >
               <Plus className="h-4 w-4" />
@@ -427,7 +403,10 @@ export function TasksClient({
                       <div className="flex items-end h-[52px]">
                         {!isPreviewMode ? (
                           <Button
-                            onClick={handleCreateTaskOpen}
+                            onClick={() => {
+                              setSelectedTask(null);
+                              setIsCreateTaskOpen(true);
+                            }}
                             variant="outline"
                             className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                             size="lg"
@@ -490,8 +469,13 @@ export function TasksClient({
                       <div key={task.id} className="relative">
                         <TaskCard
                           task={task}
-                          onClick={() => handleTaskClick(task)}
+                          onClick={() => {
+                            setSelectedTask(task);
+                            console.log(task);
+                            setIsCreateTaskOpen(true);
+                          }}
                         />
+
                         {isPreviewMode && (
                           <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] rounded-lg flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 cursor-pointer">
                             <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-medium shadow-lg">
@@ -509,23 +493,19 @@ export function TasksClient({
         </div>
       )}
 
-      {/* Task Detail Dialog */}
-      {/* <TaskDetailDialog
-        task={selectedTask || null}
-        isOpen={isDialogOpen}
-        onClose={handleCloseDialog}
-        currentUserId={currentUserId}
-        onTaskUpdate={handleTaskUpdate}
-      isLinked={isLinked}
-      /> */}
-
-      {/* Create Task Sidebar */}
       <TaskboardFormPanel
         taskTypes={taskTypes}
         open={isCreateTaskOpen}
-        setOpen={setIsCreateTaskOpen}
+        setOpen={(open) => {
+          setIsCreateTaskOpen(open);
+          if (!open) {
+            // Clear selected task when panel closes
+            setSelectedTask(null);
+          }
+        }}
         isLoadingTaskTypes={isLoadingTaskTypes}
         currentUserId={currentUserId}
+        task={selectedTask}
       />
     </>
   );

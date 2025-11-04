@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -33,6 +33,7 @@ import { createTask } from "@/app/(dashboard)/taskboard/actions/create-task";
 import { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CreateTaskSchema, createTaskSchema } from "@/types/create-task";
+import { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 
 export default function TaskboardFormPanel({
   taskTypes,
@@ -40,11 +41,13 @@ export default function TaskboardFormPanel({
   setOpen,
   isLoadingTaskTypes,
   currentUserId,
+  task,
 }: {
   taskTypes: any;
   open: boolean;
   setOpen: (open: boolean) => void;
   isLoadingTaskTypes: boolean;
+  task: SimpleTask | null;
   currentUserId: string;
 }) {
   const router = useRouter();
@@ -53,13 +56,39 @@ export default function TaskboardFormPanel({
     defaultValues: {
       assigned_to: currentUserId,
       status: "pending",
+      title: task ? task.title : "",
+      description: task ? task.description || "" : "",
+      type_id: task ? task.type_id : "",
     },
   });
   const {
     register,
     formState: { isSubmitting },
     handleSubmit,
+    reset,
   } = form;
+
+  // Update form values when task prop changes
+  useEffect(() => {
+    if (task && open) {
+      reset({
+        title: task.title,
+        description: task.description || "",
+        type_id: task.type_id,
+        assigned_to: currentUserId,
+        status: task.status || "pending",
+      });
+    } else if (!task && open) {
+      // Reset to empty form when creating new task
+      reset({
+        title: "",
+        description: "",
+        type_id: "",
+        assigned_to: currentUserId,
+        status: "pending",
+      });
+    }
+  }, [task, open, reset, currentUserId]);
 
   const handleCreateTask = handleSubmit(async (values) => {
     if (!values.title) {
