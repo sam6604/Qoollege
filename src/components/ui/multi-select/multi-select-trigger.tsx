@@ -161,7 +161,7 @@ export const MultiSelectTrigger = React.forwardRef<
                                                     animationDelay: `${animationConfig?.delay || 0}s`,
                                                 }}>
                                                 {IconComponent && !responsiveSettings.hideIcons && React.isValidElement(IconComponent) &&
-                                                    React.cloneElement(IconComponent as React.ReactElement<{ className?: string }>, {
+                                                    React.cloneElement(IconComponent as React.ReactElement<{ className?: string; style?: React.CSSProperties }>, {
                                                         className: cn(
                                                             "h-4 w-4 mr-2",
                                                             responsiveSettings.compactMode && "h-3 w-3 mr-1",

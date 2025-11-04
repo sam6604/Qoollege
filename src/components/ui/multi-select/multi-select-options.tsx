@@ -184,7 +184,7 @@ export const MultiSelectOptions: React.FC<MultiSelectOptionsProps> = ({
                                         <CheckIcon className="h-4 w-4" />
                                     </div>
                                     {option.icon && React.isValidElement(option.icon) &&
-                                        React.cloneElement(option.icon as React.ReactElement<{ className?: string; "aria-hidden"?: string }>, {
+                                        React.cloneElement(option.icon as React.ReactElement<{ className?: string; "aria-hidden"?: string; style?: React.CSSProperties }>, {
                                             className: "mr-2 h-4 w-4 text-muted-foreground",
                                             "aria-hidden": "true",
                                         })
