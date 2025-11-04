@@ -556,7 +556,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
                         `MultiSelect: Option with value "${value}" not found in options list`
                     );
                 }
-                return undefined;
+                return option;
             },
             [getAllOptions]
         );

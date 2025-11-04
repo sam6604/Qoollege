@@ -73,6 +73,7 @@ export default function UniversityListWithComparison({
   const [searchValue, setSearchValue] = useState(currentFilters.name_search || "");
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const searchSequenceRef = useRef(0); // Track search sequence to prevent race conditions
   
   // Refs for search inputs to restore focus after navigation
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
@@ -108,18 +109,26 @@ export default function UniversityListWithComparison({
       clearTimeout(searchTimeoutRef.current);
     }
 
+    // Increment search sequence to invalidate previous searches
+    searchSequenceRef.current += 1;
+    const currentSearchSequence = searchSequenceRef.current;
+    const trimmedValue = value.trim() || undefined;
+
     // Set new timeout for debouncing
     searchTimeoutRef.current = setTimeout(() => {
-      navigateWithFilters({
-        ...currentFilters,
-        name_search: value.trim() || undefined,
-        skip: 0, // Reset to first page on search
-      });
-      setIsSearching(false);
-      // Reset typing flag after debounce completes
-      setTimeout(() => {
-        isTypingRef.current = false;
-      }, 100);
+      // Only proceed if this is still the latest search
+      if (currentSearchSequence === searchSequenceRef.current) {
+        navigateWithFilters({
+          ...currentFilters,
+          name_search: trimmedValue,
+          skip: 0, // Reset to first page on search
+        });
+        setIsSearching(false);
+        // Reset typing flag after debounce completes
+        setTimeout(() => {
+          isTypingRef.current = false;
+        }, 100);
+      }
     }, 800);
   };
 
@@ -174,10 +183,8 @@ export default function UniversityListWithComparison({
   }));
 
   // Check if any filters are active (excluding pagination and default values)
-  const hasActiveFilters = useMemo (() => {
+  const hasActiveFilters = useMemo(() => {
     const {
-      skip,
-      limit,
       min_act_score,
       max_act_score,
       min_admission_rate,
@@ -213,7 +220,23 @@ export default function UniversityListWithComparison({
       ownership_type ||
       state
     );
-  }, [currentFilters, searchValue]);
+  }, [
+    searchValue,
+    currentFilters.min_act_score,
+    currentFilters.max_act_score,
+    currentFilters.min_admission_rate,
+    currentFilters.max_admission_rate,
+    currentFilters.min_sat_score,
+    currentFilters.max_sat_score,
+    currentFilters.min_student_population,
+    currentFilters.max_student_population,
+    currentFilters.min_graduation_rate,
+    currentFilters.max_graduation_rate,
+    currentFilters.min_cgpa_score,
+    currentFilters.max_cgpa_score,
+    currentFilters.ownership_type,
+    currentFilters.state,
+  ]);
 
   // Check if saved_only filter is active
   const isSavedOnlyActive = currentFilters.saved_only === true;
