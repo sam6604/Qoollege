@@ -467,9 +467,7 @@ export function TasksClient({
                         <TaskCard
                           task={task}
                           onClick={() => {
-                            setSelectedTask(task);
-                            console.log(task);
-                            setIsCreateTaskOpen(true);
+                            handleTaskClick(task);
                           }}
                         />
 
