@@ -54,7 +54,7 @@ export default function InterestsListClient({
       setInterests(initialInterests);
       lastSyncedRef.current = initialInterests;
     }
-  }, [initialInterests]);
+  }, [initialInterests, initialInterests.length]);
   const [newInterestName, setNewInterestName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");

@@ -58,6 +58,16 @@ interface KeyValuePair {
   value: string;
 }
 
+// Consistent date formatting to avoid hydration errors
+const formatDate = (dateString: string | null | undefined): string => {
+  if (!dateString) return "N/A";
+  const date = new Date(dateString);
+  const day = date.getDate().toString().padStart(2, "0");
+  const month = (date.getMonth() + 1).toString().padStart(2, "0");
+  const year = date.getFullYear().toString().slice(-2);
+  return `${day}/${month}/${year}`;
+};
+
 export default function PIQsListClient({
   initialPiqs,
 }: PIQsListClientProps) {
@@ -137,6 +147,11 @@ export default function PIQsListClient({
       
       if (!trimmedKey || !trimmedValue) {
         return;
+      }
+
+      // Validate key length: skip keys > 100 chars for security
+      if (trimmedKey.length > 100) {
+        return; // Skip keys exceeding 100 characters
       }
 
       // Validate key: only allow whitelisted keys
@@ -638,7 +653,7 @@ What are your career aspirations and how will this program help you achieve them
                       )}
                     </TableCell>
                     <TableCell>
-                      {new Date(piq.created_at).toLocaleDateString()}
+                      {formatDate(piq.created_at)}
                     </TableCell>
                     <TableCell>
                       <div className="flex space-x-2">
@@ -688,6 +703,5 @@ What are your career aspirations and how will this program help you achieve them
     </div>
   );
 }
-
 
 
