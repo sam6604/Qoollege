@@ -84,18 +84,16 @@ const formatUserDataForAI = (userData: any): object | null => {
       .map((interest: any) => safeGet(() => interest.interest.name, ""))
       .filter(Boolean);
 
-    // Get subscription status
+    // Get subscription status - only use stripeSubscriptionStatus
     const subscriptionStatus = safeGet(() => userData.stripeSubscriptionStatus, null);
-    const isActive = safeGet(() => userData.isActive, false);
+    const isPremium = subscriptionStatus === "active" || subscriptionStatus === "trialing";
 
     return {
       basicInfo,
       education,
       interests,
       subscription: {
-        status: subscriptionStatus || "free",
-        isActive: isActive,
-        plan: isActive ? "premium" : "free"
+        isPremium: isPremium,
       }
     };
   } catch (e) {
@@ -216,8 +214,7 @@ export async function POST(request: NextRequest) {
         interests: Array.isArray(interests) ? interests.map((interest: any) => safeGet(() => interest, "")) : [],
         subscription: subscription
           ? {
-            status: safeGet(() => subscription.status, "free"),
-            plan: safeGet(() => subscription.plan, "free"),
+            isPremium: safeGet(() => subscription.isPremium, false),
           }
           : undefined,
       };
@@ -620,7 +617,7 @@ export async function POST(request: NextRequest) {
             try {
               // Check if user has premium access
               const isPremium = formattedUserData &&
-                (formattedUserData as any).subscription?.plan === "premium";
+                (formattedUserData as any).subscription?.isPremium === true;
 
               if (!isPremium) {
                 return {
@@ -732,7 +729,7 @@ export async function POST(request: NextRequest) {
             try {
               // Check if user has premium access
               const isPremium = formattedUserData &&
-                (formattedUserData as any).subscription?.plan === "premium";
+                (formattedUserData as any).subscription?.isPremium === true;
 
               if (!isPremium) {
                 return {
@@ -795,7 +792,7 @@ export async function POST(request: NextRequest) {
             try {
               // Check if user has premium access (taskboard is premium-only)
               const isPremium = formattedUserData &&
-                (formattedUserData as any).subscription?.plan === "premium";
+                (formattedUserData as any).subscription?.isPremium === true;
 
               if (!isPremium) {
                 return {

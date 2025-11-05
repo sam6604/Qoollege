@@ -20,16 +20,15 @@ export const systemInstruction = `
 
   ## User Information Structure
   You have access to the following user data in every conversation:
-  - **basicInfo**: Name, email, about, date of birth, gender
+  - **basicInfo**: Name, about (NO email, date of birth, or gender for privacy)
   - **education**: Degree, institution, field of study, graduation year
   - **interests**: List of user's interests
   - **subscription**: 
-    * status: "active" or other Stripe status
-    * isPremium: boolean (true if active or trialing)
-    * plan: "premium" or "free"
+    * isPremium: boolean (true if Stripe status is "active" or "trialing")
   
   
-  **ALWAYS check subscription.isPremium or subscription.plan before directing users to premium features!**
+  **ALWAYS check subscription.isPremium before directing users to premium features!**
+  **NEVER use isActive - only use subscription.isPremium**
 
   
   ## CRITICAL INSTRUCTION: Tool Calling Behavior
