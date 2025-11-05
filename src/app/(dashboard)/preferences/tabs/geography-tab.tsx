@@ -133,6 +133,9 @@ export default function GeographyTab({
   isSaving,
   isReadOnly = false,
 }: GeographyTabProps) {
+  const [stateValidationError, setStateValidationError] = React.useState<
+    string | null
+  >(null);
   // Fetch local amenities using React Query
   // const { data: localAmenitiesOptions = [], isLoading: isFetchingAmenities } =
   //   useQuery({
@@ -184,6 +187,11 @@ export default function GeographyTab({
           <Label htmlFor="state" className="text-sm font-medium">
             Preferred States
           </Label>
+          {stateValidationError && (
+            <p className="text-sm font-medium text-destructive">
+              {stateValidationError}
+            </p>
+          )}
           <MultiSelect
             options={STATES}
             defaultValue={preferences.state || []}
@@ -192,6 +200,8 @@ export default function GeographyTab({
             }}
             placeholder="Select states..."
             maxCount={2}
+            maxSelections={5}
+            onValidationError={setStateValidationError}
             className="min-h-10 h-auto rounded-md"
             animationConfig={{
               badgeAnimation: "fade",

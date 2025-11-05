@@ -260,6 +260,20 @@ export interface MultiSelectProps
      * Optional, defaults to false.
      */
     closeOnSelect?: boolean;
+
+    /**
+     * Maximum number of selections allowed.
+     * When set, selection will be prevented once this limit is reached.
+     * Optional, defaults to undefined (no limit).
+     */
+    maxSelections?: number;
+
+    /**
+     * Callback function triggered when validation fails (e.g., max selections exceeded).
+     * Receives the validation error message or null when validation passes.
+     * Optional, useful for displaying validation messages in parent components.
+     */
+    onValidationError?: (errorMessage: string | null) => void;
 }
 
 /**
@@ -315,6 +329,8 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             deduplicateOptions = false,
             resetOnDefaultValueChange = true,
             closeOnSelect = false,
+            maxSelections,
+            onValidationError,
             ...props
         },
         ref
@@ -350,6 +366,20 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
         const selectedCountId = `${multiSelectId}-count`;
 
         const prevDefaultValueRef = React.useRef<string[]>(defaultValue);
+        const hasCheckedInitialValue = React.useRef(false);
+
+        // Check on initial mount if defaultValue exceeds maxSelections
+        React.useEffect(() => {
+            if (!hasCheckedInitialValue.current && maxSelections !== undefined && defaultValue.length > maxSelections) {
+                const limitedValues = defaultValue.slice(0, maxSelections);
+                setSelectedValues(limitedValues);
+                onValueChange(limitedValues);
+                if (onValidationError) {
+                    onValidationError(`You can select up to ${maxSelections} states only`);
+                }
+                hasCheckedInitialValue.current = true;
+            }
+        }, [maxSelections, defaultValue.length, onValueChange, onValidationError]);
 
         const isGroupedOptions = React.useCallback(
             (
@@ -608,9 +638,28 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             if (disabled) return;
             const option = getOptionByValue(optionValue);
             if (option?.disabled) return;
-            const newSelectedValues = selectedValues.includes(optionValue)
-                ? selectedValues.filter((value) => value !== optionValue)
-                : [...selectedValues, optionValue];
+            
+            // Check if we're trying to add a new selection (not remove)
+            const isAdding = !selectedValues.includes(optionValue);
+            
+            // If adding and maxSelections is set, check if we've reached the limit
+            if (isAdding && maxSelections !== undefined && selectedValues.length >= maxSelections) {
+                // Validation failed - notify parent if callback provided
+                if (onValidationError) {
+                    onValidationError(`You can select up to ${maxSelections} states only`);
+                }
+                return; // Prevent selection
+            }
+            
+            const newSelectedValues = isAdding
+                ? [...selectedValues, optionValue]
+                : selectedValues.filter((value) => value !== optionValue);
+            
+            // Clear validation error if we're removing or successfully adding (and still within limit)
+            if (onValidationError && (!isAdding || (maxSelections !== undefined && newSelectedValues.length <= maxSelections))) {
+                onValidationError(null);
+            }
+            
             setSelectedValues(newSelectedValues);
             onValueChange(newSelectedValues);
             if (closeOnSelect) {
@@ -622,6 +671,10 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             if (disabled) return;
             setSelectedValues([]);
             onValueChange([]);
+            // Clear validation error when clearing
+            if (onValidationError) {
+                onValidationError(null);
+            }
         };
 
         const handleTogglePopover = () => {
@@ -644,8 +697,25 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             const allOptions = getAllOptions().filter((option) => !option.disabled);
             if (selectedValues.length === allOptions.length) {
                 handleClear();
+                // Clear validation error when clearing
+                if (onValidationError) {
+                    onValidationError(null);
+                }
             } else {
-                const allValues = allOptions.map((option) => option.value);
+                // If maxSelections is set, limit the selections
+                let allValues = allOptions.map((option) => option.value);
+                if (maxSelections !== undefined && allValues.length > maxSelections) {
+                    allValues = allValues.slice(0, maxSelections);
+                    // Notify parent about validation error
+                    if (onValidationError) {
+                        onValidationError(`You can select up to ${maxSelections} states only`);
+                    }
+                } else {
+                    // Clear validation error if within limit
+                    if (onValidationError) {
+                        onValidationError(null);
+                    }
+                }
                 setSelectedValues(allValues);
                 onValueChange(allValues);
             }
@@ -660,11 +730,26 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
             const prevDefaultValue = prevDefaultValueRef.current;
             if (!arraysEqual(prevDefaultValue, defaultValue)) {
                 if (!arraysEqual(selectedValues, defaultValue)) {
-                    setSelectedValues(defaultValue);
+                    // Check if defaultValue exceeds maxSelections
+                    if (maxSelections !== undefined && defaultValue.length > maxSelections) {
+                        // Limit to maxSelections and notify parent
+                        const limitedValues = defaultValue.slice(0, maxSelections);
+                        setSelectedValues(limitedValues);
+                        onValueChange(limitedValues);
+                        if (onValidationError) {
+                            onValidationError(`You can select up to ${maxSelections} states only`);
+                        }
+                    } else {
+                        setSelectedValues(defaultValue);
+                        // Clear validation error if within limit
+                        if (onValidationError && defaultValue.length <= (maxSelections || Infinity)) {
+                            onValidationError(null);
+                        }
+                    }
                 }
                 prevDefaultValueRef.current = [...defaultValue];
             }
-        }, [defaultValue, selectedValues, arraysEqual, resetOnDefaultValueChange]);
+        }, [defaultValue, selectedValues, arraysEqual, resetOnDefaultValueChange, maxSelections, onValidationError, onValueChange]);
 
         const getWidthConstraints = () => {
             const defaultMinWidth = screenSize === "mobile" ? "0px" : "200px";
@@ -848,5 +933,4 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
 );
 
 MultiSelect.displayName = "MultiSelect";
-
 
