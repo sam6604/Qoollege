@@ -17,6 +17,7 @@ export interface UpdateTaskData {
   status?: string;
   assigned_to?: string;
   university_id?: string;
+  due_date?: string;
 }
 
 export async function updateTask(
@@ -82,14 +83,23 @@ export async function updateTask(
         throw new Error("Assigned user not found");
       }
 
+      // Prepare update data with proper field mapping
+      const updateData: any = {
+        updatedAt: new Date().toISOString(),
+      };
+
+      if (data.title !== undefined) updateData.title = data.title.trim();
+      if (data.description !== undefined) updateData.description = data.description.trim();
+      if (data.type_id !== undefined) updateData.typeId = data.type_id;
+      if (data.status !== undefined) updateData.status = data.status;
+      if (data.assigned_to !== undefined) updateData.assignedTo = data.assigned_to;
+      if (data.university_id !== undefined) updateData.universityId = data.university_id;
+      if (data.due_date !== undefined) updateData.dueDate = data.due_date;
+
       // update the task
       const updatedTask = await db
         .update(schema.tasks)
-        .set({
-          ...data,
-          updatedAt: new Date().toISOString(),
-        })
-
+        .set(updateData)
         .where(eq(schema.tasks.id, id))
         .returning();
 

@@ -3,7 +3,7 @@
 import React from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Clock, University } from "lucide-react";
+import { Clock, University, Calendar } from "lucide-react";
 import type { SimpleTask } from "./actions/get-tasks";
 
 interface TaskCardProps {
@@ -37,6 +37,28 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
       month: "short",
       day: "numeric",
     });
+  };
+
+  // Format due date with year if needed
+  const formatDueDate = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const isThisYear = date.getFullYear() === now.getFullYear();
+
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      ...(isThisYear ? {} : { year: "numeric" }),
+    });
+  };
+
+  // Check if due date is overdue
+  const isOverdue = (dateString: string) => {
+    const dueDate = new Date(dateString);
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    dueDate.setHours(0, 0, 0, 0);
+    return dueDate < now && task.status !== "completed";
   };
 
   return (
@@ -73,6 +95,23 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
         <div className="text-xs text-blue-600 font-medium mb-3">
           {task.task_type?.name || "No type"}
         </div>
+
+        {/* Due date */}
+        {task.dueDate && (
+          <div
+            className={`flex items-center text-xs mb-3 ${
+              isOverdue(task.dueDate)
+                ? "text-red-600 font-medium"
+                : "text-muted-foreground"
+            }`}
+          >
+            <Calendar className="h-3 w-3 mr-1" />
+            <span>
+              {isOverdue(task.dueDate) ? "Overdue: " : "Due: "}
+              {formatDueDate(task.dueDate)}
+            </span>
+          </div>
+        )}
 
         {/* Bottom section */}
         <div className="flex items-center justify-between">

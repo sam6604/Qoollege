@@ -16,6 +16,7 @@ export interface SimpleTask {
   assigned_to: string | null;
   assigned_by: string;
   university_id: string | null;
+  dueDate?: string | null;
   created_at: string;
   updated_at: string;
   task_type?: {
@@ -110,6 +111,7 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
         assigned_to: task.assignedTo,
         assigned_by: task.assignedBy,
         university_id: task.universityId,
+        dueDate: task.dueDate,
         created_at: task.createdAt,
         updated_at: task.updatedAt,
         task_type: taskTypeMap.get(task.typeId),

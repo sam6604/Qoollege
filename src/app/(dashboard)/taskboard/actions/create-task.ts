@@ -17,6 +17,7 @@ export interface CreateTaskData {
   status?: string;
   assigned_to?: string;
   university_id?: string;
+  due_date?: string;
 }
 
 export async function createTask(
@@ -93,6 +94,7 @@ export async function createTask(
           assignedBy: session.user.id,
           assignedTo: assignedTo,
           universityId: data.university_id || null,
+          dueDate: data.due_date || null,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
         })

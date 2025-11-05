@@ -1,8 +1,9 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Loader2, ChevronsUpDown, Check, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -31,8 +32,7 @@ import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { createTask } from "@/app/(dashboard)/taskboard/actions/create-task";
 import { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { CreateTaskSchema, createTaskSchema } from "@/types/create-task";
+import { CreateTaskSchema } from "@/types/create-task";
 import { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
 
@@ -53,6 +53,10 @@ export default function TaskboardFormPanel({
 }) {
   const router = useRouter();
 
+  const [dueDate, setDueDate] = useState<Date | null>(
+    task?.dueDate ? new Date(task.dueDate) : null
+  );
+
   const form = useForm<CreateTaskSchema>({
     defaultValues: {
       assigned_to: currentUserId,
@@ -60,6 +64,7 @@ export default function TaskboardFormPanel({
       title: task ? task.title : "",
       description: task ? task.description || "" : "",
       type_id: task ? task.type_id : "",
+      due_date: task?.dueDate || undefined,
     },
   });
   const {
@@ -72,21 +77,25 @@ export default function TaskboardFormPanel({
   // Update form values when task prop changes
   useEffect(() => {
     if (task && open) {
+      setDueDate(task.dueDate ? new Date(task.dueDate) : null);
       reset({
         title: task.title,
         description: task.description || "",
         type_id: task.type_id,
         assigned_to: currentUserId,
         status: task.status || "pending",
+        due_date: task.dueDate || undefined,
       });
     } else if (!task && open) {
       // Reset to empty form when creating new task
+      setDueDate(null);
       reset({
         title: "",
         description: "",
         type_id: "",
         assigned_to: currentUserId,
         status: "pending",
+        due_date: undefined,
       });
     }
   }, [task, open, reset, currentUserId]);
@@ -101,18 +110,17 @@ export default function TaskboardFormPanel({
       return;
     }
     try {
+      const taskData = {
+        ...values,
+        title: values.title.trim(),
+        description: values.description.trim(),
+        due_date: dueDate ? dueDate.toISOString() : undefined,
+      };
+
       const result: CreateTaskResult =
         task && task.id
-          ? await updateTask(task.id, {
-              ...values,
-              title: values.title.trim(),
-              description: values.description.trim(),
-            })
-          : await createTask({
-              ...values,
-              title: values.title.trim(),
-              description: values.description.trim(),
-            });
+          ? await updateTask(task.id, taskData)
+          : await createTask(taskData);
 
       if (result.success) {
         toast.success(`Task ${task ? "updated" : "created"} successfully`);
@@ -234,6 +242,23 @@ export default function TaskboardFormPanel({
                 </Command>
               </PopoverContent>
             </Popover>
+          </div>
+
+          <div className="space-y-2 px-2">
+            <Label htmlFor="dueDate">Due Date</Label>
+            <DatePicker
+              selectedDate={dueDate}
+              setDateFn={(date) => {
+                setDueDate(date);
+                form.setValue("due_date", date.toISOString());
+              }}
+              startYear={new Date().getFullYear()}
+              endYear={new Date().getFullYear() + 10}
+              className="w-full"
+            />
+            <p className="text-xs text-muted-foreground">
+              Optional: Set a due date for this task
+            </p>
           </div>
 
           <div className="space-y-2 px-2">
