@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDown, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,11 @@ import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
 import toast from "react-hot-toast";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 
 // Constants for dropdown options
 const STATES = [
@@ -164,7 +169,9 @@ export default function GeographyTab({
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">Personal Preferences</h2>
+        <h2 className="text-xl font-semibold">
+          Personal Preferences
+        </h2>
         <Button
           className="rounded-full"
           onClick={onSave}
@@ -181,6 +188,14 @@ export default function GeographyTab({
           )}
         </Button>
       </div>
+
+      <Alert>
+        <Info className="h-4 w-4" />
+        {/* <AlertTitle>Optional Preferences</AlertTitle> */}
+        <AlertDescription>
+        These preferences are optional. If you choose not to select any, they won’t be factored into your recommendations.
+        </AlertDescription>
+      </Alert>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
