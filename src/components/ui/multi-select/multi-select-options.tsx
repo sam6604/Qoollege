@@ -79,39 +79,17 @@ export const MultiSelectOptions: React.FC<MultiSelectOptionsProps> = ({
                 <CommandEmpty>
                     {emptyIndicator || "No results found."}
                 </CommandEmpty>{" "}
-                {!hideSelectAll && !searchValue && (
-                    <CommandGroup>
+                <CommandGroup>
+                    {selectedValues.length > 0 && (
+                        <div className=" space y-2">
                         <CommandItem
-                            key="all"
-                            onSelect={onToggleAll}
-                            role="option"
-                            aria-selected={
-                                selectedValues.length ===
-                                getAllOptions().filter((opt) => !opt.disabled).length
-                            }
-                            aria-label={`Select all ${getAllOptions().length} options`}
-                            className="cursor-pointer">
-                            <div
-                                className={cn(
-                                    "mr-2 flex h-4 w-4 items-center justify-center rounded-sm border border-primary",
-                                    selectedValues.length ===
-                                        getAllOptions().filter((opt) => !opt.disabled).length
-                                        ? "bg-primary text-primary-foreground"
-                                        : "opacity-50 [&_svg]:invisible"
-                                )}
-                                aria-hidden="true">
-                                <CheckIcon className="h-4 w-4" />
-                            </div>
-                            <span>
-                                (Select All
-                                {getAllOptions().length > 20
-                                    ? ` - ${getAllOptions().length} options`
-                                    : ""}
-                                )
-                            </span>
+                            onSelect={onClear}
+                            className="text-sm text-red-600"                        >
+                            Clear Selection
                         </CommandItem>
-                    </CommandGroup>
-                )}
+                        </div>
+                    )}
+                </CommandGroup>
                 {isGroupedOptions(filteredOptions) ? (
                     filteredOptions.map((group) => (
                         <CommandGroup key={group.heading} heading={group.heading}>
@@ -196,28 +174,7 @@ export const MultiSelectOptions: React.FC<MultiSelectOptionsProps> = ({
                     </CommandGroup>
                 )}
                 <CommandSeparator />
-                <CommandGroup>
-                    <div className="flex items-center justify-between">
-                        {selectedValues.length > 0 && (
-                            <>
-                                <CommandItem
-                                    onSelect={onClear}
-                                    className="flex-1 justify-center cursor-pointer">
-                                    Clear
-                                </CommandItem>
-                                <Separator
-                                    orientation="vertical"
-                                    className="flex min-h-6 h-full"
-                                />
-                            </>
-                        )}
-                        <CommandItem
-                            onSelect={onClose}
-                            className="flex-1 justify-center cursor-pointer max-w-full">
-                            Close
-                        </CommandItem>
-                    </div>
-                </CommandGroup>
+                
             </CommandList>
         </Command>
     );

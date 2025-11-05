@@ -182,7 +182,7 @@ export default function GeographyTab({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="state" className="text-sm font-medium">
-            Preferred State
+            Preferred States
           </Label>
           <MultiSelect
             options={STATES}
