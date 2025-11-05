@@ -96,7 +96,8 @@ export const MultiSelectTrigger = React.forwardRef<
                         responsiveSettings.compactMode && "min-h-8 text-sm",
                         screenSize === "mobile" && "min-h-12 text-base",
                         disabled && "opacity-50 cursor-not-allowed",
-                        className
+                        className,
+                        "transition-all duration-300 ease-in-out"
                     )}
                     style={{
                         ...widthConstraints,
@@ -194,7 +195,7 @@ export const MultiSelectTrigger = React.forwardRef<
                                                         }
                                                     }}
                                                     aria-label={`Remove ${option.label} from selection`}
-                                                    className="ml-2 h-4 w-4 cursor-pointer hover:bg-white/20 rounded-sm p-0.5 -m-0.5 focus:outline-none focus:ring-1 focus:ring-white/50">
+                                                    className="ml-2 h-4 w-4 flex items-center justify-center cursor-pointer hover:bg-white/20 rounded-sm p-0 focus:outline-none focus:ring-1 focus:ring-white/50">
                                                     <XCircle
                                                         className={cn(
                                                             "h-3 w-3",

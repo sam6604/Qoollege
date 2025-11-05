@@ -191,8 +191,8 @@ export default function GeographyTab({
               updatePreferences("geography", "state", value);
             }}
             placeholder="Select states..."
-            maxCount={5}
-            className="h-15 rounded-md"
+            maxCount={2}
+            className="min-h-10 h-auto rounded-md"
             animationConfig={{
               badgeAnimation: "fade",
               popoverAnimation: "scale",
