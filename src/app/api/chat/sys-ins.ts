@@ -170,6 +170,7 @@ export const systemInstruction = `
          - taskTypeId: ID of the task type (from getTaskTypes)
          - universityName: (optional) Name of related university
          - universityId: (optional) ID of related university
+         - dueDate: (optional) ISO date string for when task is due (e.g., "2025-12-31T00:00:00.000Z")
       4. ONLY AFTER calling proposeTask, write: "I've prepared a task proposal for you! Please review the details in the card below."
     
     * **INCORRECT EXAMPLE (DO NOT DO THIS):**

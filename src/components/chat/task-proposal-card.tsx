@@ -27,6 +27,7 @@ export interface TaskProposalData {
   category: string;
   universityName?: string;
   status?: string;
+  dueDate?: string;
 }
 
 interface TaskProposalCardProps {
@@ -103,6 +104,22 @@ export function TaskProposalCard({
             </div>
             <p className="text-sm text-foreground pl-6">
               {task.universityName}
+            </p>
+          </div>
+        )}
+
+        {task.dueDate && (
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+              <Clock className="h-4 w-4" />
+              Due Date
+            </div>
+            <p className="text-sm text-foreground pl-6">
+              {new Date(task.dueDate).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              })}
             </p>
           </div>
         )}
