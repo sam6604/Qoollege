@@ -1,7 +1,7 @@
 // client component for admin to manage piqs
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
@@ -62,8 +62,8 @@ export default function PIQsListClient({
   initialPiqs,
 }: PIQsListClientProps) {
   const router = useRouter();
-  const [piqs, setPiqs] = useState<PIQ[]>(initialPiqs);
   const [searchTerm, setSearchTerm] = useState("");
+  const MIN_QUESTION_LENGTH = 3;
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingPiq, setEditingPiq] = useState<PIQ | null>(null);
@@ -83,20 +83,15 @@ export default function PIQsListClient({
   // Key-value pairs for extra_data
   const [keyValuePairs, setKeyValuePairs] = useState<KeyValuePair[]>([]);
 
-  // Sync piqs state when initialPiqs prop changes (after router.refresh())
-  useEffect(() => {
-    setPiqs(initialPiqs);
-  }, [initialPiqs]);
-
   // Filter PIQs based on debounced search term
   const filteredPiqs = useMemo(() => {
     if (!debouncedSearchTerm.trim()) {
-      return piqs;
+      return initialPiqs; // Use initialPiqs directly
     }
-    return piqs.filter((piq) =>
+    return initialPiqs.filter((piq) => // Use initialPiqs directly
       piq.question.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
     );
-  }, [debouncedSearchTerm, piqs]);
+  }, [debouncedSearchTerm, initialPiqs]); // Depend on initialPiqs instead of piqs
 
   // Copy all PIQ questions to clipboard
   const handleCopyAll = async () => {
@@ -132,6 +127,9 @@ export default function PIQsListClient({
   const keyValuePairsToExtraData = (
     pairs: KeyValuePair[]
   ): Record<string, any> => {
+    const ALLOWED_EXTRA_DATA_KEYS = ['category', 'difficulty', 'priority', 'tags', 'metadata'];
+    const isValidKey = (key: string) => ALLOWED_EXTRA_DATA_KEYS.includes(key);
+    
     const result: Record<string, any> = {};
     pairs.forEach((pair) => {
       const trimmedKey = pair.key.trim();
@@ -141,9 +139,9 @@ export default function PIQsListClient({
         return;
       }
 
-      // Validate key: prevent prototype pollution and ensure reasonable length
-      if (trimmedKey.startsWith("__proto__") || trimmedKey.startsWith("constructor") || trimmedKey.length > 200) {
-        return;
+      // Validate key: only allow whitelisted keys
+      if (!isValidKey(trimmedKey)) {
+        return; // Skip invalid keys
       }
 
       // Try to parse as JSON, otherwise store as string
@@ -207,6 +205,7 @@ export default function PIQsListClient({
     e.preventDefault();
 
     try {
+      const MIN_QUESTION_LENGTH = 3;
       if (editingPiq) {
         // Edit mode - single PIQ update
         const result = await updatePIQ(editingPiq.id, formData);
@@ -222,7 +221,7 @@ export default function PIQsListClient({
         const questions = bulkQuestions
           .split("\n")
           .map((q) => q.trim())
-          .filter((q) => q.length > 3); // At least 4 characters for a meaningful question
+          .filter((q) => q.length > MIN_QUESTION_LENGTH); // At least 4 characters for a meaningful question
 
         if (questions.length === 0) {
           toast.error("Please enter at least one valid question");
@@ -425,7 +424,7 @@ What are your career aspirations and how will this program help you achieve them
                           bulkQuestions
                             .split("\n")
                             .map((q) => q.trim())
-                            .filter((q) => q.length > 3).length
+                            .filter((q) => q.length > MIN_QUESTION_LENGTH).length
                         }{" "}
                         valid questions detected.
                       </span>

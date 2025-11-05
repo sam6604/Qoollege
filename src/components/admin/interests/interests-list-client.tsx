@@ -1,7 +1,7 @@
 // client component to manage interests in the admin panel
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,11 +43,16 @@ export default function InterestsListClient({
 }: InterestsListClientProps) {
   const router = useRouter();
   const [interests, setInterests] = useState<Interest[]>(initialInterests);
+  
+  // Track the last synced initialInterests to prevent unnecessary updates
+  const lastSyncedRef = useRef<Interest[]>(initialInterests);
 
   // Sync interests state when initialInterests prop changes (after router.refresh())
   useEffect(() => {
-    if(!areValuesEqual(interests, initialInterests)) {
+    // Only update if the actual content has changed, not just the reference
+    if (!areValuesEqual(lastSyncedRef.current, initialInterests)) {
       setInterests(initialInterests);
+      lastSyncedRef.current = initialInterests;
     }
   }, [initialInterests]);
   const [newInterestName, setNewInterestName] = useState("");
