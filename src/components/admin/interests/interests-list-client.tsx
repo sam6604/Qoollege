@@ -32,6 +32,7 @@ import {
   deleteInterest,
   type Interest,
 } from "@/lib/actions/admin/interests";
+import { areValuesEqual } from "@/lib/utils/history-helpers";
 
 interface InterestsListClientProps {
   initialInterests: Interest[];
@@ -45,7 +46,9 @@ export default function InterestsListClient({
 
   // Sync interests state when initialInterests prop changes (after router.refresh())
   useEffect(() => {
-    setInterests(initialInterests);
+    if(!areValuesEqual(interests, initialInterests)) {
+      setInterests(initialInterests);
+    }
   }, [initialInterests]);
   const [newInterestName, setNewInterestName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);

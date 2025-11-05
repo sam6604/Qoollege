@@ -24,10 +24,15 @@ export default async function InterestsManagementPage() {
   const interests = result.data ?? [];
 
   return (
-    <Suspense fallback={<div className="flex justify-center items-center min-h-[400px]">
-            <Loader2 className="h-6 w-6 text-primary animate-spin" />
-          </div>}>
-      <InterestsListClient initialInterests={interests} />
-    </Suspense>
+  <Suspense
+    fallback={
+      <div className="flex justify-center items-center min-h-[400px]">
+        <Loader2 className="h-6 w-6 text-primary animate-spin" />
+      </div>
+    }
+  >
+    <InterestsListClient initialInterests={interests} />
+  </Suspense>
+
   );
 }

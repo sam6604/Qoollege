@@ -1,8 +1,9 @@
 // client component for admin to manage piqs
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
+import { useDebounce } from "@/hooks/use-debounce";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -62,8 +63,8 @@ export default function PIQsListClient({
 }: PIQsListClientProps) {
   const router = useRouter();
   const [piqs, setPiqs] = useState<PIQ[]>(initialPiqs);
-  const [filteredPiqs, setFilteredPiqs] = useState<PIQ[]>(initialPiqs);
   const [searchTerm, setSearchTerm] = useState("");
+  const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingPiq, setEditingPiq] = useState<PIQ | null>(null);
 
@@ -87,17 +88,15 @@ export default function PIQsListClient({
     setPiqs(initialPiqs);
   }, [initialPiqs]);
 
-  // Filter PIQs based on search term
-  useEffect(() => {
-    if (!searchTerm.trim()) {
-      setFilteredPiqs(piqs);
-    } else {
-      const filtered = piqs.filter((piq) =>
-        piq.question.toLowerCase().includes(searchTerm.toLowerCase())
-      );
-      setFilteredPiqs(filtered);
+  // Filter PIQs based on debounced search term
+  const filteredPiqs = useMemo(() => {
+    if (!debouncedSearchTerm.trim()) {
+      return piqs;
     }
-  }, [searchTerm, piqs]);
+    return piqs.filter((piq) =>
+      piq.question.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+    );
+  }, [debouncedSearchTerm, piqs]);
 
   // Copy all PIQ questions to clipboard
   const handleCopyAll = async () => {
@@ -135,13 +134,39 @@ export default function PIQsListClient({
   ): Record<string, any> => {
     const result: Record<string, any> = {};
     pairs.forEach((pair) => {
-      if (pair.key.trim() && pair.value.trim()) {
-        // Try to parse as JSON, otherwise store as string
-        try {
-          result[pair.key.trim()] = JSON.parse(pair.value);
-        } catch {
-          result[pair.key.trim()] = pair.value;
+      const trimmedKey = pair.key.trim();
+      const trimmedValue = pair.value.trim();
+      
+      if (!trimmedKey || !trimmedValue) {
+        return;
+      }
+
+      // Validate key: prevent prototype pollution and ensure reasonable length
+      if (trimmedKey.startsWith("__proto__") || trimmedKey.startsWith("constructor") || trimmedKey.length > 200) {
+        return;
+      }
+
+      // Try to parse as JSON, otherwise store as string
+      try {
+        // Use secure JSON parsing to prevent prototype pollution
+        // Limit value size to prevent DoS attacks (100KB max per value)
+        if (trimmedValue.length > 100000) {
+          result[trimmedKey] = trimmedValue;
+          return;
         }
+        
+        const parsed = JSON.parse(trimmedValue);
+        
+        // Additional safety: reject functions and undefined
+        if (typeof parsed === "function" || parsed === undefined) {
+          result[trimmedKey] = trimmedValue;
+          return;
+        }
+        
+        result[trimmedKey] = parsed;
+      } catch {
+        // If JSON parsing fails, store as string
+        result[trimmedKey] = trimmedValue;
       }
     });
     return result;

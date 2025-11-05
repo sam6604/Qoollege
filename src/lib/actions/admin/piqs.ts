@@ -9,6 +9,7 @@ import { tryCatch } from "@/lib/try-catch";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import getUserServer from "@/utils/get-user-server";
+import { sanitizeExtraData } from "@/lib/utils/data-sanitization";
 
 export interface PIQ {
   id: string;
@@ -98,7 +99,7 @@ export async function createPIQ(data: CreatePIQRequest) {
           question: data.question.trim(),
           wordLimit: data.word_limit || null,
           isActive: data.is_active,
-          extraData: data.extra_data || {},
+          extraData: sanitizeExtraData(data.extra_data || {}),
           universityId: null,
           programId: null,
           createdAt: new Date().toISOString(),
@@ -167,7 +168,7 @@ export async function createBulkPIQs(
               question: question,
               wordLimit: config.word_limit || null,
               isActive: config.is_active,
-              extraData: config.extra_data || {},
+              extraData: sanitizeExtraData(config.extra_data || {}),
               universityId: null,
               programId: null,
               createdAt: new Date().toISOString(),
@@ -235,7 +236,7 @@ export async function updatePIQ(id: string, data: CreatePIQRequest) {
           question: data.question.trim(),
           wordLimit: data.word_limit || null,
           isActive: data.is_active,
-          extraData: data.extra_data || {},
+          extraData: sanitizeExtraData(data.extra_data || {}),
         })
         .where(eq(schema.piqs.id, id))
         .returning();
@@ -288,3 +289,4 @@ export async function deletePIQ(id: string) {
     })()
   );
 }
+
