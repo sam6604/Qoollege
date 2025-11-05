@@ -131,16 +131,6 @@ export function TasksClient({
     return colors[Math.abs(hash) % colors.length];
   };
 
-  const handleTaskUpdate = useCallback((taskId: string, newStatus: string) => {
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === taskId
-          ? { ...task, status: newStatus, updated_at: new Date().toISOString() }
-          : task
-      )
-    );
-  }, []);
-
   const handleCreateDefaultTasks = async () => {
     setIsCreatingDefaultTasks(true);
 
@@ -190,36 +180,6 @@ export function TasksClient({
       toast.error("Failed to create default tasks");
     } finally {
       setIsCreatingDefaultTasks(false);
-    }
-  };
-
-  const getGradeName = (grade: number) => {
-    switch (grade) {
-      case 9:
-        return "9th Grade (Freshman)";
-      case 10:
-        return "10th Grade (Sophomore)";
-      case 11:
-        return "11th Grade (Junior)";
-      case 12:
-        return "12th Grade (Senior)";
-      default:
-        return `Grade ${grade}`;
-    }
-  };
-
-  const getTaskDescription = (grade: number) => {
-    switch (grade) {
-      case 9:
-        return "foundational tasks like career exploration, study habits, athletic skill development, and college research.";
-      case 10:
-        return "test preparation, AP/IB course planning, resume building, and athletic recruitment activities.";
-      case 11:
-        return "official SAT/ACT testing, college visits, recommendation letters, and serious athletic recruitment.";
-      case 12:
-        return "college applications, financial aid forms, final decisions, and graduation preparation.";
-      default:
-        return "grade-appropriate college preparation tasks.";
     }
   };
 
