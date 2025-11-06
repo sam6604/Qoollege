@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useTransition } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,6 +35,7 @@ import { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
 import { CreateTaskSchema } from "@/types/create-task";
 import { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
+import { updateTaskStatus } from "@/app/(dashboard)/taskboard/actions/update-task-status";
 import { TaskCommentsSection } from "./task-comments-section";
 
 export default function TaskboardFormPanel({
@@ -53,6 +54,7 @@ export default function TaskboardFormPanel({
   currentUserId: string;
 }) {
   const router = useRouter();
+  const [isPending, startTransition] = useTransition();
 
   const [dueDate, setDueDate] = useState<Date | null>(
     task?.dueDate ? new Date(task.dueDate) : null
@@ -74,6 +76,7 @@ export default function TaskboardFormPanel({
     handleSubmit,
     reset,
   } = form;
+  console.log(task);
 
   // Update form values when task prop changes
   useEffect(() => {
@@ -131,7 +134,7 @@ export default function TaskboardFormPanel({
           description: "",
           type_id: "",
           assigned_to: currentUserId,
-          status: "pending",
+          status: task ? task.status : "pending",
         });
         router.refresh();
       } else {
@@ -145,16 +148,57 @@ export default function TaskboardFormPanel({
     }
   });
 
+  const handleMarkAsCompleted = () => {
+    if (!task) return;
+
+    startTransition(async () => {
+      try {
+        const result = await updateTaskStatus(task.id, "completed");
+
+        if (result.success) {
+          toast.success("Task marked as completed!");
+          setOpen(false);
+          router.refresh();
+        } else {
+          toast.error(result.error || "Failed to update task status");
+        }
+      } catch (error) {
+        console.error("Error updating task status:", error);
+        toast.error("Failed to update task status");
+      }
+    });
+  };
+
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetContent className="w-full sm:w-[540px] sm:max-w-[540px] flex flex-col">
         <SheetHeader>
-          <SheetTitle>{task ? "Edit Task" : "Create New Task"}</SheetTitle>
-          <SheetDescription>
-            {task
-              ? "Edit the details of your task."
-              : "Create a new task for yourself to track your goals and progress."}
-          </SheetDescription>
+          <div className="flex items-center justify-between">
+            <div className="flex-1">
+              <SheetTitle>{task ? "Edit Task" : "Create New Task"}</SheetTitle>
+              <SheetDescription>
+                {task
+                  ? "Edit the details of your task."
+                  : "Create a new task for yourself to track your goals and progress."}
+              </SheetDescription>
+            </div>
+            {task && task.status.toLowerCase() === "pending" && (
+              <Button
+                onClick={handleMarkAsCompleted}
+                disabled={isPending}
+                size="sm"
+                className="flex items-center gap-2 ml-4"
+                variant="outline"
+              >
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+                {isPending ? "Updating..." : "Mark Complete"}
+              </Button>
+            )}
+          </div>
         </SheetHeader>
 
         <div className="grow overflow-y-auto pr-4 space-y-4 py-4">
@@ -264,7 +308,12 @@ export default function TaskboardFormPanel({
 
           <div className="space-y-2 px-2">
             <Label htmlFor="status">Status</Label>
-            <Input id="status" value="pending" disabled className="bg-muted" />
+            <Input
+              id="status"
+              {...register("status")}
+              disabled
+              className="bg-muted"
+            />
             <p className="text-xs text-muted-foreground">
               New tasks are automatically set to pending status
             </p>
