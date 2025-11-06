@@ -86,12 +86,6 @@ const STATES = [
   { value: "PR", label: "Puerto Rico" },
 ];
 
-const URBAN_RURAL_OPTIONS = [
-  { value: "Urban", label: "Urban" },
-  { value: "Suburban", label: "Suburban" },
-  { value: "Rural", label: "Rural" },
-];
-
 const CAMPUS_SETTING_OPTIONS = [
   { value: "Urban", label: "Urban" },
   { value: "Suburban", label: "Suburban" },
@@ -129,6 +123,8 @@ interface GeographyTabProps {
 }
 
 const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
+const STATE_DISPLAY_LIMIT = 2;
+const STATE_SELECTION_LIMIT = 5;
 
 export default function GeographyTab({
   preferences,
@@ -214,8 +210,8 @@ export default function GeographyTab({
               updatePreferences("geography", "state", value);
             }}
             placeholder="Select states..."
-            maxCount={2}
-            maxSelections={5}
+            maxCount={STATE_DISPLAY_LIMIT}
+            maxSelections={STATE_SELECTION_LIMIT}
             onValidationError={setStateValidationError}
             className="min-h-10 h-auto rounded-md"
             animationConfig={{

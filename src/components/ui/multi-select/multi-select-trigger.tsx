@@ -8,6 +8,23 @@ import { PopoverTrigger } from "@/components/ui/popover";
 import type { MultiSelectOption, AnimationConfig } from "./multi-select";
 import type { VariantProps } from "class-variance-authority";
 
+// Helper function to create badge style - moved outside component to avoid recreation
+const createBadgeStyle = (
+    animation: number,
+    customStyle?: { badgeColor?: string; gradient?: string }
+): React.CSSProperties => {
+    return {
+        animationDuration: `${animation}s`,
+        ...(customStyle?.badgeColor && {
+            backgroundColor: customStyle.badgeColor,
+        }),
+        ...(customStyle?.gradient && {
+            background: customStyle.gradient,
+            color: "white",
+        }),
+    };
+};
+
 interface MultiSelectTriggerProps {
     selectedValues: string[];
     variant?: "default" | "secondary" | "destructive" | "inverted" | null;
@@ -129,16 +146,7 @@ export const MultiSelectTrigger = React.forwardRef<
                                         if (!option) {
                                             return null;
                                         }
-                                        const badgeStyle: React.CSSProperties = {
-                                            animationDuration: `${animation}s`,
-                                            ...(customStyle?.badgeColor && {
-                                                backgroundColor: customStyle.badgeColor,
-                                            }),
-                                            ...(customStyle?.gradient && {
-                                                background: customStyle.gradient,
-                                                color: "white",
-                                            }),
-                                        };
+                                        const badgeStyle = createBadgeStyle(animation, customStyle);
                                         return (
                                             <Badge
                                                 key={value}
@@ -161,16 +169,26 @@ export const MultiSelectTrigger = React.forwardRef<
                                                     }s`,
                                                     animationDelay: `${animationConfig?.delay || 0}s`,
                                                 }}>
-                                                {IconComponent && !responsiveSettings.hideIcons && React.isValidElement(IconComponent) &&
-                                                    React.cloneElement(IconComponent as React.ReactElement<{ className?: string; style?: React.CSSProperties }>, {
-                                                        className: cn(
-                                                            "h-4 w-4 mr-2",
-                                                            responsiveSettings.compactMode && "h-3 w-3 mr-1",
-                                                            customStyle?.iconColor && "text-current"
-                                                        ),
-                                                        ...(customStyle?.iconColor && { style: { color: customStyle.iconColor } }),
-                                                    })
-                                                }
+                                                {IconComponent && !responsiveSettings.hideIcons && (
+                                                    React.isValidElement(IconComponent)
+                                                        ? React.cloneElement(IconComponent as React.ReactElement<{ className?: string; style?: React.CSSProperties }>, {
+                                                            className: cn(
+                                                                "h-4 w-4 mr-2",
+                                                                responsiveSettings.compactMode && "h-3 w-3 mr-1",
+                                                                customStyle?.iconColor && "text-current",
+                                                                (IconComponent as React.ReactElement<{ className?: string }>).props?.className
+                                                            ),
+                                                            ...(customStyle?.iconColor && { style: { color: customStyle.iconColor } }),
+                                                        })
+                                                        : React.createElement(IconComponent as React.ComponentType<{ className?: string; style?: React.CSSProperties }>, {
+                                                            className: cn(
+                                                                "h-4 w-4 mr-2",
+                                                                responsiveSettings.compactMode && "h-3 w-3 mr-1",
+                                                                customStyle?.iconColor && "text-current"
+                                                            ),
+                                                            ...(customStyle?.iconColor && { style: { color: customStyle.iconColor } }),
+                                                        })
+                                                )}
                                                 <span
                                                     className={cn(
                                                         screenSize === "mobile" && "truncate"
