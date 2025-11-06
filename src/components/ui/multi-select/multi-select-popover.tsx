@@ -76,6 +76,10 @@ export const MultiSelectPopover: React.FC<MultiSelectPopoverProps> = ({
                     role="listbox"
                     aria-multiselectable="true"
                     aria-label="Available options"
+                    side="bottom"
+                    sideOffset={4}
+                    collisionPadding={8}
+                    avoidCollisions={false}
                     className={cn(
                         "w-auto p-0",
                         getPopoverAnimationClass(),

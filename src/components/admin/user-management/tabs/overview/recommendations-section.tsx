@@ -167,7 +167,7 @@ export default function RecommendationsSection({ userId }: RecommendationsSectio
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm flex items-center gap-2">
             <GraduationCap className="h-4 w-4 text-blue-600" />
-            College Recommendations
+            College Recommendations&nbsp;
             {allRecommendationsData?.total_recommendations && (
               <Badge
                 variant="secondary"

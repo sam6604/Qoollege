@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { CheckIcon, ChevronsUpDown } from "lucide-react";
+import { CheckIcon, ChevronsUpDown, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
@@ -24,6 +24,11 @@ import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
 import toast from "react-hot-toast";
+import {
+  Alert,
+  AlertDescription,
+  AlertTitle,
+} from "@/components/ui/alert";
 
 // Constants for dropdown options
 const STATES = [
@@ -81,12 +86,6 @@ const STATES = [
   { value: "PR", label: "Puerto Rico" },
 ];
 
-const URBAN_RURAL_OPTIONS = [
-  { value: "Urban", label: "Urban" },
-  { value: "Suburban", label: "Suburban" },
-  { value: "Rural", label: "Rural" },
-];
-
 const CAMPUS_SETTING_OPTIONS = [
   { value: "Urban", label: "Urban" },
   { value: "Suburban", label: "Suburban" },
@@ -124,6 +123,8 @@ interface GeographyTabProps {
 }
 
 const stateMap = new Map(STATES.map((s) => [s.value, s.label]));
+const STATE_DISPLAY_LIMIT = 2;
+const STATE_SELECTION_LIMIT = 5;
 
 export default function GeographyTab({
   preferences,
@@ -133,6 +134,9 @@ export default function GeographyTab({
   isSaving,
   isReadOnly = false,
 }: GeographyTabProps) {
+  const [stateValidationError, setStateValidationError] = React.useState<
+    string | null
+  >(null);
   // Fetch local amenities using React Query
   // const { data: localAmenitiesOptions = [], isLoading: isFetchingAmenities } =
   //   useQuery({
@@ -161,7 +165,9 @@ export default function GeographyTab({
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">Personal Preferences</h2>
+        <h2 className="text-xl font-semibold">
+          Personal Preferences
+        </h2>
         <Button
           className="rounded-full"
           onClick={onSave}
@@ -179,11 +185,24 @@ export default function GeographyTab({
         </Button>
       </div>
 
+      <Alert>
+        <Info className="h-4 w-4" />
+        {/* <AlertTitle>Optional Preferences</AlertTitle> */}
+        <AlertDescription>
+        These preferences are optional. If you choose not to select any, they won’t be factored into your recommendations.
+        </AlertDescription>
+      </Alert>
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="state" className="text-sm font-medium">
-            Preferred State
+            Preferred States
           </Label>
+          {stateValidationError && (
+            <p className="text-sm font-medium text-destructive">
+              {stateValidationError}
+            </p>
+          )}
           <MultiSelect
             options={STATES}
             defaultValue={preferences.state || []}
@@ -191,8 +210,10 @@ export default function GeographyTab({
               updatePreferences("geography", "state", value);
             }}
             placeholder="Select states..."
-            maxCount={5}
-            className="h-15 rounded-md"
+            maxCount={STATE_DISPLAY_LIMIT}
+            maxSelections={STATE_SELECTION_LIMIT}
+            onValidationError={setStateValidationError}
+            className="min-h-10 h-auto rounded-md"
             animationConfig={{
               badgeAnimation: "fade",
               popoverAnimation: "scale",
