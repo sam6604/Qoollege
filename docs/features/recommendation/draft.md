@@ -1,3 +1,15 @@
+---
+**STATUS: SUPERSEDED**
+
+This draft has been superseded by the V2 Lite proposal. See:
+- 📄 [`EXECUTIVE_SUMMARY.md`](./EXECUTIVE_SUMMARY.md) - Quick overview
+- 📄 [`RECOMMENDATION_ENGINE_V2_LITE.md`](./RECOMMENDATION_ENGINE_V2_LITE.md) - Detailed V2 Lite proposal
+- 📄 [`VERSION_COMPARISON.md`](./VERSION_COMPARISON.md) - All versions compared
+
+**Original Draft Below** (kept for reference)
+
+---
+
 Executive Summary
 
 This report outlines the complete architectural blueprint for the Qoollege recommendation engine, designed to fulfill the platform's core "fit-first" philosophy. The user query specifies a system that de-emphasizes rankings in favor of a "student<>school fit" 1, while still providing a pragmatic, data-driven categorization of "Safe," "Target," and "Reach" schools. The definitions for these categories—particularly "Target" and "Reach"—require a system that not only classifies but also provides actionable, prescriptive guidance for student improvement.
