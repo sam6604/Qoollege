@@ -11,6 +11,10 @@ import { randomUUID } from "crypto";
 import getUserServer from "@/utils/get-user-server";
 import { sanitizeExtraData } from "@/lib/utils/data-sanitization";
 
+// Validation constants
+const MIN_PIQ_QUESTION_LENGTH = 3;
+const MAX_PIQ_QUESTION_LENGTH = 1000;
+
 export interface PIQ {
   id: string;
   question: string;
@@ -87,8 +91,12 @@ export async function createPIQ(data: CreatePIQRequest) {
       await checkAdminPermissions();
 
       // Validate input
-      if (!data.question || data.question.trim().length === 0) {
-        throw new Error("Question is required");
+      const trimmedQuestion = data.question.trim();
+      if (!trimmedQuestion || trimmedQuestion.length < MIN_PIQ_QUESTION_LENGTH) {
+        throw new Error(`Question must be at least ${MIN_PIQ_QUESTION_LENGTH} characters long`);
+      }
+      if (trimmedQuestion.length > MAX_PIQ_QUESTION_LENGTH) {
+        throw new Error(`Question must be no more than ${MAX_PIQ_QUESTION_LENGTH} characters long`);
       }
 
       // Create new PIQ
@@ -96,7 +104,7 @@ export async function createPIQ(data: CreatePIQRequest) {
         .insert(schema.piqs)
         .values({
           id: randomUUID(),
-          question: data.question.trim(),
+          question: trimmedQuestion,
           wordLimit: data.word_limit || null,
           isActive: data.is_active,
           extraData: sanitizeExtraData(data.extra_data || {}),
@@ -142,13 +150,13 @@ export async function createBulkPIQs(
         throw new Error("At least one question is required");
       }
 
-      // Filter out empty or very short questions
+      // Filter out empty or invalid questions
       const validQuestions = questions
         .map((q) => q.trim())
-        .filter((q) => q.length > 3);
+        .filter((q) => q.length >= MIN_PIQ_QUESTION_LENGTH && q.length <= MAX_PIQ_QUESTION_LENGTH);
 
       if (validQuestions.length === 0) {
-        throw new Error("Please provide at least one valid question");
+        throw new Error(`Please provide at least one valid question (${MIN_PIQ_QUESTION_LENGTH}-${MAX_PIQ_QUESTION_LENGTH} characters)`);
       }
 
       const results: BulkPIQResult = {
@@ -242,8 +250,12 @@ export async function updatePIQ(id: string, data: CreatePIQRequest) {
       await checkAdminPermissions();
 
       // Validate input
-      if (!data.question || data.question.trim().length === 0) {
-        throw new Error("Question is required");
+      const trimmedQuestion = data.question.trim();
+      if (!trimmedQuestion || trimmedQuestion.length < MIN_PIQ_QUESTION_LENGTH) {
+        throw new Error(`Question must be at least ${MIN_PIQ_QUESTION_LENGTH} characters long`);
+      }
+      if (trimmedQuestion.length > MAX_PIQ_QUESTION_LENGTH) {
+        throw new Error(`Question must be no more than ${MAX_PIQ_QUESTION_LENGTH} characters long`);
       }
 
       // Check if PIQ exists and is standalone
@@ -267,7 +279,7 @@ export async function updatePIQ(id: string, data: CreatePIQRequest) {
       const updatedPIQ = await db
         .update(schema.piqs)
         .set({
-          question: data.question.trim(),
+          question: trimmedQuestion,
           wordLimit: data.word_limit || null,
           isActive: data.is_active,
           extraData: sanitizeExtraData(data.extra_data || {}),

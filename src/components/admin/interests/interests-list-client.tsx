@@ -1,7 +1,7 @@
 // client component to manage interests in the admin panel
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -32,7 +32,10 @@ import {
   deleteInterest,
   type Interest,
 } from "@/lib/actions/admin/interests";
-import { areValuesEqual } from "@/lib/utils/history-helpers";
+
+// Validation constants (must match server-side constants)
+const MIN_INTEREST_NAME_LENGTH = 2;
+const MAX_INTEREST_NAME_LENGTH = 255;
 
 interface InterestsListClientProps {
   initialInterests: Interest[];
@@ -42,19 +45,6 @@ export default function InterestsListClient({
   initialInterests,
 }: InterestsListClientProps) {
   const router = useRouter();
-  const [interests, setInterests] = useState<Interest[]>(initialInterests);
-  
-  // Track the last synced initialInterests to prevent unnecessary updates
-  const lastSyncedRef = useRef<Interest[]>(initialInterests);
-
-  // Sync interests state when initialInterests prop changes (after router.refresh())
-  useEffect(() => {
-    // Only update if the actual content has changed, not just the reference
-    if (!areValuesEqual(lastSyncedRef.current, initialInterests)) {
-      setInterests(initialInterests);
-      lastSyncedRef.current = initialInterests;
-    }
-  }, [initialInterests, initialInterests.length]);
   const [newInterestName, setNewInterestName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
@@ -68,10 +58,20 @@ export default function InterestsListClient({
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newInterestName.trim()) return;
+    const trimmedName = newInterestName.trim();
+    if (!trimmedName) return;
+    
+    if (trimmedName.length < MIN_INTEREST_NAME_LENGTH) {
+      toast.error(`Interest name must be at least ${MIN_INTEREST_NAME_LENGTH} characters long`);
+      return;
+    }
+    if (trimmedName.length > MAX_INTEREST_NAME_LENGTH) {
+      toast.error(`Interest name must be no more than ${MAX_INTEREST_NAME_LENGTH} characters long`);
+      return;
+    }
 
     setIsCreating(true);
-    const result = await createInterest(newInterestName.trim());
+    const result = await createInterest(trimmedName);
 
     if (result.error || !result.data) {
       toast.error(result.error?.message || "Failed to create interest");
@@ -93,10 +93,22 @@ export default function InterestsListClient({
 
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingName.trim() || !editingId) return;
+    if (!editingId) return;
+    
+    const trimmedName = editingName.trim();
+    if (!trimmedName) return;
+    
+    if (trimmedName.length < MIN_INTEREST_NAME_LENGTH) {
+      toast.error(`Interest name must be at least ${MIN_INTEREST_NAME_LENGTH} characters long`);
+      return;
+    }
+    if (trimmedName.length > MAX_INTEREST_NAME_LENGTH) {
+      toast.error(`Interest name must be no more than ${MAX_INTEREST_NAME_LENGTH} characters long`);
+      return;
+    }
 
     setIsUpdating(true);
-    const result = await updateInterest(editingId, editingName.trim());
+    const result = await updateInterest(editingId, trimmedName);
 
     if (result.error || !result.data) {
       toast.error(result.error?.message || "Failed to update interest");
@@ -141,9 +153,15 @@ export default function InterestsListClient({
   };
 
   // Filter interests based on search query
-  const filteredInterests = interests.filter((interest) =>
-    interest.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Use initialInterests directly (simplified state management, similar to piqs-list-client)
+  const filteredInterests = useMemo(() => {
+    if (!searchQuery.trim()) {
+      return initialInterests;
+    }
+    return initialInterests.filter((interest) =>
+      interest.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [searchQuery, initialInterests]);
 
   return (
     <TooltipProvider>
@@ -182,7 +200,14 @@ export default function InterestsListClient({
                     onChange={(e) => setNewInterestName(e.target.value)}
                     placeholder="e.g., Theater & Drama"
                     className="mt-1"
+                    maxLength={MAX_INTEREST_NAME_LENGTH}
                   />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {newInterestName.length}/{MAX_INTEREST_NAME_LENGTH} characters
+                    {newInterestName.trim().length < MIN_INTEREST_NAME_LENGTH && newInterestName.trim().length > 0 && (
+                      <span className="text-destructive"> (minimum {MIN_INTEREST_NAME_LENGTH} characters)</span>
+                    )}
+                  </p>
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -239,11 +264,11 @@ export default function InterestsListClient({
               {searchQuery ? (
                 <>
                   Search Results ({filteredInterests.length}
-                  {filteredInterests.length !== interests.length &&
-                    ` of ${interests.length}`})
+                  {filteredInterests.length !== initialInterests.length &&
+                    ` of ${initialInterests.length}`})
                 </>
               ) : (
-                `Current Interests (${interests.length})`
+                `Current Interests (${initialInterests.length})`
               )}
             </CardTitle>
             {searchQuery && (
@@ -253,7 +278,7 @@ export default function InterestsListClient({
             )}
           </CardHeader>
           <CardContent>
-            {interests.length === 0 ? (
+            {initialInterests.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <p>No interests found. Add some interests to get started.</p>
               </div>
@@ -288,6 +313,7 @@ export default function InterestsListClient({
                               value={editingName}
                               onChange={(e) => setEditingName(e.target.value)}
                               className="flex-1"
+                              maxLength={MAX_INTEREST_NAME_LENGTH}
                             />
                             <div className="flex gap-1">
                               <Tooltip>

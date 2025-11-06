@@ -48,7 +48,11 @@ import {
   type CreatePIQRequest,
   type BulkPIQResult,
 } from "@/lib/actions/admin/piqs";
-import { safeJsonParse } from "@/lib/utils/data-sanitization";
+import { sanitizeExtraData } from "@/lib/utils/data-sanitization";
+
+// Validation constants (must match server-side constants)
+const MIN_PIQ_QUESTION_LENGTH = 3;
+const MAX_PIQ_QUESTION_LENGTH = 1000;
 
 interface PIQsListClientProps {
   initialPiqs: PIQ[];
@@ -74,7 +78,6 @@ export default function PIQsListClient({
 }: PIQsListClientProps) {
   const router = useRouter();
   const [searchTerm, setSearchTerm] = useState("");
-  const MIN_QUESTION_LENGTH = 3;
   const debouncedSearchTerm = useDebounce(searchTerm, 300);
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [editingPiq, setEditingPiq] = useState<PIQ | null>(null);
@@ -215,67 +218,26 @@ export default function PIQsListClient({
   };
 
   // Convert key-value pairs to extra_data
+  // Uses the shared sanitizeExtraData function to ensure consistency with server-side validation
   const keyValuePairsToExtraData = (
     pairs: KeyValuePair[]
   ): Record<string, any> => {
-    const ALLOWED_EXTRA_DATA_KEYS = ['category', 'difficulty', 'priority', 'tags', 'metadata'];
-    const isValidKey = (key: string) => ALLOWED_EXTRA_DATA_KEYS.includes(key);
-    
     const result: Record<string, any> = {};
     pairs.forEach((pair) => {
       const trimmedKey = pair.key.trim();
       const trimmedValue = pair.value.trim();
       
+      // Skip empty pairs
       if (!trimmedKey || !trimmedValue) {
         return;
       }
 
-      // Validate key length: skip keys > 100 chars for security
-      if (trimmedKey.length > 100) {
-        return; // Skip keys exceeding 100 characters
-      }
-
-      // Validate key: only allow whitelisted keys
-      if (!isValidKey(trimmedKey)) {
-        return; // Skip invalid keys
-      }
-
-      // Try to parse as JSON, otherwise store as string
-      // Limit value size to prevent DoS attacks (100KB max per value)
-      if (trimmedValue.length > 100000) {
-        result[trimmedKey] = trimmedValue;
-        return;
-      }
-      
-      // Check if the value is valid JSON by attempting to parse it
-      // This helps us distinguish between valid JSON null and invalid JSON
-      let isValidJson = false;
-      try {
-        JSON.parse(trimmedValue);
-        isValidJson = true;
-      } catch {
-        isValidJson = false;
-      }
-      
-      // Use secure JSON parsing to prevent prototype pollution
-      // safeJsonParse handles:
-      // - Removing dangerous keys (__proto__, constructor, prototype)
-      // - Using Object.create(null) to avoid prototype chain
-      // - Recursively sanitizing nested objects
-      // - Preventing circular references
-      // - Rejecting functions and undefined values
-      const parsed = safeJsonParse(trimmedValue);
-      
-      // If it's valid JSON, use the parsed value (even if it's null)
-      // If it's invalid JSON, store as string
-      if (isValidJson) {
-        result[trimmedKey] = parsed;
-      } else {
-        // Invalid JSON - store as string
-        result[trimmedKey] = trimmedValue;
-      }
+      // Store as-is; sanitizeExtraData will handle validation and sanitization
+      result[trimmedKey] = trimmedValue;
     });
-    return result;
+    
+    // Use shared sanitization function for consistency with server-side validation
+    return sanitizeExtraData(result);
   };
 
   // Add new key-value pair
@@ -313,10 +275,23 @@ export default function PIQsListClient({
     e.preventDefault();
 
     try {
-      const MIN_QUESTION_LENGTH = 3;
       if (editingPiq) {
         // Edit mode - single PIQ update
-        const result = await updatePIQ(editingPiq.id, formData);
+        // Validate question length
+        const trimmedQuestion = formData.question.trim();
+        if (!trimmedQuestion || trimmedQuestion.length < MIN_PIQ_QUESTION_LENGTH) {
+          toast.error(`Question must be at least ${MIN_PIQ_QUESTION_LENGTH} characters long`);
+          return;
+        }
+        if (trimmedQuestion.length > MAX_PIQ_QUESTION_LENGTH) {
+          toast.error(`Question must be no more than ${MAX_PIQ_QUESTION_LENGTH} characters long`);
+          return;
+        }
+
+        const result = await updatePIQ(editingPiq.id, {
+          ...formData,
+          question: trimmedQuestion,
+        });
 
         if (result.error) {
           toast.error(result.error.message || "Failed to update PIQ");
@@ -325,14 +300,14 @@ export default function PIQsListClient({
 
         toast.success("PIQ updated successfully");
       } else if (isBulkMode) {
-        // Bulk creation mode - filter out empty lines, whitespace-only entries, and very short questions
+        // Bulk creation mode - filter out empty lines, whitespace-only entries, and invalid questions
         const questions = bulkQuestions
           .split("\n")
           .map((q) => q.trim())
-          .filter((q) => q.length > MIN_QUESTION_LENGTH); // At least 4 characters for a meaningful question
+          .filter((q) => q.length >= MIN_PIQ_QUESTION_LENGTH && q.length <= MAX_PIQ_QUESTION_LENGTH);
 
         if (questions.length === 0) {
-          toast.error("Please enter at least one valid question");
+          toast.error(`Please enter at least one valid question (${MIN_PIQ_QUESTION_LENGTH}-${MAX_PIQ_QUESTION_LENGTH} characters)`);
           return;
         }
 
@@ -365,7 +340,21 @@ export default function PIQsListClient({
         }
       } else {
         // Single creation mode
-        const result = await createPIQ(formData);
+        // Validate question length
+        const trimmedQuestion = formData.question.trim();
+        if (!trimmedQuestion || trimmedQuestion.length < MIN_PIQ_QUESTION_LENGTH) {
+          toast.error(`Question must be at least ${MIN_PIQ_QUESTION_LENGTH} characters long`);
+          return;
+        }
+        if (trimmedQuestion.length > MAX_PIQ_QUESTION_LENGTH) {
+          toast.error(`Question must be no more than ${MAX_PIQ_QUESTION_LENGTH} characters long`);
+          return;
+        }
+
+        const result = await createPIQ({
+          ...formData,
+          question: trimmedQuestion,
+        });
 
         if (result.error) {
           toast.error(result.error.message || "Failed to create PIQ");
@@ -521,10 +510,11 @@ What are your career aspirations and how will this program help you achieve them
                     required
                     rows={10}
                     className="font-mono text-sm"
+                    maxLength={10000}
                   />
                   <p className="text-xs text-muted-foreground">
                     Each line will create a separate PIQ with the same
-                    configuration below.
+                    configuration below. Questions must be {MIN_PIQ_QUESTION_LENGTH}-{MAX_PIQ_QUESTION_LENGTH} characters.
                     {bulkQuestions && (
                       <span className="font-medium">
                         {" "}
@@ -532,7 +522,7 @@ What are your career aspirations and how will this program help you achieve them
                           bulkQuestions
                             .split("\n")
                             .map((q) => q.trim())
-                            .filter((q) => q.length > MIN_QUESTION_LENGTH).length
+                            .filter((q) => q.length >= MIN_PIQ_QUESTION_LENGTH && q.length <= MAX_PIQ_QUESTION_LENGTH).length
                         }{" "}
                         valid questions detected.
                       </span>
@@ -551,7 +541,14 @@ What are your career aspirations and how will this program help you achieve them
                     placeholder="Enter the PIQ question..."
                     required
                     rows={4}
+                    maxLength={MAX_PIQ_QUESTION_LENGTH}
                   />
+                  <p className="text-xs text-muted-foreground">
+                    {formData.question.length}/{MAX_PIQ_QUESTION_LENGTH} characters
+                    {formData.question.trim().length < MIN_PIQ_QUESTION_LENGTH && formData.question.trim().length > 0 && (
+                      <span className="text-destructive"> (minimum {MIN_PIQ_QUESTION_LENGTH} characters)</span>
+                    )}
+                  </p>
                 </div>
               )}
 

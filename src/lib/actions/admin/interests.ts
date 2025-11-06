@@ -10,6 +10,10 @@ import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import getUserServer from "@/utils/get-user-server";
 
+// Validation constants
+const MIN_INTEREST_NAME_LENGTH = 2;
+const MAX_INTEREST_NAME_LENGTH = 255;
+
 export interface Interest {
   id: string;
   name: string;
@@ -53,11 +57,13 @@ export async function createInterest(name: string) {
       }
 
       // Validate input
-      if (!name || name.trim().length < 2) {
-        throw new Error("Interest name must be at least 2 characters long");
-      }
-
       const trimmedName = name.trim();
+      if (!trimmedName || trimmedName.length < MIN_INTEREST_NAME_LENGTH) {
+        throw new Error(`Interest name must be at least ${MIN_INTEREST_NAME_LENGTH} characters long`);
+      }
+      if (trimmedName.length > MAX_INTEREST_NAME_LENGTH) {
+        throw new Error(`Interest name must be no more than ${MAX_INTEREST_NAME_LENGTH} characters long`);
+      }
 
       // Check if interest already exists (case-insensitive, whitespace-normalized)
       // Uses database-level normalization for efficient query without loading all rows
@@ -116,11 +122,13 @@ export async function updateInterest(id: string, name: string) {
       }
 
       // Validate input
-      if (!name || name.trim().length < 2) {
-        throw new Error("Interest name must be at least 2 characters long");
-      }
-
       const trimmedName = name.trim();
+      if (!trimmedName || trimmedName.length < MIN_INTEREST_NAME_LENGTH) {
+        throw new Error(`Interest name must be at least ${MIN_INTEREST_NAME_LENGTH} characters long`);
+      }
+      if (trimmedName.length > MAX_INTEREST_NAME_LENGTH) {
+        throw new Error(`Interest name must be no more than ${MAX_INTEREST_NAME_LENGTH} characters long`);
+      }
 
       // Check if interest exists
       const existingInterest = await db

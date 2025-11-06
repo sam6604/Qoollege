@@ -138,17 +138,102 @@ export function convertUUIDsToStrings<T = any>(data: T): any {
 }
 
 /**
+ * Allowed keys for extra_data to prevent arbitrary data injection
+ */
+const ALLOWED_EXTRA_DATA_KEYS = ['category', 'difficulty', 'priority', 'tags', 'metadata'];
+
+/**
+ * Maximum key length for extra_data keys (security measure)
+ */
+const MAX_EXTRA_DATA_KEY_LENGTH = 100;
+
+/**
+ * Maximum value size for extra_data values (100KB to prevent DoS attacks)
+ */
+const MAX_EXTRA_DATA_VALUE_SIZE = 100000;
+
+/**
+ * Check if a key is allowed for extra_data
+ */
+function isValidExtraDataKey(key: string): boolean {
+  return ALLOWED_EXTRA_DATA_KEYS.includes(key);
+}
+
+/**
  * Sanitize and validate extra_data for database storage
  * Ensures extra_data doesn't contain problematic values
+ * 
+ * Features:
+ * - Only allows whitelisted keys
+ * - Enforces key length limits
+ * - Enforces value size limits
+ * - Uses safe JSON parsing to prevent prototype pollution
+ * - Removes null/undefined values
  */
 export function sanitizeExtraData(extraData: Record<string, any>): Record<string, any> {
-  const sanitized = sanitizeForJson(extraData);
+  if (!extraData || typeof extraData !== 'object' || Array.isArray(extraData)) {
+    return {};
+  }
 
-  // Remove any null or undefined top-level keys
   const cleaned: Record<string, any> = {};
-  for (const [key, value] of Object.entries(sanitized)) {
-    if (value !== null && value !== undefined) {
-      cleaned[key] = value;
+
+  for (const [key, value] of Object.entries(extraData)) {
+    const trimmedKey = String(key).trim();
+    
+    // Skip empty keys
+    if (!trimmedKey) {
+      continue;
+    }
+
+    // Validate key length: skip keys > MAX_EXTRA_DATA_KEY_LENGTH chars for security
+    if (trimmedKey.length > MAX_EXTRA_DATA_KEY_LENGTH) {
+      continue;
+    }
+
+    // Validate key: only allow whitelisted keys
+    if (!isValidExtraDataKey(trimmedKey)) {
+      continue;
+    }
+
+    // Handle value
+    let processedValue: any = value;
+
+    // If value is a string, try to parse as JSON
+    if (typeof value === 'string') {
+      const trimmedValue = value.trim();
+      
+      // Limit value size to prevent DoS attacks
+      if (trimmedValue.length > MAX_EXTRA_DATA_VALUE_SIZE) {
+        processedValue = trimmedValue;
+      } else {
+        // Check if the value is valid JSON by attempting to parse it
+        let isValidJson = false;
+        try {
+          JSON.parse(trimmedValue);
+          isValidJson = true;
+        } catch {
+          isValidJson = false;
+        }
+        
+        // Use secure JSON parsing to prevent prototype pollution
+        const parsed = safeJsonParse(trimmedValue);
+        
+        // If it's valid JSON, use the parsed value (even if it's null)
+        // If it's invalid JSON, store as string
+        if (isValidJson && parsed !== null) {
+          processedValue = parsed;
+        } else {
+          processedValue = trimmedValue;
+        }
+      }
+    }
+
+    // Sanitize the value for JSON serialization
+    const sanitized = sanitizeForJson(processedValue);
+
+    // Only add non-null, non-undefined values
+    if (sanitized !== null && sanitized !== undefined) {
+      cleaned[trimmedKey] = sanitized;
     }
   }
 
