@@ -3,7 +3,7 @@
 
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq, sql, and, ne } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { revalidatePath } from "next/cache";
@@ -65,29 +65,23 @@ export async function createInterest(name: string) {
         throw new Error(`Interest name must be no more than ${MAX_INTEREST_NAME_LENGTH} characters long`);
       }
 
-      // Check if interest already exists (case-insensitive, whitespace-normalized)
-      // Uses database-level normalization for efficient query without loading all rows
-      const normalized = trimmedName.toLowerCase().replace(/\s+/g, " ");
-      const existingInterest = await db
-        .select()
-        .from(schema.interest)
-        .where(
-          sql`LOWER(REGEXP_REPLACE(TRIM(${schema.interest.name}), '\\s+', ' ', 'g')) = ${normalized}`
-        )
-        .limit(1);
-
-      if (existingInterest.length > 0) {
-        throw new Error("This interest already exists");
+      // Create new interest - database unique index will enforce uniqueness
+      let newInterest;
+      try {
+        newInterest = await db
+          .insert(schema.interest)
+          .values({
+            id: randomUUID(),
+            name: trimmedName,
+          })
+          .returning();
+      } catch (error: any) {
+        // Check for unique constraint violation (PostgreSQL error code 23505)
+        if (error?.code === "23505" || error?.code === 23505) {
+          throw new Error("This interest already exists");
+        }
+        throw error;
       }
-
-      // Create new interest
-      const newInterest = await db
-        .insert(schema.interest)
-        .values({
-          id: randomUUID(),
-          name: trimmedName,
-        })
-        .returning();
 
       revalidatePath("/admin/interests");
 
@@ -141,30 +135,21 @@ export async function updateInterest(id: string, name: string) {
         throw new Error("Interest not found");
       }
 
-      // Check if another interest with the same name exists (case-insensitive, whitespace-normalized)
-      // Uses database-level normalization for efficient query without loading all rows
-      const normalized = trimmedName.toLowerCase().replace(/\s+/g, " ");
-      const duplicateInterest = await db
-        .select()
-        .from(schema.interest)
-        .where(
-          and(
-            ne(schema.interest.id, id),
-            sql`LOWER(REGEXP_REPLACE(TRIM(${schema.interest.name}), '\\s+', ' ', 'g')) = ${normalized}`
-          )
-        )
-        .limit(1);
-
-      if (duplicateInterest.length > 0) {
-        throw new Error("An interest with this name already exists");
+      // Update interest - database unique index will enforce uniqueness
+      let updatedInterest;
+      try {
+        updatedInterest = await db
+          .update(schema.interest)
+          .set({ name: trimmedName })
+          .where(eq(schema.interest.id, id))
+          .returning();
+      } catch (error: any) {
+        // Check for unique constraint violation (PostgreSQL error code 23505)
+        if (error?.code === "23505" || error?.code === 23505) {
+          throw new Error("An interest with this name already exists");
+        }
+        throw error;
       }
-
-      // Update interest
-      const updatedInterest = await db
-        .update(schema.interest)
-        .set({ name: trimmedName })
-        .where(eq(schema.interest.id, id))
-        .returning();
 
       revalidatePath("/admin/interests");
 
