@@ -949,7 +949,7 @@ export default function RecommendationPlayground({
                   <div className="bg-green-50 p-4 rounded-lg text-center">
                     <div className="text-2xl font-bold text-green-600">{Math.round(WEIGHTS.sections.institutional * 100)}%</div>
                     <div className="text-sm text-green-800">
-                      Institutional Preferences
+                      Institutional & Personal Preferences
                     </div>
                   </div>
                   <div className="bg-purple-50 p-4 rounded-lg text-center">
@@ -1008,13 +1008,25 @@ export default function RecommendationPlayground({
                       </strong>
                     </p>
                   </div>
+
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <h4 className="font-medium text-gray-900 mb-2">
+                      4. Course Rigor ({Math.round(WEIGHTS.academic.courseRigor * 100)}% of academic score)
+                    </h4>
+                    <p className="text-sm text-gray-700">
+                      If you indicate that you've taken rigorous courses (AP, IB, 
+                      Honors), the system matches this with universities that value 
+                      or require course rigor. This demonstrates academic challenge 
+                      and readiness for college-level work.
+                    </p>
+                  </div>
                 </div>
               </section>
 
               {/* Institutional Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  🏫 Institutional Preferences ({Math.round(WEIGHTS.sections.institutional * 100)}%)
+                  🏫 Institutional & Personal Preferences ({Math.round(WEIGHTS.sections.institutional * 100)}%)
                 </h3>
                 <div className="space-y-3">
                   <div className="bg-gray-50 p-4 rounded-lg">

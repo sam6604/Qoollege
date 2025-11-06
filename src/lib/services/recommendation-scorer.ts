@@ -2,8 +2,10 @@
  * Recommendation Scoring Service
  * Calculates match scores for universities based on student profile
  *
- * PORTED FROM: old-backend/support/vectorized_operations.py
- * Uses the exact same scoring algorithm as the Python implementation
+ * Implements a weighted scoring algorithm with three main components:
+ * - Academic (40%): GPA, test scores, major match, course rigor
+ * - Institutional Preferences (20%): Location, campus size/setting, school type
+ * - Activities (40%): Athletics and extracurricular activities
  */
 
 import {
@@ -11,9 +13,6 @@ import {
   PreferenceScoreWeights,
   ActivityScoreWeights,
   FinalScoringWeights,
-  ScoreThresholds,
-  ClassificationType,
-  getZoneFromClassification,
 } from "@/constants/scoring";
 import type {
   UniversityMatch,
@@ -24,13 +23,13 @@ import type {
 export class RecommendationScorer {
   /**
    * Calculate all scores for a university
-   * Matches Python's VectorizedScorer.calculate_all_scores()
+   * Returns a comprehensive score including component breakdowns
    */
   calculateScores(
     university: UniversityMatch,
     academicProfile: AcademicProfile
   ): ScoredUniversity {
-    // Calculate component scores using Python's exact algorithm
+    // Calculate component scores
     const academic_score = this.calculateAcademicScore(
       university,
       academicProfile
@@ -38,21 +37,17 @@ export class RecommendationScorer {
     const preferences_score = this.calculatePreferencesScore(university);
     const activities_score = this.calculateActivitiesScore(university);
 
-    // Overall university score (weighted average) - Python formula
-    // Python: academic * 0.40 + preferences * 0.30 + activities * 0.30
+    // Overall university score (weighted average)
+    // Formula: academic * 0.40 + preferences * 0.20 + activities * 0.40
     const university_score =
       academic_score * FinalScoringWeights.ACADEMIC +
       preferences_score * FinalScoringWeights.PREFERENCES +
       activities_score * FinalScoringWeights.ACTIVITIES;
 
-    // Classify the university using score thresholds (not percentiles)
-    const classification = this.classifyUniversity(
-      university,
-      university_score
-    );
-
-    // Determine zone from classification
-    const zone = getZoneFromClassification(classification);
+    // Note: Classification removed from UI but kept in database for historical records
+    // Set to empty string - will be stored but not displayed
+    const classification = "";
+    const zone = undefined;
 
     return {
       ...university,
@@ -70,8 +65,7 @@ export class RecommendationScorer {
   }
 
   /**
-   * Calculate academic score using Python's component-based algorithm
-   * Python: _calculate_academic_scores_vectorized()
+   * Calculate academic score (0-100 scale)
    *
    * Formula:
    * gpa_requirement_met * 50 +
@@ -98,8 +92,7 @@ export class RecommendationScorer {
   }
 
   /**
-   * Calculate preferences score using Python's component-based algorithm
-   * Python: _calculate_preferences_scores_vectorized()
+   * Calculate institutional preferences score (0-100 scale)
    *
    * Formula:
    * location_match * 50 +
@@ -122,8 +115,7 @@ export class RecommendationScorer {
   }
 
   /**
-   * Calculate activities score using Python's component-based algorithm
-   * Python: _calculate_activities_scores_vectorized()
+   * Calculate activities score (0-100 scale)
    *
    * Formula:
    * athletics_match * 50 +
@@ -139,47 +131,14 @@ export class RecommendationScorer {
   }
 
   /**
-   * Classify university using score thresholds (Python algorithm)
-   * Python: _calculate_classifications_vectorized()
-   *
-   * Logic:
-   * 1. Perfect Match: All 7 criteria matched (major, campus_size, campus_setting,
-   *    location, athletics, extracurricular, school_type)
-   * 2. Safety: score >= 80
-   * 3. Target: 50 <= score < 80
-   * 4. Reach: score < 50
+   * DEPRECATED: Classification logic removed from UI
+   * This method is no longer used but kept for reference
+   * Universities are now selected purely by score ranking
    */
-  private classifyUniversity(
-    university: UniversityMatch,
-    universityScore: number
-  ): ClassificationType {
-    // Check for perfect match first (all 7 criteria)
-    const isPerfectMatch =
-      university.major_match &&
-      university.campus_size_match &&
-      university.campus_setting_match &&
-      university.location_match &&
-      university.athletics_match &&
-      university.extracurricular_match &&
-      university.school_type_match;
-
-    if (isPerfectMatch) {
-      return ClassificationType.MATCH;
-    }
-
-    // Score-based classification
-    if (universityScore >= ScoreThresholds.SAFETY_SCHOOL_MIN) {
-      return ClassificationType.SAFETY;
-    } else if (universityScore >= ScoreThresholds.TARGET_SCHOOL_MIN) {
-      return ClassificationType.TARGET;
-    } else {
-      return ClassificationType.REACH;
-    }
-  }
 
   /**
-   * Convert ACT score to SAT equivalent using concordance tables
-   * Python: AcademicProfile._convert_act_to_sat()
+   * Convert ACT score to SAT equivalent using official concordance tables
+   * Based on College Board ACT-SAT concordance data
    */
   convertActToSat(actScore: number): number {
     const actToSatMap: Record<number, number> = {
@@ -225,15 +184,11 @@ export class RecommendationScorer {
   }
 
   /**
-   * Select top recommendations by classification
-   * Python: OptimizedRecommendationEngine._vectorized_scoring()
-   *
-   * Returns top 2 from each classification, sorted by:
-   * 1. classification (ascending)
-   * 2. university_score (descending - HIGHEST SCORES FIRST) ← PRIMARY SORT
-   * 3. school_size (descending - tiebreaker for same scores) ← TIEBREAKER
-   *
-   * Python uses: ['classification', 'university_score', 'school_size']
+   * Select top 6 recommendations by score
+   * 
+   * Returns top 6 universities sorted by:
+   * 1. university_score (descending - HIGHEST SCORES FIRST)
+   * 2. school_size (descending - largest schools as tiebreaker)
    */
   selectTopRecommendations(
     scoredUniversities: ScoredUniversity[]
@@ -251,77 +206,29 @@ export class RecommendationScorer {
       `Unique universities after dedup: ${uniqueUniversities.length}`
     );
 
-    // Group by classification
-    const grouped = uniqueUniversities.reduce(
-      (acc, uni) => {
-        if (!acc[uni.classification]) {
-          acc[uni.classification] = [];
-        }
-        acc[uni.classification].push(uni);
-        return acc;
-      },
-      {} as Record<string, ScoredUniversity[]>
-    );
+    // Sort ALL universities by score (descending) then school_size (descending)
+    const sortedUniversities = uniqueUniversities.sort((a, b) => {
+      // PRIMARY: Sort by university_score (descending - higher scores first)
+      const scoreDiff = b.university_score - a.university_score;
+      if (scoreDiff !== 0) {
+        return scoreDiff;
+      }
+      // TIEBREAKER: Then by school_size (descending - larger schools for same score)
+      return (b.school_size || 0) - (a.school_size || 0);
+    });
 
-    // Log classification distribution
-    console.log(`\nClassification distribution:`);
-    for (const [classification, universities] of Object.entries(grouped)) {
-      console.log(`  ${classification}: ${universities.length} universities`);
-      // Log top 3 by score in each classification
-      const top3 = universities
-        .sort((a, b) => b.university_score - a.university_score)
-        .slice(0, 3)
-        .map(
-          (u) =>
-            `${u.name} (score: ${u.university_score.toFixed(2)}, size: ${u.school_size})`
-        );
-      top3.forEach((info, idx) => console.log(`    ${idx + 1}. ${info}`));
-    }
+    // Take top 6 universities
+    const topRecommendations = sortedUniversities.slice(0, 6);
 
-    // Sort each group by university_score FIRST, then school_size
-    const topRecommendations: ScoredUniversity[] = [];
-
-    // Define classification order for sorting
-    const classificationOrder = {
-      [ClassificationType.MATCH]: 0,
-      [ClassificationType.SAFETY]: 1,
-      [ClassificationType.TARGET]: 2,
-      [ClassificationType.REACH]: 3,
-    };
-
-    for (const [classification, universities] of Object.entries(grouped)) {
-      const sorted = universities.sort((a, b) => {
-        // PRIMARY: Sort by university_score (descending - higher scores first)
-        const scoreDiff = b.university_score - a.university_score;
-        if (scoreDiff !== 0) {
-          return scoreDiff;
-        }
-        // TIEBREAKER: Then by school_size (descending - larger schools for same score)
-        return (b.school_size || 0) - (a.school_size || 0);
-      });
-
-      // Take top 2 from this classification
-      const selected = sorted.slice(0, 2);
-      console.log(`\nSelected from ${classification}:`);
-      selected.forEach((uni, idx) => {
-        console.log(
-          `  ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, academic: ${uni.academic_score.toFixed(2)}, pref: ${uni.preferences_score.toFixed(2)}, activities: ${uni.activities_score.toFixed(2)})`
-        );
-      });
-      topRecommendations.push(...selected);
-    }
+    console.log(`\nTop 6 Selected Universities:`);
+    topRecommendations.forEach((uni, idx) => {
+      console.log(
+        `  ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, size: ${uni.school_size || 0}, academic: ${uni.academic_score.toFixed(2)}, pref: ${uni.preferences_score.toFixed(2)}, activities: ${uni.activities_score.toFixed(2)})`
+      );
+    });
 
     console.log(`\nTotal selected: ${topRecommendations.length}`);
     console.log(`=== End Selection Debug ===\n`);
-
-    // Final sort by classification order
-    topRecommendations.sort((a, b) => {
-      const orderA =
-        classificationOrder[a.classification as ClassificationType] ?? 999;
-      const orderB =
-        classificationOrder[b.classification as ClassificationType] ?? 999;
-      return orderA - orderB;
-    });
 
     return topRecommendations;
   }

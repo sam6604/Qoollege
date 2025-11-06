@@ -12,26 +12,6 @@ type UniversityRecommendation = RecommendedUniversityResponse & {
   id?: string;
 };
 
-const sortUniversitiesByClassification = (
-  universities: UniversityRecommendation[]
-) => {
-  return universities.sort((a, b) => {
-    const classificationOrder = { match: 0, safety: 1, target: 2, reach: 3 };
-    const aClassification = a.classification?.toLowerCase() || "";
-    const bClassification = b.classification?.toLowerCase() || "";
-    const aOrder =
-      classificationOrder[
-        aClassification as keyof typeof classificationOrder
-      ] || 4;
-    const bOrder =
-      classificationOrder[
-        bClassification as keyof typeof classificationOrder
-      ] || 4;
-
-    return aOrder - bOrder;
-  });
-};
-
 // Helper function to get unique ID from university recommendation
 const getUniqueId = (uni: UniversityRecommendation): string => {
   return uni.university_id || uni.recommendation_id || uni.id || "";
@@ -45,14 +25,12 @@ export function UniversityList({
   status?: string | null;
 }) {
   const [universities, setUniversities] = useState<UniversityRecommendation[]>(
-    sortUniversitiesByClassification(
-      initialUniversities.map((uni) => ({
-        ...uni,
-        isCompared: false,
-        // Ensure legacy id field is available for backward compatibility
-        id: getUniqueId(uni),
-      }))
-    )
+    initialUniversities.map((uni) => ({
+      ...uni,
+      isCompared: false,
+      // Ensure legacy id field is available for backward compatibility
+      id: getUniqueId(uni),
+    }))
   );
   const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
 
@@ -64,14 +42,12 @@ export function UniversityList({
   // Update universities when initialUniversities prop changes
   useEffect(() => {
     setUniversities(
-      sortUniversitiesByClassification(
-        initialUniversities.map((uni) => ({
-          ...uni,
-          isCompared: false,
-          // Ensure legacy id field is available for backward compatibility
-          id: getUniqueId(uni),
-        }))
-      )
+      initialUniversities.map((uni) => ({
+        ...uni,
+        isCompared: false,
+        // Ensure legacy id field is available for backward compatibility
+        id: getUniqueId(uni),
+      }))
     );
   }, [initialUniversities]);
 
@@ -100,7 +76,7 @@ export function UniversityList({
     const updatedUniversities = universities.map((uni) =>
       getUniqueId(uni) === id ? { ...uni, isCompared: !uni.isCompared } : uni
     );
-    setUniversities(sortUniversitiesByClassification(updatedUniversities));
+    setUniversities(updatedUniversities);
   };
 
   const compareCount = universities.filter((uni) => uni.isCompared).length;

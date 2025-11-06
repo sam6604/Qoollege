@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { randomUUID } from "crypto";
 import { env } from "@/env";
 import { Client } from "@upstash/qstash";
+import { RECOMMENDATION_ENGINE_URL } from "@/constants/recommendation";
 
 interface UpdateEducationData {
   currentGrade?: number;
@@ -227,7 +228,7 @@ export async function updateEducation(data: EducationRecord) {
 
       // Publish message to QStash - it will call our API endpoint
       const res = await qstashClient.publishJSON({
-        url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
+        url: RECOMMENDATION_ENGINE_URL,
         body: {
           userId: result.data.userId,
         },

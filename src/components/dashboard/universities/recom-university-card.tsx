@@ -26,11 +26,7 @@ import {
   Award,
   Lightbulb,
   Bookmark,
-  Shield,
   Target,
-  TrendingUp,
-  Mountain,
-  ShieldCheck,
 } from "lucide-react";
 import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import toast from "react-hot-toast";
@@ -120,43 +116,6 @@ export function RecomUniversityCard({
 
   const acceptanceStyle = getAcceptanceRateStyle(acceptanceRate);
 
-  // Get classification styling
-  const getClassificationStyle = (classification: string) => {
-    switch (classification?.toLowerCase()) {
-      case "safe":
-        return {
-          variant: "default" as const,
-          className:
-            "bg-[hsl(var(--success))]/10 text-[hsl(var(--success))] border-[hsl(var(--success))]/30 hover:bg-[hsl(var(--success))]/20",
-          icon: Shield,
-        };
-      case "target":
-        return {
-          variant: "default" as const,
-          className:
-            "bg-primary/10 text-primary border-primary/30 hover:bg-primary/20",
-          icon: Target,
-        };
-      case "reach":
-        return {
-          variant: "default" as const,
-          className:
-            "bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800 hover:bg-amber-200",
-          icon: TrendingUp,
-        };
-      default:
-        return {
-          variant: "outline" as const,
-          className: "",
-          icon: Award,
-        };
-    }
-  };
-
-  const classificationStyle = getClassificationStyle(
-    university.classification || ""
-  );
-
   // Handle card click
   const handleCardClick = () => {
     router.push(`/universities/${university.university_id}`);
@@ -216,15 +175,6 @@ export function RecomUniversityCard({
                 <h3 className="font-semibold text-xl line-clamp-1">
                   {safeGet(() => university.university.name, "College")}
                 </h3>
-                {university.classification && (
-                  <Badge
-                    variant={classificationStyle.variant}
-                    className={`flex items-center gap-1 text-sm px-3 py-1.5 font-bold shrink-0 ${classificationStyle.className}`}
-                  >
-                    <classificationStyle.icon className="h-3 w-3" />
-                    {university.classification}
-                  </Badge>
-                )}
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex items-center text-sm text-muted-foreground">

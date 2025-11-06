@@ -248,6 +248,16 @@ export async function createDefaultTasks(
         throw new Error("Grade must be between 9 and 12");
       }
 
+      // TODO: AI generated tasks based on:
+      // -- Grade
+      // -- Interests
+      // -- Preferences
+      // -- Current Date
+      // -- Bio
+
+      
+
+
       let createdCategoriesCount = 0;
       let createdTaskTypesCount = 0;
       let createdTasksCount = 0;
