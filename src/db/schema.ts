@@ -271,7 +271,7 @@ export const interest = pgTable(
   "interest",
   {
     id: uuid().primaryKey().notNull(),
-    name: varchar(),
+    name: varchar().unique(),
   },
   (table) => [
     uniqueIndex("ix_interest_name_normalized").on(
