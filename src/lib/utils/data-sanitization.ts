@@ -206,24 +206,41 @@ export function sanitizeExtraData(extraData: Record<string, any>): Record<string
       if (trimmedValue.length > MAX_EXTRA_DATA_VALUE_SIZE) {
         processedValue = trimmedValue;
       } else {
-        // Check if the value is valid JSON by attempting to parse it
-        let isValidJson = false;
-        try {
-          JSON.parse(trimmedValue);
-          isValidJson = true;
-        } catch {
-          isValidJson = false;
-        }
-        
         // Use secure JSON parsing to prevent prototype pollution
+        // safeJsonParse returns null if parsing fails or if the result is null
         const parsed = safeJsonParse(trimmedValue);
         
-        // If it's valid JSON, use the parsed value (even if it's null)
-        // If it's invalid JSON, store as string
-        if (isValidJson && parsed !== null) {
+        // If parsing succeeded (not null), use parsed value
+        // If parsing failed (null), check if it's the JSON string "null" vs invalid JSON
+        if (parsed !== null) {
           processedValue = parsed;
         } else {
-          processedValue = trimmedValue;
+          // Check if the trimmed value is the literal JSON string "null"
+          // vs invalid JSON that failed to parse
+          const normalizedTrimmed = trimmedValue.toLowerCase();
+          if (normalizedTrimmed === "null") {
+            // Valid JSON that parsed to null - store as null (will be filtered out)
+            processedValue = null;
+          } else {
+            // Try to determine if it's valid JSON by checking basic structure
+            // This is a lightweight check without actually parsing
+            const trimmedForCheck = trimmedValue.trim();
+            const looksLikeJson = 
+              (trimmedForCheck.startsWith("{") && trimmedForCheck.endsWith("}")) ||
+              (trimmedForCheck.startsWith("[") && trimmedForCheck.endsWith("]")) ||
+              trimmedForCheck === "true" ||
+              trimmedForCheck === "false" ||
+              /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(trimmedForCheck);
+            
+            if (looksLikeJson) {
+              // Looks like JSON but safeJsonParse returned null - likely invalid or malicious
+              // Store as string for safety
+              processedValue = trimmedValue;
+            } else {
+              // Doesn't look like JSON - store as string
+              processedValue = trimmedValue;
+            }
+          }
         }
       }
     }

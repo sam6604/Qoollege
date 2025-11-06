@@ -180,12 +180,14 @@ export async function createBulkPIQs(
         createdAt: currentTime,
       }));
 
-      // Perform bulk insert
+      // Perform bulk insert within a transaction for atomicity
       try {
-        const insertedPIQs = await db
-          .insert(schema.piqs)
-          .values(piqsToInsert)
-          .returning();
+        const insertedPIQs = await db.transaction(async (tx) => {
+          return await tx
+            .insert(schema.piqs)
+            .values(piqsToInsert)
+            .returning();
+        });
 
         // Map to response format
         results.successCount = insertedPIQs.length;
@@ -198,23 +200,27 @@ export async function createBulkPIQs(
           extra_data: (piq.extraData as Record<string, any>) || {},
         }));
       } catch (error) {
-        // If bulk insert fails, fall back to individual inserts for better error reporting
+        // If bulk insert fails, the transaction is automatically rolled back
+        // Fall back to individual inserts for better error reporting
+        // Each individual insert is also transactional to ensure data consistency
         results.failureCount = validQuestions.length;
         for (const question of validQuestions) {
           try {
-            const newPIQ = await db
-              .insert(schema.piqs)
-              .values({
-                id: randomUUID(),
-                question: question,
-                wordLimit: config.word_limit || null,
-                isActive: config.is_active,
-                extraData: sanitizedExtraData,
-                universityId: null,
-                programId: null,
-                createdAt: currentTime,
-              })
-              .returning();
+            const newPIQ = await db.transaction(async (tx) => {
+              return await tx
+                .insert(schema.piqs)
+                .values({
+                  id: randomUUID(),
+                  question: question,
+                  wordLimit: config.word_limit || null,
+                  isActive: config.is_active,
+                  extraData: sanitizedExtraData,
+                  universityId: null,
+                  programId: null,
+                  createdAt: currentTime,
+                })
+                .returning();
+            });
 
             results.successCount++;
             results.failureCount--;

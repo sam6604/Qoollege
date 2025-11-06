@@ -1,8 +1,7 @@
 // client component to manage interests in the admin panel
 "use client";
 
-import { useState, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useState, useMemo, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,7 +43,14 @@ interface InterestsListClientProps {
 export default function InterestsListClient({
   initialInterests,
 }: InterestsListClientProps) {
-  const router = useRouter();
+  // Maintain local state synced with initialInterests to avoid redundant re-renders
+  const [interests, setInterests] = useState<Interest[]>(initialInterests);
+  
+  // Sync local state when initialInterests changes (e.g., from server refresh)
+  useEffect(() => {
+    setInterests(initialInterests);
+  }, [initialInterests]);
+
   const [newInterestName, setNewInterestName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
@@ -79,11 +85,12 @@ export default function InterestsListClient({
       return;
     }
 
+    // Optimistically update local state instead of full page refresh
+    setInterests((prev) => [...prev, result.data!].sort((a, b) => a.name.localeCompare(b.name)));
     toast.success("Interest created successfully");
     setNewInterestName("");
     setShowAddForm(false);
     setIsCreating(false);
-    router.refresh();
   };
 
   const handleEditStart = (interest: Interest) => {
@@ -116,11 +123,16 @@ export default function InterestsListClient({
       return;
     }
 
+    // Optimistically update local state instead of full page refresh
+    setInterests((prev) =>
+      prev
+        .map((interest) => (interest.id === editingId ? result.data! : interest))
+        .sort((a, b) => a.name.localeCompare(b.name))
+    );
     toast.success("Interest updated successfully");
     setEditingId(null);
     setEditingName("");
     setIsUpdating(false);
-    router.refresh();
   };
 
   const handleEditCancel = () => {
@@ -145,23 +157,24 @@ export default function InterestsListClient({
       return;
     }
 
+    // Optimistically update local state instead of full page refresh
+    setInterests((prev) => prev.filter((interest) => interest.id !== interestToDelete.id));
     toast.success("Interest deleted successfully");
     setDeleteConfirmOpen(false);
     setInterestToDelete(null);
     setIsDeleting(false);
-    router.refresh();
   };
 
   // Filter interests based on search query
-  // Use initialInterests directly (simplified state management, similar to piqs-list-client)
+  // Use local interests state to avoid redundant re-renders
   const filteredInterests = useMemo(() => {
     if (!searchQuery.trim()) {
-      return initialInterests;
+      return interests;
     }
-    return initialInterests.filter((interest) =>
+    return interests.filter((interest) =>
       interest.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
-  }, [searchQuery, initialInterests]);
+  }, [searchQuery, interests]);
 
   return (
     <TooltipProvider>
@@ -264,11 +277,11 @@ export default function InterestsListClient({
               {searchQuery ? (
                 <>
                   Search Results ({filteredInterests.length}
-                  {filteredInterests.length !== initialInterests.length &&
-                    ` of ${initialInterests.length}`})
+                  {filteredInterests.length !== interests.length &&
+                    ` of ${interests.length}`})
                 </>
               ) : (
-                `Current Interests (${initialInterests.length})`
+                `Current Interests (${interests.length})`
               )}
             </CardTitle>
             {searchQuery && (
@@ -278,7 +291,7 @@ export default function InterestsListClient({
             )}
           </CardHeader>
           <CardContent>
-            {initialInterests.length === 0 ? (
+            {interests.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
                 <p>No interests found. Add some interests to get started.</p>
               </div>

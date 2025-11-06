@@ -25,6 +25,7 @@ import { getUserMessage } from "@/lib/recommendation-status-messages";
 import { isErrorStatus } from "@/constants/recommendation-status";
 import { Client } from "@upstash/qstash";
 import { env } from "@/env";
+import { safeJsonParse } from "@/lib/utils/data-sanitization";
 
 /**
  * Type definitions
@@ -425,7 +426,7 @@ export async function getUserPreferences(userId: string) {
     try {
       const parsedPreferences =
         typeof userPreference === "string"
-          ? JSON.parse(userPreference)
+          ? safeJsonParse(userPreference) || {}
           : userPreference;
       return parsedPreferences;
     } catch (error) {
