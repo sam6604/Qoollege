@@ -48,6 +48,7 @@ import {
   type CreatePIQRequest,
   type BulkPIQResult,
 } from "@/lib/actions/admin/piqs";
+import { safeJsonParse } from "@/lib/utils/data-sanitization";
 
 interface PIQsListClientProps {
   initialPiqs: PIQ[];
@@ -110,16 +111,96 @@ export default function PIQsListClient({
       return;
     }
 
-    try {
-      const questionsText = filteredPiqs
-        .map((piq) => piq.question)
-        .join("\n\n"); // Double newline separator
+    const questionsText = filteredPiqs
+      .map((piq) => piq.question)
+      .join("\n\n"); // Double newline separator
 
+    // Check if clipboard API is available
+    if (!navigator.clipboard) {
+      toast.error(
+        "Clipboard API is not available. Please use a modern browser."
+      );
+      return;
+    }
+
+    // Check if we're in a secure context (HTTPS or localhost)
+    if (!window.isSecureContext) {
+      toast.error(
+        "Clipboard access requires a secure context (HTTPS or localhost)."
+      );
+      return;
+    }
+
+    try {
+      // Check clipboard permissions (may not be available in all browsers)
+      let permissionStatus: PermissionStatus | null = null;
+      try {
+        permissionStatus = await navigator.permissions.query({
+          name: "clipboard-write" as PermissionName,
+        });
+      } catch (permError) {
+        // Permission query not supported in all browsers, continue anyway
+        console.debug("Permission query not supported:", permError);
+      }
+
+      // If permission is explicitly denied, show error
+      if (permissionStatus?.state === "denied") {
+        toast.error(
+          "Clipboard permission denied. Please enable clipboard access in your browser settings."
+        );
+        return;
+      }
+
+      // Attempt to write to clipboard
       await navigator.clipboard.writeText(questionsText);
       toast.success(`Copied ${filteredPiqs.length} PIQ questions to clipboard`);
     } catch (error) {
       console.error("Failed to copy to clipboard:", error);
-      toast.error("Failed to copy to clipboard");
+
+      // Provide specific error messages based on error type
+      if (error instanceof DOMException) {
+        if (error.name === "NotAllowedError") {
+          toast.error(
+            "Clipboard access denied. Please grant clipboard permissions and try again."
+          );
+        } else if (error.name === "NotFoundError") {
+          toast.error("Clipboard not found. Please try again.");
+        } else if (error.name === "SecurityError") {
+          toast.error(
+            "Security error: Clipboard access is not allowed in this context."
+          );
+        } else {
+          toast.error(`Failed to copy to clipboard: ${error.message}`);
+        }
+      } else {
+        // Fallback: try using execCommand (deprecated but works in older browsers)
+        try {
+          const textArea = document.createElement("textarea");
+          textArea.value = questionsText;
+          textArea.style.position = "fixed";
+          textArea.style.left = "-999999px";
+          textArea.style.top = "-999999px";
+          document.body.appendChild(textArea);
+          textArea.focus();
+          textArea.select();
+
+          const successful = document.execCommand("copy");
+          document.body.removeChild(textArea);
+
+          if (successful) {
+            toast.success(
+              `Copied ${filteredPiqs.length} PIQ questions to clipboard`
+            );
+          } else {
+            toast.error("Failed to copy to clipboard. Please try manually.");
+          }
+        } catch (fallbackError) {
+          console.error("Fallback copy method also failed:", fallbackError);
+          toast.error(
+            "Failed to copy to clipboard. Please select and copy manually."
+          );
+        }
+      }
     }
   };
 
@@ -160,25 +241,37 @@ export default function PIQsListClient({
       }
 
       // Try to parse as JSON, otherwise store as string
+      // Limit value size to prevent DoS attacks (100KB max per value)
+      if (trimmedValue.length > 100000) {
+        result[trimmedKey] = trimmedValue;
+        return;
+      }
+      
+      // Check if the value is valid JSON by attempting to parse it
+      // This helps us distinguish between valid JSON null and invalid JSON
+      let isValidJson = false;
       try {
-        // Use secure JSON parsing to prevent prototype pollution
-        // Limit value size to prevent DoS attacks (100KB max per value)
-        if (trimmedValue.length > 100000) {
-          result[trimmedKey] = trimmedValue;
-          return;
-        }
-        
-        const parsed = JSON.parse(trimmedValue);
-        
-        // Additional safety: reject functions and undefined
-        if (typeof parsed === "function" || parsed === undefined) {
-          result[trimmedKey] = trimmedValue;
-          return;
-        }
-        
-        result[trimmedKey] = parsed;
+        JSON.parse(trimmedValue);
+        isValidJson = true;
       } catch {
-        // If JSON parsing fails, store as string
+        isValidJson = false;
+      }
+      
+      // Use secure JSON parsing to prevent prototype pollution
+      // safeJsonParse handles:
+      // - Removing dangerous keys (__proto__, constructor, prototype)
+      // - Using Object.create(null) to avoid prototype chain
+      // - Recursively sanitizing nested objects
+      // - Preventing circular references
+      // - Rejecting functions and undefined values
+      const parsed = safeJsonParse(trimmedValue);
+      
+      // If it's valid JSON, use the parsed value (even if it's null)
+      // If it's invalid JSON, store as string
+      if (isValidJson) {
+        result[trimmedKey] = parsed;
+      } else {
+        // Invalid JSON - store as string
         result[trimmedKey] = trimmedValue;
       }
     });

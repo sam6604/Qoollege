@@ -246,3 +246,107 @@ export function checkForProblematicValues(
 
   return issues;
 }
+
+/**
+ * Dangerous keys that could lead to prototype pollution
+ * These keys are blocked from being used in parsed JSON objects
+ */
+const DANGEROUS_KEYS = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+  "constructor.prototype",
+]);
+
+/**
+ * Check if a key is dangerous for prototype pollution
+ */
+function isDangerousKey(key: string): boolean {
+  return DANGEROUS_KEYS.has(key) || key.startsWith("__proto__") || key.startsWith("constructor.");
+}
+
+/**
+ * Recursively sanitize parsed JSON to prevent prototype pollution
+ * Removes dangerous keys like __proto__, constructor, prototype
+ * Uses Object.create(null) for objects to avoid prototype chain
+ */
+function sanitizeParsedJson(data: any, visited = new WeakSet()): any {
+  // Handle null and undefined
+  if (data === null || data === undefined) {
+    return data;
+  }
+
+  // Handle primitives (strings, numbers, booleans)
+  if (typeof data !== "object") {
+    // Reject functions
+    if (typeof data === "function") {
+      return null;
+    }
+    return data;
+  }
+
+  // Prevent circular references
+  if (visited.has(data)) {
+    return null;
+  }
+
+  // Handle arrays
+  if (Array.isArray(data)) {
+    visited.add(data);
+    const sanitized = data.map((item) => sanitizeParsedJson(item, visited));
+    visited.delete(data);
+    return sanitized;
+  }
+
+  // Handle objects - use Object.create(null) to avoid prototype chain
+  if (typeof data === "object") {
+    visited.add(data);
+    // Create object without prototype to prevent pollution
+    const sanitized: Record<string, any> = Object.create(null);
+
+    for (const [key, value] of Object.entries(data)) {
+      // Skip dangerous keys that could cause prototype pollution
+      if (isDangerousKey(key)) {
+        continue;
+      }
+
+      // Recursively sanitize nested values
+      const sanitizedValue = sanitizeParsedJson(value, visited);
+      if (sanitizedValue !== undefined) {
+        sanitized[key] = sanitizedValue;
+      }
+    }
+
+    visited.delete(data);
+    return sanitized;
+  }
+
+  return null;
+}
+
+/**
+ * Safely parse JSON string with prototype pollution protection
+ * 
+ * Features:
+ * - Prevents prototype pollution by removing dangerous keys (__proto__, constructor, prototype)
+ * - Uses Object.create(null) for objects to avoid prototype chain
+ * - Recursively sanitizes nested objects and arrays
+ * - Prevents circular references
+ * - Rejects functions and undefined values
+ * 
+ * @param jsonString - The JSON string to parse
+ * @returns The parsed and sanitized object, or null if parsing fails
+ */
+export function safeJsonParse(jsonString: string): any {
+  if (typeof jsonString !== "string") {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(jsonString);
+    return sanitizeParsedJson(parsed);
+  } catch {
+    // If JSON parsing fails, return null
+    return null;
+  }
+}

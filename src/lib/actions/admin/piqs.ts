@@ -158,37 +158,71 @@ export async function createBulkPIQs(
         errors: [],
       };
 
-      // Create PIQs one by one
-      for (const question of validQuestions) {
-        try {
-          const newPIQ = await db
-            .insert(schema.piqs)
-            .values({
-              id: randomUUID(),
-              question: question,
-              wordLimit: config.word_limit || null,
-              isActive: config.is_active,
-              extraData: sanitizeExtraData(config.extra_data || {}),
-              universityId: null,
-              programId: null,
-              createdAt: new Date().toISOString(),
-            })
-            .returning();
+      // Prepare all PIQs for bulk insert
+      const currentTime = new Date().toISOString();
+      const sanitizedExtraData = sanitizeExtraData(config.extra_data || {});
+      const piqsToInsert = validQuestions.map((question) => ({
+        id: randomUUID(),
+        question: question,
+        wordLimit: config.word_limit || null,
+        isActive: config.is_active,
+        extraData: sanitizedExtraData,
+        universityId: null,
+        programId: null,
+        createdAt: currentTime,
+      }));
 
-          results.successCount++;
-          results.created.push({
-            id: newPIQ[0].id,
-            question: newPIQ[0].question,
-            word_limit: newPIQ[0].wordLimit,
-            is_active: newPIQ[0].isActive,
-            created_at: newPIQ[0].createdAt,
-            extra_data: (newPIQ[0].extraData as Record<string, any>) || {},
-          });
-        } catch (error) {
-          results.failureCount++;
-          results.errors.push(
-            `Failed to create PIQ "${question}": ${error instanceof Error ? error.message : "Unknown error"}`
-          );
+      // Perform bulk insert
+      try {
+        const insertedPIQs = await db
+          .insert(schema.piqs)
+          .values(piqsToInsert)
+          .returning();
+
+        // Map to response format
+        results.successCount = insertedPIQs.length;
+        results.created = insertedPIQs.map((piq) => ({
+          id: piq.id,
+          question: piq.question,
+          word_limit: piq.wordLimit,
+          is_active: piq.isActive,
+          created_at: piq.createdAt,
+          extra_data: (piq.extraData as Record<string, any>) || {},
+        }));
+      } catch (error) {
+        // If bulk insert fails, fall back to individual inserts for better error reporting
+        results.failureCount = validQuestions.length;
+        for (const question of validQuestions) {
+          try {
+            const newPIQ = await db
+              .insert(schema.piqs)
+              .values({
+                id: randomUUID(),
+                question: question,
+                wordLimit: config.word_limit || null,
+                isActive: config.is_active,
+                extraData: sanitizedExtraData,
+                universityId: null,
+                programId: null,
+                createdAt: currentTime,
+              })
+              .returning();
+
+            results.successCount++;
+            results.failureCount--;
+            results.created.push({
+              id: newPIQ[0].id,
+              question: newPIQ[0].question,
+              word_limit: newPIQ[0].wordLimit,
+              is_active: newPIQ[0].isActive,
+              created_at: newPIQ[0].createdAt,
+              extra_data: (newPIQ[0].extraData as Record<string, any>) || {},
+            });
+          } catch (individualError) {
+            results.errors.push(
+              `Failed to create PIQ "${question}": ${individualError instanceof Error ? individualError.message : "Unknown error"}`
+            );
+          }
         }
       }
 

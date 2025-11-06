@@ -3,7 +3,7 @@
 
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, sql, and, ne } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { revalidatePath } from "next/cache";
@@ -59,15 +59,18 @@ export async function createInterest(name: string) {
 
       const trimmedName = name.trim();
 
-      // Check if interest already exists (case-insensitive)
-      const existingInterests = await db.select().from(schema.interest);
+      // Check if interest already exists (case-insensitive, whitespace-normalized)
+      // Uses database-level normalization for efficient query without loading all rows
       const normalized = trimmedName.toLowerCase().replace(/\s+/g, " ");
-      const alreadyExists = existingInterests.some(
-        (interest) =>
-          interest.name?.trim().toLowerCase().replace(/\s+/g, " ") === normalized
-      );
+      const existingInterest = await db
+        .select()
+        .from(schema.interest)
+        .where(
+          sql`LOWER(REGEXP_REPLACE(TRIM(${schema.interest.name}), '\\s+', ' ', 'g')) = ${normalized}`
+        )
+        .limit(1);
 
-      if (alreadyExists) {
+      if (existingInterest.length > 0) {
         throw new Error("This interest already exists");
       }
 
@@ -130,16 +133,21 @@ export async function updateInterest(id: string, name: string) {
         throw new Error("Interest not found");
       }
 
-      // Check if another interest with the same name exists (case-insensitive)
-      const allInterests = await db.select().from(schema.interest);
+      // Check if another interest with the same name exists (case-insensitive, whitespace-normalized)
+      // Uses database-level normalization for efficient query without loading all rows
       const normalized = trimmedName.toLowerCase().replace(/\s+/g, " ");
-      const duplicateExists = allInterests.some(
-        (interest) =>
-          interest.id !== id &&
-          interest.name?.trim().toLowerCase().replace(/\s+/g, " ") === normalized
-      );
+      const duplicateInterest = await db
+        .select()
+        .from(schema.interest)
+        .where(
+          and(
+            ne(schema.interest.id, id),
+            sql`LOWER(REGEXP_REPLACE(TRIM(${schema.interest.name}), '\\s+', ' ', 'g')) = ${normalized}`
+          )
+        )
+        .limit(1);
 
-      if (duplicateExists) {
+      if (duplicateInterest.length > 0) {
         throw new Error("An interest with this name already exists");
       }
 
