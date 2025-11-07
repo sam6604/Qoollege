@@ -121,12 +121,13 @@ export function TaskDetailDialog({
         const data = await response.json();
         setComments(Array.isArray(data) ? data : []);
       } else {
-        console.error("Failed to fetch comments");
         setComments([]);
+        toast.error("Failed to load comments");
       }
     } catch (error) {
-      console.error("Error fetching comments:", error);
       setComments([]);
+      toast.error("Failed to load comments");
+      return error;
     } finally {
       setIsLoadingComments(false);
     }

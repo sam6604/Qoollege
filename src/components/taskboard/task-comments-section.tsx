@@ -38,7 +38,6 @@ export function TaskCommentsSection({
       const commentsData = await getComments(taskId);
       setComments(commentsData);
     } catch (error) {
-      console.error("Error fetching comments:", error);
       toast.error("Failed to load comments");
       setComments([]);
     } finally {
