@@ -42,16 +42,16 @@ export const adminNavigationItems: NavItem[] = [
   //   href: "/admin/access-management",
   //   icon: Lock,
   // },
-  // {
-  //   title: "Interests Management",
-  //   href: "/admin/interests",
-  //   icon: Tags,
-  // },
-  // {
-  //   title: "PIQ Management",
-  //   href: "/admin/piqs",
-  //   icon: FileText,
-  // },
+  {
+    title: "Interests Management",
+    href: "/admin/interests",
+    icon: Tags,
+  },
+  {
+    title: "PIQ Management",
+    href: "/admin/piqs",
+    icon: FileText,
+  },
   {
     title: "Recommendation Playground",
     href: "/admin/playground",

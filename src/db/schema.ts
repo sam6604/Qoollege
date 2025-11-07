@@ -267,10 +267,18 @@ export const pricingRules = pgTable(
   ]
 );
 
-export const interest = pgTable("interest", {
-  id: uuid().primaryKey().notNull(),
-  name: varchar(),
-});
+export const interest = pgTable(
+  "interest",
+  {
+    id: uuid().primaryKey().notNull(),
+    name: varchar().unique(),
+  },
+  (table) => [
+    uniqueIndex("ix_interest_name_normalized").on(
+      sql`LOWER(REGEXP_REPLACE(TRIM(name), '\\s+', ' ', 'g'))`
+    ),
+  ]
+);
 
 export const athletics = pgTable(
   "athletics",
