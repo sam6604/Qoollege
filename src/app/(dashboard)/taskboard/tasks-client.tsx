@@ -3,62 +3,16 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { TaskCard } from "./task-card";
-import { TaskDetailDialog } from "./task-detail-dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetDescription,
-} from "@/components/ui/sheet";
-import {
-  Save,
-  Loader2,
-  Check,
-  ChevronsUpDown,
-  Plus,
-  Sparkles,
-} from "lucide-react";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { cn } from "@/lib/utils";
+import { Plus, Sparkles } from "lucide-react";
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
-import { createTask } from "./actions/create-task";
 import { getTaskTypes } from "./actions/get-task-types";
 import { createDefaultTasks } from "./actions/create-default-tasks";
 import type { SimpleTask } from "./actions/get-tasks";
 import type { TaskTypeWithCategory } from "./actions/get-task-types";
-import type { CreateTaskResult, CreateDefaultTasksResult } from "./types";
+import type { CreateDefaultTasksResult } from "./types";
+import TaskboardFormPanel from "@/components/taskboard/taskboard-form-panel";
 
 interface TasksClientProps {
   tasksData: SimpleTask[];
@@ -76,19 +30,13 @@ export function TasksClient({
   onUpgradeClick,
 }: TasksClientProps) {
   const router = useRouter();
-  const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [tasks, setTasks] = useState<SimpleTask[]>(tasksData);
+  const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
 
   // Task creation state
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [taskTypeId, setTaskTypeId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
   const [taskTypes, setTaskTypes] = useState<TaskTypeWithCategory[]>([]);
   const [isLoadingTaskTypes, setIsLoadingTaskTypes] = useState(false);
-  const [openTaskTypeCombobox, setOpenTaskTypeCombobox] = useState(false);
 
   // Default tasks state
   const [isCreatingDefaultTasks, setIsCreatingDefaultTasks] = useState(false);
@@ -144,76 +92,18 @@ export function TasksClient({
       return;
     }
     setSelectedTask(task);
-    setIsDialogOpen(true);
-  };
-
-  const handleCloseDialog = () => {
-    setIsDialogOpen(false);
-    setSelectedTask(null);
-  };
-
-  const handleCreateTaskOpen = () => {
     setIsCreateTaskOpen(true);
-    // Reset form
-    setTitle("");
-    setDescription("");
-    setTaskTypeId(null);
-  };
-
-  const handleCreateTaskClose = () => {
-    setIsCreateTaskOpen(false);
-    // Reset form
-    setTitle("");
-    setDescription("");
-    setTaskTypeId(null);
-  };
-
-  const handleCreateTask = async () => {
-    if (!title.trim()) {
-      toast.error("Title is required");
-      return;
-    }
-
-    if (!taskTypeId) {
-      toast.error("Task type is required");
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const result: CreateTaskResult = await createTask({
-        title: title.trim(),
-        description: description.trim(),
-        type_id: taskTypeId,
-        status: "pending",
-        assigned_to: currentUserId, // Student assigns task to themselves
-      });
-
-      if (result.success) {
-        toast.success("Task created successfully");
-        handleCreateTaskClose();
-        router.refresh();
-      } else {
-        toast.error(result.error || "Failed to create task");
-      }
-    } catch (error) {
-      console.error("Error creating task:", error);
-      toast.error("Failed to create task");
-    } finally {
-      setIsLoading(false);
-    }
   };
 
   // Get category color for visual distinction
   const getCategoryColor = (categoryName: string) => {
     const colors = [
-      "bg-blue-50 border-blue-200",
-      "bg-green-50 border-green-200",
-      "bg-purple-50 border-purple-200",
-      "bg-orange-50 border-orange-200",
-      "bg-pink-50 border-pink-200",
-      "bg-indigo-50 border-indigo-200",
+      "bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800/50",
+      "bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-800/50",
+      "bg-purple-50 border-purple-200 dark:bg-purple-950/30 dark:border-purple-800/50",
+      "bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-800/50",
+      "bg-pink-50 border-pink-200 dark:bg-pink-950/30 dark:border-pink-800/50",
+      "bg-indigo-50 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800/50",
     ];
 
     // Simple hash function to consistently assign colors
@@ -226,12 +116,12 @@ export function TasksClient({
 
   const getCategoryHeaderColor = (categoryName: string) => {
     const colors = [
-      "bg-blue-100 text-blue-800",
-      "bg-green-100 text-green-800",
-      "bg-purple-100 text-purple-800",
-      "bg-orange-100 text-orange-800",
-      "bg-pink-100 text-pink-800",
-      "bg-indigo-100 text-indigo-800",
+      "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
+      "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
+      "bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200",
+      "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200",
+      "bg-pink-100 text-pink-800 dark:bg-pink-900/50 dark:text-pink-200",
+      "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200",
     ];
 
     let hash = 0;
@@ -240,16 +130,6 @@ export function TasksClient({
     }
     return colors[Math.abs(hash) % colors.length];
   };
-
-  const handleTaskUpdate = useCallback((taskId: string, newStatus: string) => {
-    setTasks((prevTasks) =>
-      prevTasks.map((task) =>
-        task.id === taskId
-          ? { ...task, status: newStatus, updated_at: new Date().toISOString() }
-          : task
-      )
-    );
-  }, []);
 
   const handleCreateDefaultTasks = async () => {
     setIsCreatingDefaultTasks(true);
@@ -303,71 +183,39 @@ export function TasksClient({
     }
   };
 
-  const getGradeName = (grade: number) => {
-    switch (grade) {
-      case 9:
-        return "9th Grade (Freshman)";
-      case 10:
-        return "10th Grade (Sophomore)";
-      case 11:
-        return "11th Grade (Junior)";
-      case 12:
-        return "12th Grade (Senior)";
-      default:
-        return `Grade ${grade}`;
-    }
-  };
-
-  const getTaskDescription = (grade: number) => {
-    switch (grade) {
-      case 9:
-        return "foundational tasks like career exploration, study habits, athletic skill development, and college research.";
-      case 10:
-        return "test preparation, AP/IB course planning, resume building, and athletic recruitment activities.";
-      case 11:
-        return "official SAT/ACT testing, college visits, recommendation letters, and serious athletic recruitment.";
-      case 12:
-        return "college applications, financial aid forms, final decisions, and graduation preparation.";
-      default:
-        return "grade-appropriate college preparation tasks.";
-    }
-  };
-
-  const selectedTaskType = Array.isArray(taskTypes)
-    ? taskTypes.find((type) => type.id === taskTypeId)
-    : null;
-
   return (
     <>
       {/* Header with Create Task Button */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+      <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:justify-between sm:items-start">
+        <div className="flex-1 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <h1 className="text-2xl font-bold">My Tasks</h1>
             {isPreviewMode && (
-              <span className="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full border border-primary/20">
+              <span className="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full border border-primary/20 whitespace-nowrap">
                 Preview Mode
               </span>
             )}
           </div>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             {isPreviewMode
               ? "See what you can accomplish with our task management system"
               : isLinked
-              ? "View assigned tasks"
-              : "Manage your assigned tasks and create new ones"}
+                ? "View assigned tasks"
+                : "Manage your assigned tasks and create new ones"}
           </p>
         </div>
         {!isLinked && !isPreviewMode && (
-          <div className="flex justify-end">
-            <Button
-              onClick={handleCreateTaskOpen}
-              className="flex items-center gap-2 w-full sm:w-auto"
-            >
-              <Plus className="h-4 w-4" />
-              Create Task
-            </Button>
-          </div>
+          <Button
+            onClick={() => {
+              setSelectedTask(null);
+              setIsCreateTaskOpen(true);
+            }}
+            className="flex items-center gap-2 whitespace-nowrap flex-shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">Create Task</span>
+            <span className="sm:hidden">Create</span>
+          </Button>
         )}
       </div>
 
@@ -511,7 +359,10 @@ export function TasksClient({
                       <div className="flex items-end h-[52px]">
                         {!isPreviewMode ? (
                           <Button
-                            onClick={handleCreateTaskOpen}
+                            onClick={() => {
+                              setSelectedTask(null);
+                              setIsCreateTaskOpen(true);
+                            }}
                             variant="outline"
                             className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                             size="lg"
@@ -574,8 +425,11 @@ export function TasksClient({
                       <div key={task.id} className="relative">
                         <TaskCard
                           task={task}
-                          onClick={() => handleTaskClick(task)}
+                          onClick={() => {
+                            handleTaskClick(task);
+                          }}
                         />
+
                         {isPreviewMode && (
                           <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] rounded-lg flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 cursor-pointer">
                             <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-medium shadow-lg">
@@ -593,169 +447,21 @@ export function TasksClient({
         </div>
       )}
 
-      {/* Task Detail Dialog */}
-      <TaskDetailDialog
-        task={selectedTask || null}
-        isOpen={isDialogOpen}
-        onClose={handleCloseDialog}
+      <TaskboardFormPanel
+        taskTypes={taskTypes}
+        open={isCreateTaskOpen}
+        setOpen={(open) => {
+          setIsCreateTaskOpen(open);
+          if (!open) {
+            // Clear selected task when panel closes
+            setSelectedTask(null);
+          }
+        }}
+        isLoadingTaskTypes={isLoadingTaskTypes}
         currentUserId={currentUserId}
-        onTaskUpdate={handleTaskUpdate}
+        task={selectedTask}
         isLinked={isLinked}
       />
-
-      {/* Create Task Sidebar */}
-      <Sheet open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
-        <SheetContent className="w-full sm:w-[540px] sm:max-w-[540px] flex flex-col">
-          <SheetHeader>
-            <SheetTitle>Create New Task</SheetTitle>
-            <SheetDescription>
-              Create a new task for yourself to track your goals and progress.
-            </SheetDescription>
-          </SheetHeader>
-
-          <div className="grow overflow-y-auto pr-4 space-y-4 py-4">
-            <div className="space-y-2 px-2">
-              <Label htmlFor="title" className="flex items-center gap-1">
-                Title <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="title"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="Enter task title"
-              />
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="description">Description</Label>
-              <Textarea
-                id="description"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Enter task description (optional)"
-                rows={3}
-              />
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="taskType" className="flex items-center gap-1">
-                Task Type <span className="text-red-500">*</span>
-              </Label>
-              <Popover
-                open={openTaskTypeCombobox}
-                onOpenChange={setOpenTaskTypeCombobox}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    role="combobox"
-                    className="w-full justify-between"
-                    disabled={isLoadingTaskTypes}
-                  >
-                    {isLoadingTaskTypes ? (
-                      <div className="flex items-center">
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Loading task types...
-                      </div>
-                    ) : selectedTaskType ? (
-                      selectedTaskType.name
-                    ) : (
-                      "Select task type..."
-                    )}
-                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                  <Command>
-                    <CommandInput placeholder="Search task types..." />
-                    <CommandList>
-                      <CommandEmpty>No task type found.</CommandEmpty>
-                      <CommandGroup>
-                        {Array.isArray(taskTypes) &&
-                          taskTypes.map((taskType) => (
-                            <CommandItem
-                              key={taskType.id}
-                              value={taskType.name}
-                              onSelect={() => {
-                                setTaskTypeId(taskType.id);
-                                setOpenTaskTypeCombobox(false);
-                              }}
-                            >
-                              <Check
-                                className={cn(
-                                  "mr-2 h-4 w-4",
-                                  taskTypeId === taskType.id
-                                    ? "opacity-100"
-                                    : "opacity-0"
-                                )}
-                              />
-                              {taskType.name}
-                              {taskType.category && (
-                                <span className="ml-2 text-xs text-muted-foreground">
-                                  ({taskType.category.name})
-                                </span>
-                              )}
-                            </CommandItem>
-                          ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="status">Status</Label>
-              <Input
-                id="status"
-                value="pending"
-                disabled
-                className="bg-muted"
-              />
-              <p className="text-xs text-muted-foreground">
-                New tasks are automatically set to pending status
-              </p>
-            </div>
-
-            <div className="space-y-2 px-2">
-              <Label htmlFor="assignedTo">Assigned To</Label>
-              <Input
-                id="assignedTo"
-                value="Yourself"
-                disabled
-                className="bg-muted"
-              />
-              <p className="text-xs text-muted-foreground">
-                You are creating this task for yourself
-              </p>
-            </div>
-          </div>
-
-          <div className="flex justify-end pt-4 border-t">
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                onClick={handleCreateTaskClose}
-                disabled={isLoading}
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleCreateTask}
-                disabled={isLoading}
-                className="flex items-center gap-2"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {isLoading ? "Creating..." : "Create Task"}
-              </Button>
-            </div>
-          </div>
-        </SheetContent>
-      </Sheet>
     </>
   );
 }

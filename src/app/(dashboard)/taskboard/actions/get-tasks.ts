@@ -3,7 +3,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, desc } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 
@@ -16,6 +16,7 @@ export interface SimpleTask {
   assigned_to: string | null;
   assigned_by: string;
   university_id: string | null;
+  dueDate?: string | null;
   created_at: string;
   updated_at: string;
   task_type?: {
@@ -49,11 +50,12 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
       // Use provided userId or default to current user
       const targetUserId = userId || session.user.id;
 
-      // Query tasks assigned to the target user
+      // Query tasks assigned to the target user, ordered by creation date (newest first)
       const tasks = await db
         .select()
         .from(schema.tasks)
-        .where(eq(schema.tasks.assignedTo, targetUserId));
+        .where(eq(schema.tasks.assignedTo, targetUserId))
+        .orderBy(desc(schema.tasks.createdAt));
 
       if (tasks.length === 0) {
         return [];
@@ -90,11 +92,11 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
           config: tt.config,
           category: tt.categoryId
             ? {
-                id: tt.categoryId,
-                name: tt.categoryName,
-                description: tt.categoryDescription,
-                config: tt.categoryConfig,
-              }
+              id: tt.categoryId,
+              name: tt.categoryName,
+              description: tt.categoryDescription,
+              config: tt.categoryConfig,
+            }
             : undefined,
         });
       });
@@ -109,6 +111,7 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
         assigned_to: task.assignedTo,
         assigned_by: task.assignedBy,
         university_id: task.universityId,
+        dueDate: task.dueDate,
         created_at: task.createdAt,
         updated_at: task.updatedAt,
         task_type: taskTypeMap.get(task.typeId),

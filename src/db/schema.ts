@@ -434,14 +434,14 @@ export const questions = pgTable("questions", {
   createdAt: timestamp("created_at", { mode: "string" }).notNull(),
   updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
   deletedAt: timestamp("deleted_at", { mode: "string" }),
-}, 
-(table) => [
-  foreignKey({
-    columns: [table.userId],
-    foreignColumns: [user.id],
-    name: "questions_user_id_fkey",
-  }),
-]
+},
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [user.id],
+      name: "questions_user_id_fkey",
+    }),
+  ]
 );
 
 export const recommendation = pgTable(
@@ -461,7 +461,7 @@ export const recommendation = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "recommendation_user_id_fkey",
-    }) .onDelete("cascade"),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -476,6 +476,7 @@ export const tasks = pgTable(
     assignedBy: uuid("assigned_by").notNull(),
     assignedTo: uuid("assigned_to"),
     universityId: uuid("university_id"),
+    dueDate: timestamp("due_date", { mode: "string" }),
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
   },
@@ -709,7 +710,7 @@ export const userRoles = pgTable(
       foreignColumns: [user.id],
       name: "user_roles_user_id_fkey",
     })
-    .onDelete("cascade"),
+      .onDelete("cascade"),
   ]
 );
 
