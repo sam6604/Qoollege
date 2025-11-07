@@ -305,10 +305,9 @@ export default function TaskboardFormPanel({
             <DatePicker
               selectedDate={dueDate}
               setDateFn={(date) => {
-              setDueDate(date);
-              form.setValue("due_date", date.toISOString());
+                setDueDate(date);
+                form.setValue("due_date", date ? date.toISOString() : undefined);
               }}
-              
               className="w-full"
               disabled={isLinked}
             />

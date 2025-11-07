@@ -45,42 +45,53 @@ export async function updateTask(
       const roles = userRoles.map((role) => role.role);
       if (roles.includes("LINKED")) {
         throw new Error(
-          "Linked accounts have read-only access and cannot create tasks"
+          "Linked accounts have read-only access and cannot update tasks"
         );
       }
 
-      // Validate required fields
-      if (!data.title?.trim()) {
-        throw new Error("Title is required");
+      // Validate fields only if they are being updated
+      // Title: if provided, must not be empty
+      if (data.title !== undefined && !data.title.trim()) {
+        throw new Error("Title cannot be empty");
       }
 
-      if (!data.type_id) {
-        throw new Error("Task type is required");
+      // Task type: if provided, must exist in database
+      if (data.type_id !== undefined) {
+        const taskType = await db
+          .select()
+          .from(schema.taskTypes)
+          .where(eq(schema.taskTypes.id, data.type_id))
+          .limit(1);
+
+        if (taskType.length === 0) {
+          throw new Error("Task type not found");
+        }
       }
 
-      // Verify task type exists
-      const taskType = await db
-        .select()
-        .from(schema.taskTypes)
-        .where(eq(schema.taskTypes.id, data.type_id))
-        .limit(1);
+      // Assigned user: if provided, must exist in database
+      if (data.assigned_to !== undefined) {
+        const assignedUser = await db
+          .select()
+          .from(schema.user)
+          .where(eq(schema.user.id, data.assigned_to))
+          .limit(1);
 
-      if (taskType.length === 0) {
-        throw new Error("Task type not found");
+        if (assignedUser.length === 0) {
+          throw new Error("Assigned user not found");
+        }
       }
 
-      // If assigned_to is not provided, assign to current user
-      const assignedTo = data.assigned_to || session.user.id;
+      // University: if provided, must exist in database
+      if (data.university_id !== undefined && data.university_id !== null) {
+        const university = await db
+          .select()
+          .from(schema.universities)
+          .where(eq(schema.universities.id, data.university_id))
+          .limit(1);
 
-      // Verify assigned user exists
-      const assignedUser = await db
-        .select()
-        .from(schema.user)
-        .where(eq(schema.user.id, assignedTo))
-        .limit(1);
-
-      if (assignedUser.length === 0) {
-        throw new Error("Assigned user not found");
+        if (university.length === 0) {
+          throw new Error("University not found");
+        }
       }
 
       // Prepare update data with proper field mapping
