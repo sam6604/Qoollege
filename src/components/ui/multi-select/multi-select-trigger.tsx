@@ -121,10 +121,10 @@ export const MultiSelectTrigger = React.forwardRef<
                         maxWidth: `min(${widthConstraints.maxWidth}, 100%)`,
                     }}>
                     {selectedValues.length > 0 ? (
-                        <div className="flex justify-between items-center w-full">
+                        <div className="flex justify-between items-center w-full gap-2 min-w-0">
                             <div
                                 className={cn(
-                                    "flex items-center gap-1",
+                                    "flex items-center gap-1 flex-1 min-w-0",
                                     singleLine
                                         ? "overflow-x-auto multiselect-singleline-scroll"
                                         : "flex-wrap",
@@ -153,10 +153,11 @@ export const MultiSelectTrigger = React.forwardRef<
                                                 className={cn(
                                                     getBadgeAnimationClass(),
                                                     multiSelectVariants({ variant }),
+                                                    "px-1.5",
                                                     customStyle?.gradient &&
                                                         "text-white border-transparent",
                                                     responsiveSettings.compactMode &&
-                                                        "text-xs px-1.5 py-0.5",
+                                                        "text-xs py-0.5",
                                                     screenSize === "mobile" &&
                                                         "max-w-[120px] truncate",
                                                     singleLine && "flex-shrink-0 whitespace-nowrap",
@@ -232,8 +233,9 @@ export const MultiSelectTrigger = React.forwardRef<
                                             "bg-transparent text-foreground border-foreground/1 hover:bg-transparent",
                                             getBadgeAnimationClass(),
                                             multiSelectVariants({ variant }),
+                                            "px-1.5",
                                             responsiveSettings.compactMode &&
-                                                "text-xs px-1.5 py-0.5",
+                                                "text-xs py-0.5",
                                             singleLine && "flex-shrink-0 whitespace-nowrap",
                                             "[&>svg]:pointer-events-auto"
                                         )}
@@ -259,7 +261,7 @@ export const MultiSelectTrigger = React.forwardRef<
                                     </Badge>
                                 )}
                             </div>
-                            <div className="flex items-center justify-between">
+                            <div className="flex items-center flex-shrink-0 gap-0">
                                 <div
                                     role="button"
                                     tabIndex={0}
@@ -303,6 +305,3 @@ export const MultiSelectTrigger = React.forwardRef<
 );
 
 MultiSelectTrigger.displayName = "MultiSelectTrigger";
-
-
-

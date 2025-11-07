@@ -2,13 +2,16 @@
 
 import clsx from "clsx";
 import { ChevronDownIcon, X } from 'lucide-react';
-import Select, {
+import dynamic from "next/dynamic";
+import type {
   ClearIndicatorProps,
   DropdownIndicatorProps,
   MultiValueRemoveProps,
-  components,
 } from "react-select";
+import { components } from "react-select";
 import makeAnimated from "react-select/animated";
+
+const Select = dynamic(() => import("react-select"), { ssr: false });
 
 const DropdownIndicator = (props: DropdownIndicatorProps) => {
   return (
