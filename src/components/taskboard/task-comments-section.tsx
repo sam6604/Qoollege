@@ -69,7 +69,6 @@ export function TaskCommentsSection({
         toast.error(result.error || "Failed to post comment");
       }
     } catch (error) {
-      console.error("Error posting comment:", error);
       toast.error("Failed to post comment");
     } finally {
       setIsPostingComment(false);
