@@ -42,7 +42,7 @@ const createTaskSchema = z.object({
     .nullable(),
   due_date: z
     .string()
-    .datetime("Invalid date format. Must be ISO 8601 datetime string")
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date format. Must be YYYY-MM-DD")
     .optional()
     .nullable(),
 });

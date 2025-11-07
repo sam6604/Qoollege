@@ -5,6 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Clock, University, Calendar } from "lucide-react";
 import type { SimpleTask } from "./actions/get-tasks";
+import dayjs from "dayjs";
 
 interface TaskCardProps {
   task: SimpleTask;
@@ -41,24 +42,18 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 
   // Format due date with year if needed
   const formatDueDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const isThisYear = date.getFullYear() === now.getFullYear();
+    const date = dayjs(dateString);
+    const now = dayjs();
+    const isThisYear = date.year() === now.year();
 
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      ...(isThisYear ? {} : { year: "numeric" }),
-    });
+    return date.format(isThisYear ? "MMM D" : "MMM D, YYYY");
   };
 
   // Check if due date is overdue
   const isOverdue = (dateString: string) => {
-    const dueDate = new Date(dateString);
-    const now = new Date();
-    now.setHours(0, 0, 0, 0);
-    dueDate.setHours(0, 0, 0, 0);
-    return dueDate < now && task.status !== "completed";
+    const dueDate = dayjs(dateString).startOf("day");
+    const now = dayjs().startOf("day");
+    return dueDate.isBefore(now) && task.status !== "completed";
   };
 
   return (

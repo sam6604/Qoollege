@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Loader2, ChevronsUpDown, Check, Save } from "lucide-react";
 import { cn } from "@/lib/utils";
+import dayjs from "dayjs";
 import {
   Sheet,
   SheetContent,
@@ -118,7 +119,7 @@ export default function TaskboardFormPanel({
         ...values,
         title: values.title.trim(),
         description: values.description.trim(),
-        due_date: dueDate ? dueDate.toISOString() : undefined,
+        due_date: dueDate ? dayjs(dueDate).format("YYYY-MM-DD") : undefined,
       };
 
       const result: CreateTaskResult =
