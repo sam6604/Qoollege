@@ -17,11 +17,13 @@ import { createComment } from "@/app/(dashboard)/taskboard/actions/create-commen
 interface TaskCommentsSectionProps {
   taskId: string;
   isOpen: boolean;
+  isLinked: boolean;
 }
 
 export function TaskCommentsSection({
   taskId,
   isOpen,
+  isLinked,
 }: TaskCommentsSectionProps) {
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -36,6 +38,7 @@ export function TaskCommentsSection({
     try {
       const commentsData = await getComments(taskId);
       setComments(commentsData);
+      console.log("Fetched comments:", commentsData);
     } catch (error) {
       console.error("Error fetching comments:", error);
       toast.error("Failed to load comments");
@@ -170,29 +173,31 @@ export function TaskCommentsSection({
         )}
 
         {/* New Comment Input */}
-        <div className="space-y-3">
-          <Textarea
-            placeholder="Add a comment..."
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            rows={3}
-            className="resize-none"
-          />
-          <div className="flex justify-end">
-            <Button
-              onClick={handlePostComment}
-              disabled={!newComment.trim() || isPostingComment}
-              size="sm"
-            >
-              {isPostingComment ? (
-                <Loader2 className="h-4 w-4 animate-spin mr-2" />
-              ) : (
-                <Send className="h-4 w-4 mr-2" />
-              )}
-              Post Comment
-            </Button>
+        {!isLinked && (
+          <div className="space-y-3">
+            <Textarea
+              placeholder="Add a comment..."
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              rows={3}
+              className="resize-none"
+            />
+            <div className="flex justify-end">
+              <Button
+                onClick={handlePostComment}
+                disabled={!newComment.trim() || isPostingComment}
+                size="sm"
+              >
+                {isPostingComment ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <Send className="h-4 w-4 mr-2" />
+                )}
+                Post Comment
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );

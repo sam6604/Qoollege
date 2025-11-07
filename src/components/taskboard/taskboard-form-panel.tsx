@@ -45,6 +45,7 @@ export default function TaskboardFormPanel({
   isLoadingTaskTypes,
   currentUserId,
   task,
+  isLinked = false,
 }: {
   taskTypes: any;
   open: boolean;
@@ -52,6 +53,7 @@ export default function TaskboardFormPanel({
   isLoadingTaskTypes: boolean;
   task: SimpleTask | null;
   currentUserId: string;
+  isLinked?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -76,7 +78,6 @@ export default function TaskboardFormPanel({
     handleSubmit,
     reset,
   } = form;
-  console.log(task);
 
   // Update form values when task prop changes
   useEffect(() => {
@@ -175,14 +176,22 @@ export default function TaskboardFormPanel({
         <SheetHeader>
           <div className="flex items-center justify-between">
             <div className="flex-1">
-              <SheetTitle>{task ? "Edit Task" : "Create New Task"}</SheetTitle>
+              <SheetTitle>
+                {task
+                  ? isLinked
+                    ? "View Task"
+                    : "Edit Task"
+                  : "Create New Task"}
+              </SheetTitle>
               <SheetDescription>
                 {task
-                  ? "Edit the details of your task."
+                  ? isLinked
+                    ? "View the details of this task."
+                    : "Edit the details of your task."
                   : "Create a new task for yourself to track your goals and progress."}
               </SheetDescription>
             </div>
-            {task && task.status.toLowerCase() === "pending" && (
+            {task && !isLinked && task.status.toLowerCase() === "pending" && (
               <Button
                 onClick={handleMarkAsCompleted}
                 disabled={isPending}
@@ -210,6 +219,7 @@ export default function TaskboardFormPanel({
               id="title"
               {...register("title")}
               placeholder="Enter task title"
+              disabled={isLinked}
             />
           </div>
 
@@ -220,6 +230,7 @@ export default function TaskboardFormPanel({
               {...register("description")}
               placeholder="Enter task description (optional)"
               rows={3}
+              disabled={isLinked}
             />
           </div>
 
@@ -233,7 +244,7 @@ export default function TaskboardFormPanel({
                   variant="outline"
                   role="combobox"
                   className="w-full justify-between"
-                  disabled={isLoadingTaskTypes}
+                  disabled={isLoadingTaskTypes || isLinked}
                 >
                   {isLoadingTaskTypes ? (
                     <div className="flex items-center">
@@ -294,12 +305,12 @@ export default function TaskboardFormPanel({
             <DatePicker
               selectedDate={dueDate}
               setDateFn={(date) => {
-                setDueDate(date);
-                form.setValue("due_date", date.toISOString());
+              setDueDate(date);
+              form.setValue("due_date", date.toISOString());
               }}
-              startYear={new Date().getFullYear()}
-              endYear={new Date().getFullYear() + 10}
+              
               className="w-full"
+              disabled={isLinked}
             />
             <p className="text-xs text-muted-foreground">
               Optional: Set a due date for this task
@@ -333,35 +344,43 @@ export default function TaskboardFormPanel({
           </div>
 
           {/* Comments Section - Only show when editing existing task */}
-          {task && <TaskCommentsSection taskId={task.id} isOpen={open} />}
+          {task && (
+            <TaskCommentsSection
+              taskId={task.id}
+              isOpen={open}
+              isLinked={isLinked}
+            />
+          )}
         </div>
 
-        <div className="flex justify-end pt-4 border-t">
-          <div className="flex gap-2">
-            <SheetClose asChild>
-              <Button variant="outline">Cancel</Button>
-            </SheetClose>
-            <Button
-              onClick={handleCreateTask}
-              disabled={isSubmitting}
-              className="flex items-center gap-2"
-            >
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="h-4 w-4" />
-              )}
+        {!isLinked && (
+          <div className="flex justify-end pt-4 border-t">
+            <div className="flex gap-2">
+              <SheetClose asChild>
+                <Button variant="outline">Cancel</Button>
+              </SheetClose>
+              <Button
+                onClick={handleCreateTask}
+                disabled={isSubmitting}
+                className="flex items-center gap-2"
+              >
+                {isSubmitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Save className="h-4 w-4" />
+                )}
 
-              {isSubmitting
-                ? task
-                  ? "Updating"
-                  : "Creating..."
-                : task
-                  ? "Update Task"
-                  : "Create Task"}
-            </Button>
+                {isSubmitting
+                  ? task
+                    ? "Updating"
+                    : "Creating..."
+                  : task
+                    ? "Update Task"
+                    : "Create Task"}
+              </Button>
+            </div>
           </div>
-        </div>
+        )}
       </SheetContent>
     </Sheet>
   );

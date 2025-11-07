@@ -461,6 +461,7 @@ export function TasksClient({
         isLoadingTaskTypes={isLoadingTaskTypes}
         currentUserId={currentUserId}
         task={selectedTask}
+        isLinked={isLinked}
       />
     </>
   );
