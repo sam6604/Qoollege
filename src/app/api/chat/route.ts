@@ -798,7 +798,7 @@ export async function POST(request: NextRequest) {
               .string()
               .optional()
               .describe(
-                "Optional due date for the task in ISO 8601 format (e.g., '2025-12-31T00:00:00.000Z')"
+                "Optional due date for the task in YYYY-MM-DD format ONLY (e.g., '2025-12-31'). Do NOT use ISO datetime format."
               ),
           }),
           execute: async ({
@@ -882,7 +882,7 @@ export async function POST(request: NextRequest) {
               .string()
               .optional()
               .describe(
-                "Optional due date for the task in ISO 8601 format (e.g., '2025-12-31T00:00:00.000Z')"
+                "Optional due date for the task in YYYY-MM-DD format ONLY (e.g., '2025-12-31'). Do NOT use ISO datetime format."
               ),
           }),
           execute: async ({

@@ -174,7 +174,7 @@ export const systemInstruction = `
          - taskTypeId: ID of the task type (EXACT UUID from getTaskTypes - DO NOT modify or guess)
          - universityName: (optional) Name of related university
          - universityId: (optional) ID of related university (if you have it)
-         - dueDate: (optional) ISO date string for when task is due (e.g., "2025-12-31T00:00:00.000Z")
+         - dueDate: (optional) Date string in YYYY-MM-DD format ONLY (e.g., "2025-12-31"). DO NOT use ISO datetime format. Just the date.
       5. ONLY AFTER calling proposeTask, write: "I've prepared a task proposal for you! Please review the details in the card below."
     
     * **⚠️ CRITICAL ID USAGE:**

@@ -19,6 +19,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import dayjs from "dayjs";
 
 export interface TaskProposalData {
   title: string;
@@ -115,11 +116,7 @@ export function TaskProposalCard({
               Due Date
             </div>
             <p className="text-sm text-foreground pl-6">
-              {new Date(task.dueDate).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              })}
+              {dayjs(task.dueDate).format("MMM D, YYYY")}
             </p>
           </div>
         )}
