@@ -271,7 +271,7 @@ export default function TaskboardFormPanel({
                         taskTypes.map((taskType) => (
                           <CommandItem
                             key={taskType.id}
-                            value={taskType.name}
+                            value={taskType.id}
                             onSelect={() => {
                               form.setValue("type_id", taskType.id);
                             }}

@@ -133,7 +133,7 @@ export function TaskCommentsSection({
             No comments yet. Be the first to comment!
           </div>
         ) : (
-          <div className="h-60 mb-4 overflow-scroll">
+          <div className="max-h-60 mb-4 overflow-scroll">
             <div className="space-y-4 pr-4">
               {comments.map((comment) => (
                 <div key={comment.id} className="flex space-x-3">
