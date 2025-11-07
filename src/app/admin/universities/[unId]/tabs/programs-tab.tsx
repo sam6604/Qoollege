@@ -48,6 +48,13 @@ import {
 } from "@/lib/utils/program-validation";
 import { updateUniversity } from "@/lib/actions/admin/universities";
 import {
+  validateCipCode,
+  formatCipCodeInput,
+  formatCipCode,
+  hasCompleteCipFormat,
+  getCipCodeErrorMessage,
+} from "@/utils/cip-code";
+import {
   getDefaultFlatFeePricing,
   getFlatFeePricingOverrides,
 } from "@/lib/actions/admin/pricing";
@@ -428,7 +435,7 @@ export default function ProgramsTab({
     // Validate CIP code before saving - use the input string for validation
     if (cipCodeInput && cipCodeInput.trim() !== "") {
       if (!validateCipCode(cipCodeInput)) {
-        setCipCodeError("CIP code should be in the format: two digits, a dot, then four digits (e.g., 12.3456)");
+        setCipCodeError(getCipCodeErrorMessage());
         return;
       }
       // Convert to number for storage
@@ -523,43 +530,27 @@ export default function ProgramsTab({
     }
   };
 
-  // Validate CIP code format: two digits, a dot, then four digits (e.g., "12.3456")
-  const validateCipCode = (value: string | number | null): boolean => {
-    if (!value) return true; // Empty is valid (optional field)
+  const handleCipCodeChange = (v: string) => {
+    const formatted = formatCipCodeInput(v);
+    setCipCodeInput(formatted);
     
-    // Convert to string
-    const cipCodeString = value.toString();
-    
-    // Must have exactly one dot
-    if (!cipCodeString.includes('.')) {
-      return false; // Must have a dot
+    if (formatted === "") {
+      handleInputChange("cip_code", null);
+      setCipCodeError(null);
+    } else {
+      const isValid = validateCipCode(formatted);
+      if (isValid) {
+        handleInputChange('cip_code', parseFloat(formatted));
+        setCipCodeError(null);
+      } else {
+        // Only show error if format is complete but invalid
+        if (hasCompleteCipFormat(formatted)) {
+          setCipCodeError(getCipCodeErrorMessage());
+        } else {
+          setCipCodeError(null);
+        }
+      }
     }
-    
-    // Split by dot and check exact format
-    const parts = cipCodeString.split('.');
-    if (parts.length !== 2) return false;
-    
-    const beforeDot = parts[0];
-    const afterDot = parts[1];
-    
-    // Check exact format: exactly 2 digits before dot, exactly 4 digits after dot
-    const cipCodeRegex = /^\d{2}\.\d{4}$/;
-    return cipCodeRegex.test(cipCodeString);
-  };
-  
-  // Format CIP code to proper string format (XX.XXXX)
-  const formatCipCode = (value: string | number | null): string => {
-    if (!value) return "";
-    const cipCodeString = value.toString();
-    if (!cipCodeString.includes('.')) return "";
-    
-    const parts = cipCodeString.split('.');
-    if (parts.length !== 2) return "";
-    
-    const beforeDot = parts[0].padStart(2, '0').slice(0, 2);
-    const afterDot = parts[1].padEnd(4, '0').slice(0, 4);
-    
-    return `${beforeDot}.${afterDot}`;
   };
 
   // Handle input changes for program fields
@@ -878,76 +869,7 @@ export default function ProgramsTab({
                       type="text"
                       value={cipCodeInput}
                       error={cipCodeError}
-                      onChange={(v) => {
-                        // Only allow digits and one dot
-                        // Remove any characters that aren't digits or dots
-                        const cleaned = v.replace(/[^\d.]/g, '');
-                        
-                        // Prevent multiple dots
-                        const parts = cleaned.split('.');
-                        let filtered = parts[0];
-                        if (parts.length > 1) {
-                          filtered += '.' + parts.slice(1).join('');
-                        }
-                        
-                        // Limit to format: XX.XXXX (max 7 characters: 2 digits, dot, 4 digits)
-                        let formatted = filtered;
-                        if (formatted.includes('.')) {
-                          const [beforeDot, afterDot] = formatted.split('.');
-                          const limitedBefore = beforeDot.slice(0, 2);
-                          const limitedAfter = afterDot ? afterDot.slice(0, 4) : '';
-                          formatted = limitedAfter ? `${limitedBefore}.${limitedAfter}` : (limitedBefore ? `${limitedBefore}.` : '');
-                        } else {
-                          formatted = filtered.slice(0, 2);
-                        }
-                        
-                        // Update the input string state
-                        setCipCodeInput(formatted);
-                        
-                        if (formatted === "") {
-                          handleInputChange("cip_code", null);
-                          setCipCodeError(null);
-                        } else {
-                          // Validate format in real-time
-                          // Only show error if the format is complete but invalid
-                          // Don't show error while user is still typing
-                          const parts = formatted.split('.');
-                          const hasCompleteFormat = parts.length === 2 && 
-                            parts[0].length === 2 && 
-                            parts[1].length === 4;
-                          
-                          if (hasCompleteFormat) {
-                            // Format is complete, validate it
-                            const isValid = validateCipCode(formatted);
-                            if (!isValid) {
-                              setCipCodeError("CIP code should be in the format: two digits, a dot, then four digits (e.g., 12.3456)");
-                            } else {
-                              setCipCodeError(null);
-                            }
-                          } else {
-                            // Still typing, don't show error yet
-                            setCipCodeError(null);
-                          }
-                          
-                          // Convert to number for storage (maintains compatibility with existing type)
-                          // Only convert if it's a valid number (has digits after dot or is complete)
-                          if (formatted.includes('.') && formatted.split('.')[1] && formatted.split('.')[1].length > 0) {
-                            const num = Number(formatted);
-                            handleInputChange(
-                              "cip_code",
-                              isNaN(num) ? null : num
-                            );
-                          } else if (!formatted.includes('.')) {
-                            // No dot, just digits
-                            const num = Number(formatted);
-                            handleInputChange(
-                              "cip_code",
-                              isNaN(num) || formatted.length < 2 ? null : num
-                            );
-                          }
-                          // If it ends with a dot (like "12."), don't convert yet - wait for more input
-                        }
-                      }}
+                      onChange={handleCipCodeChange}
                     />
                   </div>
 
@@ -1079,4 +1001,3 @@ function InputGroup({
   );
 }
 // Ensure the component is properly typed
-
