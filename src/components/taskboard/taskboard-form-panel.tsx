@@ -31,8 +31,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { createTask } from "@/app/(dashboard)/taskboard/actions/create-task";
-import { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
-import { CreateTaskSchema } from "@/types/create-task";
+import { CreateTaskResult, TaskStatus } from "@/app/(dashboard)/taskboard/types";
 import { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
 import { updateTaskStatus } from "@/app/(dashboard)/taskboard/actions/update-task-status";
@@ -62,7 +61,7 @@ export default function TaskboardFormPanel({
     task?.dueDate ? new Date(task.dueDate) : null
   );
 
-  const form = useForm<CreateTaskSchema>({
+  const form = useForm({
     defaultValues: {
       assigned_to: currentUserId,
       status: "pending",
@@ -88,7 +87,7 @@ export default function TaskboardFormPanel({
         description: task.description || "",
         type_id: task.type_id,
         assigned_to: currentUserId,
-        status: task.status || "pending",
+        status: task.status || TaskStatus.PENDING,
         due_date: task.dueDate || undefined,
       });
     } else if (!task && open) {
@@ -135,7 +134,7 @@ export default function TaskboardFormPanel({
           description: "",
           type_id: "",
           assigned_to: currentUserId,
-          status: task ? task.status : "pending",
+          status: task ? task.status : TaskStatus.PENDING,
         });
         router.refresh();
       } else {
@@ -191,7 +190,7 @@ export default function TaskboardFormPanel({
                   : "Create a new task for yourself to track your goals and progress."}
               </SheetDescription>
             </div>
-            {task && !isLinked && task.status.toLowerCase() === "pending" && (
+            {task && !isLinked && task.status.toLowerCase() === TaskStatus.PENDING && (
               <Button
                 onClick={handleMarkAsCompleted}
                 disabled={isPending}
