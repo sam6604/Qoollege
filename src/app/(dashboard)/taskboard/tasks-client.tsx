@@ -98,12 +98,12 @@ export function TasksClient({
   // Get category color for visual distinction
   const getCategoryColor = (categoryName: string) => {
     const colors = [
-      "bg-blue-50 border-blue-200",
-      "bg-green-50 border-green-200",
-      "bg-purple-50 border-purple-200",
-      "bg-orange-50 border-orange-200",
-      "bg-pink-50 border-pink-200",
-      "bg-indigo-50 border-indigo-200",
+      "bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800/50",
+      "bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-800/50",
+      "bg-purple-50 border-purple-200 dark:bg-purple-950/30 dark:border-purple-800/50",
+      "bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-800/50",
+      "bg-pink-50 border-pink-200 dark:bg-pink-950/30 dark:border-pink-800/50",
+      "bg-indigo-50 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800/50",
     ];
 
     // Simple hash function to consistently assign colors
@@ -116,12 +116,12 @@ export function TasksClient({
 
   const getCategoryHeaderColor = (categoryName: string) => {
     const colors = [
-      "bg-blue-100 text-blue-800",
-      "bg-green-100 text-green-800",
-      "bg-purple-100 text-purple-800",
-      "bg-orange-100 text-orange-800",
-      "bg-pink-100 text-pink-800",
-      "bg-indigo-100 text-indigo-800",
+      "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
+      "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
+      "bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200",
+      "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200",
+      "bg-pink-100 text-pink-800 dark:bg-pink-900/50 dark:text-pink-200",
+      "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200",
     ];
 
     let hash = 0;
@@ -186,17 +186,17 @@ export function TasksClient({
   return (
     <>
       {/* Header with Create Task Button */}
-      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-6 gap-4">
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-1">
+      <div className="flex flex-col gap-4 mb-6 sm:flex-row sm:justify-between sm:items-start">
+        <div className="flex-1 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-2 mb-1 flex-wrap">
             <h1 className="text-2xl font-bold">My Tasks</h1>
             {isPreviewMode && (
-              <span className="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full border border-primary/20">
+              <span className="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full border border-primary/20 whitespace-nowrap">
                 Preview Mode
               </span>
             )}
           </div>
-          <p className="text-muted-foreground mt-1">
+          <p className="text-muted-foreground mt-1 text-sm sm:text-base">
             {isPreviewMode
               ? "See what you can accomplish with our task management system"
               : isLinked
@@ -205,18 +205,17 @@ export function TasksClient({
           </p>
         </div>
         {!isLinked && !isPreviewMode && (
-          <div className="flex justify-end">
-            <Button
-              onClick={() => {
-                setSelectedTask(null);
-                setIsCreateTaskOpen(true);
-              }}
-              className="flex items-center gap-2 w-full sm:w-auto"
-            >
-              <Plus className="h-4 w-4" />
-              Create Task
-            </Button>
-          </div>
+          <Button
+            onClick={() => {
+              setSelectedTask(null);
+              setIsCreateTaskOpen(true);
+            }}
+            className="flex items-center gap-2 whitespace-nowrap flex-shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">Create Task</span>
+            <span className="sm:hidden">Create</span>
+          </Button>
         )}
       </div>
 

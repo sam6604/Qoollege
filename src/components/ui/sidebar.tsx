@@ -325,8 +325,8 @@ const SidebarInset = React.forwardRef<
     <main
       ref={ref}
       className={cn(
-        "relative flex min-h-svh flex-1 flex-col bg-background",
-        "peer-data-[variant=inset]:min-h-[calc(100svh-(--spacing(4)))] md:peer-data-[variant=inset]:m-2 md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm",
+        "relative flex min-h-svh flex-1 flex-col bg-background overflow-x-hidden",
+        "peer-data-[variant=inset]:min-h-[calc(100svh-(--spacing(4)))]  md:peer-data-[variant=inset]:peer-data-[state=collapsed]:ml-2 md:peer-data-[variant=inset]:ml-0 md:peer-data-[variant=inset]:rounded-xl md:peer-data-[variant=inset]:shadow-sm",
         className
       )}
       {...props}
@@ -789,6 +789,7 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
       className="fixed top-0 right-0 flex h-16 items-center justify-between border-b px-4 border-b-sidebar-border/80 transition-all duration-200 ease-linear z-50 bg-background rounded-tl-2xl"
       style={{
         left: isExpanded && !isMobile ? "var(--sidebar-width)" : "0",
+        width: isExpanded && !isMobile ? "calc(100% - var(--sidebar-width))" : "100%",
       }}
     >
       <div className="flex items-center gap-2">
