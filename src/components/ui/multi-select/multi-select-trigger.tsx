@@ -7,7 +7,6 @@ import { Badge } from "@/components/ui/badge";
 import { PopoverTrigger } from "@/components/ui/popover";
 import type { MultiSelectOption, AnimationConfig } from "./multi-select";
 import type { VariantProps } from "class-variance-authority";
-import { useMemo } from "react";
 
 // Helper function to create badge style - moved outside component to avoid recreation
 const createBadgeStyle = (
@@ -147,7 +146,7 @@ export const MultiSelectTrigger = React.forwardRef<
                                         if (!option) {
                                             return null;
                                         }
-                                        const badgeStyle = useMemo(() => createBadgeStyle(animation, customStyle), [animation, customStyle]);
+                                        const badgeStyle = createBadgeStyle(animation, customStyle);
                                         return (
                                             <Badge
                                                 key={value}

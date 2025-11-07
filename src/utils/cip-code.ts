@@ -50,7 +50,7 @@ export const validateCipCode = (code: string | number | null): boolean => {
     if (dotIndex !== -1) {
       // If there's a dot, keep only the first one and remove any additional dots
       const beforeDot = formatted.substring(0, dotIndex);
-      let afterDot = formatted.substring(dotIndex + 1).replace(/\./g, '');
+      const afterDot = formatted.substring(dotIndex + 1).replace(/\./g, '');
       
       // Limit to 2 digits before dot and 4 digits after dot
       const beforeDotLimited = beforeDot.substring(0, 2);
