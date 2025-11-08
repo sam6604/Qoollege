@@ -1,4 +1,3 @@
-
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool, convertToCoreMessages, APICallError } from "ai";
 import { z } from "zod";
@@ -84,19 +83,21 @@ const formatUserDataForAI = (userData: any): object | null => {
       .map((interest: any) => safeGet(() => interest.interest.name, ""))
       .filter(Boolean);
 
-    // Get subscription status
-    const subscriptionStatus = safeGet(() => userData.stripeSubscriptionStatus, null);
-    const isActive = safeGet(() => userData.isActive, false);
+    // Get subscription status - only use stripeSubscriptionStatus
+    const subscriptionStatus = safeGet(
+      () => userData.stripeSubscriptionStatus,
+      null
+    );
+    const isPremium =
+      subscriptionStatus === "active" || subscriptionStatus === "trialing";
 
     return {
       basicInfo,
       education,
       interests,
       subscription: {
-        status: subscriptionStatus || "free",
-        isActive: isActive,
-        plan: isActive ? "premium" : "free"
-      }
+        isPremium: isPremium,
+      },
     };
   } catch (e) {
     console.error("Error formatting user data:", e);
@@ -207,25 +208,34 @@ export async function POST(request: NextRequest) {
         basicInfo: sanitizedBasicInfo,
         education: Array.isArray(education)
           ? education.map((edu: any) => ({
-            degree: safeGet(() => edu.degree, ""),
-            institution: safeGet(() => edu.institution, ""),
-            fieldOfStudy: safeGet(() => edu.fieldOfStudy, ""),
-            graduationYear: safeGet(() => edu.graduationYear, ""),
-          }))
+              degree: safeGet(() => edu.degree, ""),
+              institution: safeGet(() => edu.institution, ""),
+              fieldOfStudy: safeGet(() => edu.fieldOfStudy, ""),
+              graduationYear: safeGet(() => edu.graduationYear, ""),
+            }))
           : [],
-        interests: Array.isArray(interests) ? interests.map((interest: any) => safeGet(() => interest, "")) : [],
+        interests: Array.isArray(interests)
+          ? interests.map((interest: any) => safeGet(() => interest, ""))
+          : [],
         subscription: subscription
           ? {
-            status: safeGet(() => subscription.status, "free"),
-            plan: safeGet(() => subscription.plan, "free"),
-          }
+              isPremium: safeGet(() => subscription.isPremium, false),
+            }
           : undefined,
       };
     };
 
     const sanitizedUserData = sanitizeUserData(formattedUserData);
 
-    dynamicSystemInstruction = `${systemInstruction}\n\nUser Information:\n${JSON.stringify(
+    // Get current date for context
+    const currentDate = new Date().toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    dynamicSystemInstruction = `${systemInstruction}\n\nCurrent Date: ${currentDate}\n\nUser Information:\n${JSON.stringify(
       sanitizedUserData,
       null,
       2
@@ -379,9 +389,9 @@ export async function POST(request: NextRequest) {
               summary,
               profileSummary: formattedUserData
                 ? {
-                  name: (formattedUserData as any).basicInfo?.name,
-                  interests: (formattedUserData as any).interests,
-                }
+                    name: (formattedUserData as any).basicInfo?.name,
+                    interests: (formattedUserData as any).interests,
+                  }
                 : null,
             };
           },
@@ -527,17 +537,25 @@ export async function POST(request: NextRequest) {
             feature: z
               .string()
               .optional()
-              .describe("Specific feature to get information about (e.g., 'test_prep', 'essay_genie', 'taskboard', 'recommendations', 'settings', 'preferences', 'upgrade_subscription', 'support', 'ollie_chat', 'explore_colleges'). If not specified, returns overview of all features."),
+              .describe(
+                "Specific feature to get information about (e.g., 'test_prep', 'essay_genie', 'taskboard', 'recommendations', 'settings', 'preferences', 'upgrade_subscription', 'support', 'ollie_chat', 'explore_colleges'). If not specified, returns overview of all features."
+              ),
             query: z
               .string()
               .optional()
-              .describe("The specific question or information needed about the platform or feature (e.g., 'how to use essay genie', 'what features are premium', 'how to navigate to test prep')"),
+              .describe(
+                "The specific question or information needed about the platform or feature (e.g., 'how to use essay genie', 'what features are premium', 'how to navigate to test prep')"
+              ),
           }),
           execute: async ({ feature, query }) => {
             try {
               // If specific feature is requested, return detailed info for that feature
-              if (feature && platformDocs[feature as keyof typeof platformDocs]) {
-                const featureData = platformDocs[feature as keyof typeof platformDocs];
+              if (
+                feature &&
+                platformDocs[feature as keyof typeof platformDocs]
+              ) {
+                const featureData =
+                  platformDocs[feature as keyof typeof platformDocs];
                 return {
                   feature: feature,
                   information: featureData,
@@ -552,21 +570,53 @@ export async function POST(request: NextRequest) {
 
               // Smart feature detection based on query keywords
               const featureKeywords = {
-                test_prep: ['test', 'sat', 'practice', 'exam', 'score', 'prep'],
-                essay_genie: ['essay', 'writing', 'genie', 'application', 'draft'],
-                taskboard: ['task', 'todo', 'checklist', 'organize', 'plan'],
-                recommendations: ['recommend', 'college', 'match', 'suggest', 'find'],
-                settings: ['settings', 'profile', 'account', 'personal', 'information'],
-                preferences: ['preferences', 'prefer', 'choice', 'selection'],
-                upgrade_subscription: ['upgrade', 'premium', 'subscription', 'pay', 'pricing'],
-                support: ['help', 'support', 'question', 'issue', 'contact'],
-                ollie_chat: ['ollie', 'chat', 'ai', 'advisor', 'assistant'],
-                explore_colleges: ['explore', 'search', 'colleges', 'universities', 'filter'],
+                test_prep: ["test", "sat", "practice", "exam", "score", "prep"],
+                essay_genie: [
+                  "essay",
+                  "writing",
+                  "genie",
+                  "application",
+                  "draft",
+                ],
+                taskboard: ["task", "todo", "checklist", "organize", "plan"],
+                recommendations: [
+                  "recommend",
+                  "college",
+                  "match",
+                  "suggest",
+                  "find",
+                ],
+                settings: [
+                  "settings",
+                  "profile",
+                  "account",
+                  "personal",
+                  "information",
+                ],
+                preferences: ["preferences", "prefer", "choice", "selection"],
+                upgrade_subscription: [
+                  "upgrade",
+                  "premium",
+                  "subscription",
+                  "pay",
+                  "pricing",
+                ],
+                support: ["help", "support", "question", "issue", "contact"],
+                ollie_chat: ["ollie", "chat", "ai", "advisor", "assistant"],
+                explore_colleges: [
+                  "explore",
+                  "search",
+                  "colleges",
+                  "universities",
+                  "filter",
+                ],
               };
 
               // Find relevant features based on query
-              for (const [featureName, keywords] of Object.entries(featureKeywords)) {
-                if (keywords.some(keyword => queryLower.includes(keyword))) {
+              for (const [featureName, keywords] of Object.entries(
+                featureKeywords
+              )) {
+                if (keywords.some((keyword) => queryLower.includes(keyword))) {
                   relevantFeatures.push(featureName);
                 }
               }
@@ -574,9 +624,10 @@ export async function POST(request: NextRequest) {
               // If relevant features found, return those specific features
               if (relevantFeatures.length > 0) {
                 const relevantData: Record<string, any> = {};
-                relevantFeatures.forEach(featureName => {
+                relevantFeatures.forEach((featureName) => {
                   if (platformDocs[featureName as keyof typeof platformDocs]) {
-                    relevantData[featureName] = platformDocs[featureName as keyof typeof platformDocs];
+                    relevantData[featureName] =
+                      platformDocs[featureName as keyof typeof platformDocs];
                   }
                 });
 
@@ -589,18 +640,21 @@ export async function POST(request: NextRequest) {
               }
 
               // Fallback: return overview of all available features
-              const featuresOverview = Object.entries(platformDocs).map(([key, value]) => ({
-                feature_key: key,
-                title: value.page_title,
-                navigation_path: value.navigation_path,
-                description: value.description,
-              }));
+              const featuresOverview = Object.entries(platformDocs).map(
+                ([key, value]) => ({
+                  feature_key: key,
+                  title: value.page_title,
+                  navigation_path: value.navigation_path,
+                  description: value.description,
+                })
+              );
 
               return {
                 type: "platform_overview",
                 features_overview: featuresOverview,
                 query_context: query || "Platform overview",
-                message: "Here's an overview of all Qoollege platform features. Ask about specific features for detailed information.",
+                message:
+                  "Here's an overview of all Qoollege platform features. Ask about specific features for detailed information.",
               };
             } catch (error) {
               console.error("Error accessing platform documentation:", error);
@@ -619,34 +673,37 @@ export async function POST(request: NextRequest) {
           execute: async () => {
             try {
               // Check if user has premium access
-              const isPremium = formattedUserData &&
-                (formattedUserData as any).subscription?.plan === "premium";
+              const isPremium =
+                formattedUserData &&
+                (formattedUserData as any).subscription?.isPremium === true;
 
               if (!isPremium) {
                 return {
-                  error: "Task types are part of the premium taskboard feature. Please upgrade your subscription to access task management.",
+                  error:
+                    "Task types are part of the premium taskboard feature. Please upgrade your subscription to access task management.",
                   requiresUpgrade: true,
                 };
               }
 
               // Get task types with categories
-              const { data: taskTypesWithCategories, error: taskTypesError } = await tryCatch(
-                db
-                  .select({
-                    id: schema.taskTypes.id,
-                    name: schema.taskTypes.name,
-                    description: schema.taskTypes.description,
-                    categoryId: schema.taskCategories.id,
-                    categoryName: schema.taskCategories.name,
-                    categoryDescription: schema.taskCategories.description,
-                  })
-                  .from(schema.taskTypes)
-                  .leftJoin(
-                    schema.taskCategories,
-                    eq(schema.taskTypes.categoryId, schema.taskCategories.id)
-                  )
-                  .orderBy(schema.taskCategories.name, schema.taskTypes.name)
-              );
+              const { data: taskTypesWithCategories, error: taskTypesError } =
+                await tryCatch(
+                  db
+                    .select({
+                      id: schema.taskTypes.id,
+                      name: schema.taskTypes.name,
+                      description: schema.taskTypes.description,
+                      categoryId: schema.taskCategories.id,
+                      categoryName: schema.taskCategories.name,
+                      categoryDescription: schema.taskCategories.description,
+                    })
+                    .from(schema.taskTypes)
+                    .leftJoin(
+                      schema.taskCategories,
+                      eq(schema.taskTypes.categoryId, schema.taskCategories.id)
+                    )
+                    .orderBy(schema.taskCategories.name, schema.taskTypes.name)
+                );
 
               if (taskTypesError) {
                 console.error("Error fetching task types:", taskTypesError);
@@ -684,12 +741,14 @@ export async function POST(request: NextRequest) {
                 success: true,
                 categories,
                 totalTaskTypes: taskTypesWithCategories?.length || 0,
-                message: "Available task types and categories retrieved successfully.",
+                message:
+                  "Available task types and categories retrieved successfully.",
               };
             } catch (error) {
               console.error("Unexpected error fetching task types:", error);
               return {
-                error: "An unexpected error occurred while fetching task types.",
+                error:
+                  "An unexpected error occurred while fetching task types.",
               };
             }
           },
@@ -710,10 +769,14 @@ export async function POST(request: NextRequest) {
               .describe("Optional detailed description of the task"),
             taskTypeName: z
               .string()
-              .describe("The name of the task type (e.g., 'SAT Preparation', 'Essay Writing')"),
+              .describe(
+                "The name of the task type (e.g., 'SAT Preparation', 'Essay Writing')"
+              ),
             categoryName: z
               .string()
-              .describe("The name of the category (e.g., 'Testing & Assessments', 'Application Process')"),
+              .describe(
+                "The name of the category (e.g., 'Testing & Assessments', 'Application Process')"
+              ),
             taskTypeId: z
               .string()
               .uuid("Invalid task type ID format")
@@ -721,22 +784,43 @@ export async function POST(request: NextRequest) {
             universityName: z
               .string()
               .optional()
-              .describe("Optional university name if task is related to a specific university"),
+              .describe(
+                "Optional university name if task is related to a specific university"
+              ),
             universityId: z
               .string()
               .uuid("Invalid university ID format")
               .optional()
-              .describe("Optional university ID if task is related to a specific university"),
+              .describe(
+                "Optional university ID if task is related to a specific university"
+              ),
+            dueDate: z
+              .string()
+              .optional()
+              .describe(
+                "Optional due date for the task in YYYY-MM-DD format ONLY (e.g., '2025-12-31'). Do NOT use ISO datetime format."
+              ),
           }),
-          execute: async ({ title, description, taskTypeName, categoryName, taskTypeId, universityName, universityId }) => {
+          execute: async ({
+            title,
+            description,
+            taskTypeName,
+            categoryName,
+            taskTypeId,
+            universityName,
+            universityId,
+            dueDate,
+          }) => {
             try {
               // Check if user has premium access
-              const isPremium = formattedUserData &&
-                (formattedUserData as any).subscription?.plan === "premium";
+              const isPremium =
+                formattedUserData &&
+                (formattedUserData as any).subscription?.isPremium === true;
 
               if (!isPremium) {
                 return {
-                  error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
+                  error:
+                    "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
                   requiresUpgrade: true,
                 };
               }
@@ -750,12 +834,14 @@ export async function POST(request: NextRequest) {
                   taskType: taskTypeName,
                   category: categoryName,
                   universityName: universityName || undefined,
+                  dueDate: dueDate || undefined,
                   status: "Pending",
                   // Store these for later use when user confirms
                   _metadata: {
                     taskTypeId,
                     universityId: universityId || undefined,
-                  }
+                    dueDate: dueDate || undefined,
+                  },
                 },
                 message: "Task proposal created. Awaiting user confirmation.",
               };
@@ -789,57 +875,104 @@ export async function POST(request: NextRequest) {
               .string()
               .uuid("Invalid university ID format")
               .optional()
-              .describe("Optional university ID if task is related to a specific university"),
+              .describe(
+                "Optional university ID if task is related to a specific university"
+              ),
+            dueDate: z
+              .string()
+              .optional()
+              .describe(
+                "Optional due date for the task in YYYY-MM-DD format ONLY (e.g., '2025-12-31'). Do NOT use ISO datetime format."
+              ),
           }),
-          execute: async ({ title, description, taskTypeId, universityId }) => {
+          execute: async ({
+            title,
+            description,
+            taskTypeId,
+            universityId,
+            dueDate,
+          }) => {
             try {
               // Check if user has premium access (taskboard is premium-only)
-              const isPremium = formattedUserData &&
-                (formattedUserData as any).subscription?.plan === "premium";
+              const isPremium =
+                formattedUserData &&
+                (formattedUserData as any).subscription?.isPremium === true;
 
               if (!isPremium) {
                 return {
-                  error: "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
+                  error:
+                    "Task creation is a premium feature. Please upgrade your subscription to access the taskboard.",
                   requiresUpgrade: true,
                 };
               }
 
               // Verify the task type exists
-              const { data: taskTypeData, error: taskTypeError } = await tryCatch(
-                db
-                  .select({
-                    id: schema.taskTypes.id,
-                    name: schema.taskTypes.name,
-                    categoryName: schema.taskCategories.name,
-                  })
-                  .from(schema.taskTypes)
-                  .leftJoin(
-                    schema.taskCategories,
-                    eq(schema.taskTypes.categoryId, schema.taskCategories.id)
-                  )
-                  .where(eq(schema.taskTypes.id, taskTypeId))
-                  .limit(1)
-              );
+              console.log("Attempting to create task with taskTypeId:", taskTypeId);
+              
+              const { data: taskTypeData, error: taskTypeError } =
+                await tryCatch(
+                  db
+                    .select({
+                      id: schema.taskTypes.id,
+                      name: schema.taskTypes.name,
+                      categoryName: schema.taskCategories.name,
+                    })
+                    .from(schema.taskTypes)
+                    .leftJoin(
+                      schema.taskCategories,
+                      eq(schema.taskTypes.categoryId, schema.taskCategories.id)
+                    )
+                    .where(eq(schema.taskTypes.id, taskTypeId))
+                    .limit(1)
+                );
 
-              if (taskTypeError || !taskTypeData || taskTypeData.length === 0) {
+              if (taskTypeError) {
+                console.error("Error verifying task type:", taskTypeError);
                 return {
-                  error: "Invalid task type specified. Please choose a valid task type.",
+                  error:
+                    "Database error while verifying task type. Please try again.",
+                };
+              }
+
+              if (!taskTypeData || taskTypeData.length === 0) {
+                console.error("Task type not found. Provided ID:", taskTypeId);
+                
+                // Get all available task types to help debug
+                const { data: allTaskTypes } = await tryCatch(
+                  db.select({ id: schema.taskTypes.id, name: schema.taskTypes.name }).from(schema.taskTypes).limit(10)
+                );
+                
+                console.log("Available task types (first 10):", allTaskTypes);
+                
+                return {
+                  error:
+                    `Invalid task type ID. The ID "${taskTypeId}" does not exist in the database. Please call getTaskTypes first to get the current list of valid task type IDs, then use the exact ID from that response. Do not modify or reuse old IDs.`,
+                  requiresTaskTypes: true,
                 };
               }
 
               // If university ID is provided, verify it exists
               if (universityId) {
-                const { data: universityData, error: universityError } = await tryCatch(
-                  db
-                    .select({ id: schema.universities.id, name: schema.universities.name })
-                    .from(schema.universities)
-                    .where(eq(schema.universities.id, universityId))
-                    .limit(1)
-                );
+                const { data: universityData, error: universityError } =
+                  await tryCatch(
+                    db
+                      .select({
+                        id: schema.universities.id,
+                        name: schema.universities.name,
+                      })
+                      .from(schema.universities)
+                      .where(eq(schema.universities.id, universityId))
+                      .limit(1)
+                  );
 
-                if (universityError || !universityData || universityData.length === 0) {
+                if (
+                  universityError ||
+                  !universityData ||
+                  universityData.length === 0
+                ) {
                   return {
-                    error: "Invalid university specified. Please choose a valid university.",
+                    error:
+                      "Invalid university specified. Please choose a valid university.",
                   };
                 }
               }
@@ -849,18 +982,22 @@ export async function POST(request: NextRequest) {
               const now = new Date().toISOString();
 
               const { data: newTask, error: createError } = await tryCatch(
-                db.insert(schema.tasks).values({
-                  id: taskId,
-                  title: title.trim(),
-                  description: description?.trim() || null,
-                  typeId: taskTypeId,
-                  status: "pending",
-                  assignedBy: session.user.id,
-                  assignedTo: session.user.id,
-                  universityId: universityId || null,
-                  createdAt: now,
-                  updatedAt: now,
-                }).returning()
+                db
+                  .insert(schema.tasks)
+                  .values({
+                    id: taskId,
+                    title: title.trim(),
+                    description: description?.trim() || null,
+                    typeId: taskTypeId,
+                    status: "pending",
+                    assignedBy: session.user.id,
+                    assignedTo: session.user.id,
+                    universityId: universityId || null,
+                    dueDate: dueDate || null,
+                    createdAt: now,
+                    updatedAt: now,
+                  })
+                  .returning()
               );
 
               if (createError) {
