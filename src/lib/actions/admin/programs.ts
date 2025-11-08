@@ -1,0 +1,533 @@
+"use server";
+
+import { db } from "@/db/db";
+import { programs } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import getUserServer from "@/utils/get-user-server";
+import { headers } from "next/headers";
+import { createBulkHistoryEntries } from "./university-history";
+import { validateProgram } from "@/lib/utils/program-validation";
+import { getDefaultFlatFeePricing, getFlatFeePricingOverrides } from "./pricing";
+import { LEVEL_API_MAPPING, LEVEL_DESIGNATION_MAPPING } from "@/constants/degree-types";
+import { PricingType } from "@/types/pricing";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { generateObject } from "ai";
+import { z } from "zod";
+import { env } from "@/env";
+
+// Schema for AI response validation with coercion for better error handling
+const ProgramSchema = z.object({
+  title: z.string().min(1),
+  level: z.coerce.number().int().min(1).max(8),
+  cip_code: z.coerce.number().nullable().catch(null),
+  duration: z.string().nullable().catch(null),
+  credits: z.coerce.number().int().positive().nullable().catch(null),
+  pricing_type: z.enum(["FLAT_FEE", "CREDIT_BASED", "UNKNOWN"]).catch("UNKNOWN"),
+  flat_fee_in_state: z.coerce.number().positive().nullable().catch(null),
+  flat_fee_out_of_state: z.coerce.number().positive().nullable().catch(null),
+});
+
+const ProgramsArraySchema = z.object({
+  programs: z.array(ProgramSchema),
+});
+
+// Helper function to aggressively repair malformed JSON from AI
+function repairJSON(jsonString: string): string {
+  let repaired = jsonString;
+  
+  console.log(`[JSON Repair] Original length: ${repaired.length} chars`);
+  
+  // Step 1: Fix CIP codes with leading zeros (e.g., 01.0102 -> "01.0102")
+  // JSON doesn't allow numbers with leading zeros, but CIP codes need them
+  const beforeCipFix = repaired;
+  repaired = repaired.replace(/"cip_code":\s*0(\d+\.\d+)/g, '"cip_code": "0$1"');
+  if (repaired !== beforeCipFix) {
+    console.log(`[JSON Repair] Fixed CIP codes with leading zeros (converted to strings)`);
+  }
+  
+  // Step 2: Fix trailing decimal points EVERYWHERE (not just at line end)
+  // Pattern: "credits": 120. -> "credits": 120
+  // Pattern: "cip_code": 52.0301. -> "cip_code": 52.0301
+  const beforeDecimalFix = repaired;
+  repaired = repaired.replace(/(\d+)\.(\s*[,}\]\n\r])/g, '$1$2');
+  if (repaired !== beforeDecimalFix) {
+    console.log(`[JSON Repair] Fixed trailing decimals`);
+  }
+  
+  // Step 3: Fix incomplete number values at end of lines
+  // Pattern: "key": 12<newline> -> "key": null<newline> (safer than guessing)
+  repaired = repaired.replace(/:\s*(\d+)(\s*)$/gm, ': $1$2');
+  
+  // Step 4: Remove any trailing commas before closing braces/brackets
+  const beforeCommaFix = repaired;
+  repaired = repaired.replace(/,(\s*[}\]])/g, '$1');
+  if (repaired !== beforeCommaFix) {
+    console.log(`[JSON Repair] Removed trailing commas`);
+  }
+  
+  // Step 5: Remove control characters (0x00-0x1F) that break JSON parsing
+  // Must be careful to preserve string boundaries
+  let cleaned = '';
+  let inString = false;
+  let escapeNext = false;
+  
+  for (let i = 0; i < repaired.length; i++) {
+    const char = repaired[i];
+    const charCode = char.charCodeAt(0);
+    
+    if (escapeNext) {
+      cleaned += char;
+      escapeNext = false;
+      continue;
+    }
+    
+    if (char === '\\') {
+      escapeNext = true;
+      cleaned += char;
+      continue;
+    }
+    
+    if (char === '"') {
+      inString = !inString;
+      cleaned += char;
+      continue;
+    }
+    
+    // Skip control characters inside strings (but not newlines/tabs outside strings)
+    if (inString && charCode < 32 && charCode !== 9 && charCode !== 10 && charCode !== 13) {
+      continue;
+    }
+    
+    cleaned += char;
+  }
+  
+  repaired = cleaned;
+  
+  // Step 6: Handle truncated JSON - find last complete program object
+  const lastClosingBrace = repaired.lastIndexOf('}');
+  const lastOpeningBrace = repaired.lastIndexOf('{', lastClosingBrace);
+  
+  // Check if JSON appears truncated (doesn't end with proper closing)
+  const trimmed = repaired.trim();
+  if (!trimmed.endsWith('}') && !trimmed.endsWith(']')) {
+    console.log(`[JSON Repair] JSON appears truncated, finding last complete object`);
+    
+    // Try to truncate to last complete program object
+    // Look for the last complete {...} block before any incomplete data
+    let depth = 0;
+    let lastCompleteObjectEnd = -1;
+    
+    for (let i = 0; i < repaired.length; i++) {
+      if (repaired[i] === '{') depth++;
+      if (repaired[i] === '}') {
+        depth--;
+        if (depth === 1) { // We're back at the programs array level
+          lastCompleteObjectEnd = i;
+        }
+      }
+    }
+    
+    if (lastCompleteObjectEnd > 0) {
+      // Truncate after the last complete object and close the array and root object
+      repaired = repaired.substring(0, lastCompleteObjectEnd + 1) + '\n  ]\n}';
+      console.log(`[JSON Repair] Truncated to last complete program object at position ${lastCompleteObjectEnd}`);
+    }
+  }
+  
+  // Step 7: Ensure proper closing of all brackets and braces
+  const openBraces = (repaired.match(/{/g) || []).length;
+  const closeBraces = (repaired.match(/}/g) || []).length;
+  const openBrackets = (repaired.match(/\[/g) || []).length;
+  const closeBrackets = (repaired.match(/\]/g) || []).length;
+  
+  console.log(`[JSON Repair] Structure check - Braces: {${openBraces} / ${closeBraces}}, Brackets: [${openBrackets} / ${closeBrackets}]`);
+  
+  // Add missing closing brackets
+  if (openBrackets > closeBrackets) {
+    const missing = openBrackets - closeBrackets;
+    console.log(`[JSON Repair] Adding ${missing} missing closing bracket(s)`);
+    for (let i = 0; i < missing; i++) {
+      repaired += '\n]';
+    }
+  }
+  
+  // Add missing closing braces
+  if (openBraces > closeBraces) {
+    const missing = openBraces - closeBraces;
+    console.log(`[JSON Repair] Adding ${missing} missing closing brace(s)`);
+    for (let i = 0; i < missing; i++) {
+      repaired += '\n}';
+    }
+  }
+  
+  console.log(`[JSON Repair] Final length: ${repaired.length} chars`);
+  
+  // Step 8: Try to parse to validate
+  try {
+    JSON.parse(repaired);
+    console.log(`[JSON Repair] ✓ Repaired JSON is valid`);
+  } catch (err) {
+    console.error(`[JSON Repair] ✗ Repaired JSON still invalid:`, err instanceof Error ? err.message : err);
+  }
+  
+  return repaired;
+}
+
+export interface RefetchProgramsResult {
+  success: boolean;
+  totalInserted: number;
+  validatedCount: number;
+  invalidCount: number;
+  error?: string;
+}
+
+/**
+ * Refetch all programs for a university using AI with Google Search grounding
+ */
+export async function refetchUniversityPrograms(
+  universityId: string,
+  universityName: string,
+  location: string
+): Promise<RefetchProgramsResult> {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    return {
+      success: false,
+      totalInserted: 0,
+      validatedCount: 0,
+      invalidCount: 0,
+      error: "Unauthorized",
+    };
+  }
+
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles.map((role: { role: string }) => role.role)
+    : [];
+
+  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+    return {
+      success: false,
+      totalInserted: 0,
+      validatedCount: 0,
+      invalidCount: 0,
+      error: "Not authorized to refetch programs",
+    };
+  }
+
+  try {
+    // Create detailed prompt for AI
+    const levelDescriptions = Object.entries(LEVEL_DESIGNATION_MAPPING)
+      .map(([level, name]) => `   - ${level}: ${name}`)
+      .join("\n");
+
+    const prompt = `Search the web and find ALL academic programs currently offered by ${universityName} in ${location}.
+
+For each program, provide the following information:
+
+1. Program title (exact official name as listed on the university website)
+2. Degree level - map to one of these numbers:
+${levelDescriptions}
+3. CIP code (Classification of Instructional Programs code, numeric - find the exact 2-digit or 6-digit CIP code if available)
+4. Duration (e.g., "4 years", "2 years", "18 months", "60 credit hours")
+5. Credits required (numeric total credits needed to complete the program, if available)
+6. Pricing structure - identify which applies:
+   - FLAT_FEE: Program has a fixed total cost (common for certificate programs, some master's programs)
+   - CREDIT_BASED: Tuition is calculated per credit hour (most common for undergraduate and graduate programs)
+   - UNKNOWN: Pricing information not clearly stated or not found
+7. If FLAT_FEE, provide:
+   - Flat fee for in-state/resident students (numeric amount in USD)
+   - Flat fee for out-of-state/non-resident students (numeric amount in USD)
+
+Important guidelines:
+- Include ALL major programs: undergraduate, graduate, certificate, doctoral programs
+- Be comprehensive - include all officially listed degree programs
+- Focus on main degree programs (not every minor concentration unless it's a separate degree)
+- For online programs, include them if they are official university offerings
+- If a program has multiple concentrations but is fundamentally the same degree, list it once
+- Be thorough and include all well-documented programs
+- If information is not found for a field, set it to null rather than guessing
+
+Return ONLY valid JSON in this exact format (no extra text, no markdown, no explanations):
+{
+  "programs": [
+    {
+      "title": "Program Name",
+      "level": 3,
+      "cip_code": null,
+      "duration": "4 years",
+      "credits": 120,
+      "pricing_type": "CREDIT_BASED",
+      "flat_fee_in_state": null,
+      "flat_fee_out_of_state": null
+    }
+  ]
+}`;
+
+    console.log("Fetching programs with AI for:", universityName, location);
+
+    // Initialize Google AI with API key
+    const google = createGoogleGenerativeAI({
+      apiKey: env.GEMINI_API_KEY,
+    });
+
+    let aiPrograms;
+    
+    try {
+      // Call Gemini with Google Search grounding using provider options
+      const result = await generateObject({
+        model: google("gemini-2.0-flash", {
+          structuredOutputs: false, // Allow tools with structured output
+        }),
+        schema: ProgramsArraySchema,
+        prompt,
+        temperature: 0.3,
+        mode: "json", // Ensure JSON mode
+        experimental_repairText: async ({ text }) => {
+          // Repair malformed JSON before Zod validation
+          console.log("Attempting to repair JSON...");
+          const repaired = repairJSON(text);
+          return repaired;
+        },
+        providerOptions: {
+          google: {
+            tools: [
+              {
+                googleSearchRetrieval: {
+                  dynamicRetrievalConfig: {
+                    mode: "MODE_DYNAMIC",
+                  },
+                },
+              },
+            ],
+          },
+        },
+      });
+
+      console.log("AI response received successfully");
+      
+      // Validate the response
+      if (!result.object || !result.object.programs) {
+        console.error("Invalid AI response structure:", result);
+        return {
+          success: false,
+          totalInserted: 0,
+          validatedCount: 0,
+          invalidCount: 0,
+          error: "AI returned invalid response structure",
+        };
+      }
+
+      aiPrograms = result.object.programs;
+      console.log(`Successfully parsed ${aiPrograms.length} programs`);
+    } catch (parseError) {
+      console.error("[AI Parse Error]", parseError);
+      
+      // Log the raw text if available for debugging
+      if (parseError && typeof parseError === 'object' && 'text' in parseError) {
+        const errorText = (parseError as any).text;
+        console.error("[Raw Response] First 1000 chars:", errorText?.substring(0, 1000));
+        console.error("[Raw Response] Last 500 chars:", errorText?.substring(errorText.length - 500));
+        
+        // Try to identify the problematic area
+        if (parseError instanceof Error && parseError.message.includes('position')) {
+          const posMatch = parseError.message.match(/position (\d+)/);
+          const lineMatch = parseError.message.match(/line (\d+)/);
+          const colMatch = parseError.message.match(/column (\d+)/);
+          
+          if (posMatch && errorText) {
+            const pos = parseInt(posMatch[1]);
+            const line = lineMatch ? parseInt(lineMatch[1]) : -1;
+            const col = colMatch ? parseInt(colMatch[1]) : -1;
+            
+            console.error(`[Parse Error Location] Position: ${pos}, Line: ${line}, Column: ${col}`);
+            
+            // Show context around error
+            const contextStart = Math.max(0, pos - 200);
+            const contextEnd = Math.min(errorText.length, pos + 200);
+            const context = errorText.substring(contextStart, contextEnd);
+            
+            // Highlight the error position with markers
+            const relativePos = pos - contextStart;
+            const beforeError = context.substring(0, relativePos);
+            const atError = context.substring(relativePos, relativePos + 10);
+            const afterError = context.substring(relativePos + 10);
+            
+            console.error(`[Context] ...${beforeError}>>>${atError}<<<${afterError}...`);
+            
+            // Show the specific line if we have line number
+            if (line > 0) {
+              const lines = errorText.split('\n');
+              if (lines[line - 1]) {
+                console.error(`[Error Line ${line}]:`, lines[line - 1]);
+                console.error(`[Error Column ${col}]: ${' '.repeat(col - 1)}^`);
+              }
+            }
+          }
+        }
+        
+        // Try manual parse to get better error info
+        try {
+          JSON.parse(errorText);
+        } catch (manualParseError) {
+          console.error("[Manual Parse Attempt]", manualParseError);
+        }
+      }
+      
+      return {
+        success: false,
+        totalInserted: 0,
+        validatedCount: 0,
+        invalidCount: 0,
+        error: `Failed to parse AI response: ${parseError instanceof Error ? parseError.message : "Unknown error"}. Check server logs for detailed error context.`,
+      };
+    }
+
+    if (!aiPrograms || aiPrograms.length === 0) {
+      return {
+        success: false,
+        totalInserted: 0,
+        validatedCount: 0,
+        invalidCount: 0,
+        error: "No programs found by AI",
+      };
+    }
+
+    console.log(`AI found ${aiPrograms.length} programs`);
+
+    // Fetch existing programs to track deletions
+    const existingPrograms = await db
+      .select()
+      .from(programs)
+      .where(eq(programs.universityId, universityId));
+
+    // Delete all existing programs for this university
+    await db.delete(programs).where(eq(programs.universityId, universityId));
+
+    // Track deletions in history
+    const historyEntries: Array<{
+      universityId: string;
+      userId: string;
+      changeType: "PROGRAM_DELETE" | "PROGRAM_ADD";
+      entityType: "PROGRAM";
+      fieldChanges: Record<string, { old: any; new: any }>;
+      entityId: string;
+      metadata: Record<string, any>;
+    }> = existingPrograms.map((program) => ({
+      universityId,
+      userId: userData.id,
+      changeType: "PROGRAM_DELETE" as const,
+      entityType: "PROGRAM" as const,
+      fieldChanges: {
+        title: { old: program.title, new: null },
+        level: { old: program.level, new: null },
+      },
+      entityId: program.id,
+      metadata: { 
+        title: program.title,
+        source: "AI_REFETCH",
+      },
+    }));
+
+    // Insert new programs
+    const insertedPrograms = [];
+    for (const aiProgram of aiPrograms) {
+      const programId = crypto.randomUUID();
+      
+      const [insertedProgram] = await db
+        .insert(programs)
+        .values({
+          id: programId,
+          universityId: universityId,
+          title: aiProgram.title,
+          level: aiProgram.level,
+          cipCode: aiProgram.cip_code,
+          duration: aiProgram.duration,
+          credits: aiProgram.credits,
+          pricingType: aiProgram.pricing_type,
+          flatFeeInState: aiProgram.flat_fee_in_state,
+          flatFeeOutOfState: aiProgram.flat_fee_out_of_state,
+        })
+        .returning();
+
+      insertedPrograms.push(insertedProgram);
+
+      // Track addition in history
+      historyEntries.push({
+        universityId,
+        userId: userData.id,
+        changeType: "PROGRAM_ADD" as const,
+        entityType: "PROGRAM" as const,
+        fieldChanges: {
+          title: { old: null, new: aiProgram.title },
+          level: { old: null, new: aiProgram.level },
+          cipCode: { old: null, new: aiProgram.cip_code },
+        },
+        entityId: programId,
+        metadata: { 
+          title: aiProgram.title,
+          source: "AI_REFETCH",
+        },
+      });
+    }
+
+    // Create all history entries
+    if (historyEntries.length > 0) {
+      await createBulkHistoryEntries(historyEntries);
+    }
+
+    // Validate inserted programs
+    const flatFeeOverrides = await getFlatFeePricingOverrides(universityId);
+    const defaultFlatFeeRule = await getDefaultFlatFeePricing(universityId);
+
+    let validatedCount = 0;
+    let invalidCount = 0;
+
+    for (const program of insertedPrograms) {
+      const validation = validateProgram(
+        {
+          id: program.id,
+          title: program.title,
+          level: program.level,
+          duration: program.duration,
+          credits: program.credits,
+          cip_code: program.cipCode,
+          pricing_type: program.pricingType as PricingType,
+          flat_fee_in_state: program.flatFeeInState,
+          flat_fee_out_of_state: program.flatFeeOutOfState,
+        },
+        flatFeeOverrides?.results,
+        !!defaultFlatFeeRule
+      );
+
+      if (validation.isValid) {
+        validatedCount++;
+      } else {
+        invalidCount++;
+      }
+    }
+
+    // Revalidate paths
+    revalidatePath(`/admin/universities/${universityId}`);
+    revalidatePath("/admin/universities");
+
+    return {
+      success: true,
+      totalInserted: insertedPrograms.length,
+      validatedCount,
+      invalidCount,
+    };
+  } catch (error) {
+    console.error("Error refetching programs:", error);
+    return {
+      success: false,
+      totalInserted: 0,
+      validatedCount: 0,
+      invalidCount: 0,
+      error: error instanceof Error ? error.message : "Failed to refetch programs",
+    };
+  }
+}
+

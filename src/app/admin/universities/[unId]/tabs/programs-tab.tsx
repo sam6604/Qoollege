@@ -51,6 +51,11 @@ import {
   getDefaultFlatFeePricing,
   getFlatFeePricingOverrides,
 } from "@/lib/actions/admin/pricing";
+import {
+  LEVEL_DESIGNATION_MAPPING,
+  DESIGNATION_LEVEL_MAPPING,
+  LEVEL_API_MAPPING,
+} from "@/constants/degree-types";
 interface ProgramsTabProps {
   university: University;
   updateUniversityArrayData: <K extends keyof University>(
@@ -66,39 +71,7 @@ interface ProgramsTabProps {
   onHelpClick?: () => void; // New prop for help callback
 }
 
-// Level to designation mapping
-const LEVEL_DESIGNATION_MAPPING = {
-  1: "Undergraduate Certificate or Diploma",
-  2: "Associate's Degree",
-  3: "Bachelor's Degree",
-  4: "Post-baccalaureate Certificate",
-  5: "Master's Degree",
-  6: "Doctoral Degree",
-  7: "First Professional Degree",
-  8: "Graduate/Professional Certificate",
-} as const;
-
-const LEVEL_CPC_API_MAPPING = {
-  1: "UNDERGRADUATE_CERTIFICATE",
-  2: "ASSOCIATES",
-  3: "BACHELORS",
-  4: "POST_BACCALAUREATE_CERTIFICATE",
-  5: "MASTERS",
-  6: "DOCTORAL",
-  7: "FIRST_PROFESSIONAL",
-  8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
-};
-
-// Reverse mapping for designation to level
-const DESIGNATION_LEVEL_MAPPING = Object.entries(
-  LEVEL_DESIGNATION_MAPPING
-).reduce(
-  (acc, [level, designation]) => {
-    acc[designation] = Number(level);
-    return acc;
-  },
-  {} as Record<string, number>
-);
+// Level mappings are now imported from shared constants
 
 // EmptyProgram interface is now imported from types
 
@@ -236,7 +209,7 @@ export default function ProgramsTab({
   ) => {
     if (credits === null) return null;
     const designation =
-      LEVEL_CPC_API_MAPPING[level as keyof typeof LEVEL_CPC_API_MAPPING];
+      LEVEL_API_MAPPING[level as keyof typeof LEVEL_API_MAPPING];
     if (!designation) return null;
 
     const override = overridePricingData?.find(
@@ -718,6 +691,7 @@ export default function ProgramsTab({
                             <p className="text-xs">Delete program</p>
                           </TooltipContent>
                         </Tooltip>
+                        
                       </div>
                     </div>
                   ))}
