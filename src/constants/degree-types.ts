@@ -10,6 +10,9 @@ export const LEVEL_API_MAPPING: Record<number, string> = {
   8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
 };
 
+// Type for API designation values
+export type DegreeTypeApiValue = typeof LEVEL_API_MAPPING[keyof typeof LEVEL_API_MAPPING];
+
 // Level to human-readable designation mapping
 export const LEVEL_DESIGNATION_MAPPING: Record<number, string> = {
   1: "Undergraduate Certificate or Diploma",
