@@ -7,7 +7,6 @@ import { env } from "@/env";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { task } from "better-auth/client";
 
 // Validate API key at module load
 if (!env.GEMINI_API_KEY) {
