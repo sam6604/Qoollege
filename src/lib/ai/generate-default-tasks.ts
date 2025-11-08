@@ -7,6 +7,7 @@ import { env } from "@/env";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { task } from "better-auth/client";
 
 // Validate API key at module load
 if (!env.GEMINI_API_KEY) {
@@ -436,7 +437,7 @@ async function fetchUserProfile(userId: string): Promise<UserProfile | null> {
 async function fetchTaskTypes(): Promise<TaskTypeOption[]> {
   // Check cache first
   if (
-    taskTypesCache &&
+    taskTypesCache && taskTypesCache.data.length > 0 &&
     Date.now() - taskTypesCache.timestamp < CACHE_TTL_MS
   ) {
     return taskTypesCache.data;
