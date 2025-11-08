@@ -17,7 +17,9 @@ import {
   deleteEducation,
   createHighschool,
 } from "@/lib/actions/education";
-import CreatableSelect from "react-select/creatable";
+import dynamic from "next/dynamic";
+
+const CreatableSelect = dynamic(() => import("react-select/creatable"), { ssr: false });
 import { type EducationData, educationSchema } from "@/types/onboarding";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";

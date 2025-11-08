@@ -5,7 +5,9 @@ import { useState, useEffect } from "react";
 import { Plus, GraduationCap, X, Edit } from "lucide-react";
 import { format } from "date-fns";
 import toast from "react-hot-toast";
-import CreatableSelect from "react-select/creatable";
+import dynamic from "next/dynamic";
+
+const CreatableSelect = dynamic(() => import("react-select/creatable"), { ssr: false });
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

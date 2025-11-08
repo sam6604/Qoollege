@@ -48,6 +48,13 @@ import {
 } from "@/lib/utils/program-validation";
 import { updateUniversity } from "@/lib/actions/admin/universities";
 import {
+  validateCipCode,
+  formatCipCodeInput,
+  formatCipCode,
+  hasCompleteCipFormat,
+  getCipCodeErrorMessage,
+} from "@/utils/cip-code";
+import {
   getDefaultFlatFeePricing,
   getFlatFeePricingOverrides,
 } from "@/lib/actions/admin/pricing";
@@ -167,6 +174,8 @@ export default function ProgramsTab({
   const [isSaving, setIsSaving] = useState(false);
   const [isFormDirty, setIsFormDirty] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [cipCodeError, setCipCodeError] = useState<string | null>(null);
+  const [cipCodeInput, setCipCodeInput] = useState<string>(""); // Store raw input string
 
   // Fetch flat fee rules for validation using server actions
   const [defaultFlatFeeRule, setDefaultFlatFeeRule] = useState<any>(null);
@@ -285,6 +294,8 @@ export default function ProgramsTab({
     setEditingProgramId(null);
     setShowAddForm(true);
     setIsFormDirty(false);
+    setCipCodeError(null);
+    setCipCodeInput("");
   };
 
   // Load a program for editing
@@ -310,6 +321,9 @@ export default function ProgramsTab({
     setEditingProgramId(program.id);
     setShowAddForm(true);
     setIsFormDirty(false);
+    setCipCodeError(null);
+    // Initialize input string from existing CIP code
+    setCipCodeInput(program.cip_code?.toString() || "");
   };
 
   // Handle program deletion
@@ -418,6 +432,22 @@ export default function ProgramsTab({
   const addOrUpdateProgram = async () => {
     if (!newProgram.title) return;
 
+    // Validate CIP code before saving - use the input string for validation
+    if (cipCodeInput && cipCodeInput.trim() !== "") {
+      if (!validateCipCode(cipCodeInput)) {
+        setCipCodeError(getCipCodeErrorMessage());
+        return;
+      }
+      // Convert to number for storage
+      const num = Number(cipCodeInput);
+      if (!isNaN(num)) {
+        handleInputChange("cip_code", num);
+      }
+    } else {
+      handleInputChange("cip_code", null);
+    }
+    setCipCodeError(null);
+
     setIsSaving(true);
 
     try {
@@ -497,6 +527,29 @@ export default function ProgramsTab({
       setLocalUniversity({ ...university });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleCipCodeChange = (v: string) => {
+    const formatted = formatCipCodeInput(v);
+    setCipCodeInput(formatted);
+    
+    if (formatted === "") {
+      handleInputChange("cip_code", null);
+      setCipCodeError(null);
+    } else {
+      const isValid = validateCipCode(formatted);
+      if (isValid) {
+        handleInputChange('cip_code', parseFloat(formatted));
+        setCipCodeError(null);
+      } else {
+        // Only show error if format is complete but invalid
+        if (hasCompleteCipFormat(formatted)) {
+          setCipCodeError(getCipCodeErrorMessage());
+        } else {
+          setCipCodeError(null);
+        }
+      }
     }
   };
 
@@ -813,19 +866,10 @@ export default function ProgramsTab({
                     <InputGroup
                       label="CIP Code"
                       id="cip_code"
-                      type="number"
-                      value={newProgram.cip_code}
-                      onChange={(v) => {
-                        if (v === "") {
-                          handleInputChange("cip_code", null);
-                        } else {
-                          const num = Number(v);
-                          handleInputChange(
-                            "cip_code",
-                            isNaN(num) ? null : num
-                          );
-                        }
-                      }}
+                      type="text"
+                      value={cipCodeInput}
+                      error={cipCodeError}
+                      onChange={handleCipCodeChange}
                     />
                   </div>
 
@@ -850,13 +894,15 @@ export default function ProgramsTab({
                       setShowAddForm(false);
                       setEditingProgramId(null);
                       setIsFormDirty(false);
+                      setCipCodeError(null);
+                      setCipCodeInput("");
                     }}
                   >
                     Cancel
                   </Button>
                   <Button
                     onClick={addOrUpdateProgram}
-                    disabled={isSaving || !newProgram.title || !isFormDirty}
+                    disabled={isSaving || !newProgram.title || !isFormDirty || !!cipCodeError}
                   >
                     {isSaving
                       ? "Saving..."
@@ -918,6 +964,7 @@ function InputGroup({
   onChange,
   type = "text",
   required = false,
+  error,
 }: {
   label: string;
   id: string;
@@ -925,9 +972,10 @@ function InputGroup({
   onChange: (val: string) => void;
   type?: string;
   required?: boolean;
+  error?: string | null;
 }) {
   const isEmpty = !value || value.toString().trim() === "";
-  const hasError = required && isEmpty;
+  const hasError = (required && isEmpty) || !!error;
 
   return (
     <div className="grid gap-2">
@@ -943,7 +991,10 @@ function InputGroup({
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Enter ${label.toLowerCase()}`}
       />
-      {hasError && (
+      {error && (
+        <p className="text-xs text-red-500 mt-1">{error}</p>
+      )}
+      {!error && hasError && required && (
         <p className="text-xs text-red-500 mt-1">This field is required</p>
       )}
     </div>

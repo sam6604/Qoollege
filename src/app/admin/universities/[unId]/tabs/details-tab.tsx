@@ -25,7 +25,9 @@ import {
   SelectItem,
   SelectContent,
 } from "@/components/ui/select";
-import CreatableSelect from "react-select/creatable";
+import dynamic from "next/dynamic";
+
+const CreatableSelect = dynamic(() => import("react-select/creatable"), { ssr: false });
 import { getUniversityGroups } from "@/lib/actions/admin/universities";
 interface DetailsTabProps {
   university: University;
