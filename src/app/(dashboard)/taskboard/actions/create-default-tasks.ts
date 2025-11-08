@@ -8,8 +8,12 @@ import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import type { CreateDefaultTasksResult } from "../types";
+import { TaskStatus, type CreateDefaultTasksResult } from "../types";
 import { generatePersonalizedTasks } from "@/lib/ai/generate-default-tasks";
+
+// Constants
+const MIN_GRADE = 9;
+const MAX_GRADE = 12;
 
 export async function createDefaultTasks(
   grade?: number
@@ -53,8 +57,8 @@ export async function createDefaultTasks(
       }
 
       // Validate grade
-      if (!grade || grade < 9 || grade > 12) {
-        throw new Error("Grade must be between 9 and 12");
+      if (!grade || grade < MIN_GRADE || grade > MAX_GRADE) {
+        throw new Error(`Grade must be between ${MIN_GRADE} and ${MAX_GRADE}`);
       }
 
       // Check existing user tasks to avoid duplicates
@@ -105,10 +109,11 @@ export async function createDefaultTasks(
             title: task.title,
             description: task.description,
             typeId: taskTypeId,
-            status: "pending",
+            status: TaskStatus.PENDING,
             assignedBy: session.user.id,
             assignedTo: session.user.id,
             universityId: null,
+            dueDate: null, // AI doesn't generate due dates - user can add them later
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           };
