@@ -262,6 +262,7 @@ export async function getUniversitiesGrid({
   hasPrograms,
   hasAthletics,
   universityGroup,
+  sortBy = "name",
   skip = 0,
   limit = 10,
 }: {
@@ -272,6 +273,7 @@ export async function getUniversitiesGrid({
   hasPrograms?: boolean;
   hasAthletics?: boolean;
   universityGroup?: string;
+  sortBy?: "name" | "schoolSize" | "admissionRate";
   skip?: number;
   limit?: number;
 }) {
@@ -389,8 +391,29 @@ export async function getUniversitiesGrid({
       .from(universities)
       .where(conditions.length > 0 ? and(...conditions) : undefined);
 
+    // Apply sorting based on sortBy parameter
+    let orderedQuery = query;
+    if (sortBy === "schoolSize") {
+      // Sort by school size (nulls last), then by name
+      orderedQuery = query.orderBy(
+        sql`CASE WHEN ${universities.schoolSize} IS NULL THEN 1 ELSE 0 END`,
+        desc(universities.schoolSize),
+        asc(universities.name)
+      );
+    } else if (sortBy === "admissionRate") {
+      // Sort by admission rate ascending (nulls last), then by name
+      orderedQuery = query.orderBy(
+        sql`CASE WHEN ${universities.admissionRate} IS NULL THEN 1 ELSE 0 END`,
+        asc(universities.admissionRate),
+        asc(universities.name)
+      );
+    } else {
+      // Default: sort alphabetically by name
+      orderedQuery = query.orderBy(asc(universities.name));
+    }
+
     const [results, countResult] = await Promise.all([
-      query.orderBy(asc(universities.name)).limit(limit).offset(skip),
+      orderedQuery.limit(limit).offset(skip),
       countQuery,
     ]);
 
