@@ -225,59 +225,66 @@ export function TasksClient({
           <div className="max-w-4xl mx-auto px-6">
             {isCreatingDefaultTasks ? (
               <div className="relative flex flex-col items-center justify-center py-20 min-h-[60vh]">
-                {/* Animated background elements */}
+                {/* Premium animated background elements */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                  <div className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-blue-400/20 to-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
-                  <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-pink-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                  <div className="absolute top-20 right-20 w-32 h-32 bg-gradient-to-br from-yellow-400/30 to-orange-600/30 rounded-full blur-2xl animate-bounce delay-500"></div>
+                  <div className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full blur-3xl animate-pulse"></div>
+                  <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-br from-primary/15 to-accent/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
+                  <div className="absolute top-20 right-20 w-32 h-32 bg-gradient-to-br from-primary/25 to-secondary/30 rounded-full blur-2xl animate-bounce delay-500"></div>
 
                   {/* Edge fade effects */}
-                  <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white via-white/80 to-transparent"></div>
-                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/80 to-transparent"></div>
-                  <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white via-white/80 to-transparent"></div>
-                  <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white via-white/80 to-transparent"></div>
+                  <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
+                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
+                  <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
+                  <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
                 </div>
 
                 {/* Main content */}
                 <div className="relative z-10 flex flex-col items-center">
-                  {/* Loader with glowing effect */}
+                  {/* Loader with premium glowing effect */}
                   <div className="relative">
-                    <div className="absolute inset-0 animate-ping bg-blue-400/30 rounded-full blur-xl scale-150"></div>
+                    <div className="absolute inset-0 animate-ping bg-primary/30 rounded-full blur-xl scale-150"></div>
+                    <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/30 to-primary/20 rounded-full blur-2xl scale-125 animate-pulse"></div>
                     <OllieLoader
                       className="relative z-10 drop-shadow-2xl"
                       showBorder={false}
                     />
                   </div>
 
-                  {/* Animated text */}
-                  <div className="mt-12 text-center space-y-4">
-                    <h2 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent animate-pulse">
-                      ✨ Creating Magic ✨
+                  {/* Animated text with premium styling */}
+                  <div className="mt-12 text-center space-y-4 max-w-md">
+                    <h2 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-primary via-primary/80 to-primary bg-clip-text text-transparent animate-pulse">
+                      ✨ Ollie is Working His Magic ✨
                     </h2>
-                    <p className="text-lg font-semibold text-gray-700 animate-bounce delay-300">
+                    <p className="text-lg font-semibold text-foreground animate-bounce delay-300">
                       Crafting your personalized college journey...
                     </p>
-                    <p className="text-sm text-gray-500 animate-pulse delay-700">
-                      🚀 Initializing essential tasks • Building your success
-                      roadmap
+                    <p className="text-sm text-muted-foreground animate-pulse delay-700">
+                      🚀 Analyzing your profile • Tailoring tasks to your goals
                     </p>
                   </div>
 
-                  {/* Progress dots */}
-                  <div className="flex space-x-2 mt-8">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
-                    <div className="w-3 h-3 bg-purple-500 rounded-full animate-bounce delay-150"></div>
-                    <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce delay-300"></div>
+                  {/* Premium progress indicator */}
+                  <div className="mt-8 flex flex-col items-center gap-4">
+                    <div className="flex space-x-2">
+                      <div className="w-3 h-3 bg-primary rounded-full animate-bounce"></div>
+                      <div className="w-3 h-3 bg-primary/80 rounded-full animate-bounce delay-150"></div>
+                      <div className="w-3 h-3 bg-primary/60 rounded-full animate-bounce delay-300"></div>
+                    </div>
+                    <div className="px-4 py-2 bg-primary/10 border border-primary/20 rounded-full">
+                      <p className="text-xs font-medium text-primary">
+                        Building your success roadmap...
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
             ) : isLinked ? (
               // Read-only empty state for linked users
               <div className="text-center py-12">
-                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Sparkles className="h-10 w-10 text-gray-400" />
+                <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Sparkles className="h-10 w-10 text-muted-foreground" />
                 </div>
-                <h2 className="text-2xl font-bold mb-3 text-gray-900">
+                <h2 className="text-2xl font-bold mb-3 text-foreground">
                   No Tasks Yet
                 </h2>
                 <p className="text-lg text-muted-foreground leading-relaxed max-w-md mx-auto">
@@ -288,7 +295,7 @@ export function TasksClient({
             ) : (
               <>
                 <div className="text-center mb-8">
-                  <h2 className="text-2xl font-bold mb-3 text-gray-900">
+                  <h2 className="text-2xl font-bold mb-3 text-foreground">
                     Get Started with Your College Journey
                   </h2>
                   <p className="text-lg text-muted-foreground leading-relaxed">
@@ -299,43 +306,41 @@ export function TasksClient({
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Default Tasks Section */}
-                  <div className="bg-gradient-to-br from-blue-50 to-indigo-100 rounded-xl border-2 border-blue-200 p-8 text-center relative overflow-hidden">
+                  <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border-2 border-primary/20 p-8 text-center relative overflow-hidden">
                     <div className="relative z-10">
-                      <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Sparkles className="h-8 w-8 text-white" />
+                      <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
+                      <Sparkles className="h-8 w-8 text-primary-foreground" />
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-blue-900">
-                        Start with Default Tasks
+                      <h3 className="text-xl font-bold mb-3 text-foreground">
+                      Get Suggestions from Ollie
                       </h3>
-                      <p className="text-blue-700 mb-6 leading-relaxed">
-                        Get a comprehensive college prep checklist with
-                        essential tasks covering academics, testing,
-                        applications, and more.
+                      <p className="text-muted-foreground mb-6 leading-relaxed">
+                      Get personalized task suggestions based on your profile and goals.
                       </p>
                       {!isPreviewMode ? (
-                        <Button
-                          onClick={() => {
-                            handleCreateDefaultTasks();
-                          }}
-                          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                          size="lg"
-                        >
-                          <>
-                            <Sparkles className="h-5 w-5" />
-                            Create Default Tasks
-                          </>
-                        </Button>
+                      <Button
+                        onClick={() => {
+                        handleCreateDefaultTasks();
+                        }}
+                        className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                        size="lg"
+                      >
+                        <>
+                        <Sparkles className="h-5 w-5" />
+                        Ask Ollie
+                        </>
+                      </Button>
                       ) : (
-                        <Button
-                          onClick={onUpgradeClick}
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                          size="lg"
-                        >
-                          <>
-                            <Sparkles className="h-5 w-5" />
-                            Upgrade to Create Tasks
-                          </>
-                        </Button>
+                      <Button
+                        onClick={onUpgradeClick}
+                        className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                        size="lg"
+                      >
+                        <>
+                        <Sparkles className="h-5 w-5" />
+                        Upgrade to Ask Ollie
+                        </>
+                      </Button>
                       )}
                     </div>
                     <div className="absolute top-4 right-4 opacity-20">
@@ -344,15 +349,15 @@ export function TasksClient({
                   </div>
 
                   {/* Custom Tasks Section */}
-                  <div className="bg-gradient-to-br from-gray-50 to-slate-100 rounded-xl border-2 border-gray-200 p-8 text-center relative overflow-hidden">
+                  <div className="bg-gradient-to-br from-muted/50 to-muted rounded-xl border-2 border-border p-8 text-center relative overflow-hidden">
                     <div className="relative z-10">
-                      <div className="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Plus className="h-8 w-8 text-white" />
+                      <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+                        <Plus className="h-8 w-8 text-secondary-foreground" />
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-gray-900">
+                      <h3 className="text-xl font-bold mb-3 text-foreground">
                         Create Custom Task
                       </h3>
-                      <p className="text-gray-700 mb-6 leading-relaxed">
+                      <p className="text-muted-foreground mb-6 leading-relaxed">
                         Start from scratch with your own personalized tasks.
                         Perfect for unique goals and specific requirements.
                       </p>
@@ -364,7 +369,7 @@ export function TasksClient({
                               setIsCreateTaskOpen(true);
                             }}
                             variant="outline"
-                            className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                            className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                             size="lg"
                           >
                             <Plus className="h-5 w-5" />
@@ -373,7 +378,7 @@ export function TasksClient({
                         ) : (
                           <Button
                             onClick={onUpgradeClick}
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                            className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                             size="lg"
                           >
                             <Plus className="h-5 w-5" />
