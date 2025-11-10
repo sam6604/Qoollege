@@ -38,10 +38,14 @@ function repairJSON(jsonString: string): string {
   
   console.log(`[JSON Repair] Original length: ${repaired.length} chars`);
   
-  // Step 1: Fix CIP codes with leading zeros (e.g., 01.0102 -> "01.0102")
+  // Step 1: Fix CIP codes with leading zeros (e.g., 01.0102 -> "01.0102", 040201 -> "040201")
   // JSON doesn't allow numbers with leading zeros, but CIP codes need them
   const beforeCipFix = repaired;
+  // Match CIP codes with decimal points: 01.0102, 04.0401, etc.
   repaired = repaired.replace(/"cip_code":\s*0(\d+\.\d+)/g, '"cip_code": "0$1"');
+  // Match CIP codes without decimal points but with leading zeros: 040201, 0401, 04, etc.
+  // This catches 2-6 digit CIP codes with leading zero
+  repaired = repaired.replace(/"cip_code":\s*0(\d{1,5})([,\s\n\r}])/g, '"cip_code": "0$1"$2');
   if (repaired !== beforeCipFix) {
     console.log(`[JSON Repair] Fixed CIP codes with leading zeros (converted to strings)`);
   }
