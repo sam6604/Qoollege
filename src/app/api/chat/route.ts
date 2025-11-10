@@ -12,7 +12,6 @@ import { eq, desc, ilike, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import platformDocs from "@/data/platform-docs.json";
 import { env } from "@/env";
-import { date } from "better-auth";
 
 export const maxDuration = 60;
 
