@@ -225,56 +225,37 @@ export function TasksClient({
           <div className="max-w-4xl mx-auto px-6">
             {isCreatingDefaultTasks ? (
               <div className="relative flex flex-col items-center justify-center py-20 min-h-[60vh]">
-                {/* Premium animated background elements */}
+                {/* Subtle background glow */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                  <div className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-primary/20 to-primary/10 rounded-full blur-3xl animate-pulse"></div>
-                  <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-br from-primary/15 to-accent/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                  <div className="absolute top-20 right-20 w-32 h-32 bg-gradient-to-br from-primary/25 to-secondary/30 rounded-full blur-2xl animate-bounce delay-500"></div>
-
-                  {/* Edge fade effects */}
-                  <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
-                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
-                  <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
-                  <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-background via-background/80 to-transparent dark:from-background dark:via-background/80"></div>
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-r from-primary/10 to-primary/5 rounded-full blur-3xl animate-pulse"></div>
                 </div>
 
                 {/* Main content */}
-                <div className="relative z-10 flex flex-col items-center">
-                  {/* Loader with premium glowing effect */}
-                  <div className="relative">
-                    <div className="absolute inset-0 animate-ping bg-primary/30 rounded-full blur-xl scale-150"></div>
-                    <div className="absolute inset-0 bg-gradient-to-r from-primary/20 via-primary/30 to-primary/20 rounded-full blur-2xl scale-125 animate-pulse"></div>
+                <div className="relative z-10 flex flex-col items-center max-w-md">
+                  {/* Ollie loader with subtle glow */}
+                  <div className="relative mb-8">
+                    <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse"></div>
                     <OllieLoader
-                      className="relative z-10 drop-shadow-2xl"
+                      className="relative z-10"
                       showBorder={false}
                     />
                   </div>
 
-                  {/* Animated text with premium styling */}
-                  <div className="mt-12 text-center space-y-4 max-w-md">
-                    <h2 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-primary via-primary/80 to-primary bg-clip-text text-transparent animate-pulse">
-                      ✨ Ollie is Working His Magic ✨
+                  {/* Clean text */}
+                  <div className="text-center space-y-3">
+                    <h2 className="text-2xl font-bold text-foreground">
+                      Ollie is creating your tasks
                     </h2>
-                    <p className="text-lg font-semibold text-foreground animate-bounce delay-300">
-                      Crafting your personalized college journey...
-                    </p>
-                    <p className="text-sm text-muted-foreground animate-pulse delay-700">
-                      🚀 Analyzing your profile • Tailoring tasks to your goals
+                    <p className="text-muted-foreground">
+                      Analyzing your profile and tailoring suggestions just for you
                     </p>
                   </div>
 
-                  {/* Premium progress indicator */}
-                  <div className="mt-8 flex flex-col items-center gap-4">
-                    <div className="flex space-x-2">
-                      <div className="w-3 h-3 bg-primary rounded-full animate-bounce"></div>
-                      <div className="w-3 h-3 bg-primary/80 rounded-full animate-bounce delay-150"></div>
-                      <div className="w-3 h-3 bg-primary/60 rounded-full animate-bounce delay-300"></div>
-                    </div>
-                    <div className="px-4 py-2 bg-primary/10 border border-primary/20 rounded-full">
-                      <p className="text-xs font-medium text-primary">
-                        Building your success roadmap...
-                      </p>
-                    </div>
+                  {/* Simple progress dots */}
+                  <div className="flex space-x-2 mt-8">
+                    <div className="w-2 h-2 bg-primary rounded-full animate-bounce"></div>
+                    <div className="w-2 h-2 bg-primary rounded-full animate-bounce delay-150"></div>
+                    <div className="w-2 h-2 bg-primary rounded-full animate-bounce delay-300"></div>
                   </div>
                 </div>
               </div>
