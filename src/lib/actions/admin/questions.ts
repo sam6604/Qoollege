@@ -362,7 +362,7 @@ export async function getStaffWithQuestionCounts(): Promise<{
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
-        questionCount: sql<number>`COUNT(${questions.id})`,
+        questionCount: sql<number>`COUNT(${questions.id})`.as('question_count'),
       })
       .from(user)
       .leftJoin(questions, eq(questions.userId, user.id))
@@ -383,7 +383,8 @@ export async function getStaffWithQuestionCounts(): Promise<{
         )
       )
       .groupBy(user.id, user.email, user.firstName, user.lastName)
-      .orderBy(desc(sql<number>`COUNT(${questions.id})`));
+      .orderBy(desc(sql<number>`COUNT(${questions.id})`))
+      .having(sql<number>`COUNT(${questions.id}) > 0`);
 
     return result;
   } catch (error) {

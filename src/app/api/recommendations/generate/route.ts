@@ -16,6 +16,7 @@ import {
   IN_PROGRESS_STATUSES,
 } from "@/constants/recommendation-status";
 import { Resend } from "resend";
+import { safeJsonParse } from "@/lib/utils/data-sanitization";
 
 // Set max duration to 300 seconds for this route
 export const maxDuration = 300;
@@ -229,7 +230,8 @@ async function handler(request: NextRequest) {
     let preferences: PreferencesData = {};
     if (user.preference) {
       try {
-        preferences = JSON.parse(user.preference);
+        const parsed = safeJsonParse(user.preference);
+        preferences = parsed || {};
       } catch (error) {
         console.error("Error parsing user preferences:", error);
         await updateRecommendationStatus(

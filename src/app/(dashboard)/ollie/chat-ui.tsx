@@ -33,6 +33,7 @@ interface TaskProposalArgs {
   taskTypeId: string;
   universityName?: string;
   universityId?: string;
+  dueDate?: string;
 }
 
 const FREE_USER_MESSAGE_LIMIT = 10;
@@ -90,10 +91,12 @@ export default function ChatUi({ initialMessages, userId }: ChatUiProps) {
             taskType: args.taskTypeName,
             category: args.categoryName,
             universityName: args.universityName,
+            dueDate: args.dueDate,
             status: "Pending",
             _metadata: {
               taskTypeId: args.taskTypeId,
               universityId: args.universityId,
+              dueDate: args.dueDate,
             },
           };
 

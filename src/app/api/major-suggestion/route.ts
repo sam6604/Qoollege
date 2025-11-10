@@ -5,6 +5,7 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getThemes } from "@/lib/actions/preferences/get-themes";
+import { safeJsonParse } from "@/lib/utils/data-sanitization";
 
 // Initialize Google Generative AI
 const apiKey = process.env.GEMINI_API_KEY;
@@ -225,7 +226,10 @@ export async function POST(request: NextRequest) {
         text.match(/```\s*([\s\S]*?)\s*```/) || [null, text];
 
       const jsonString = jsonMatch[1] || text;
-      jsonResponse = JSON.parse(jsonString);
+      jsonResponse = safeJsonParse(jsonString);
+      if (!jsonResponse) {
+        throw new Error("Failed to parse JSON - safeJsonParse returned null");
+      }
     } catch (error) {
       console.error("Error parsing JSON from AI response:", error);
       return new Response(

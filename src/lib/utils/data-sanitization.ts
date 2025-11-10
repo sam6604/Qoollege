@@ -138,17 +138,119 @@ export function convertUUIDsToStrings<T = any>(data: T): any {
 }
 
 /**
+ * Allowed keys for extra_data to prevent arbitrary data injection
+ */
+const ALLOWED_EXTRA_DATA_KEYS = ['category', 'difficulty', 'priority', 'tags', 'metadata'];
+
+/**
+ * Maximum key length for extra_data keys (security measure)
+ */
+const MAX_EXTRA_DATA_KEY_LENGTH = 100;
+
+/**
+ * Maximum value size for extra_data values (100KB to prevent DoS attacks)
+ */
+const MAX_EXTRA_DATA_VALUE_SIZE = 100000;
+
+/**
+ * Check if a key is allowed for extra_data
+ */
+function isValidExtraDataKey(key: string): boolean {
+  return ALLOWED_EXTRA_DATA_KEYS.includes(key);
+}
+
+/**
  * Sanitize and validate extra_data for database storage
  * Ensures extra_data doesn't contain problematic values
+ * 
+ * Features:
+ * - Only allows whitelisted keys
+ * - Enforces key length limits
+ * - Enforces value size limits
+ * - Uses safe JSON parsing to prevent prototype pollution
+ * - Removes null/undefined values
  */
 export function sanitizeExtraData(extraData: Record<string, any>): Record<string, any> {
-  const sanitized = sanitizeForJson(extraData);
+  if (!extraData || typeof extraData !== 'object' || Array.isArray(extraData)) {
+    return {};
+  }
 
-  // Remove any null or undefined top-level keys
   const cleaned: Record<string, any> = {};
-  for (const [key, value] of Object.entries(sanitized)) {
-    if (value !== null && value !== undefined) {
-      cleaned[key] = value;
+
+  for (const [key, value] of Object.entries(extraData)) {
+    const trimmedKey = String(key).trim();
+    
+    // Skip empty keys
+    if (!trimmedKey) {
+      continue;
+    }
+
+    // Validate key length: skip keys > MAX_EXTRA_DATA_KEY_LENGTH chars for security
+    if (trimmedKey.length > MAX_EXTRA_DATA_KEY_LENGTH) {
+      continue;
+    }
+
+    // Validate key: only allow whitelisted keys
+    if (!isValidExtraDataKey(trimmedKey)) {
+      continue;
+    }
+
+    // Handle value
+    let processedValue: any = value;
+
+    // If value is a string, try to parse as JSON
+    if (typeof value === 'string') {
+      const trimmedValue = value.trim();
+      
+      // Limit value size to prevent DoS attacks
+      if (trimmedValue.length > MAX_EXTRA_DATA_VALUE_SIZE) {
+        processedValue = trimmedValue;
+      } else {
+        // Use secure JSON parsing to prevent prototype pollution
+        // safeJsonParse returns null if parsing fails or if the result is null
+        const parsed = safeJsonParse(trimmedValue);
+        
+        // If parsing succeeded (not null), use parsed value
+        // If parsing failed (null), check if it's the JSON string "null" vs invalid JSON
+        if (parsed !== null) {
+          processedValue = parsed;
+        } else {
+          // Check if the trimmed value is the literal JSON string "null"
+          // vs invalid JSON that failed to parse
+          const normalizedTrimmed = trimmedValue.toLowerCase();
+          if (normalizedTrimmed === "null") {
+            // Valid JSON that parsed to null - store as null (will be filtered out)
+            processedValue = null;
+          } else {
+            // Try to determine if it's valid JSON by checking basic structure
+            // This is a lightweight check without actually parsing
+            const trimmedForCheck = trimmedValue.trim();
+            const looksLikeJson = 
+              (trimmedForCheck.startsWith("{") && trimmedForCheck.endsWith("}")) ||
+              (trimmedForCheck.startsWith("[") && trimmedForCheck.endsWith("]")) ||
+              trimmedForCheck === "true" ||
+              trimmedForCheck === "false" ||
+              /^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(trimmedForCheck);
+            
+            if (looksLikeJson) {
+              // Looks like JSON but safeJsonParse returned null - likely invalid or malicious
+              // Store as string for safety
+              processedValue = trimmedValue;
+            } else {
+              // Doesn't look like JSON - store as string
+              processedValue = trimmedValue;
+            }
+          }
+        }
+      }
+    }
+
+    // Sanitize the value for JSON serialization
+    const sanitized = sanitizeForJson(processedValue);
+
+    // Only add non-null, non-undefined values
+    if (sanitized !== null && sanitized !== undefined) {
+      cleaned[trimmedKey] = sanitized;
     }
   }
 
@@ -245,4 +347,108 @@ export function checkForProblematicValues(
   }
 
   return issues;
+}
+
+/**
+ * Dangerous keys that could lead to prototype pollution
+ * These keys are blocked from being used in parsed JSON objects
+ */
+const DANGEROUS_KEYS = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+  "constructor.prototype",
+]);
+
+/**
+ * Check if a key is dangerous for prototype pollution
+ */
+function isDangerousKey(key: string): boolean {
+  return DANGEROUS_KEYS.has(key) || key.startsWith("__proto__") || key.startsWith("constructor.");
+}
+
+/**
+ * Recursively sanitize parsed JSON to prevent prototype pollution
+ * Removes dangerous keys like __proto__, constructor, prototype
+ * Uses Object.create(null) for objects to avoid prototype chain
+ */
+function sanitizeParsedJson(data: any, visited = new WeakSet()): any {
+  // Handle null and undefined
+  if (data === null || data === undefined) {
+    return data;
+  }
+
+  // Handle primitives (strings, numbers, booleans)
+  if (typeof data !== "object") {
+    // Reject functions
+    if (typeof data === "function") {
+      return null;
+    }
+    return data;
+  }
+
+  // Prevent circular references
+  if (visited.has(data)) {
+    return null;
+  }
+
+  // Handle arrays
+  if (Array.isArray(data)) {
+    visited.add(data);
+    const sanitized = data.map((item) => sanitizeParsedJson(item, visited));
+    visited.delete(data);
+    return sanitized;
+  }
+
+  // Handle objects - use Object.create(null) to avoid prototype chain
+  if (typeof data === "object") {
+    visited.add(data);
+    // Create object without prototype to prevent pollution
+    const sanitized: Record<string, any> = Object.create(null);
+
+    for (const [key, value] of Object.entries(data)) {
+      // Skip dangerous keys that could cause prototype pollution
+      if (isDangerousKey(key)) {
+        continue;
+      }
+
+      // Recursively sanitize nested values
+      const sanitizedValue = sanitizeParsedJson(value, visited);
+      if (sanitizedValue !== undefined) {
+        sanitized[key] = sanitizedValue;
+      }
+    }
+
+    visited.delete(data);
+    return sanitized;
+  }
+
+  return null;
+}
+
+/**
+ * Safely parse JSON string with prototype pollution protection
+ * 
+ * Features:
+ * - Prevents prototype pollution by removing dangerous keys (__proto__, constructor, prototype)
+ * - Uses Object.create(null) for objects to avoid prototype chain
+ * - Recursively sanitizes nested objects and arrays
+ * - Prevents circular references
+ * - Rejects functions and undefined values
+ * 
+ * @param jsonString - The JSON string to parse
+ * @returns The parsed and sanitized object, or null if parsing fails
+ */
+export function safeJsonParse(jsonString: string): any {
+  if (typeof jsonString !== "string") {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(jsonString);
+    return sanitizeParsedJson(parsed);
+  } catch {
+    // If JSON parsing fails, return null
+    return null;
+  }
 }

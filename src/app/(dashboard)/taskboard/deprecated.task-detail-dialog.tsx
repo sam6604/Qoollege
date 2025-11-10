@@ -1,3 +1,38 @@
+
+
+/**
+ * @deprecated This component is deprecated and can be deleted in 2 weeks after commit if there is no reason to bring it back.
+ * 
+ * TaskDetailDialog component for displaying detailed information about a task in a modal dialog.
+ * 
+ * @component
+ * @param {TaskDetailDialogProps} props - The component props
+ * @param {SimpleTask | null} props.task - The task object to display details for
+ * @param {boolean} props.isOpen - Whether the dialog is open
+ * @param {() => void} props.onClose - Callback function to close the dialog
+ * @param {string} props.currentUserId - The ID of the current user
+ * @param {(taskId: string, newStatus: string) => void} [props.onTaskUpdate] - Optional callback when task status is updated
+ * @param {boolean} [props.isLinked=false] - Whether the user is a linked user (affects available actions)
+ * 
+ * @features
+ * - Display task details including title, description, status, type, and dates
+ * - View and post comments on the task
+ * - Mark tasks as completed (for non-linked users)
+ * - Optimistic UI updates for better user experience
+ * - Real-time comment loading and posting
+ * 
+ * @example
+ * ```tsx
+ * <TaskDetailDialog
+ *   task={selectedTask}
+ *   isOpen={isDialogOpen}
+ *   onClose={() => setIsDialogOpen(false)}
+ *   currentUserId="user123"
+ *   onTaskUpdate={handleTaskUpdate}
+ *   isLinked={false}
+ * />
+ * ```
+ */
 "use client";
 
 import React, {

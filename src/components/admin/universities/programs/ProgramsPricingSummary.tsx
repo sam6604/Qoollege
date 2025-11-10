@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   GraduationCap,
   DollarSign,
@@ -11,7 +12,18 @@ import {
   HelpCircle,
   CheckCircle,
   AlertTriangle,
+  RefreshCw,
 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { PricingType } from "@/types/pricing";
 import type { FlatFeePricingRule } from "@/types/pricing";
 import { getApiValue } from "@/constants/degree-types";
@@ -27,6 +39,9 @@ import {
   getDefaultFlatFeePricing,
   getFlatFeePricingOverrides,
 } from "@/lib/actions/admin/pricing";
+import { refetchUniversityPrograms } from "@/lib/actions/admin/programs";
+import { toast } from "react-hot-toast";
+import { useRouter } from "next/navigation";
 
 interface ProgramsPricingSummaryProps {
   university: University;
@@ -45,12 +60,15 @@ export function ProgramsPricingSummary({
   overridePricingData,
   onHelpClick,
 }: ProgramsPricingSummaryProps) {
+  const router = useRouter();
   const [defaultFlatFeeRule, setDefaultFlatFeeRule] =
     useState<FlatFeePricingRule | null>(null);
   const [flatFeeOverridesData, setFlatFeeOverridesData] = useState<{
     results: FlatFeePricingRule[];
     total: number;
   } | null>(null);
+  const [isRefetching, setIsRefetching] = useState(false);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   // Fetch flat fee data for validation using server actions
   useEffect(() => {
@@ -104,12 +122,68 @@ export function ProgramsPricingSummary({
       (p.flat_fee_in_state !== null || p.flat_fee_out_of_state !== null)
   ).length;
 
+  // Handle refetch button click
+  const handleRefetchClick = () => {
+    if (programs.length > 0) {
+      setShowConfirmDialog(true);
+    } else {
+      handleRefetchConfirm();
+    }
+  };
+
+  // Handle refetch confirmation
+  const handleRefetchConfirm = async () => {
+    setShowConfirmDialog(false);
+    setIsRefetching(true);
+
+    const location = `${university.city || ""}, ${university.state || ""}`.trim();
+    
+    try {
+      const result = await refetchUniversityPrograms(
+        university.id,
+        university.name,
+        location
+      );
+
+      if (result.success) {
+        toast.success(
+          `Successfully refetched programs!\n${result.totalInserted} programs inserted\n${result.validatedCount} validated, ${result.invalidCount} need attention`,
+          { duration: 5000 }
+        );
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to refetch programs");
+      }
+    } catch (error) {
+      console.error("Error refetching programs:", error);
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsRefetching(false);
+    }
+  };
+
   return (
-    <Card className="bg-slate-50 border-slate-200">
-      <CardContent className="py-3">
-        <div className="flex flex-wrap items-center gap-4 text-sm">
-          {onHelpClick && <HelpButton onClick={onHelpClick} />}
-          {/* Total and Validity */}
+    <>
+      <Card className="bg-slate-50 border-slate-200">
+        <CardContent className="py-3">
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            {onHelpClick && <HelpButton onClick={onHelpClick} />}
+            
+            {/* Refetch Programs Button */}
+            <Button
+              onClick={handleRefetchClick}
+              disabled={isRefetching}
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
+            >
+              <RefreshCw className={`h-3 w-3 ${isRefetching ? "animate-spin" : ""}`} />
+              {isRefetching ? "Refetching..." : "Refetch Programs"}
+            </Button>
+
+            <div className="h-4 w-px bg-slate-300" />
+
+            {/* Total and Validity */}
           <div className="flex items-center gap-2">
             <GraduationCap className="h-4 w-4 text-slate-600" />
             <span className="text-slate-700">Total:</span>
@@ -202,5 +276,33 @@ export function ProgramsPricingSummary({
         </div>
       </CardContent>
     </Card>
+
+    {/* Confirmation Dialog */}
+    <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Refetch Programs with AI?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will delete all {programs.length} existing program{programs.length !== 1 ? "s" : ""} for{" "}
+            <strong>{university.name}</strong> and fetch fresh data using AI with Google Search.
+            <br />
+            <br />
+            This action cannot be undone. The AI will search for all current programs
+            offered by the university and populate them automatically.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isRefetching}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleRefetchConfirm}
+            disabled={isRefetching}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            {isRefetching ? "Refetching..." : "Continue"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </>
   );
 }

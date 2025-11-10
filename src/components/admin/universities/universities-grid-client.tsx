@@ -10,8 +10,15 @@ import {
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Loader2, Users } from "lucide-react";
+import { Loader2, Users, ArrowUpDown } from "lucide-react";
 import { useRouter } from "next/navigation";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ConfirmationDialog } from "@/components/admin/universities/confirmation-dialog";
 import {
   Card,
@@ -138,6 +145,9 @@ export default function UniversitiesGridClient({
   const [searchQuery, setSearchQuery] = useState("");
   const debouncedSearchQuery = useDebounce(searchQuery, 500);
 
+  // Sorting state
+  const [sortBy, setSortBy] = useState<"name" | "schoolSize" | "admissionRate">("name");
+
   // Handle localStorage persistence
   useEffect(() => {
     // Load from localStorage on mount
@@ -234,7 +244,7 @@ export default function UniversitiesGridClient({
 
   // Function to fetch universities with pagination and search
   const fetchUniversities = useCallback(
-    async (pageIndex: number, pageSize: number, search?: string) => {
+    async (pageIndex: number, pageSize: number, search?: string, sort?: "name" | "schoolSize" | "admissionRate") => {
       setIsLoading(true);
       setError(null);
 
@@ -245,6 +255,7 @@ export default function UniversitiesGridClient({
         const filters: any = {
           skip,
           limit: pageSize,
+          sortBy: sort || "name",
         };
 
         // Add search parameter if it exists
@@ -373,13 +384,15 @@ export default function UniversitiesGridClient({
     assigneeFilterString,
     programsFilterString,
     athleticsFilterString,
+    sortBy,
   ]);
 
   useEffect(() => {
     fetchUniversities(
       pagination.pageIndex,
       pagination.pageSize,
-      debouncedSearchQuery
+      debouncedSearchQuery,
+      sortBy
     );
   }, [
     fetchUniversities,
@@ -392,6 +405,7 @@ export default function UniversitiesGridClient({
     assigneeFilterString,
     programsFilterString,
     athleticsFilterString,
+    sortBy,
   ]);
 
   const handlePageChange = (newPage: number) => {
@@ -559,7 +573,8 @@ export default function UniversitiesGridClient({
         fetchUniversities(
           pagination.pageIndex,
           pagination.pageSize,
-          debouncedSearchQuery
+          debouncedSearchQuery,
+          sortBy
         );
       } catch (error) {
         console.error("Error approving university:", error);
@@ -601,7 +616,8 @@ export default function UniversitiesGridClient({
     fetchUniversities(
       pagination.pageIndex,
       pagination.pageSize,
-      debouncedSearchQuery
+      debouncedSearchQuery,
+      sortBy
     );
   };
 
@@ -767,7 +783,8 @@ export default function UniversitiesGridClient({
             fetchUniversities(
               pagination.pageIndex,
               pagination.pageSize,
-              debouncedSearchQuery
+              debouncedSearchQuery,
+              sortBy
             )
           }
         >
@@ -783,17 +800,32 @@ export default function UniversitiesGridClient({
   return (
     <Card className="shadow-xs">
       <CardHeader className="pb-3">
-        <div className="flex justify-end items-center">
-          {selectedCount > 0 && (
-            <Button
-              onClick={() => setIsAssignDialogOpen(true)}
-              className="flex items-center gap-2"
-            >
-              <Users className="h-4 w-4" />
-              Assign {selectedCount}{" "}
-              {selectedCount === 1 ? "College" : "Colleges"}
-            </Button>
-          )}
+        <div className="flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <ArrowUpDown className="h-4 w-4 text-muted-foreground" />
+            <Select value={sortBy} onValueChange={(value: "name" | "schoolSize" | "admissionRate") => setSortBy(value)}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="Sort by..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="name">Alphabetically</SelectItem>
+                <SelectItem value="schoolSize">School Size</SelectItem>
+                <SelectItem value="admissionRate">Acceptance Rate</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-center gap-2">
+            {selectedCount > 0 && (
+              <Button
+                onClick={() => setIsAssignDialogOpen(true)}
+                className="flex items-center gap-2"
+              >
+                <Users className="h-4 w-4" />
+                Assign {selectedCount}{" "}
+                {selectedCount === 1 ? "College" : "Colleges"}
+              </Button>
+            )}
+          </div>
         </div>
       </CardHeader>
       <CardContent>

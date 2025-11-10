@@ -175,27 +175,23 @@ export async function createInterest(interestName: string) {
 
       const trimmedName = interestName.trim();
 
-      // Check if interest already exists (case-insensitive)
-      const existingInterests = await db.select().from(schema.interest);
-      const normalized = trimmedName.toLowerCase().replace(/\s+/g, " ");
-      const alreadyExists = existingInterests.some(
-        (interest) =>
-          interest.name?.trim().toLowerCase().replace(/\s+/g, " ") ===
-          normalized
-      );
-
-      if (alreadyExists) {
-        throw new Error("This interest already exists");
+      // Create new interest - database unique index will enforce uniqueness
+      let newInterest;
+      try {
+        newInterest = await db
+          .insert(schema.interest)
+          .values({
+            id: randomUUID(),
+            name: trimmedName,
+          })
+          .returning();
+      } catch (error: any) {
+        // Check for unique constraint violation (PostgreSQL error code 23505)
+        if (error?.code === "23505" || error?.code === 23505) {
+          throw new Error("This interest already exists");
+        }
+        throw error;
       }
-
-      // Create new interest
-      const newInterest = await db
-        .insert(schema.interest)
-        .values({
-          id: randomUUID(),
-          name: trimmedName,
-        })
-        .returning();
 
       return {
         success: true,
