@@ -1,3 +1,7 @@
+import { env } from "@/env";
+
+export const RECOMMENDATION_ENGINE_URL = process.env.NODE_ENV === "development" ? `https://hot-coins-nail.loca.lt/api/recommendations/generate` : `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`;
+
 export const RECOMMENDATION_DEFAULTS = {
     profile: {
       gpa: 3.5,
@@ -28,8 +32,9 @@ export const RECOMMENDATION_DEFAULTS = {
     },
     academic: {
       gpa: 0.5,
-      tests: 0.3,
+      tests: 0.2,
       majors: 0.2,
+      courseRigor: 0.1,
     },
     institutional: {
       states: 0.5,
@@ -62,6 +67,7 @@ export const RECOMMENDATION_DEFAULTS = {
       gpa: (pct = WEIGHTS.academic.gpa) => `GPA (${Math.round(pct * 100)}%)`,
       tests: (pct = WEIGHTS.academic.tests) => `SAT/ACT Combined (${Math.round(pct * 100)}%)`,
       majors: (pct = WEIGHTS.academic.majors) => `Preferred Majors (${Math.round(pct * 100)}%)`,
+      courseRigor: (pct = WEIGHTS.academic.courseRigor) => `Course Rigor (${Math.round(pct * 100)}%)`,
     },
     institutional: {
       states: (pct = WEIGHTS.institutional.states) => `States (${Math.round(pct * 100)}%)`,

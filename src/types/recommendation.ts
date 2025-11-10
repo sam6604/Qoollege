@@ -25,12 +25,20 @@ export interface RecommendedUniversityResponse {
   recommendation_id: string;
   university_id: string;
   user_score: number;
+  /**
+   * LEGACY: Classification field (Match/Safety/Target/Reach) kept for historical records.
+   * No longer displayed in UI - universities now ranked purely by match score.
+   */
   classification: string;
   extra_data: Record<string, any>;
   university: University;
   min_score?: number | null;
   max_score?: number | null;
   acceptance_rate?: number | null;
+  /**
+   * LEGACY: Zone field kept for historical records.
+   * No longer displayed in UI.
+   */
   zone?: string | null;
 }
 

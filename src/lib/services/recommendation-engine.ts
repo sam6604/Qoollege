@@ -405,6 +405,7 @@ export class RecommendationEngine {
       }
 
       // Create recommended university records with sanitized data
+      // Note: classification and zone saved for historical records but not displayed in UI
       const recommendedUniversities = sanitizedRecommendations.map((uni) => ({
         id: crypto.randomUUID(),
         recommendationId: recId,
@@ -413,8 +414,8 @@ export class RecommendationEngine {
         minScore: uni.min_score || null,
         maxScore: uni.max_score || null,
         acceptanceRate: uni.acceptance_rate || null,
-        classification: uni.classification,
-        zone: uni.zone || null,
+        classification: uni.classification || "", // Saved for historical records
+        zone: uni.zone || null, // Saved for historical records
         extraData: sanitizeForJson({
           name: uni.name,
           state: uni.state,

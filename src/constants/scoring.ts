@@ -40,12 +40,16 @@ export const ActivityScoreWeights = {
  */
 export const FinalScoringWeights = {
   ACADEMIC: 0.40,
-  PREFERENCES: 0.30,
-  ACTIVITIES: 0.30,
+  PREFERENCES: 0.20,
+  ACTIVITIES: 0.40,
 } as const;
 
 /**
  * University classification score thresholds.
+ * 
+ * LEGACY: These thresholds are kept for database compatibility and historical records.
+ * Classification system (Match/Safety/Target/Reach) is no longer used in UI.
+ * Universities are now ranked purely by match score.
  */
 export const ScoreThresholds = {
   SAFETY_SCHOOL_MIN: 80,
@@ -134,6 +138,11 @@ export const ProcessingLimits = {
 
 /**
  * Pre-configured scoring weights instance
+ * 
+ * Updated weights:
+ * - Academic: 40% (GPA 50%, Tests 20%, Majors 20%, Course Rigor 10%)
+ * - Preferences (Institutional): 20% (Location 50%, Campus Size 30%, Campus Setting 10%, School Type 10%)
+ * - Activities: 40% (Athletics 50%, Extracurriculars 50%)
  */
 export const DEFAULT_SCORING_WEIGHTS = {
   academic: FinalScoringWeights.ACADEMIC,
@@ -159,6 +168,10 @@ export const DEFAULT_SCORING_WEIGHTS = {
 
 /**
  * Classification types
+ * 
+ * LEGACY: These types are kept for database compatibility and historical records.
+ * Classification system (Match/Safety/Target/Reach) is no longer used in UI.
+ * Universities are now ranked purely by match score.
  */
 export enum ClassificationType {
   MATCH = "Match",
@@ -169,6 +182,9 @@ export enum ClassificationType {
 
 /**
  * Zone types based on classification
+ * 
+ * LEGACY: These types are kept for database compatibility and historical records.
+ * Not displayed in UI.
  */
 export enum ZoneType {
   PERFECT = "Perfect",
@@ -179,6 +195,9 @@ export enum ZoneType {
 
 /**
  * Helper function to get zone from classification
+ * 
+ * LEGACY: Kept for database compatibility and historical records.
+ * Not used in current recommendation flow.
  */
 export function getZoneFromClassification(
   classification: ClassificationType
