@@ -9,6 +9,7 @@ import OverviewTab from "./tabs/overview-tab";
 import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
 import { UserForAdmin } from "@/types/user";
+import { sanitizeDatabaseRows } from "@/lib/utils/data-sanitization";
 
 interface UserDashboardClientProps {
   initialUsers: UserForAdmin[];
@@ -48,6 +49,12 @@ export default function UserDashboardClient({
   const [activeTab, setActiveTab] = useState(
     searchParams.get("tab") || "overview"
   );
+  const [userType, setUserType] = useState(
+    searchParams.get("userType") || "ALL"
+  );
+  const [paymentStatus, setPaymentStatus] = useState(
+    searchParams.get("paymentStatus") || "ALL"
+  );
 
   // Debounce search input with 500ms delay
   const debouncedSearchTerm = useDebounce(searchInput, 500);
@@ -63,6 +70,8 @@ export default function UserDashboardClient({
     pageSize?: number;
     tab?: string;
     selectedUserId?: string;
+    userType?: string;
+    paymentStatus?: string;
   }) => {
     // Don't update URL if we're currently syncing from URL
     if (isSyncingFromUrl.current) return;
@@ -109,6 +118,22 @@ export default function UserDashboardClient({
       }
     }
 
+    if (params.userType !== undefined) {
+      if (params.userType !== "ALL") {
+        currentParams.set("userType", params.userType);
+      } else {
+        currentParams.delete("userType");
+      }
+    }
+
+    if (params.paymentStatus !== undefined) {
+      if (params.paymentStatus !== "ALL") {
+        currentParams.set("paymentStatus", params.paymentStatus);
+      } else {
+        currentParams.delete("paymentStatus");
+      }
+    }
+
     const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
     router.replace(newUrl, { scroll: false });
   }, [router]);
@@ -122,12 +147,17 @@ export default function UserDashboardClient({
     const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
     const urlTab = searchParams.get("tab") || "overview";
     const urlSelectedUserId = searchParams.get("selectedUserId") || "";
+    const urlUserType = searchParams.get("userType") || "ALL";
+    const urlPaymentStatus = searchParams.get("paymentStatus") || "ALL";
+    
 
     if (urlSearch !== searchInput) setSearchInput(urlSearch);
     if (urlPage !== currentPage) setCurrentPage(urlPage);
     if (urlPageSize !== pageSize) setPageSize(urlPageSize);
     if (urlTab !== activeTab) setActiveTab(urlTab);
     if (urlSelectedUserId !== selectedUserId) setSelectedUserId(urlSelectedUserId);
+    if (urlUserType !== userType) setUserType(urlUserType);
+    if (urlPaymentStatus !== paymentStatus) setPaymentStatus(urlPaymentStatus);
     
     // Reset the flag after state updates
     setTimeout(() => {
@@ -158,6 +188,25 @@ export default function UserDashboardClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage, updateUrlParams]);
 
+  const safeUsers = sanitizeDatabaseRows(initialUsers);
+
+  // set selected user to null when filter changes
+  useEffect(() => {
+    if (!safeUsers.length) return; // no users to show, nothing to select
+  
+    if (
+      !selectedUser ||
+      !safeUsers.some((u) => u.id === selectedUser.id)
+    ) {
+      const firstUser = safeUsers[0];
+      // convert to plain object to avoid serialization issues
+      const plainUser = JSON.parse(JSON.stringify(firstUser));
+      setSelectedUser(plainUser);
+      setSelectedUserId(plainUser.id);
+      localStorage.setItem("selectedUser", JSON.stringify(plainUser));
+    }
+  }, [safeUsers, selectedUser]);
+
   // Update URL when page size changes (one-way: State → URL)
   useEffect(() => {
     if (isSyncingFromUrl.current) return;
@@ -180,6 +229,30 @@ export default function UserDashboardClient({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedUserId, updateUrlParams]);
+
+  // Update URL when user type filter changes
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const urlUserType = searchParams.get("userType") || "ALL";
+    if (userType !== urlUserType) {
+      updateUrlParams({ userType: userType, page: 1 });
+      setCurrentPage(1); // Reset page when filter changes
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userType, updateUrlParams]);
+
+  // Update URL when payment status filter changes
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const urlPaymentStatus = searchParams.get("paymentStatus") || "ALL";
+    if (paymentStatus !== urlPaymentStatus) {
+      updateUrlParams({ paymentStatus: paymentStatus, page: 1 });
+      setCurrentPage(1); // Reset page when filter changes
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paymentStatus, updateUrlParams]);
 
   const handleUserDeleted = useCallback(() => {
     // Clear the selected user if it was the deleted user
@@ -230,6 +303,9 @@ export default function UserDashboardClient({
       updateUrlParams({ tab: value });
     }
   }, [updateUrlParams]);
+  console.log("selectedUser", selectedUser);
+  console.log("initialUsers", initialUsers);
+
 
   return (
     <div className="h-[calc(100vh-5rem)] w-full flex flex-col overflow-hidden mt-4">
@@ -238,7 +314,7 @@ export default function UserDashboardClient({
         {/* Left side - Student list (320px width) */}
         <div className="w-80 flex flex-col bg-white rounded-lg border shadow-sm min-h-0">
           <UserList
-            users={initialUsers}
+            users={safeUsers}
             totalCount={totalCount}
             selectedUser={selectedUser}
             searchInput={searchInput}
@@ -250,6 +326,10 @@ export default function UserDashboardClient({
             onUserSelect={handleUserSelect}
             onUserDeleted={handleUserDeleted}
             effectiveSearchTerm={effectiveSearchTerm}
+            userType={userType}
+            setUserType={setUserType}
+            paymentStatus={paymentStatus}
+            setPaymentStatus={setPaymentStatus}
           />
         </div>
 
@@ -311,3 +391,5 @@ export default function UserDashboardClient({
     </div>
   );
 }
+
+

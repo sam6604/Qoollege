@@ -22,6 +22,10 @@ interface UserListProps {
   onUserSelect: (user: UserForAdmin) => void;
   onUserDeleted: () => void;
   effectiveSearchTerm: string;
+  userType: string;
+  setUserType: (value: string) => void;
+  paymentStatus: string;
+  setPaymentStatus: (value: string) => void;
 }
 
 export default function UserList({
@@ -37,6 +41,10 @@ export default function UserList({
   onUserSelect,
   onUserDeleted,
   effectiveSearchTerm,
+  userType,
+  setUserType,
+  paymentStatus,
+  setPaymentStatus,
 }: UserListProps) {
   const [isSearching, setIsSearching] = useState(false);
 
@@ -72,19 +80,43 @@ export default function UserList({
     <>
       {/* Header - fixed at top */}
       <div className="flex-shrink-0 p-4 border-b bg-gray-50 rounded-t-lg">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-gray-700">Students</h3>
-          <span className="text-xs text-gray-500">{totalCount} total</span>
+      <div className="flex items-start gap-4 mb-3">
+          {/* user type dropdown */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-xs text-gray-500 ">User Type</label>
+            <Select value={userType} onValueChange={setUserType}>
+              <SelectTrigger className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
+                <SelectValue placeholder="All" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL" className="text-xs">All</SelectItem>
+                <SelectItem value="STUDENT" className="text-xs">Student</SelectItem>
+                <SelectItem value="STAFF" className="text-xs">Staff</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          {/* payment status dropdown */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-xs text-gray-500">Payment Status</label>
+            <Select value={paymentStatus} onValueChange={setPaymentStatus}>
+              <SelectTrigger className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
+                <SelectValue placeholder="All" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL" className="text-xs">All</SelectItem>
+                <SelectItem value="PAID" className="text-xs">Paid</SelectItem>
+                <SelectItem value="UNPAID" className="text-xs">Unpaid</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-
-        {/* Search */}
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
           <Input
             placeholder="Search name, email, or ID (min 2 chars)..."
+            className="pl-8 text-xs"
             value={searchInput}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="pl-10 h-8 text-xs"
           />
         </div>
 
@@ -150,7 +182,7 @@ export default function UserList({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="25">25</SelectItem>
+              <SelectItem value="25" >25</SelectItem>
               <SelectItem value="50">50</SelectItem>
               <SelectItem value="100">100</SelectItem>
             </SelectContent>

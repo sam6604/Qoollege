@@ -1,10 +1,11 @@
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { desc, count, eq, or, ilike, sql } from "drizzle-orm";
+import { desc, count, eq, or, ilike, sql, and, isNull, inArray } from "drizzle-orm";
 import UserDashboardClient from "./user-dashboard-client";
 import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { UserForAdmin } from "@/types/user";
+import { sanitizeUserForAdmin } from "@/lib/utils/data-sanitization";
 
 interface SearchParams {
   search?: string;
@@ -16,7 +17,9 @@ interface SearchParams {
 async function getUsersWithCounts(
   searchTerm?: string,
   page: number = 1,
-  pageSize: number = 50
+  pageSize: number = 50,
+  userType?: string,
+  paymentStatus?: string
 ): Promise<{ users: UserForAdmin[]; totalCount: number }> {
   // Build search conditions for multi-value search (name, email, id)
   const searchConditions = searchTerm
@@ -27,6 +30,62 @@ async function getUsersWithCounts(
         ilike(schema.user.lastName, `%${searchTerm}%`),
         sql`CAST(${schema.user.id} AS TEXT) ILIKE ${`%${searchTerm}%`}`
       )
+    : undefined;
+
+  // Build filter conditions
+  const filterConditions = [];
+
+  // User type filtering: Check if user has the specified role
+  if (userType && userType !== "ALL") {
+    if (userType === "STUDENT") {
+      // Check if user has STUDENT role
+      filterConditions.push(
+        sql`EXISTS (
+          SELECT 1 FROM user_roles
+          WHERE user_roles.user_id = ${schema.user.id}
+          AND user_roles.role = 'STUDENT'
+        )`
+      );
+    } else if (userType === "STAFF") {
+      // Check if user has STAFF or SUPERUSER role
+      filterConditions.push(
+        sql`EXISTS (
+          SELECT 1 FROM user_roles
+          WHERE user_roles.user_id = ${schema.user.id}
+          AND user_roles.role IN ('STAFF', 'SUPERUSER')
+        )`
+      );
+    }
+  }
+
+  // Payment status filtering
+  if (paymentStatus && paymentStatus !== "ALL") {
+    if (paymentStatus === "PAID") {
+      // Users with active subscription
+      filterConditions.push(
+        eq(schema.user.stripeSubscriptionStatus, "active")
+      );
+    } else if (paymentStatus === "UNPAID") {
+      // Users without active subscription (NULL or not 'active')
+      filterConditions.push(
+        or(
+          isNull(schema.user.stripeSubscriptionStatus),
+          sql`${schema.user.stripeSubscriptionStatus} != 'active'`
+        )
+      );
+    }
+  }
+
+  // Combine all conditions
+  const whereConditions = [];
+  if (searchConditions) {
+    whereConditions.push(searchConditions);
+  }
+  if (filterConditions.length > 0) {
+    whereConditions.push(...filterConditions);
+  }
+  const finalWhereCondition = whereConditions.length > 0 
+    ? and(...whereConditions) 
     : undefined;
 
   // Optimized single query using JOINs with GROUP BY for better performance
@@ -62,7 +121,7 @@ async function getUsersWithCounts(
     .leftJoin(schema.chatMessage, eq(schema.chatMessage.userId, schema.user.id))
     .leftJoin(schema.piqSubmissions, eq(schema.piqSubmissions.userId, schema.user.id))
     .leftJoin(schema.userRoles, eq(schema.userRoles.userId, schema.user.id))
-    .where(searchConditions)
+    .where(finalWhereCondition)
     .groupBy(
       schema.user.id,
       schema.user.name,
@@ -85,30 +144,68 @@ async function getUsersWithCounts(
     .offset((page - 1) * pageSize);
 
   // Extract total count from first row (all rows will have the same total count)
-  const totalCount = usersWithCounts.length > 0 ? usersWithCounts[0].totalCount : 0;
+  const rawTotalCount = usersWithCounts.length > 0 ? usersWithCounts[0].totalCount : 0;
 
-  // Transform the results to match the expected interface
-  const users = usersWithCounts.map(user => ({
-    id: user.id,
-    name: user.name,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    email: user.email,
-    createdAt: user.createdAt,
-    updatedAt: user.updatedAt,
-    submittedAt: user.submittedAt,
-    gender: user.gender,
-    dateOfBirth: user.dateOfBirth,
-    phoneNumber: user.phoneNumber,
-    parentEmail: user.parentEmail,
-    currentGrade: user.currentGrade,
-    stripeSubscriptionStatus: user.stripeSubscriptionStatus,
-    isActive: user.isActive,
-    recommendationsCount: user.recommendationsCount,
-    ollieConversationsCount: user.ollieConversationsCount,
-    essaySubmissionsCount: user.essaySubmissionsCount,
-    roles: user.roles,
-  }));
+  // Helper functions to safely convert values to JSON-serializable types
+  const toString = (value: unknown): string | null => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'string') return value;
+    return String(value);
+  };
+
+  const toNumber = (value: unknown): number | null => {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'number') return value;
+    if (typeof value === 'bigint') return Number(value);
+    const parsed = Number(value);
+    return isNaN(parsed) ? null : parsed;
+  };
+
+  const toDateString = (value: unknown): string | null => {
+    if (value === null || value === undefined) return null;
+    if (value instanceof Date) return value.toISOString();
+    if (typeof value === 'string') return value;
+    return String(value);
+  };
+
+  const toBoolean = (value: unknown): boolean => {
+    if (typeof value === 'boolean') return value;
+    return Boolean(value);
+  };
+
+  const toStringArray = (value: unknown): string[] => {
+    if (!Array.isArray(value)) return [];
+    return value
+      .map(item => toString(item))
+      .filter((item): item is string => item !== null && item !== '') as string[];
+  };
+
+  // Transform the results to match the expected interface and ensure JSON serializability
+  // const users: UserForAdmin[] = usersWithCounts.map(user => ({
+  //   id: toString(user.id) || '',
+  //   name: toString(user.name),
+  //   firstName: toString(user.firstName),
+  //   lastName: toString(user.lastName),
+  //   email: toString(user.email) || '',
+  //   createdAt: toDateString(user.createdAt) || '',
+  //   updatedAt: toDateString(user.updatedAt) || '',
+  //   submittedAt: toDateString(user.submittedAt),
+  //   gender: toString(user.gender),
+  //   dateOfBirth: toString(user.dateOfBirth),
+  //   phoneNumber: toString(user.phoneNumber),
+  //   parentEmail: toString(user.parentEmail),
+  //   currentGrade: toNumber(user.currentGrade),
+  //   stripeSubscriptionStatus: toString(user.stripeSubscriptionStatus),
+  //   isActive: toBoolean(user.isActive),
+  //   recommendationsCount: toNumber(user.recommendationsCount) ?? 0,
+  //   ollieConversationsCount: toNumber(user.ollieConversationsCount) ?? 0,
+  //   essaySubmissionsCount: toNumber(user.essaySubmissionsCount) ?? 0,
+  //   roles: toStringArray(user.roles),
+  // }));
+  const users: UserForAdmin[] = usersWithCounts.map(sanitizeUserForAdmin);
+
+  // Ensure totalCount is a plain number (not BigInt)
+  const totalCount = toNumber(rawTotalCount) ?? 0;
 
   return { users, totalCount };
 }
@@ -139,14 +236,34 @@ export default async function UsersDashboardServer({
   const pageSize = searchParams.pageSize
     ? parseInt(searchParams.pageSize as string)
     : 50;
+  const userType = 
+    typeof searchParams.userType === "string" && searchParams.userType !== "ALL"
+      ? searchParams.userType
+      : undefined;
+  const paymentStatus = 
+    typeof searchParams.paymentStatus === "string" && searchParams.paymentStatus !== "ALL"
+      ? searchParams.paymentStatus
+      : undefined;
 
-  const { users, totalCount } = await getUsersWithCounts(searchTerm, page, pageSize);
+  const { users, totalCount } = await getUsersWithCounts(
+    searchTerm, 
+    page, 
+    pageSize, 
+    userType, 
+    paymentStatus
+  );
+
+  // Ensure roles array is JSON-serializable (all strings)
+  const serializedRoles: string[] = roles
+    .map(role => (typeof role === 'string' ? role : String(role)))
+    .filter(Boolean);
 
   return (
     <UserDashboardClient 
       initialUsers={users} 
       totalCount={totalCount} 
-      currentUserRoles={roles}
+      currentUserRoles={serializedRoles}
     />
   );
 }
+

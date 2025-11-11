@@ -275,6 +275,9 @@ export default function PIQsListClient({
     e.preventDefault();
 
     try {
+      //converting key value pairs to extra data object
+      const extraData = keyValuePairsToExtraData(keyValuePairs);
+  
       if (editingPiq) {
         // Edit mode - single PIQ update
         // Validate question length
@@ -291,6 +294,7 @@ export default function PIQsListClient({
         const result = await updatePIQ(editingPiq.id, {
           ...formData,
           question: trimmedQuestion,
+          extra_data: extraData,
         });
 
         if (result.error) {
@@ -314,7 +318,7 @@ export default function PIQsListClient({
         const result = await createBulkPIQs(questions, {
           word_limit: formData.word_limit,
           is_active: formData.is_active,
-          extra_data: formData.extra_data,
+          extra_data: extraData,
         });
 
         if (result.error) {
@@ -354,6 +358,7 @@ export default function PIQsListClient({
         const result = await createPIQ({
           ...formData,
           question: trimmedQuestion,
+          extra_data: extraData,
         });
 
         if (result.error) {
