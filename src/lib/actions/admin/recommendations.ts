@@ -517,12 +517,6 @@ export async function triggerRecommendationForUser(userId: string) {
         // Optional: Add delay if needed
         // delay: 5, // seconds
       });
-      console.log(res);
-
-      console.log(
-        "Admin-triggered recommendation generation queued successfully for user:",
-        userId
-      );
     } catch (error) {
       console.error("Failed to queue admin-triggered recommendation generation:", error);
       

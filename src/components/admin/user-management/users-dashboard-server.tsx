@@ -206,33 +206,24 @@ export default async function UsersDashboardServer({
     typeof searchParams.userType === "string"
       ? parseUserType(searchParams.userType)
       : undefined;
-  const parsedUserType = userType && userType !== USER_TYPES.ALL ? userType : undefined;
-  
   const paymentStatus = 
     typeof searchParams.paymentStatus === "string"
       ? parsePaymentStatus(searchParams.paymentStatus)
       : undefined;
-  const parsedPaymentStatus = paymentStatus && paymentStatus !== PAYMENT_STATUSES.ALL ? paymentStatus : undefined;
 
   const { users, totalCount } = await getUsersWithCounts(
     searchTerm, 
     page, 
     pageSize, 
-    parsedUserType, 
-    parsedPaymentStatus
+    userType && userType !== USER_TYPES.ALL ? userType : undefined, 
+    paymentStatus && paymentStatus !== PAYMENT_STATUSES.ALL ? paymentStatus : undefined
   );
-
-  const safeUsers = users;
-  // Ensure roles array is JSON-serializable (all strings)
-  const serializedRoles: string[] = currentUserRoles
-    .map(role => (typeof role === 'string' ? role : String(role)))
-    .filter(Boolean);
 
   return (
     <UserDashboardClient 
-      initialUsers={safeUsers} 
+      initialUsers={users} 
       totalCount={totalCount} 
-      currentUserRoles={serializedRoles}
+      currentUserRoles={currentUserRoles}
     />
   );
 }
