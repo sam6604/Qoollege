@@ -25,7 +25,7 @@ import { getUserMessage } from "@/lib/recommendation-status-messages";
 import { isErrorStatus } from "@/constants/recommendation-status";
 import { Client } from "@upstash/qstash";
 import { env } from "@/env";
-import { safeJsonParse } from "@/lib/utils/data-sanitization";
+import { safeJsonParse, sanitizeForJson } from "@/lib/utils/data-sanitization";
 
 /**
  * Type definitions
@@ -322,18 +322,21 @@ export async function getAllRecommendationsForUser(userId: string) {
           is_success: isSuccess,
           is_error: isError,
         },
-        created_at: rec.createdAt,
+        created_at: typeof rec.createdAt === 'string' ? rec.createdAt : new Date(rec.createdAt).toISOString(),
         university_count: universitiesData.length,
         universities: universitiesData as any,
       });
     }
 
-    return {
+    // Sanitize the entire response to ensure JSON serializability
+    const sanitizedResponse = {
       status: "success",
       user_id: userId,
       total_recommendations: validRecommendations.length,
-      recommendations: processedRecommendations,
+      recommendations: sanitizeForJson(processedRecommendations),
     };
+
+    return sanitizedResponse;
   })());
 }
 
@@ -428,7 +431,8 @@ export async function getUserPreferences(userId: string) {
         typeof userPreference === "string"
           ? safeJsonParse(userPreference) || {}
           : userPreference;
-      return parsedPreferences;
+      // Sanitize to ensure plain objects (no null prototypes) for serialization
+      return sanitizeForJson(parsedPreferences);
     } catch (error) {
       console.error("Error parsing user preferences:", error);
       return {};

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import UserListItem from "./user-list-item";
 import { UserForAdmin } from "@/types/user";
+import { UserType, PaymentStatus } from "@/types/admin/user-management";
 
 interface UserListProps {
   users: UserForAdmin[];
@@ -22,10 +23,10 @@ interface UserListProps {
   onUserSelect: (user: UserForAdmin) => void;
   onUserDeleted: () => void;
   effectiveSearchTerm: string;
-  userType: string;
-  setUserType: (value: string) => void;
-  paymentStatus: string;
-  setPaymentStatus: (value: string) => void;
+  userType: UserType;
+  setUserType: (value: UserType) => void;
+  paymentStatus: PaymentStatus;
+  setPaymentStatus: (value: PaymentStatus) => void;
 }
 
 export default function UserList({
@@ -83,29 +84,29 @@ export default function UserList({
       <div className="flex items-start gap-4 mb-3">
           {/* user type dropdown */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-xs text-gray-500 ">User Type</label>
-            <Select value={userType} onValueChange={setUserType}>
+            <label htmlFor="user-type" className="text-xs font-medium  text-gray-500 ">User Type</label>
+            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)}>
               <SelectTrigger className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL" className="text-xs">All</SelectItem>
-                <SelectItem value="STUDENT" className="text-xs">Student</SelectItem>
-                <SelectItem value="STAFF" className="text-xs">Staff</SelectItem>
+                <SelectItem value={UserType.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={UserType.STUDENT} className="text-xs">Student</SelectItem>
+                <SelectItem value={UserType.STAFF} className="text-xs">Staff</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {/* payment status dropdown */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-xs text-gray-500">Payment Status</label>
-            <Select value={paymentStatus} onValueChange={setPaymentStatus}>
+            <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">Payment Status</label>
+            <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)}>
               <SelectTrigger className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL" className="text-xs">All</SelectItem>
-                <SelectItem value="PAID" className="text-xs">Paid</SelectItem>
-                <SelectItem value="UNPAID" className="text-xs">Unpaid</SelectItem>
+                <SelectItem value={PaymentStatus.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={PaymentStatus.PAID} className="text-xs">Paid</SelectItem>
+                <SelectItem value={PaymentStatus.UNPAID} className="text-xs">Unpaid</SelectItem>
               </SelectContent>
             </Select>
           </div>

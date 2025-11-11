@@ -10,6 +10,7 @@ import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
 import { UserForAdmin } from "@/types/user";
 import { sanitizeDatabaseRows } from "@/lib/utils/data-sanitization";
+import { UserType, PaymentStatus, parseUserType, parsePaymentStatus, userTypeToString, paymentStatusToString } from "@/types/admin/user-management";
 
 interface UserDashboardClientProps {
   initialUsers: UserForAdmin[];
@@ -49,11 +50,11 @@ export default function UserDashboardClient({
   const [activeTab, setActiveTab] = useState(
     searchParams.get("tab") || "overview"
   );
-  const [userType, setUserType] = useState(
-    searchParams.get("userType") || "ALL"
+  const [userType, setUserType] = useState<UserType>(
+    parseUserType(searchParams.get("userType"))
   );
-  const [paymentStatus, setPaymentStatus] = useState(
-    searchParams.get("paymentStatus") || "ALL"
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(
+    parsePaymentStatus(searchParams.get("paymentStatus"))
   );
 
   // Debounce search input with 500ms delay
@@ -70,8 +71,8 @@ export default function UserDashboardClient({
     pageSize?: number;
     tab?: string;
     selectedUserId?: string;
-    userType?: string;
-    paymentStatus?: string;
+    userType?: UserType;
+    paymentStatus?: PaymentStatus;
   }) => {
     // Don't update URL if we're currently syncing from URL
     if (isSyncingFromUrl.current) return;
@@ -119,16 +120,16 @@ export default function UserDashboardClient({
     }
 
     if (params.userType !== undefined) {
-      if (params.userType !== "ALL") {
-        currentParams.set("userType", params.userType);
+      if (params.userType !== UserType.ALL) {
+        currentParams.set("userType", userTypeToString(params.userType));
       } else {
         currentParams.delete("userType");
       }
     }
 
     if (params.paymentStatus !== undefined) {
-      if (params.paymentStatus !== "ALL") {
-        currentParams.set("paymentStatus", params.paymentStatus);
+      if (params.paymentStatus !== PaymentStatus.ALL) {
+        currentParams.set("paymentStatus", paymentStatusToString(params.paymentStatus));
       } else {
         currentParams.delete("paymentStatus");
       }
@@ -147,8 +148,8 @@ export default function UserDashboardClient({
     const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
     const urlTab = searchParams.get("tab") || "overview";
     const urlSelectedUserId = searchParams.get("selectedUserId") || "";
-    const urlUserType = searchParams.get("userType") || "ALL";
-    const urlPaymentStatus = searchParams.get("paymentStatus") || "ALL";
+    const urlUserType = parseUserType(searchParams.get("userType"));
+    const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
     
 
     if (urlSearch !== searchInput) setSearchInput(urlSearch);
@@ -234,7 +235,7 @@ export default function UserDashboardClient({
   useEffect(() => {
     if (isSyncingFromUrl.current) return;
     
-    const urlUserType = searchParams.get("userType") || "ALL";
+    const urlUserType = parseUserType(searchParams.get("userType"));
     if (userType !== urlUserType) {
       updateUrlParams({ userType: userType, page: 1 });
       setCurrentPage(1); // Reset page when filter changes
@@ -246,7 +247,7 @@ export default function UserDashboardClient({
   useEffect(() => {
     if (isSyncingFromUrl.current) return;
     
-    const urlPaymentStatus = searchParams.get("paymentStatus") || "ALL";
+    const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
     if (paymentStatus !== urlPaymentStatus) {
       updateUrlParams({ paymentStatus: paymentStatus, page: 1 });
       setCurrentPage(1); // Reset page when filter changes
@@ -260,16 +261,7 @@ export default function UserDashboardClient({
   }, []);
 
   const handleRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => {
-    // Update the selected user with new role data if provided
-    // if (updatedUser && selectedUser) {
-    //   setSelectedUser({
-    //     ...selectedUser,
-    //     roles: updatedUser.roles
-    //   });
-    // }
 
-    console.log("updatedUser", updatedUser);
-    console.log("selectedUser", selectedUser);
     if (updatedUser && selectedUser) {
       const wasSuperuser = selectedUser.roles.includes("superuser"); // check current user
       const newRoles = wasSuperuser
@@ -303,9 +295,6 @@ export default function UserDashboardClient({
       updateUrlParams({ tab: value });
     }
   }, [updateUrlParams]);
-  console.log("selectedUser", selectedUser);
-  console.log("initialUsers", initialUsers);
-
 
   return (
     <div className="h-[calc(100vh-5rem)] w-full flex flex-col overflow-hidden mt-4">
