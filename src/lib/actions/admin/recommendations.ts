@@ -517,9 +517,7 @@ export async function triggerRecommendationForUser(userId: string) {
         // Optional: Add delay if needed
         // delay: 5, // seconds
       });
-    } catch (error) {
-      console.error("Failed to queue admin-triggered recommendation generation:", error);
-      
+    } catch (error) {      
       // Update the recommendation status to error since QStash call failed
       try {
         await db
@@ -529,7 +527,6 @@ export async function triggerRecommendationForUser(userId: string) {
           })
           .where(eq(recommendation.id, newRecommendation[0].id));
         
-        console.log(`Updated recommendation ${newRecommendation[0].id} to error status due to QStash failure`);
       } catch (updateError) {
         console.error("Failed to update recommendation status after QStash failure:", updateError);
       }
