@@ -84,9 +84,9 @@ export default function UserList({
       <div className="flex items-start gap-4 mb-3">
           {/* user type dropdown */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="user-type" className="text-xs font-medium  text-gray-500 ">User Type</label>
-            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)} aria-label="User Type">
-              <SelectTrigger id="user-type" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
+            <label htmlFor="user-type" className="text-xs font-medium text-gray-500">User Type
+            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)} aria-label="User Type" >
+              <SelectTrigger id="user-type" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5 text-gray-700">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
@@ -95,12 +95,13 @@ export default function UserList({
                 <SelectItem value={USER_TYPES.STAFF} className="text-xs">Staff</SelectItem>
               </SelectContent>
             </Select>
+            </label>
           </div>
           {/* payment status dropdown */}
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">Payment Status</label>
+            <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">Payment Status
             <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)} aria-label="Payment Status">
-              <SelectTrigger id="payment-status" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
+              <SelectTrigger id="payment-status" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5 text-gray-700">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
@@ -109,6 +110,7 @@ export default function UserList({
                 <SelectItem value={PAYMENT_STATUSES.UNPAID} className="text-xs">Unpaid</SelectItem>
               </SelectContent>
             </Select>
+            </label>
           </div>
         </div>
         <div className="relative mb-3">

@@ -45,7 +45,6 @@ export default function DeleteUserButton({
         onUserDeleted();
       }
     } catch (error: any) {
-      console.error("Delete user error:", error);
       toast.error(error.message || "Failed to delete user");
     } finally {
       setIsDeleting(false);

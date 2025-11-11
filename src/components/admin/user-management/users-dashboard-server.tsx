@@ -221,8 +221,8 @@ export default async function UsersDashboardServer({
     parsedUserType, 
     parsedPaymentStatus
   );
-  const safeUsers = JSON.parse(JSON.stringify(users));
 
+  const safeUsers = users;
   // Ensure roles array is JSON-serializable (all strings)
   const serializedRoles: string[] = currentUserRoles
     .map(role => (typeof role === 'string' ? role : String(role)))
