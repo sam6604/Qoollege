@@ -1,58 +1,61 @@
-export enum UserType {
-  ALL = "ALL",
-  STUDENT = "STUDENT",
-  STAFF = "STAFF",
-}
+export const USER_TYPES = {
+  ALL: 'ALL',
+  STUDENT: 'STUDENT',
+  STAFF: 'STAFF',
+} as const;
 
-export enum PaymentStatus {
-  ALL = "ALL",
-  PAID = "PAID",
-  UNPAID = "UNPAID",
-}
+export type UserType = typeof USER_TYPES[keyof typeof USER_TYPES];
+
+export const PAYMENT_STATUSES = {
+  ALL: 'ALL',
+  PAID: 'PAID',
+  UNPAID: 'UNPAID',
+} as const;
+
+export type PaymentStatus = typeof PAYMENT_STATUSES[keyof typeof PAYMENT_STATUSES];
 
 /**
- * Safely converts a URL param string to UserType enum.
- * Defaults to UserType.ALL if value is invalid or null.
+ * Safely converts a URL param string to UserType.
+ * Defaults to USER_TYPES.ALL if value is invalid or null.
  */
 export function parseUserType(value: string | null): UserType {
-  if (!value) return UserType.ALL;
+  if (!value) return USER_TYPES.ALL;
   
   const upperValue = value.toUpperCase();
-  // Check if the value exists in the enum values
-  if (Object.values(UserType).includes(upperValue as UserType)) {
+  // Check if the value exists in the const object values
+  if (Object.values(USER_TYPES).includes(upperValue as UserType)) {
     return upperValue as UserType;
   }
   
-  return UserType.ALL;
+  return USER_TYPES.ALL;
 }
 
 /**
- * Safely converts a URL param string to PaymentStatus enum.
- * Defaults to PaymentStatus.ALL if value is invalid or null.
+ * Safely converts a URL param string to PaymentStatus.
+ * Defaults to PAYMENT_STATUSES.ALL if value is invalid or null.
  */
 export function parsePaymentStatus(value: string | null): PaymentStatus {
-  if (!value) return PaymentStatus.ALL;
+  if (!value) return PAYMENT_STATUSES.ALL;
   
   const upperValue = value.toUpperCase();
-  // Check if the value exists in the enum values
-  if (Object.values(PaymentStatus).includes(upperValue as PaymentStatus)) {
+  // Check if the value exists in the const object values
+  if (Object.values(PAYMENT_STATUSES).includes(upperValue as PaymentStatus)) {
     return upperValue as PaymentStatus;
   }
   
-  return PaymentStatus.ALL;
+  return PAYMENT_STATUSES.ALL;
 }
 
 /**
- * Converts UserType enum to string for URL params.
+ * Converts UserType to string for URL params.
  */
 export function userTypeToString(value: UserType): string {
   return value;
 }
 
 /**
- * Converts PaymentStatus enum to string for URL params.
+ * Converts PaymentStatus to string for URL params.
  */
 export function paymentStatusToString(value: PaymentStatus): string {
   return value;
 }
-

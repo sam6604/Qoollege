@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useDebounce } from "@/hooks/use-debounce";
@@ -10,7 +10,7 @@ import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
 import { UserForAdmin } from "@/types/user";
 import { sanitizeDatabaseRows } from "@/lib/utils/data-sanitization";
-import { UserType, PaymentStatus, parseUserType, parsePaymentStatus, userTypeToString, paymentStatusToString } from "@/types/admin/user-management";
+import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus, parseUserType, parsePaymentStatus, userTypeToString, paymentStatusToString } from "@/types/admin/user-management";
 
 interface UserDashboardClientProps {
   initialUsers: UserForAdmin[];
@@ -25,6 +25,9 @@ export default function UserDashboardClient({
 }: UserDashboardClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  
+  // Track previous searchParams to detect actual URL changes
+  const previousSearchParamsRef = useRef<string>(searchParams.toString());
   
   // Track if we're syncing from URL to prevent loops
   const isSyncingFromUrl = useRef(false);
@@ -120,7 +123,7 @@ export default function UserDashboardClient({
     }
 
     if (params.userType !== undefined) {
-      if (params.userType !== UserType.ALL) {
+      if (params.userType !== USER_TYPES.ALL) {
         currentParams.set("userType", userTypeToString(params.userType));
       } else {
         currentParams.delete("userType");
@@ -128,7 +131,7 @@ export default function UserDashboardClient({
     }
 
     if (params.paymentStatus !== undefined) {
-      if (params.paymentStatus !== PaymentStatus.ALL) {
+      if (params.paymentStatus !== PAYMENT_STATUSES.ALL) {
         currentParams.set("paymentStatus", paymentStatusToString(params.paymentStatus));
       } else {
         currentParams.delete("paymentStatus");
@@ -136,11 +139,27 @@ export default function UserDashboardClient({
     }
 
     const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
+    const newSearchParamsString = currentParams.toString();
+    
+    // Update the ref to track this as the new previous value
+    previousSearchParamsRef.current = newSearchParamsString;
+    
     router.replace(newUrl, { scroll: false });
   }, [router]);
 
   // Sync state FROM URL when searchParams changes (one-way: URL → State)
   useEffect(() => {
+    const currentSearchParamsString = searchParams.toString();
+    
+    // Only sync if URL actually changed (not from our own updates)
+    if (currentSearchParamsString === previousSearchParamsRef.current) {
+      return;
+    }
+    
+    // Update the ref to track this as the new previous value
+    previousSearchParamsRef.current = currentSearchParamsString;
+    
+    // Set flag to prevent URL updates during sync
     isSyncingFromUrl.current = true;
     
     const urlSearch = searchParams.get("search") || "";
@@ -151,7 +170,7 @@ export default function UserDashboardClient({
     const urlUserType = parseUserType(searchParams.get("userType"));
     const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
     
-
+    // Update state only if values differ
     if (urlSearch !== searchInput) setSearchInput(urlSearch);
     if (urlPage !== currentPage) setCurrentPage(urlPage);
     if (urlPageSize !== pageSize) setPageSize(urlPageSize);
@@ -159,12 +178,23 @@ export default function UserDashboardClient({
     if (urlSelectedUserId !== selectedUserId) setSelectedUserId(urlSelectedUserId);
     if (urlUserType !== userType) setUserType(urlUserType);
     if (urlPaymentStatus !== paymentStatus) setPaymentStatus(urlPaymentStatus);
-    
-    // Reset the flag after state updates
-    setTimeout(() => {
+  }, [
+    searchParams,
+    searchInput,
+    currentPage,
+    pageSize,
+    activeTab,
+    selectedUserId,
+    userType,
+    paymentStatus,
+  ]);
+
+  // Reset sync flag after state updates complete (synchronously)
+  useLayoutEffect(() => {
+    if (isSyncingFromUrl.current) {
       isSyncingFromUrl.current = false;
-    }, 0);
-  }, [searchParams, selectedUserId]);
+    }
+  });
 
   // Update URL when debounced search term changes (one-way: State → URL)
   useEffect(() => {
@@ -175,8 +205,7 @@ export default function UserDashboardClient({
       updateUrlParams({ search: debouncedSearchTerm, page: 1 });
       setCurrentPage(1); // Reset page when search changes
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchTerm, updateUrlParams]);
+  }, [debouncedSearchTerm, searchParams, updateUrlParams]);
 
   // Update URL when page changes (one-way: State → URL)
   useEffect(() => {
@@ -186,10 +215,9 @@ export default function UserDashboardClient({
     if (currentPage !== urlPage) {
       updateUrlParams({ page: currentPage });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentPage, updateUrlParams]);
+  }, [currentPage, searchParams, updateUrlParams]);
 
-  const safeUsers = sanitizeDatabaseRows(initialUsers);
+  const safeUsers = initialUsers;
 
   // set selected user to null when filter changes
   useEffect(() => {
@@ -201,7 +229,7 @@ export default function UserDashboardClient({
     ) {
       const firstUser = safeUsers[0];
       // convert to plain object to avoid serialization issues
-      const plainUser = JSON.parse(JSON.stringify(firstUser));
+      const plainUser = firstUser;
       setSelectedUser(plainUser);
       setSelectedUserId(plainUser.id);
       localStorage.setItem("selectedUser", JSON.stringify(plainUser));
@@ -217,8 +245,7 @@ export default function UserDashboardClient({
       updateUrlParams({ pageSize: pageSize, page: 1 });
       setCurrentPage(1); // Reset page when page size changes
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pageSize, updateUrlParams]);
+  }, [pageSize, searchParams, updateUrlParams]);
 
   // Update URL when user selection changes
   useEffect(() => {
@@ -228,8 +255,7 @@ export default function UserDashboardClient({
     if (selectedUserId !== urlSelectedUserId) {
       updateUrlParams({ selectedUserId: selectedUserId });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedUserId, updateUrlParams]);
+  }, [selectedUserId, searchParams, updateUrlParams]);
 
   // Update URL when user type filter changes
   useEffect(() => {
@@ -240,8 +266,7 @@ export default function UserDashboardClient({
       updateUrlParams({ userType: userType, page: 1 });
       setCurrentPage(1); // Reset page when filter changes
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userType, updateUrlParams]);
+  }, [userType, searchParams, updateUrlParams]);
 
   // Update URL when payment status filter changes
   useEffect(() => {
@@ -252,8 +277,7 @@ export default function UserDashboardClient({
       updateUrlParams({ paymentStatus: paymentStatus, page: 1 });
       setCurrentPage(1); // Reset page when filter changes
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paymentStatus, updateUrlParams]);
+  }, [paymentStatus, searchParams, updateUrlParams]);
 
   const handleUserDeleted = useCallback(() => {
     // Clear the selected user if it was the deleted user
@@ -380,5 +404,6 @@ export default function UserDashboardClient({
     </div>
   );
 }
+
 
 

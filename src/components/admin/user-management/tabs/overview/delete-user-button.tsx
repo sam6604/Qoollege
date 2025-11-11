@@ -33,7 +33,6 @@ export default function DeleteUserButton({
 
     setIsDeleting(true);
     try {
-      console.log("Deleting user:", userDetails.id);
       const result = await deleteUser(userDetails.id);
       
       if (result?.error) {

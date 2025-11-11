@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import UserListItem from "./user-list-item";
 import { UserForAdmin } from "@/types/user";
-import { UserType, PaymentStatus } from "@/types/admin/user-management";
+import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus } from "@/types/admin/user-management";
 
 interface UserListProps {
   users: UserForAdmin[];
@@ -85,28 +85,28 @@ export default function UserList({
           {/* user type dropdown */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="user-type" className="text-xs font-medium  text-gray-500 ">User Type</label>
-            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)}>
-              <SelectTrigger className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
+            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)} aria-label="User Type">
+              <SelectTrigger id="user-type" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={UserType.ALL} className="text-xs">All</SelectItem>
-                <SelectItem value={UserType.STUDENT} className="text-xs">Student</SelectItem>
-                <SelectItem value={UserType.STAFF} className="text-xs">Staff</SelectItem>
+                <SelectItem value={USER_TYPES.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={USER_TYPES.STUDENT} className="text-xs">Student</SelectItem>
+                <SelectItem value={USER_TYPES.STAFF} className="text-xs">Staff</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {/* payment status dropdown */}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">Payment Status</label>
-            <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)}>
-              <SelectTrigger className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
+            <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)} aria-label="Payment Status">
+              <SelectTrigger id="payment-status" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={PaymentStatus.ALL} className="text-xs">All</SelectItem>
-                <SelectItem value={PaymentStatus.PAID} className="text-xs">Paid</SelectItem>
-                <SelectItem value={PaymentStatus.UNPAID} className="text-xs">Unpaid</SelectItem>
+                <SelectItem value={PAYMENT_STATUSES.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={PAYMENT_STATUSES.PAID} className="text-xs">Paid</SelectItem>
+                <SelectItem value={PAYMENT_STATUSES.UNPAID} className="text-xs">Unpaid</SelectItem>
               </SelectContent>
             </Select>
           </div>
