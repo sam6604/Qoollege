@@ -137,27 +137,11 @@ export default function UserList({
             Searching...
           </p>
         )}
-
-        {/* Stats legend */}
-        <div className="text-xs text-gray-400 mb-3">
-          <div className="flex items-center gap-3 justify-center">
-            <div className="flex items-center gap-1">
-            <GraduationCap className="h-3 w-3 text-blue-500" />
-              <span>Reco</span>
-            </div>
-            <div className="flex items-center gap-1">
-            <Bot className="h-3 w-3 text-green-500" />
-              <span>Ollie</span>
-            </div>
-            <div className="flex items-center gap-1">
-            <PenTool className="h-3 w-3 text-purple-500" />
-              <span>Essay</span>
-            </div>
-          </div>
-        </div>
-
+      
         {/* Pagination */}
         <div className="flex items-center justify-between text-xs">
+        <span className="text-xs font-medium text-gray-500">Total users: {totalCount}</span>
+       
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
