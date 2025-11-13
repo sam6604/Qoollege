@@ -6,7 +6,6 @@ import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { TasksClient } from "./tasks-client.deprecated";
 import { AutoRedirect } from "@/components/linked-accounts/auto-redirect";
 import { PreviewWrapper } from "./preview-wrapper";
 
