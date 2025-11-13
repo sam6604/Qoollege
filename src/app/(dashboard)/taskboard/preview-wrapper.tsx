@@ -6,6 +6,7 @@ import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import { TasksClient } from "./tasks-client";
 import { Crown, Sparkles } from "lucide-react";
 import type { SimpleTask } from "./actions/get-tasks";
+import TaskClient1, { TasksClient1 } from "./tasks-client1";
 
 interface PreviewWrapperProps {
   tasksData: SimpleTask[];
@@ -34,7 +35,7 @@ export function PreviewWrapper({
   if (!isPreviewMode) {
     // If not in preview mode, just render the TasksClient normally
     return (
-      <TasksClient
+      <TasksClient1
         tasksData={tasksData}
         currentUserId={currentUserId}
         isLinked={isLinked}
