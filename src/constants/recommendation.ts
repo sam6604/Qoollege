@@ -1,6 +1,12 @@
 import { env } from "@/env";
 
-export const RECOMMENDATION_ENGINE_URL = process.env.NODE_ENV === "development" ? `https://hot-coins-nail.loca.lt/api/recommendations/generate` : `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`;
+
+// replace with your own local tunnel url in development mode.
+// npx localtunnel --port 3000
+
+export const RECOMMENDATION_ENGINE_URL = process.env.NODE_ENV === "development" ?
+ "https://vast-actors-peel.loca.lt" + `/api/recommendations/generate` 
+ : `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`;
 
 export const RECOMMENDATION_DEFAULTS = {
     profile: {
@@ -48,13 +54,20 @@ export const RECOMMENDATION_DEFAULTS = {
     },
   } as const;
   
-  export const CLASSIFICATION_THRESHOLDS = {
-    // expressed as 0..1
-    match: 1.0,         // 100%
-    safetyMin: 0.8,     // 80% (to <100%)
-    targetMin: 0.5,     // 50% (to <80%)
-    reachMax: 0.5,      // <50%
-  };
+  // V2 Lite: Acceptance Rate Tiers for Classification
+  export const ACCEPTANCE_RATE_TIERS = {
+    HYPER_COMPETITIVE: 0.10,    // < 10% = Elite reach
+    HIGHLY_SELECTIVE: 0.25,     // < 25% = Reach
+    MODERATELY_SELECTIVE: 0.50, // < 50% = Target
+    HIGHER_ACCEPTANCE: 0.75,    // < 75% = Target/Safe (depends on fit)
+    // > 75% = Safe
+  } as const;
+  
+  // V2 Lite: Fit Score Thresholds for Classification Refinement
+  export const FIT_SCORE_THRESHOLDS = {
+    EXCELLENT_FIT: 80,          // High fit = better classification
+    GOOD_FIT: 60,               // Minimum fit to recommend
+  } as const;
   
   export const LABELS = {
     // Constructed text for UI; avoids drifting from numeric values
@@ -78,12 +91,6 @@ export const RECOMMENDATION_DEFAULTS = {
     activities: {
       extracurriculars: (pct = WEIGHTS.activities.extracurriculars) => `Extracurricular Activities (${Math.round(pct * 100)}%)`,
       sports: (pct = WEIGHTS.activities.sports) => `Sports (${Math.round(pct * 100)}%)`,
-    },
-    classificationBadges: {
-      match: (pct = CLASSIFICATION_THRESHOLDS.match) => `Match (${Math.round(pct * 100)}%)`,
-      safety: (min = CLASSIFICATION_THRESHOLDS.safetyMin) => `Safety (${Math.round(min * 100)}-99%)`,
-      target: (min = CLASSIFICATION_THRESHOLDS.targetMin) => `Target (${Math.round(min * 100)}-79%)`,
-      reach: (max = CLASSIFICATION_THRESHOLDS.reachMax) => `Reach (<${Math.round(max * 100)}%)`,
     },
     datasetRange: (min = DATASET_LIMITS.minUniversities, max = DATASET_LIMITS.maxUniversities) =>
       `(Allowed range: ${min}-${max})`,

@@ -27,6 +27,7 @@ import {
   Lightbulb,
   Bookmark,
   Target,
+  Info,
 } from "lucide-react";
 import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import toast from "react-hot-toast";
@@ -140,18 +141,39 @@ export function RecomUniversityCard({
     onToggleCompare(uniqueId);
   };
 
-  // Check if enrichment data is available
+  // V2 Lite: Get classification
+  const classification = university.classification || "";
+  
+  // V2 Lite: Get classification badge styling
+  const getClassificationBadgeClass = (classification: string) => {
+    switch (classification) {
+      case "SAFE":
+        return "bg-green-500 hover:bg-green-600 text-white";
+      case "TARGET":
+        return "bg-blue-500 hover:bg-blue-600 text-white";
+      case "REACH":
+        return "bg-amber-500 hover:bg-amber-600 text-white";
+      default:
+        return "bg-gray-500 hover:bg-gray-600 text-white";
+    }
+  };
+
+  // Check if enrichment data is available (V2 Lite + Legacy)
+  const hasPersonalizedReasons = safeGetArray(() => university.extra_data.personalized_reasons).length > 0;
+  const hasImprovementSuggestions = safeGet(() => university.extra_data.improvement_suggestions, "").length > 0;
+  const hasCompetitiveContext = safeGet(() => university.extra_data.competitive_context, "").length > 0;
+  const hasFitHighlights = safeGetArray(() => university.extra_data.fit_highlights).length > 0;
+  
+  // Legacy fields (for backward compatibility)
   const hasReason = safeGetArray(() => university.extra_data.reason).length > 0;
-  const hasSuggestions =
-    safeGetArray(() => university.extra_data.suggest).length > 0;
-  const hasAthletics =
-    safeGetArray(() => university.extra_data.athletics).length > 0;
-  const hasExtracurriculars =
-    safeGetArray(() => university.extra_data.extracurriculars).length > 0;
+  const hasSuggestions = safeGetArray(() => university.extra_data.suggest).length > 0;
+  
+  const hasAthletics = safeGetArray(() => university.extra_data.athletics).length > 0;
+  const hasExtracurriculars = safeGetArray(() => university.extra_data.extracurriculars).length > 0;
 
   // Determine if we should show enrichment loading indicators
   const showEnrichmentIndicators =
-    isEnrichmentPending && (!hasReason || !hasSuggestions);
+    isEnrichmentPending && (!hasPersonalizedReasons && !hasReason);
 
   return (
     <Card
@@ -176,13 +198,19 @@ export function RecomUniversityCard({
                   {safeGet(() => university.university.name, "College")}
                 </h3>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <div className="flex items-center text-sm text-muted-foreground">
                   <MapPin className="h-3.5 w-3.5 mr-1" />
                   <span>
                     {safeGet(() => university.university.state, "USA")}
                   </span>
                 </div>
+                {/* V2 Lite: Classification Badge */}
+                {classification && (
+                  <Badge className={`text-xs ${getClassificationBadgeClass(classification)}`}>
+                    {classification}
+                  </Badge>
+                )}
               </div>
             </div>
           </div>
@@ -439,24 +467,25 @@ export function RecomUniversityCard({
           </CollapsibleTrigger>
           <CollapsibleContent>
             <div className="p-5 pt-3 border-t bg-muted/5">
-              {/* Why this university */}
-              {hasReason ? (
+              {/* V2 Lite: Personalized Reasons (with legacy fallback) */}
+              {hasPersonalizedReasons || hasReason ? (
                 <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Award className="h-4 w-4 text-[hsl(var(--success))]" />
                     Why This College Matches Your Profile
                   </h4>
                   <ul className="list-disc pl-5 space-y-2">
-                    {safeGetArray(() => university.extra_data.reason).map(
-                      (reason, index) => (
-                        <li
-                          key={index}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {reason}
-                        </li>
-                      )
-                    )}
+                    {(hasPersonalizedReasons 
+                      ? safeGetArray(() => university.extra_data.personalized_reasons)
+                      : safeGetArray(() => university.extra_data.reason)
+                    ).map((reason, index) => (
+                      <li
+                        key={index}
+                        className="text-sm text-muted-foreground"
+                      >
+                        {reason}
+                      </li>
+                    ))}
                   </ul>
                 </div>
               ) : showEnrichmentIndicators ? (
@@ -474,39 +503,60 @@ export function RecomUniversityCard({
                   <div className="bg-primary/10 border border-primary/20 rounded-lg p-3">
                     <p className="text-sm text-primary">
                       ⚡ We're analyzing this college's fit with your profile
-                      and will show personalized match reasons shortly. This
-                      helps you understand why this college is recommended for
-                      you.
+                      and will show personalized match reasons shortly.
                     </p>
                   </div>
                 </div>
               ) : null}
 
-              {/* Suggestions */}
-              {hasSuggestions ? (
-                <div>
+              {/* V2 Lite: Competitive Context */}
+              {hasCompetitiveContext && (
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Info className="h-4 w-4 text-blue-600" />
+                    Competitive Context
+                  </h4>
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3">
+                    <p className="text-sm text-gray-700">
+                      {university.extra_data.competitive_context}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* V2 Lite: Improvement Suggestions (with legacy fallback) */}
+              {hasImprovementSuggestions || hasSuggestions ? (
+                <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Lightbulb className="h-4 w-4 text-amber-600" />
-                    Recommendations for You
+                    How to Strengthen Your Application
                   </h4>
-                  <ul className="list-disc pl-5 space-y-2">
-                    {safeGetArray(() => university.extra_data.suggest).map(
-                      (suggestion, index) => (
-                        <li
-                          key={index}
-                          className="text-sm text-muted-foreground"
-                        >
-                          {suggestion}
-                        </li>
-                      )
-                    )}
-                  </ul>
+                  {hasImprovementSuggestions ? (
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg p-3">
+                      <p className="text-sm text-gray-700 whitespace-pre-line">
+                        {university.extra_data.improvement_suggestions}
+                      </p>
+                    </div>
+                  ) : (
+                    <ul className="list-disc pl-5 space-y-2">
+                      {safeGetArray(() => university.extra_data.suggest).map(
+                        (suggestion, index) => (
+                          <li
+                            key={index}
+                            className="text-sm text-muted-foreground"
+                          >
+                            {suggestion}
+                          </li>
+                        )
+                      )}
+                    </ul>
+                  )}
                 </div>
               ) : showEnrichmentIndicators ? (
-                <div>
+                <div className="mb-5">
                   <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
                     <Lightbulb className="h-4 w-4 text-amber-600" />
-                    Recommendations for You
+                    How to Strengthen Your Application
                     <div className="flex items-center gap-1 ml-2">
                       <div className="animate-spin rounded-full h-3 w-3 border border-primary border-t-transparent"></div>
                       <span className="text-xs text-primary">
@@ -518,11 +568,32 @@ export function RecomUniversityCard({
                     <p className="text-sm text-amber-700">
                       💡 We're crafting personalized recommendations and action
                       items to help you maximize your chances at this college.
-                      These insights will appear soon!
                     </p>
                   </div>
                 </div>
               ) : null}
+
+              {/* V2 Lite: Fit Highlights */}
+              {hasFitHighlights && (
+                <div className="mb-5">
+                  <h4 className="font-medium text-sm mb-2 flex items-center gap-1.5">
+                    <Target className="h-4 w-4 text-purple-600" />
+                    Fit Highlights
+                  </h4>
+                  <ul className="list-disc pl-5 space-y-2">
+                    {safeGetArray(() => university.extra_data.fit_highlights).map(
+                      (highlight, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-muted-foreground"
+                        >
+                          {highlight}
+                        </li>
+                      )
+                    )}
+                  </ul>
+                </div>
+              )}
 
               {/* Athletics */}
               {hasAthletics && (
@@ -607,7 +678,7 @@ export function RecomUniversityCard({
               )}
 
               {/* Show message when no enrichment data and not pending */}
-              {!hasReason && !hasSuggestions && !showEnrichmentIndicators && (
+              {!hasPersonalizedReasons && !hasReason && !hasImprovementSuggestions && !hasSuggestions && !showEnrichmentIndicators && (
                 <div className="text-center py-4">
                   <p className="text-sm text-muted-foreground">
                     Additional insights not available for this college.

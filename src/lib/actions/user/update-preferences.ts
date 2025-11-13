@@ -60,8 +60,6 @@ export async function updateUserPreferences(preferences: PreferencesData) {
 
       // Publish message to QStash - it will call our API endpoint
 
-      // replace with your own local tunnel url in development mode.
-      // npx localtunnel --port 3000
       const res = await qstashClient.publishJSON({
         url: RECOMMENDATION_ENGINE_URL, 
         body: {
