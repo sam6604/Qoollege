@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
   DialogContent,
@@ -15,7 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { createTest } from "@/lib/actions/test-prep/create-test";
-import { submitTest } from "@/lib/actions/test-prep";
+import { createPracticeSession, submitTest } from "@/lib/actions/test-prep";
 import type {
   TestWithUserData,
   TestsWithUserDataPublic,
@@ -43,6 +44,7 @@ export default function TestListClient({
   const [isStartDialogOpen, setIsStartDialogOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [subjects, setSubjects] = useState<Subject[]>(["ebrw", "math"]);
+  const [testMode, setTestMode] = useState<"timed" | "practice">("timed");
   const [isCreating, setIsCreating] = useState(false);
   const submittedIdsRef = useRef<Set<string>>(new Set());
 
@@ -108,18 +110,32 @@ export default function TestListClient({
   const handleStartTest = async () => {
     if (subjects.length === 0) return;
     setIsCreating(true);
-    const { data: created, error } = await tryCatch(
-      createTest({ subjects, test_type: "SAT" })
-    );
-    setIsCreating(false);
-    if (error || !created) {
-      toast.error(
-        "Something went wrong while creating test. Please try again or contact support."
+    
+    if (testMode === "practice") {
+      const { data, error } = await tryCatch(createPracticeSession(subjects));
+      setIsCreating(false);
+      if (error || !data) {
+        toast.error(
+          "Something went wrong while creating practice session. Please try again or contact support."
+        );
+        return;
+      }
+      setIsStartDialogOpen(false);
+      router.push(`/test-prep/practice/${data.practiceSessionId}`);
+    } else {
+      const { data: created, error } = await tryCatch(
+        createTest({ subjects, test_type: "SAT" })
       );
-      return;
+      setIsCreating(false);
+      if (error || !created) {
+        toast.error(
+          "Something went wrong while creating test. Please try again or contact support."
+        );
+        return;
+      }
+      setIsStartDialogOpen(false);
+      router.push(`/test-prep/${created.id}/test`);
     }
-    setIsStartDialogOpen(false);
-    router.push(`/test-prep/${created.id}/test`);
   };
 
   const isTestExpired = (t: TestWithUserData) => {
@@ -266,11 +282,20 @@ export default function TestListClient({
             Ready to start your SAT practice?
           </DialogTitle>
         </DialogHeader>
-        <div className="space-y-2">
-          {/* Friendly overview */}
-          <div className="text-sm text-muted-foreground">
-            A focused mini test to warm up your skills. Pick your subjects, read
-            quick tips, and you are good to go.
+        <div className="space-y-4">
+          {/* Test Mode Selection */}
+          <div className="space-y-3">
+            <div className="text-sm font-medium">Test Mode</div>
+            <Tabs value={testMode} onValueChange={(val) => setTestMode(val as "timed" | "practice")} className="w-full">
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="timed" className="text-sm">
+                  Timed Test
+                </TabsTrigger>
+                <TabsTrigger value="practice" className="text-sm">
+                  Practice test (Untimed)
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
 
           {/* Subjects selection */}
@@ -300,18 +325,22 @@ export default function TestListClient({
             </div>
           </div>
 
+          
+
           {/* Instructions and shortcuts */}
           <div className="space-y-3">
-            <InstructionsContent />
+            <InstructionsContent testMode={testMode} />
             <div className="rounded-md border p-3">
               <div className="flex items-center gap-2 text-sm font-medium mb-2">
                 <Keyboard className="h-4 w-4" /> Shortcuts
               </div>
               <ul className="text-sm space-y-2">
-                <li className="flex items-center justify-between">
-                  <span>Previous question</span>
-                  <kbd className="px-2 py-0.5 rounded border bg-muted">←</kbd>
-                </li>
+                {testMode === "timed" && (
+                  <li className="flex items-center justify-between">
+                    <span>Previous question</span>
+                    <kbd className="px-2 py-0.5 rounded border bg-muted">←</kbd>
+                  </li>
+                )}
                 <li className="flex items-center justify-between">
                   <span>Next question</span>
                   <kbd className="px-2 py-0.5 rounded border bg-muted">→</kbd>
@@ -329,14 +358,19 @@ export default function TestListClient({
                     ))}
                   </span>
                 </li>
-                <li className="flex items-center justify-between">
-                  <span>Flag / Unflag</span>
-                  <kbd className="px-2 py-0.5 rounded border bg-muted">F</kbd>
-                </li>
+                {testMode === "timed" && (
+                  <li className="flex items-center justify-between">
+                    <span>Flag / Unflag</span>
+                    <kbd className="px-2 py-0.5 rounded border bg-muted">F</kbd>
+                  </li>
+                )}
               </ul>
               <div className="text-xs text-muted-foreground mt-2">
-                Your answers save automatically. The timer will auto-submit when
-                it ends.
+                {testMode === "timed" ? (
+                  <>Your answers save automatically. The timer will auto-submit when it ends.</>
+                ) : (
+                  <>Your answers save automatically. Practice at your own pace.</>
+                )}
               </div>
             </div>
           </div>
@@ -347,7 +381,11 @@ export default function TestListClient({
               onClick={handleStartTest}
               disabled={subjects.length === 0 || isCreating}
             >
-              {isCreating ? "Starting..." : "Start Test"}
+              {isCreating 
+                ? "Starting..." 
+                : testMode === "practice" 
+                  ? "Start Practice" 
+                  : "Start Test"}
             </Button>
             <Button
               variant="outline"
@@ -551,11 +589,14 @@ export default function TestListClient({
                 const effectiveStatus = isTestExpired(t)
                   ? "completed"
                   : t.user_status;
+                const isPractice = t.is_practice_mode === true;
+                const practiceStatus = t.practice_status || effectiveStatus;
+                
                 return (
                   <Card key={t.id}>
                     <CardHeader>
                       <CardTitle className="text-base">
-                        {t.test_type.toUpperCase()} Test •{" "}
+                        {t.test_type.toUpperCase()} {isPractice ? "Practice Test" : "Test"} •{" "}
                         {formatDateInLocalTimezone(t.created_at)}
                       </CardTitle>
                     </CardHeader>
@@ -573,52 +614,84 @@ export default function TestListClient({
                       <div className="flex items-center gap-2 text-sm">
                         <span>Status:</span>
                         <Badge>
-                          {effectiveStatus
-                            .replace("_", " ")
-                            .charAt(0)
-                            .toUpperCase() +
-                            effectiveStatus
-                              .replace("_", " ")
-                              .slice(1)
-                              .toLowerCase() || "not_started"}
+                          {isPractice 
+                            ? (practiceStatus === "in_progress" ? "Started" : 
+                               practiceStatus === "completed" ? "Completed" : "Not started")
+                            : (effectiveStatus
+                                .replace("_", " ")
+                                .charAt(0)
+                                .toUpperCase() +
+                                effectiveStatus
+                                  .replace("_", " ")
+                                  .slice(1)
+                                  .toLowerCase() || "not_started")
+                          }
                         </Badge>
                       </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <span>Questions:</span>
-                        <span>{t?.total_questions}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <span>Duration:</span>
-                        <span>{Math.floor(t.total_duration / 60)} minutes</span>
-                      </div>
+                      {!isPractice && (
+                        <>
+                          <div className="flex items-center gap-2 text-sm">
+                            <span>Questions:</span>
+                            <span>{t?.total_questions}</span>
+                          </div>
+                          <div className="flex items-center gap-2 text-sm">
+                            <span>Duration:</span>
+                            <span>{Math.floor(t.total_duration / 60)} minutes</span>
+                          </div>
+                        </>
+                      )}
 
-                      {effectiveStatus === "in_progress" && (
+                      {!isPractice && effectiveStatus === "in_progress" && (
                         <CountdownTimer test={t} />
                       )}
                       <div className="flex gap-2 pt-2">
-                        {effectiveStatus === "in_progress" && (
-                          <Link href={`/test-prep/${t.id}/test`}>
-                            <Button size="sm">Resume</Button>
-                          </Link>
-                        )}
-                        {effectiveStatus === "completed" && (
+                        {isPractice ? (
+                          // Practice test buttons
+                          practiceStatus === "in_progress" ? (
+                            <Link href={`/test-prep/practice/${t.id}`}>
+                              <Button size="sm">Resume</Button>
+                            </Link>
+                          ) : practiceStatus === "completed" ? (
+                            <>
+                              <Link href={`/test-prep/practice/${t.id}/results`}>
+                                <Button size="sm" variant="secondary">
+                                  Results
+                                </Button>
+                              </Link>
+                            </>
+                          ) : (
+                            <Link href={`/test-prep/practice/${t.id}`}>
+                              <Button size="sm">Start</Button>
+                            </Link>
+                          )
+                        ) : (
+                          // Timed test buttons
                           <>
-                            <Link href={`/test-prep/${t.id}/result`}>
-                              <Button size="sm" variant="secondary">
-                                Results
-                              </Button>
-                            </Link>
-                            <Link href={`/test-prep/${t.id}/review-answers`}>
-                              <Button size="sm" variant="outline">
-                                Review
-                              </Button>
-                            </Link>
+                            {effectiveStatus === "in_progress" && (
+                              <Link href={`/test-prep/${t.id}/test`}>
+                                <Button size="sm">Resume</Button>
+                              </Link>
+                            )}
+                            {effectiveStatus === "completed" && (
+                              <>
+                                <Link href={`/test-prep/${t.id}/result`}>
+                                  <Button size="sm" variant="secondary">
+                                    Results
+                                  </Button>
+                                </Link>
+                                <Link href={`/test-prep/${t.id}/review-answers`}>
+                                  <Button size="sm" variant="outline">
+                                    Review
+                                  </Button>
+                                </Link>
+                              </>
+                            )}
+                            {effectiveStatus === "not_started" && (
+                              <Link href={`/test-prep/${t.id}/test`}>
+                                <Button size="sm">Start</Button>
+                              </Link>
+                            )}
                           </>
-                        )}
-                        {effectiveStatus === "not_started" && (
-                          <Link href={`/test-prep/${t.id}/test`}>
-                            <Button size="sm">Start</Button>
-                          </Link>
                         )}
                       </div>
                     </CardContent>
