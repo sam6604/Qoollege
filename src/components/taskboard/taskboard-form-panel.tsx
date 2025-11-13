@@ -32,7 +32,10 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import toast from "react-hot-toast";
 import { createTask } from "@/app/(dashboard)/taskboard/actions/create-task";
-import { CreateTaskResult, TaskStatus } from "@/app/(dashboard)/taskboard/types";
+import {
+  CreateTaskResult,
+  TaskStatus,
+} from "@/app/(dashboard)/taskboard/types";
 import { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
 import { updateTaskStatus } from "@/app/(dashboard)/taskboard/actions/update-task-status";
@@ -191,22 +194,24 @@ export default function TaskboardFormPanel({
                   : "Create a new task for yourself to track your goals and progress."}
               </SheetDescription>
             </div>
-            {task && !isLinked && task.status.toLowerCase() === TaskStatus.PENDING && (
-              <Button
-                onClick={handleMarkAsCompleted}
-                disabled={isPending}
-                size="sm"
-                className="flex items-center gap-2 ml-4"
-                variant="outline"
-              >
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Check className="h-4 w-4" />
-                )}
-                {isPending ? "Updating..." : "Mark Complete"}
-              </Button>
-            )}
+            {task &&
+              !isLinked &&
+              task.status.toLowerCase() === TaskStatus.PENDING && (
+                <Button
+                  onClick={handleMarkAsCompleted}
+                  disabled={isPending}
+                  size="sm"
+                  className="flex items-center gap-2 ml-4"
+                  variant="outline"
+                >
+                  {isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  {isPending ? "Updating..." : "Mark Complete"}
+                </Button>
+              )}
           </div>
         </SheetHeader>
 
@@ -301,7 +306,10 @@ export default function TaskboardFormPanel({
               selectedDate={dueDate}
               setDateFn={(date) => {
                 setDueDate(date);
-                form.setValue("due_date", date ? date.toISOString() : undefined);
+                form.setValue(
+                  "due_date",
+                  date ? date.toISOString() : undefined
+                );
               }}
               className="w-full"
               disabled={isLinked}
@@ -313,14 +321,79 @@ export default function TaskboardFormPanel({
 
           <div className="space-y-2 px-2">
             <Label htmlFor="status">Status</Label>
-            <Input
-              id="status"
-              {...register("status")}
-              disabled
-              className="bg-muted"
-            />
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  role="combobox"
+                  className="w-full justify-between"
+                  disabled={isLinked}
+                >
+                  {form.watch("status") === "pending" && "Pending"}
+                  {form.watch("status") === "in_progress" && "In Progress"}
+                  {form.watch("status") === "completed" && "Completed"}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+                <Command>
+                  <CommandList>
+                    <CommandGroup>
+                      <CommandItem
+                        value="pending"
+                        onSelect={() => {
+                          form.setValue("status", "pending");
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            form.watch("status") === "pending"
+                              ? "opacity-100"
+                              : "opacity-0"
+                          )}
+                        />
+                        Pending
+                      </CommandItem>
+                      <CommandItem
+                        value="in_progress"
+                        onSelect={() => {
+                          form.setValue("status", "in_progress");
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            form.watch("status") === "in_progress"
+                              ? "opacity-100"
+                              : "opacity-0"
+                          )}
+                        />
+                        In Progress
+                      </CommandItem>
+                      <CommandItem
+                        value="completed"
+                        onSelect={() => {
+                          form.setValue("status", "completed");
+                        }}
+                      >
+                        <Check
+                          className={cn(
+                            "mr-2 h-4 w-4",
+                            form.watch("status") === "completed"
+                              ? "opacity-100"
+                              : "opacity-0"
+                          )}
+                        />
+                        Completed
+                      </CommandItem>
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
             <p className="text-xs text-muted-foreground">
-              New tasks are automatically set to pending status
+              Select the current status of this task
             </p>
           </div>
 

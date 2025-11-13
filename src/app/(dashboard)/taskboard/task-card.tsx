@@ -9,7 +9,7 @@ import dayjs from "dayjs";
 
 interface TaskCardProps {
   task: SimpleTask;
-  onClick: () => void;
+  onClick?: () => void;
 }
 
 export function TaskCard({ task, onClick }: TaskCardProps) {
@@ -57,10 +57,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
   };
 
   return (
-    <Card
-      className="cursor-pointer hover:shadow-lg transition-shadow duration-200 border border-border bg-background/80 dark:bg-background/60 rounded-xl group"
-      onClick={onClick}
-    >
+    <Card className="hover:shadow-lg transition-shadow duration-200 border border-border bg-background/80 dark:bg-background/60 rounded-xl group">
       <CardContent className="p-5 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center justify-between mt-1">
@@ -74,7 +71,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
             )}
           </div>
 
-          <div className="flex items-center text-xs text-muted-foreground gap-1">
+          <div className="flex items-center text-xs text-muted-foreground gap-1 leading-0">
             <Clock className="h-3 w-3" />
             {formatDate(task.created_at)}
           </div>
@@ -102,7 +99,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
           </div>
           {task.dueDate && (
             <div
-              className={`flex items-center gap-1 text-xs ${
+              className={`flex items-center gap-1 text-xs leading-0 ${
                 isOverdue(task.dueDate)
                   ? "text-red-600 font-semibold"
                   : "text-muted-foreground"

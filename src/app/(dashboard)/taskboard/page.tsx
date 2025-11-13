@@ -6,7 +6,7 @@ import * as schema from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { TasksClient } from "./tasks-client";
+import { TasksClient } from "./tasks-client.deprecated";
 import { AutoRedirect } from "@/components/linked-accounts/auto-redirect";
 import { PreviewWrapper } from "./preview-wrapper";
 
@@ -19,7 +19,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
   {
     id: "sample-1",
     title: "Create Academic Plan",
-    description: "Develop a comprehensive academic plan for college preparation",
+    description:
+      "Develop a comprehensive academic plan for college preparation",
     type_id: "sample-type-1",
     status: "pending",
     assigned_to: "sample-user",
@@ -35,7 +36,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
       category: {
         id: "sample-cat-1",
         name: "Academic Planning",
-        description: "Tasks related to academic preparation and course selection",
+        description:
+          "Tasks related to academic preparation and course selection",
         config: { priority: "high", color: "blue" },
       },
     },
@@ -59,7 +61,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
       category: {
         id: "sample-cat-1",
         name: "Academic Planning",
-        description: "Tasks related to academic preparation and course selection",
+        description:
+          "Tasks related to academic preparation and course selection",
         config: { priority: "high", color: "blue" },
       },
     },
@@ -67,7 +70,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
   {
     id: "sample-3",
     title: "Select AP Courses",
-    description: "Choose appropriate Advanced Placement courses for next semester",
+    description:
+      "Choose appropriate Advanced Placement courses for next semester",
     type_id: "sample-type-3",
     status: "completed",
     assigned_to: "sample-user",
@@ -83,7 +87,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
       category: {
         id: "sample-cat-1",
         name: "Academic Planning",
-        description: "Tasks related to academic preparation and course selection",
+        description:
+          "Tasks related to academic preparation and course selection",
         config: { priority: "high", color: "blue" },
       },
     },
@@ -92,7 +97,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
   {
     id: "sample-4",
     title: "SAT Practice Test",
-    description: "Complete a full-length SAT practice test to assess current level",
+    description:
+      "Complete a full-length SAT practice test to assess current level",
     type_id: "sample-type-4",
     status: "pending",
     assigned_to: "sample-user",
@@ -165,7 +171,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
   {
     id: "sample-7",
     title: "Draft Personal Statement",
-    description: "Write the first draft of your college application personal statement",
+    description:
+      "Write the first draft of your college application personal statement",
     type_id: "sample-type-7",
     status: "pending",
     assigned_to: "sample-user",
@@ -189,7 +196,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
   {
     id: "sample-8",
     title: "Request Recommendation Letters",
-    description: "Ask teachers and counselors for college recommendation letters",
+    description:
+      "Ask teachers and counselors for college recommendation letters",
     type_id: "sample-type-8",
     status: "in_progress",
     assigned_to: "sample-user",
@@ -330,7 +338,9 @@ export default async function StudentTasksPage({
 
   // Fetch tasks assigned to the effective user (student) or use sample data for preview
   try {
-    const tasks = isPreviewMode ? SAMPLE_TASKS : await getTasks(effectiveUserId);
+    const tasks = isPreviewMode
+      ? SAMPLE_TASKS
+      : await getTasks(effectiveUserId);
 
     return (
       <div className="w-full mx-auto py-6">
