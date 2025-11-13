@@ -12,7 +12,10 @@ export type Difficulty = "easy" | "medium" | "hard";
 export interface TestCreateRequest {
   test_type?: TestType;
   subjects?: Subject[] | null;
+  isPracticeMode?: boolean;
 }
+
+export type RevealType = "hint" | "explanation" | "answer";
 
 export interface TestPublic {
   id: string;
@@ -218,3 +221,28 @@ export interface TestWithUserData {
   user_status: UserTestStatus;
   started_at: string;
 }
+
+// ===== Practice Mode Types (Auto-inferred from Drizzle) =====
+
+import type * as schema from "@/db/schema";
+
+// Drizzle automatically infers types from schema
+export type PracticeQuestionDetail = typeof schema.practiceQuestionDetails.$inferSelect;
+export type PracticeSession = typeof schema.practiceSessions.$inferSelect;
+
+export type NewPracticeQuestionDetail = typeof schema.practiceQuestionDetails.$inferInsert;
+export type NewPracticeSession = typeof schema.practiceSessions.$inferInsert;
+
+// Server action response types will be inferred after actions are created
+// Uncomment these after implementing the server actions:
+/*
+import type { getNextPracticeQuestion } from "@/lib/actions/test-prep/get-next-practice-question";
+import type { submitPracticeAnswer } from "@/lib/actions/test-prep/submit-practice-answer";
+import type { revealPracticeContent } from "@/lib/actions/test-prep/reveal-practice-content";
+import type { getPracticeReview } from "@/lib/actions/test-prep/get-practice-review";
+
+export type PracticeQuestionResponse = Awaited<ReturnType<typeof getNextPracticeQuestion>>;
+export type PracticeSubmitResponse = Awaited<ReturnType<typeof submitPracticeAnswer>>;
+export type PracticeRevealResponse = Awaited<ReturnType<typeof revealPracticeContent>>;
+export type PracticeReviewData = Awaited<ReturnType<typeof getPracticeReview>>;
+*/

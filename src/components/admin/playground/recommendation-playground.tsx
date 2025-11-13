@@ -29,11 +29,29 @@ import type { PlaygroundDatasetFilter } from "@/lib/actions/admin/playground";
 import type { UniversityData } from "@/types/playground";
 import { UniversityResultItem } from "./university-result-item";
 import { getClassificationColor } from "@/utils/university-scoring";
-import { RECOMMENDATION_DEFAULTS, DATASET_LIMITS, LABELS, TEST_SCORE_BOUNDS, WEIGHTS, CLASSIFICATION_THRESHOLDS } from "@/constants/recommendation";
+import { RECOMMENDATION_DEFAULTS, DATASET_LIMITS, LABELS, TEST_SCORE_BOUNDS, WEIGHTS } from "@/constants/recommendation";
 import AcademicProfileSection from "./sections/AcademicProfileSection";
 import InstitutionalPreferencesSection from "./sections/InstitutionalPreferencesSection";
 import ActivitiesSportsSection from "./sections/ActivitiesSportsSection";
 import { useRecommendationScoring } from "./hooks/useRecommendationScoring";
+
+// Legacy classification thresholds for playground (V1 system)
+// Note: Main recommendation engine now uses V2 Lite with acceptance rate-based classification
+const CLASSIFICATION_THRESHOLDS = {
+  // expressed as 0..1
+  match: 1.0,         // 100%
+  safetyMin: 0.8,     // 80% (to <100%)
+  targetMin: 0.5,     // 50% (to <80%)
+  reachMax: 0.5,      // <50%
+};
+
+// Legacy classification badge labels for playground
+const CLASSIFICATION_BADGE_LABELS = {
+  match: () => `Match (${Math.round(CLASSIFICATION_THRESHOLDS.match * 100)}%)`,
+  safety: () => `Safety (${Math.round(CLASSIFICATION_THRESHOLDS.safetyMin * 100)}-99%)`,
+  target: () => `Target (${Math.round(CLASSIFICATION_THRESHOLDS.targetMin * 100)}-79%)`,
+  reach: () => `Reach (<${Math.round(CLASSIFICATION_THRESHOLDS.reachMax * 100)}%)`,
+};
 interface Theme {
   category: string;
   theme: string;
@@ -798,7 +816,7 @@ export default function RecommendationPlayground({
                 <div className="flex items-center gap-3">
                   <div className="flex items-center gap-1">
                     <Badge className="bg-green-100 text-green-800 text-xs px-2 py-1">
-                      {LABELS.classificationBadges.match()}
+                      {CLASSIFICATION_BADGE_LABELS.match()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Match}
@@ -806,7 +824,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-blue-100 text-blue-800 text-xs px-2 py-1">
-                      {LABELS.classificationBadges.safety()}
+                      {CLASSIFICATION_BADGE_LABELS.safety()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Safety}
@@ -814,7 +832,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-yellow-100 text-yellow-800 text-xs px-2 py-1">
-                      {LABELS.classificationBadges.target()}
+                      {CLASSIFICATION_BADGE_LABELS.target()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Target}
@@ -822,7 +840,7 @@ export default function RecommendationPlayground({
                   </div>
                   <div className="flex items-center gap-1">
                     <Badge className="bg-red-100 text-red-800 text-xs px-2 py-1">
-                      {LABELS.classificationBadges.reach()}
+                      {CLASSIFICATION_BADGE_LABELS.reach()}
                     </Badge>
                     <span className="text-gray-600">
                       {matchCriteriaCounts.Reach}
@@ -949,7 +967,7 @@ export default function RecommendationPlayground({
                   <div className="bg-green-50 p-4 rounded-lg text-center">
                     <div className="text-2xl font-bold text-green-600">{Math.round(WEIGHTS.sections.institutional * 100)}%</div>
                     <div className="text-sm text-green-800">
-                      Institutional Preferences
+                      Institutional & Personal Preferences
                     </div>
                   </div>
                   <div className="bg-purple-50 p-4 rounded-lg text-center">
@@ -1008,13 +1026,25 @@ export default function RecommendationPlayground({
                       </strong>
                     </p>
                   </div>
+
+                  <div className="bg-gray-50 p-4 rounded-lg">
+                    <h4 className="font-medium text-gray-900 mb-2">
+                      4. Course Rigor ({Math.round(WEIGHTS.academic.courseRigor * 100)}% of academic score)
+                    </h4>
+                    <p className="text-sm text-gray-700">
+                      If you indicate that you've taken rigorous courses (AP, IB, 
+                      Honors), the system matches this with universities that value 
+                      or require course rigor. This demonstrates academic challenge 
+                      and readiness for college-level work.
+                    </p>
+                  </div>
                 </div>
               </section>
 
               {/* Institutional Scoring */}
               <section className="space-y-4">
                 <h3 className="text-lg font-semibold text-gray-900 border-b pb-2">
-                  🏫 Institutional Preferences ({Math.round(WEIGHTS.sections.institutional * 100)}%)
+                  🏫 Institutional & Personal Preferences ({Math.round(WEIGHTS.sections.institutional * 100)}%)
                 </h3>
                 <div className="space-y-3">
                   <div className="bg-gray-50 p-4 rounded-lg">

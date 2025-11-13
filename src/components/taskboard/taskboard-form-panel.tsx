@@ -286,11 +286,6 @@ export default function TaskboardFormPanel({
                               )}
                             />
                             {taskType.name}
-                            {taskType.category && (
-                              <span className="ml-2 text-xs text-muted-foreground">
-                                ({taskType.category.name})
-                              </span>
-                            )}
                           </CommandItem>
                         ))}
                     </CommandGroup>

@@ -1,21 +1,10 @@
 import { PricingType } from "@/types/pricing";
 import type { EmptyProgram, Program } from "@/types/admin-universtiy";
 import type { FlatFeePricingRule } from "@/types/pricing";
+import { LEVEL_API_MAPPING } from "@/constants/degree-types";
 
 // Union type that accepts both Program and EmptyProgram
 type ProgramLike = Program | EmptyProgram;
-
-// Level to API designation mapping
-const LEVEL_API_MAPPING: Record<number, string> = {
-  1: "UNDERGRADUATE_CERTIFICATE",
-  2: "ASSOCIATES",
-  3: "BACHELORS",
-  4: "POST_BACCALAUREATE_CERTIFICATE",
-  5: "MASTERS",
-  6: "DOCTORAL",
-  7: "FIRST_PROFESSIONAL",
-  8: "GRADUATE_PROFESSIONAL_CERTIFICATE",
-};
 
 export interface ProgramValidationResult {
   isValid: boolean;

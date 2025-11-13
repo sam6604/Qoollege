@@ -118,6 +118,12 @@ export interface EnrichedUniversity extends ScoredUniversity {
   }>;
   athletics: string[];
   extracurriculars: string[];
+  // V2 Lite: Enhanced AI enrichment fields
+  personalized_reasons?: string[];
+  improvement_suggestions?: string;
+  competitive_context?: string;
+  fit_highlights?: string[];
+  // Legacy fields (for backward compatibility)
   reason?: string[];
   suggest?: string[];
 }
@@ -142,8 +148,10 @@ export interface AIEnrichmentInput {
 }
 
 export interface AIEnrichmentOutput {
-  reason: string[];
-  suggest: string[];
+  personalized_reasons: string[];
+  improvement_suggestions: string;
+  competitive_context: string;
+  fit_highlights: string[];
 }
 
 export type RecommendationStatus =

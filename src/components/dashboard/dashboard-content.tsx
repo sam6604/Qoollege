@@ -988,11 +988,11 @@ export function DashboardContent({
                 </h4>
                 <p className="text-sm text-blue-700 mb-2">
                   {status_details?.message ||
-                    "Your college matches are ready! We're currently adding personalized insights, match reasons, and tailored suggestions to help you make informed decisions."}
+                    "Your college matches are ready! We're currently adding Safe/Target/Reach classifications, personalized insights, and tailored suggestions to help you make informed decisions."}
                 </p>
                 <p className="text-xs text-blue-600">
-                  💡 Enhanced details like "Why this college matches your
-                  profile" and "Recommendations for you" will appear as they're
+                  💡 Enhanced details including Safe/Target/Reach classifications, 
+                  personalized match reasons, and application improvement tips will appear as they're
                   generated.
                 </p>
               </div>
@@ -1021,11 +1021,11 @@ export function DashboardContent({
                 <div className="flex-1">
                   <p className="text-sm text-green-800 font-medium">
                     {status_details?.title ||
-                      "✨ Your personalized recommendations are complete!"}
+                      "✨ Your personalized recommendations are complete with Safe/Target/Reach classifications!"}
                   </p>
                   <p className="text-xs text-green-700 mt-1">
                     {status_details?.message ||
-                      "These are based on your current preferences and education details."}
+                      "Your recommendations are balanced across Safe, Target, and Reach schools based on your profile."}
                     {" For best results, make sure your"}
                     <Link
                       href="/preferences"

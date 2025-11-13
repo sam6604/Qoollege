@@ -179,39 +179,62 @@ export class RecommendationEngine {
 
       console.log("Batch enrichment completed");
 
-      // Step 5: AI enrichment (optional - don't fail on errors)
-      const aiStart = Date.now();
-      let finalRecommendations: EnrichedUniversity[];
-      let aiEnrichmentSucceeded = false;
-
-      try {
-        finalRecommendations = await this.enricher.enrichMultiple(
-          batchEnrichedUniversities
-        );
-        aiEnrichmentSucceeded = true;
-        console.log("AI enrichment completed successfully");
-      } catch (error) {
-        console.warn("AI enrichment failed, continuing without it:", error);
-        // Add empty AI fields
-        finalRecommendations = batchEnrichedUniversities.map((uni) => ({
-          ...uni,
-          reason: [],
-          suggest: [],
-        }));
-      }
-
-      performanceMetrics.ai_enrichment_time = Date.now() - aiStart;
-      performanceMetrics.universities_processed = finalRecommendations.length;
-
-      // Step 6: Persist to database
+      // Step 5: Persist base recommendations immediately (before AI enrichment)
+      // This allows users to see recommendations while AI processing happens
       const persistStart = Date.now();
+      const baseRecommendations = batchEnrichedUniversities.map((uni) => ({
+        ...uni,
+        personalized_reasons: [],
+        improvement_suggestions: "",
+        competitive_context: "",
+        fit_highlights: [],
+        reason: [],
+        suggest: [],
+      }));
+      
       await this.persistRecommendations(
         userId,
-        finalRecommendations,
-        aiEnrichmentSucceeded,
+        baseRecommendations,
+        false, // AI enrichment not done yet
         recommendationId
       );
       performanceMetrics.persistence_time = Date.now() - persistStart;
+      console.log("Base recommendations persisted, starting AI enrichment");
+
+      // Step 6: AI enrichment (optional - don't fail on errors)
+      // This happens after base recommendations are already saved
+      const aiStart = Date.now();
+      let aiEnrichmentSucceeded = false;
+
+      try {
+        // V2 Lite: Pass student profile to enricher for personalized insights
+        const studentProfile = {
+          gpa: request.academic_profile.gpa,
+          sat: request.academic_profile.sat_score || undefined,
+          act: request.academic_profile.act_score || undefined,
+          majors: request.preferences.majors,
+          extracurriculars: request.preferences.extracurriculars || [],
+        };
+
+        const enrichedRecommendations = await this.enricher.enrichMultiple(
+          batchEnrichedUniversities,
+          studentProfile
+        );
+        
+        // Update the already-persisted recommendations with AI enrichment
+        await this.updateRecommendationsWithEnrichment(
+          recommendationId!,
+          enrichedRecommendations
+        );
+        
+        aiEnrichmentSucceeded = true;
+        console.log("V2 AI enrichment completed and updated successfully");
+      } catch (error) {
+        console.warn("AI enrichment failed, base recommendations remain:", error);
+      }
+
+      performanceMetrics.ai_enrichment_time = Date.now() - aiStart;
+      performanceMetrics.universities_processed = batchEnrichedUniversities.length;
 
       performanceMetrics.total_time = Date.now() - startTime;
 
@@ -221,7 +244,7 @@ export class RecommendationEngine {
 
       return {
         status: aiEnrichmentSucceeded ? "success_enriched" : "success",
-        recommendations: finalRecommendations,
+        recommendations: baseRecommendations,
         performance_metrics: performanceMetrics,
       };
     } catch (error) {
@@ -366,6 +389,67 @@ export class RecommendationEngine {
   }
 
   /**
+   * Helper to get classification tier string from acceptance rate
+   */
+  private getClassificationTier(acceptanceRate: number): string {
+    if (acceptanceRate < 0.10) return "< 10%";
+    if (acceptanceRate < 0.25) return "10-25%";
+    if (acceptanceRate < 0.50) return "25-50%";
+    if (acceptanceRate < 0.75) return "50-75%";
+    return "> 75%";
+  }
+
+  /**
+   * Update already-persisted recommendations with AI enrichment data
+   */
+  private async updateRecommendationsWithEnrichment(
+    recommendationId: string,
+    enrichedUniversities: EnrichedUniversity[]
+  ): Promise<void> {
+    try {
+      // Get existing recommendation records
+      const existingRecs = await db
+        .select()
+        .from(schema.recommendeduniversity)
+        .where(eq(schema.recommendeduniversity.recommendationId, recommendationId));
+
+      // Update each recommendation with enrichment data
+      for (const enriched of enrichedUniversities) {
+        const existing = existingRecs.find(rec => rec.universityId === enriched.id);
+        if (existing) {
+          const updatedExtraData = {
+            ...(existing.extraData || {}),
+            // V2 Lite: Enhanced AI enrichment
+            personalized_reasons: enriched.personalized_reasons || [],
+            improvement_suggestions: enriched.improvement_suggestions || "",
+            competitive_context: enriched.competitive_context || "",
+            fit_highlights: enriched.fit_highlights || [],
+            // Legacy fields
+            reason: enriched.reason || enriched.personalized_reasons || [],
+            suggest: enriched.suggest || (enriched.improvement_suggestions ? [enriched.improvement_suggestions] : []),
+          };
+
+          await db
+            .update(schema.recommendeduniversity)
+            .set({ extraData: sanitizeForJson(updatedExtraData) })
+            .where(eq(schema.recommendeduniversity.id, existing.id));
+        }
+      }
+
+      // Update recommendation status to COMPLETED_WITH_ENRICHMENT
+      await this.updateRecommendationStatus(
+        recommendationId,
+        "COMPLETED_WITH_ENRICHMENT"
+      );
+
+      console.log(`Updated ${enrichedUniversities.length} recommendations with AI enrichment`);
+    } catch (error) {
+      console.error("Error updating recommendations with enrichment:", error);
+      throw error;
+    }
+  }
+
+  /**
    * Persist recommendations to database
    * Includes data sanitization to prevent serialization issues
    */
@@ -405,6 +489,7 @@ export class RecommendationEngine {
       }
 
       // Create recommended university records with sanitized data
+      // V2 Lite: Include classification metadata and AI enrichment in extraData
       const recommendedUniversities = sanitizedRecommendations.map((uni) => ({
         id: crypto.randomUUID(),
         recommendationId: recId,
@@ -413,16 +498,27 @@ export class RecommendationEngine {
         minScore: uni.min_score || null,
         maxScore: uni.max_score || null,
         acceptanceRate: uni.acceptance_rate || null,
-        classification: uni.classification,
-        zone: uni.zone || null,
+        classification: uni.classification || "", // V2 Lite: SAFE/TARGET/REACH
+        zone: uni.zone || null, // Legacy field
         extraData: sanitizeForJson({
+          // Basic university info
           name: uni.name,
           state: uni.state,
           programs: uni.programs,
           athletics: uni.athletics,
           extracurriculars: uni.extracurriculars,
+          
+          // Legacy enrichment fields (for backward compatibility)
           reason: uni.reason || [],
           suggest: uni.suggest || [],
+          
+          // V2 Lite: Enhanced AI enrichment
+          personalized_reasons: uni.personalized_reasons || [],
+          improvement_suggestions: uni.improvement_suggestions || "",
+          competitive_context: uni.competitive_context || "",
+          fit_highlights: uni.fit_highlights || [],
+          
+          // Match indicators
           major_match: uni.major_match,
           location_match: uni.location_match,
           campus_setting_match: uni.campus_setting_match,
@@ -430,10 +526,14 @@ export class RecommendationEngine {
           athletics_match: uni.athletics_match,
           extracurricular_match: uni.extracurricular_match,
           school_type_match: uni.school_type_match,
+          
+          // Scores
           academic_score: uni.academic_score,
           preferences_score: uni.preferences_score,
           activities_score: uni.activities_score,
           university_score: uni.university_score,
+          
+          // Additional info
           school_size: uni.school_size,
           campus_setting: uni.campus_setting,
           sat_requirement_met: uni.sat_requirement_met,
@@ -441,6 +541,13 @@ export class RecommendationEngine {
           gpa_requirement_met: uni.gpa_requirement_met,
           course_rigor_match: uni.course_rigor_match,
           s_card_id: uni.s_card_id,
+          
+          // V2 Lite: Classification metadata
+          classification_metadata: {
+            acceptance_rate: uni.acceptance_rate || 0,
+            classification: uni.classification || "",
+            classification_tier: this.getClassificationTier(uni.acceptance_rate || 0),
+          },
         }),
       }));
 

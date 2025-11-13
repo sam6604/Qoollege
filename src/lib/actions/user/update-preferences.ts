@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import type { PreferencesData } from "@/types/preferences";
 import { env } from "@/env";
 import { Client } from "@upstash/qstash";
+import { RECOMMENDATION_ENGINE_URL } from "@/constants/recommendation";
 
 export async function updateUserPreferences(preferences: PreferencesData) {
   const result = await tryCatch(
@@ -53,20 +54,20 @@ export async function updateUserPreferences(preferences: PreferencesData) {
   // QStash handles retries and async processing
   if (result.data?.userId) {
     try {
-      const qstashClient = new Client({
+    const qstashClient = new Client({
         token: env.QSTASH_TOKEN,
       });
 
       // Publish message to QStash - it will call our API endpoint
+
       const res = await qstashClient.publishJSON({
-        // url: `https://empty-jars-run.loca.lt/api/recommendations/generate`,
-        url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
+        url: RECOMMENDATION_ENGINE_URL, 
         body: {
           userId: result.data.userId,
         },
         // Optional: Configure retries
         retries: 3,
-        // Optional: Add delay if needed
+        // Optional: Add delay if needed  // RECOMMENDATION_ENGINE_URL
         // delay: 5, // seconds
       });
       console.log(res);

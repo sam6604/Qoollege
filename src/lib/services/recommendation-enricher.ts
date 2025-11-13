@@ -1,8 +1,13 @@
 /**
- * Recommendation AI Enricher Service
+ * Recommendation AI Enricher Service - V2 Lite
  * Uses Vercel AI SDK with Google Gemini to enrich recommendations
+ * with personalized insights, improvement suggestions, competitive context, and fit highlights
  *
- * ENHANCED: Matches Python's AIRecommendationEnricher batching strategy
+ * V2 Enhancements:
+ * - Detailed student profile context
+ * - University profile with acceptance rate and programs
+ * - Classification-specific advice (SAFE/TARGET/REACH)
+ * - Structured output with 4 enrichment fields
  */
 
 import { google } from "@ai-sdk/google";
@@ -13,6 +18,7 @@ import { APIConfig } from "@/constants/scoring";
 import type {
   EnrichedUniversity,
   AIEnrichmentOutput,
+  AcademicProfile,
 } from "@/types/recommendation-engine";
 
 // Ensure API key is available
@@ -30,14 +36,24 @@ if (
   process.env.GOOGLE_GENERATIVE_AI_API_KEY = env.GEMINI_API_KEY;
 }
 
-// Schema for AI response
+// V2 Schema for AI response
 const enrichmentSchema = z.object({
-  reason: z
+  personalized_reasons: z
     .array(z.string())
-    .describe("Reasons why this university is recommended"),
-  suggest: z
+    .min(3)
+    .max(5)
+    .describe("3-5 specific reasons why this university matches the student's profile"),
+  improvement_suggestions: z
+    .string()
+    .describe("A paragraph with actionable advice on how to strengthen the application for this university"),
+  competitive_context: z
+    .string()
+    .describe("2-3 sentences explaining the acceptance rate, typical admitted student profile, and competitiveness"),
+  fit_highlights: z
     .array(z.string())
-    .describe("Suggestions for the student regarding this university"),
+    .min(2)
+    .max(3)
+    .describe("2-3 bullet points highlighting specific preference matches and why the fit score is high"),
 });
 
 const batchEnrichmentSchema = z.array(enrichmentSchema);
@@ -55,67 +71,67 @@ export class RecommendationEnricher {
   }
 
   /**
-   * Enrich a single university recommendation with AI insights
+   * Enrich a single university recommendation with AI insights (V2)
    */
   async enrichSingle(
-    university: Partial<EnrichedUniversity>
+    university: Partial<EnrichedUniversity>,
+    studentProfile?: {
+      gpa: number;
+      sat?: number;
+      act?: number;
+      majors: string[];
+      extracurriculars: string[];
+    }
   ): Promise<AIEnrichmentOutput> {
     try {
       const { object } = await generateObject({
         model: google("gemini-2.0-flash-exp"),
         schema: enrichmentSchema,
-        prompt: this.buildSingleEnrichmentPrompt(university),
+        prompt: this.buildV2SingleEnrichmentPrompt(university, studentProfile),
         temperature: 0.7,
         maxTokens: 2000,
       });
 
       return {
-        reason: object.reason,
-        suggest: object.suggest,
+        personalized_reasons: object.personalized_reasons,
+        improvement_suggestions: object.improvement_suggestions,
+        competitive_context: object.competitive_context,
+        fit_highlights: object.fit_highlights,
       };
     } catch (error) {
       console.error("Error enriching single university:", error);
       return {
-        reason: [],
-        suggest: [],
+        personalized_reasons: [],
+        improvement_suggestions: "",
+        competitive_context: "",
+        fit_highlights: [],
       };
     }
   }
 
   /**
-   * Enrich a batch of university recommendations with AI insights
+   * Enrich a batch of university recommendations with AI insights (V2)
    * More efficient than individual calls
-   * Python: _generate_batch_ai_content()
    */
   async enrichBatch(
-    universities: Partial<EnrichedUniversity>[]
+    universities: Partial<EnrichedUniversity>[],
+    studentProfile?: {
+      gpa: number;
+      sat?: number;
+      act?: number;
+      majors: string[];
+      extracurriculars: string[];
+    }
   ): Promise<AIEnrichmentOutput[]> {
     if (universities.length === 0) {
       return [];
     }
 
     try {
-      // Prepare batch data - only include relevant fields
-      const batchData = universities.map((uni) => ({
-        name: uni.name,
-        state: uni.state,
-        classification: uni.classification,
-        major_match: uni.major_match,
-        location_match: uni.location_match,
-        campus_setting_match: uni.campus_setting_match,
-        campus_size_match: uni.campus_size_match,
-        athletics_match: uni.athletics_match,
-        extracurricular_match: uni.extracurricular_match,
-        school_type_match: uni.school_type_match,
-        academic_score: uni.academic_score,
-        preferences_score: uni.preferences_score,
-        university_score: uni.university_score,
-      }));
-
       const { object } = await generateObject({
         model: google("gemini-2.0-flash-exp"),
         schema: batchEnrichmentSchema,
-        prompt: this.buildBatchEnrichmentPrompt(batchData),
+        prompt: this.buildV2BatchEnrichmentPrompt(universities, studentProfile),
         temperature: 0.7,
         maxTokens: 8000, // Higher limit for batch processing
       });
@@ -125,12 +141,19 @@ export class RecommendationEnricher {
       for (let i = 0; i < universities.length; i++) {
         if (i < object.length) {
           results.push({
-            reason: object[i].reason,
-            suggest: object[i].suggest,
+            personalized_reasons: object[i].personalized_reasons,
+            improvement_suggestions: object[i].improvement_suggestions,
+            competitive_context: object[i].competitive_context,
+            fit_highlights: object[i].fit_highlights,
           });
         } else {
           // Fallback if AI didn't return enough results
-          results.push({ reason: [], suggest: [] });
+          results.push({
+            personalized_reasons: [],
+            improvement_suggestions: "",
+            competitive_context: "",
+            fit_highlights: [],
+          });
         }
       }
 
@@ -139,201 +162,233 @@ export class RecommendationEnricher {
       console.error("Error enriching batch of universities:", error);
       // Return empty enrichment for all universities
       return universities.map(() => ({
-        reason: [],
-        suggest: [],
+        personalized_reasons: [],
+        improvement_suggestions: "",
+        competitive_context: "",
+        fit_highlights: [],
       }));
     }
   }
 
   /**
-   * Enrich multiple universities with intelligent batching
-   * Python: enrich_batch() with smart grouping
-   *
-   * Groups by (classification, major_match, location_match) for better context
+   * Enrich multiple universities in parallel using Promise.all (V2)
+   * No rate limiting - processes all universities concurrently
    */
   async enrichMultiple(
-    universities: Partial<EnrichedUniversity>[]
+    universities: Partial<EnrichedUniversity>[],
+    studentProfile?: {
+      gpa: number;
+      sat?: number;
+      act?: number;
+      majors: string[];
+      extracurriculars: string[];
+    }
   ): Promise<EnrichedUniversity[]> {
     if (universities.length === 0) {
       return [];
     }
 
     console.log(
-      `Starting AI enrichment for ${universities.length} universities`
+      `Starting V2 AI enrichment for ${universities.length} universities in parallel`
     );
 
-    const enriched: EnrichedUniversity[] = [];
-
-    // Group universities by classification and match patterns for better batching
-    const batches = this.groupUniversitiesForBatching(universities);
-
-    console.log(`Created ${batches.length} batches for AI enrichment`);
-
-    for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
-      const batch = batches[batchIndex];
-
-      try {
-        console.log(
-          `Processing batch ${batchIndex + 1}/${batches.length} (${batch.length} universities)`
-        );
-
-        const batchEnrichments = await this.enrichBatch(batch);
-
-        // Apply enrichments
-        for (let i = 0; i < batch.length; i++) {
-          enriched.push({
-            ...batch[i],
-            reason: batchEnrichments[i]?.reason || [],
-            suggest: batchEnrichments[i]?.suggest || [],
-          } as EnrichedUniversity);
-        }
-
-        // Intelligent rate limiting between batches
-        // Python: max(MIN_DELAY_BETWEEN_CALLS, batch_size * DELAY_PER_UNIVERSITY)
-        if (batchIndex < batches.length - 1) {
-          const delay = this.calculateIntelligentDelay(batch.length);
-          console.log(
-            `Waiting ${delay}ms before next batch (rate limiting)...`
-          );
-          await this.delay(delay);
-        }
-      } catch (error) {
-        console.error(`Error processing batch ${batchIndex + 1}:`, error);
-        // Add universities without enrichment on error
-        for (const uni of batch) {
-          enriched.push({
+    try {
+      // Enrich all universities in parallel using Promise.all
+      const enrichmentPromises = universities.map(async (uni) => {
+        try {
+          const enrichment = await this.enrichSingle(uni, studentProfile);
+          return {
             ...uni,
+            personalized_reasons: enrichment.personalized_reasons || [],
+            improvement_suggestions: enrichment.improvement_suggestions || "",
+            competitive_context: enrichment.competitive_context || "",
+            fit_highlights: enrichment.fit_highlights || [],
+            // Keep legacy fields for backward compatibility
+            reason: enrichment.personalized_reasons || [],
+            suggest: enrichment.improvement_suggestions 
+              ? [enrichment.improvement_suggestions]
+              : [],
+          } as EnrichedUniversity;
+        } catch (error) {
+          console.error(`Error enriching university ${uni.name}:`, error);
+          // Return university without enrichment on error
+          return {
+            ...uni,
+            personalized_reasons: [],
+            improvement_suggestions: "",
+            competitive_context: "",
+            fit_highlights: [],
             reason: [],
             suggest: [],
-          } as EnrichedUniversity);
+          } as EnrichedUniversity;
         }
-      }
+      });
+
+      const enriched = await Promise.all(enrichmentPromises);
+
+      console.log(`V2 AI enrichment completed for ${enriched.length} universities`);
+
+      return enriched;
+    } catch (error) {
+      console.error("Error in parallel enrichment:", error);
+      // Return all universities without enrichment on catastrophic error
+      return universities.map((uni) => ({
+        ...uni,
+        personalized_reasons: [],
+        improvement_suggestions: "",
+        competitive_context: "",
+        fit_highlights: [],
+        reason: [],
+        suggest: [],
+      } as EnrichedUniversity));
     }
-
-    console.log(`AI enrichment completed for ${enriched.length} universities`);
-
-    return enriched;
   }
 
   /**
-   * Group universities for efficient batch processing
-   * Python-inspired: Groups by classification, major_match, and location_match
-   *
-   * This creates batches with similar universities for better AI context
+   * Normalize acceptance rate to percentage (0-100)
+   * Handles both decimal (0.098 = 9.8%) and percentage (9.8) formats
    */
-  private groupUniversitiesForBatching(
-    universities: Partial<EnrichedUniversity>[]
-  ): Partial<EnrichedUniversity>[][] {
-    // Create grouping key based on classification and key match criteria
-    const groups: Map<string, Partial<EnrichedUniversity>[]> = new Map();
-
-    for (const uni of universities) {
-      // Create a composite key for intelligent grouping
-      const key = this.createBatchingKey(uni);
-
-      if (!groups.has(key)) {
-        groups.set(key, []);
-      }
-      groups.get(key)!.push(uni);
+  private normalizeAcceptanceRateToPercent(acceptanceRate: number): number {
+    if (acceptanceRate <= 1.0) {
+      // It's a decimal (0.0-1.0), convert to percentage
+      return acceptanceRate * 100;
     }
+    // It's already a percentage (0-100), return as-is
+    // But cap at 100 to handle any data anomalies
+    return Math.min(acceptanceRate, 100);
+  }
 
-    // Convert groups to batches of max batchSize (default: 3) universities each
-    const batches: Partial<EnrichedUniversity>[][] = [];
-
-    for (const group of groups.values()) {
-      for (let i = 0; i < group.length; i += this.batchSize) {
-        batches.push(group.slice(i, i + this.batchSize));
-      }
+  /**
+   * Build V2 prompt for single university enrichment
+   */
+  private buildV2SingleEnrichmentPrompt(
+    university: Partial<EnrichedUniversity>,
+    studentProfile?: {
+      gpa: number;
+      sat?: number;
+      act?: number;
+      majors: string[];
+      extracurriculars: string[];
     }
-
-    return batches;
-  }
-
-  /**
-   * Create a batching key for intelligent grouping
-   * Groups universities with similar characteristics together
-   */
-  private createBatchingKey(uni: Partial<EnrichedUniversity>): string {
-    const classification = uni.classification || "Unknown";
-    const majorMatch = uni.major_match ? "major" : "no-major";
-    const locationMatch = uni.location_match ? "location" : "no-location";
-
-    return `${classification}_${majorMatch}_${locationMatch}`;
-  }
-
-  /**
-   * Calculate intelligent delay based on batch size
-   * Python: max(MIN_DELAY_BETWEEN_CALLS, batch_size * DELAY_PER_UNIVERSITY)
-   */
-  private calculateIntelligentDelay(batchSize: number): number {
-    const minDelay = APIConfig.MIN_DELAY_BETWEEN_CALLS * 1000; // Convert to ms
-    const calculatedDelay = batchSize * APIConfig.DELAY_PER_UNIVERSITY * 1000; // Convert to ms
-
-    return Math.max(minDelay, calculatedDelay);
-  }
-
-  /**
-   * Build prompt for single university enrichment
-   */
-  private buildSingleEnrichmentPrompt(
-    university: Partial<EnrichedUniversity>
   ): string {
-    return `You are a helpful university recommendation assistant. You have been provided with a university recommendation
-that our system found to be a good match for the student based on various matching criteria.
+    const acceptanceRate = university.acceptance_rate || 0;
+    const acceptanceRatePercent = this.normalizeAcceptanceRateToPercent(acceptanceRate).toFixed(1);
+    const classification = university.classification || "Unknown";
+    const fitScore = university.university_score || 0;
 
-Your task is to provide:
-1. Clear, specific reasons why this university is recommended for the student (2-3 reasons)
-2. Helpful suggestions for the student regarding this university (2-3 suggestions)
+    return `You are a college admissions counselor helping a student understand their fit with a university.
 
-Focus on the match criteria that are true and provide actionable insights.
-Keep reasons and suggestions concise but informative.
+STUDENT PROFILE:
+- GPA: ${studentProfile?.gpa || "Not provided"} / 4.0
+- SAT: ${studentProfile?.sat || "Not provided"}
+- ACT: ${studentProfile?.act || "Not provided"}
+- Intended Major(s): ${studentProfile?.majors?.join(", ") || "Not specified"}
+- Extracurricular Interests: ${studentProfile?.extracurriculars?.join(", ") || "Not specified"}
 
-University Recommendation Data:
-${JSON.stringify(
-  {
-    name: university.name,
-    state: university.state,
-    classification: university.classification,
-    major_match: university.major_match,
-    location_match: university.location_match,
-    campus_setting_match: university.campus_setting_match,
-    campus_size_match: university.campus_size_match,
-    athletics_match: university.athletics_match,
-    extracurricular_match: university.extracurricular_match,
-    school_type_match: university.school_type_match,
-    academic_score: university.academic_score,
-    preferences_score: university.preferences_score,
-    university_score: university.university_score,
-  },
-  null,
-  2
-)}`;
+UNIVERSITY PROFILE:
+- Name: ${university.name}
+- Acceptance Rate: ${acceptanceRatePercent}%
+- Classification: ${classification}
+- Fit Score: ${fitScore.toFixed(1)}% match
+- State: ${university.state}
+- Campus Setting: ${university.campus_setting || "Not specified"}
+- Programs: ${university.programs?.map((p) => p.title).slice(0, 5).join(", ") || "Not listed"}
+
+FIT ANALYSIS:
+- Academic Match: ${university.academic_score || 0}/100
+- Institutional Match: ${university.preferences_score || 0}/100
+- Activities Match: ${university.activities_score || 0}/100
+
+YOUR TASK:
+Generate personalized insights for this student-university pairing.
+
+1. PERSONALIZED REASONS (3-5 bullet points)
+   - Why this school is a good fit based on student's profile
+   - Specific programs, activities, or characteristics that match
+   - What makes this school unique for this student
+
+2. IMPROVEMENT SUGGESTIONS (1 paragraph)
+   - For SAFE schools: How to be a competitive applicant
+   - For TARGET schools: What to strengthen to increase chances
+   - For REACH schools: What it takes to be considered (realistic)
+   - Focus on actionable steps (GPA improvement, test scores, essays, activities)
+
+3. COMPETITIVE CONTEXT (2-3 sentences)
+   - What the ${acceptanceRatePercent}% acceptance rate means
+   - Typical admitted student profile (be general, not specific)
+   - How student compares (without making guarantees)
+
+4. FIT HIGHLIGHTS (2-3 bullet points)
+   - Why the ${fitScore.toFixed(1)}% fit score is high/moderate/excellent
+   - Specific preference matches (location, size, programs)
+   - Activities and extracurricular alignment`;
   }
 
   /**
-   * Build prompt for batch enrichment
+   * Build V2 prompt for batch enrichment
    */
-  private buildBatchEnrichmentPrompt(batchData: any[]): string {
-    return `You are a helpful university recommendation assistant. You have been provided with multiple university recommendations
-that our system found to be good matches for the student based on various matching criteria.
+  private buildV2BatchEnrichmentPrompt(
+    universities: Partial<EnrichedUniversity>[],
+    studentProfile?: {
+      gpa: number;
+      sat?: number;
+      act?: number;
+      majors: string[];
+      extracurriculars: string[];
+    }
+  ): string {
+    const universityDataArray = universities.map((uni) => ({
+      name: uni.name,
+      state: uni.state,
+      acceptance_rate: this.normalizeAcceptanceRateToPercent(uni.acceptance_rate || 0).toFixed(1) + "%",
+      classification: uni.classification || "Unknown",
+      fit_score: (uni.university_score || 0).toFixed(1) + "%",
+      campus_setting: uni.campus_setting || "Not specified",
+      programs: uni.programs?.map((p) => p.title).slice(0, 3).join(", ") || "Not listed",
+      academic_score: uni.academic_score || 0,
+      institutional_score: uni.preferences_score || 0,
+      activities_score: uni.activities_score || 0,
+    }));
 
-Your task is to provide for EACH university:
-1. Clear, specific reasons why this university is recommended for the student (2-3 reasons)
-2. Helpful suggestions for the student regarding this university (2-3 suggestions)
+    return `You are a college admissions counselor helping a student understand their fit with multiple universities.
 
-Focus on the match criteria that are true (marked as true in the data) and provide actionable insights.
-Keep reasons and suggestions concise but informative.
+STUDENT PROFILE:
+- GPA: ${studentProfile?.gpa || "Not provided"} / 4.0
+- SAT: ${studentProfile?.sat || "Not provided"}
+- ACT: ${studentProfile?.act || "Not provided"}
+- Intended Major(s): ${studentProfile?.majors?.join(", ") || "Not specified"}
+- Extracurricular Interests: ${studentProfile?.extracurriculars?.join(", ") || "Not specified"}
 
-Return an array with one object per university in the same order as provided.
+UNIVERSITIES TO ANALYZE:
+${JSON.stringify(universityDataArray, null, 2)}
 
-Universities Batch Data:
-${JSON.stringify(batchData, null, 2)}`;
+YOUR TASK:
+For EACH university, generate personalized insights. Return an array with one object per university in the same order.
+
+For each university, provide:
+
+1. PERSONALIZED REASONS (3-5 bullet points)
+   - Why this school is a good fit based on student's profile
+   - Specific programs, activities, or characteristics that match
+   - What makes this school unique for this student
+
+2. IMPROVEMENT SUGGESTIONS (1 paragraph)
+   - For SAFE schools: How to be a competitive applicant
+   - For TARGET schools: What to strengthen to increase chances
+   - For REACH schools: What it takes to be considered (realistic)
+   - Focus on actionable steps (GPA improvement, test scores, essays, activities)
+
+3. COMPETITIVE CONTEXT (2-3 sentences)
+   - What the acceptance rate means
+   - Typical admitted student profile (be general, not specific)
+   - How student compares (without making guarantees)
+
+4. FIT HIGHLIGHTS (2-3 bullet points)
+   - Why the fit score is high/moderate/excellent
+   - Specific preference matches (location, size, programs)
+   - Activities and extracurricular alignment
+
+Important: Return exactly ${universities.length} objects in the array, one for each university.`;
   }
 
-  /**
-   * Delay helper for rate limiting
-   */
-  private delay(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
-  }
 }
