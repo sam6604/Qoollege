@@ -25,7 +25,7 @@ import { getUserMessage } from "@/lib/recommendation-status-messages";
 import { isErrorStatus } from "@/constants/recommendation-status";
 import { Client } from "@upstash/qstash";
 import { env } from "@/env";
-import { safeJsonParse } from "@/lib/utils/data-sanitization";
+import { safeJsonParse, sanitizeForJson } from "@/lib/utils/data-sanitization";
 
 /**
  * Type definitions
@@ -322,18 +322,21 @@ export async function getAllRecommendationsForUser(userId: string) {
           is_success: isSuccess,
           is_error: isError,
         },
-        created_at: rec.createdAt,
+        created_at: typeof rec.createdAt === 'string' ? rec.createdAt : new Date(rec.createdAt).toISOString(),
         university_count: universitiesData.length,
         universities: universitiesData as any,
       });
     }
 
-    return {
+    // Sanitize the entire response to ensure JSON serializability
+    const sanitizedResponse = {
       status: "success",
       user_id: userId,
       total_recommendations: validRecommendations.length,
-      recommendations: processedRecommendations,
+      recommendations: sanitizeForJson(processedRecommendations),
     };
+
+    return sanitizedResponse;
   })());
 }
 
@@ -428,7 +431,8 @@ export async function getUserPreferences(userId: string) {
         typeof userPreference === "string"
           ? safeJsonParse(userPreference) || {}
           : userPreference;
-      return parsedPreferences;
+      // Sanitize to ensure plain objects (no null prototypes) for serialization
+      return sanitizeForJson(parsedPreferences);
     } catch (error) {
       console.error("Error parsing user preferences:", error);
       return {};
@@ -513,15 +517,7 @@ export async function triggerRecommendationForUser(userId: string) {
         // Optional: Add delay if needed
         // delay: 5, // seconds
       });
-      console.log(res);
-
-      console.log(
-        "Admin-triggered recommendation generation queued successfully for user:",
-        userId
-      );
-    } catch (error) {
-      console.error("Failed to queue admin-triggered recommendation generation:", error);
-      
+    } catch (error) {      
       // Update the recommendation status to error since QStash call failed
       try {
         await db
@@ -531,7 +527,6 @@ export async function triggerRecommendationForUser(userId: string) {
           })
           .where(eq(recommendation.id, newRecommendation[0].id));
         
-        console.log(`Updated recommendation ${newRecommendation[0].id} to error status due to QStash failure`);
       } catch (updateError) {
         console.error("Failed to update recommendation status after QStash failure:", updateError);
       }
