@@ -92,14 +92,23 @@ export async function submitPracticeAnswer(
       );
     
     // Update session totals
-    await db
-      .update(schema.practiceSessions)
-      .set({
-        questionsAttempted: sql`${schema.practiceSessions.questionsAttempted} + 1`,
-        [isCorrect ? 'questionsCorrect' : 'questionsIncorrect']: 
-          sql`${isCorrect ? schema.practiceSessions.questionsCorrect : schema.practiceSessions.questionsIncorrect} + 1`,
-      })
-      .where(eq(schema.practiceSessions.id, practiceSessionId));
+    if (isCorrect) {
+      await db
+        .update(schema.practiceSessions)
+        .set({
+          questionsAttempted: sql`${schema.practiceSessions.questionsAttempted} + 1`,
+          questionsCorrect: sql`${schema.practiceSessions.questionsCorrect} + 1`,
+        })
+        .where(eq(schema.practiceSessions.id, practiceSessionId));
+    } else {
+      await db
+        .update(schema.practiceSessions)
+        .set({
+          questionsAttempted: sql`${schema.practiceSessions.questionsAttempted} + 1`,
+          questionsIncorrect: sql`${schema.practiceSessions.questionsIncorrect} + 1`,
+        })
+        .where(eq(schema.practiceSessions.id, practiceSessionId));
+    }
     
     return {
       isCorrect,

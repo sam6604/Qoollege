@@ -19,6 +19,7 @@ import {
 import { useSidebar } from "@/components/ui/sidebar";
 import toast from "react-hot-toast";
 import {
+  getCurrentPracticeQuestion,
   getNextPracticeQuestion,
   submitPracticeAnswer,
   revealPracticeContent,
@@ -37,6 +38,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   const [currentQuestion, setCurrentQuestion] = useState<any>(null);
   const [progress, setProgress] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isFinishing, setIsFinishing] = useState(false);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
   const [skipped, setSkipped] = useState(false);
@@ -85,11 +87,54 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     setLoading(false);
   }, [practiceSessionId, router]);
   
-  // Load initial question only once (prevents Strict Mode double-loading)
+  const loadCurrentQuestion = useCallback(async () => {
+    setLoading(true);
+    
+    const { data: result, error } = await getCurrentPracticeQuestion(practiceSessionId);
+    
+    if (error) {
+      toast.error("Failed to load question");
+      setLoading(false);
+      return;
+    }
+    
+    // If no current question, load next one
+    if (!result?.hasCurrent && result?.shouldLoadNext) {
+      await loadNextQuestion();
+      return;
+    }
+    
+    // If practice is done
+    if (result?.done) {
+      await completePracticeSession(practiceSessionId);
+      router.push(`/test-prep/practice/${practiceSessionId}/results`);
+      return;
+    }
+    
+    // Restore current question and user state
+    if (result?.hasCurrent && result?.question) {
+      setCurrentQuestion(result.question);
+      setProgress(result.progress);
+      
+      // Restore user state if available
+      if (result.userState) {
+        setSelectedOption(result.userState.selectedOption);
+        setAnswered(result.userState.answered);
+        setSkipped(result.userState.skipped);
+        setFeedback(result.userState.feedback);
+        setRevealedHint(result.userState.revealedHint);
+        setRevealedExplanation(result.userState.revealedExplanation);
+      }
+    }
+    
+    setLoading(false);
+  }, [practiceSessionId, router, loadNextQuestion]);
+  
+  // Load current question on mount/refresh (prevents Strict Mode double-loading)
   useEffect(() => {
     if (!initialLoadDone.current) {
       initialLoadDone.current = true;
-      loadNextQuestion();
+      loadCurrentQuestion();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty dependency array - only run on mount
@@ -127,7 +172,11 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     
     setRevealedExplanation(result?.explanation || null);
     if (result?.correctAnswer) {
-      setFeedback((prev: any) => ({ ...prev, correctAnswer: result.correctAnswer }));
+      setFeedback((prev: any) => ({ 
+        ...(prev || {}), 
+        correctAnswer: result.correctAnswer,
+        explanation: result.explanation || null,
+      }));
     }
     
     // Only mark as skipped if NOT already answered
@@ -155,18 +204,17 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   };
   
   const handleFinish = async () => {
-    // If there's a current question that hasn't been answered or skipped, mark it as skipped
-    if (currentQuestion && !answered && !skipped) {
-      const { error } = await revealPracticeContent(
-        practiceSessionId,
-        currentQuestion.question_id,
-        "explanation"
-      );
-      // Continue even if there's an error - we still want to finish the session
-    }
+    if (isFinishing) return; // Prevent double-clicks
     
-    await completePracticeSession(practiceSessionId);
-    router.push(`/test-prep/practice/${practiceSessionId}/results`);
+    setIsFinishing(true);
+    try {
+      // completePracticeSession will mark all unanswered questions as skipped
+      await completePracticeSession(practiceSessionId);
+      router.push(`/test-prep/practice/${practiceSessionId}/results`);
+    } catch (error) {
+      toast.error("Failed to finish practice session");
+      setIsFinishing(false);
+    }
   };
   
   if (loading || !currentQuestion || !progress) {
@@ -375,9 +423,9 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                       >
                         {options.map((opt: string, i: number) => {
                           const isSelected = selectedOption === i;
-                          const isCorrect = answered && feedback && feedback.correctAnswer?.includes(i);
+                          const isCorrect = feedback && feedback.correctAnswer?.includes(i);
                           const isIncorrect = answered && feedback && isSelected && !isCorrect;
-                          const showCorrect = answered && feedback && isCorrect;
+                          const showCorrect = feedback && isCorrect;
                           
                           return (
                             <label
@@ -388,13 +436,13 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                                 answered || skipped
                                   ? "cursor-not-allowed"
                                   : "cursor-pointer hover:border-primary/30",
-                                // Color coding after answer
-                                answered && isCorrect && isSelected && "border-green-500 bg-green-50 dark:bg-green-950/20",
+                                // Color coding after answer or when explanation revealed
+                                isCorrect && isSelected && "border-green-500 bg-green-50 dark:bg-green-950/20",
                                 answered && isIncorrect && "border-red-500 bg-red-50 dark:bg-red-950/20",
-                                answered && isCorrect && !isSelected && "border-green-500 bg-white dark:bg-gray-900",
+                                isCorrect && !isSelected && "border-green-500 bg-white dark:bg-gray-900",
                                 // Default state
-                                !answered && !skipped && isSelected && "border-primary bg-primary/5 shadow-sm",
-                                !answered && !skipped && !isSelected && "border-border hover:bg-muted/50"
+                                !answered && !skipped && !isCorrect && isSelected && "border-primary bg-primary/5 shadow-sm",
+                                !answered && !skipped && !isCorrect && !isSelected && "border-border hover:bg-muted/50"
                               )}
                             >
                               <div className="flex items-center gap-3 w-full">
@@ -444,9 +492,9 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                     >
                       {options.map((opt: string, i: number) => {
                         const isSelected = selectedOption === i;
-                        const isCorrect = answered && feedback && feedback.correctAnswer?.includes(i);
+                        const isCorrect = feedback && feedback.correctAnswer?.includes(i);
                         const isIncorrect = answered && feedback && isSelected && !isCorrect;
-                        const showCorrect = answered && feedback && isCorrect;
+                        const showCorrect = feedback && isCorrect;
                         
                         return (
                           <label
@@ -457,13 +505,13 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                               answered || skipped
                                 ? "cursor-not-allowed"
                                 : "cursor-pointer hover:border-primary/30",
-                              // Color coding after answer
-                              answered && isCorrect && isSelected && "border-green-500 bg-green-50 dark:bg-green-950/20",
+                              // Color coding after answer or when explanation revealed
+                              isCorrect && isSelected && "border-green-500 bg-green-50 dark:bg-green-950/20",
                               answered && isIncorrect && "border-red-500 bg-red-50 dark:bg-red-950/20",
-                              answered && isCorrect && !isSelected && "border-green-500 bg-white dark:bg-gray-900",
+                              isCorrect && !isSelected && "border-green-500 bg-white dark:bg-gray-900",
                               // Default state
-                              !answered && !skipped && isSelected && "border-primary bg-primary/5",
-                              !answered && !skipped && !isSelected && "border-border hover:bg-muted/50"
+                              !answered && !skipped && !isCorrect && isSelected && "border-primary bg-primary/5",
+                              !answered && !skipped && !isCorrect && !isSelected && "border-border hover:bg-muted/50"
                             )}
                           >
                             <RadioGroupItem
@@ -552,9 +600,10 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                 <Button
                   variant="outline"
                   onClick={handleFinish}
+                  disabled={isFinishing}
                   className="ml-auto"
                 >
-                  Finish Practice
+                  {isFinishing ? "Finishing..." : "Finish Practice"}
                 </Button>
               </div>
             </div>

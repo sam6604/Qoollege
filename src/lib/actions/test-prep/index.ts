@@ -7,6 +7,7 @@ export { submitTest } from "./submit-test";
 
 // Practice mode actions
 export { createPracticeSession } from "./create-practice-session";
+export { getCurrentPracticeQuestion } from "./get-current-practice-question";
 export { getNextPracticeQuestion } from "./get-next-practice-question";
 export { submitPracticeAnswer } from "./submit-practice-answer";
 export { revealPracticeContent } from "./reveal-practice-content";
