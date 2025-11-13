@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import UserListItem from "./user-list-item";
 import { UserForAdmin } from "@/types/user";
+import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus } from "@/types/admin/user-management";
 
 interface UserListProps {
   users: UserForAdmin[];
@@ -22,6 +23,10 @@ interface UserListProps {
   onUserSelect: (user: UserForAdmin) => void;
   onUserDeleted: () => void;
   effectiveSearchTerm: string;
+  userType: UserType;
+  setUserType: (value: UserType) => void;
+  paymentStatus: PaymentStatus;
+  setPaymentStatus: (value: PaymentStatus) => void;
 }
 
 export default function UserList({
@@ -37,6 +42,10 @@ export default function UserList({
   onUserSelect,
   onUserDeleted,
   effectiveSearchTerm,
+  userType,
+  setUserType,
+  paymentStatus,
+  setPaymentStatus,
 }: UserListProps) {
   const [isSearching, setIsSearching] = useState(false);
 
@@ -72,19 +81,47 @@ export default function UserList({
     <>
       {/* Header - fixed at top */}
       <div className="flex-shrink-0 p-4 border-b bg-gray-50 rounded-t-lg">
-        <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-semibold text-gray-700">Students</h3>
-          <span className="text-xs text-gray-500">{totalCount} total</span>
+      <div className="flex items-start gap-4 mb-3">
+          {/* user type dropdown */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="user-type" className="text-xs font-medium text-gray-500">
+              <span>User Type</span>
+            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)} aria-label="User Type" >
+              <SelectTrigger id="user-type" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5 text-gray-700">
+                <SelectValue placeholder="All" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={USER_TYPES.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={USER_TYPES.STUDENT} className="text-xs">Student</SelectItem>
+                <SelectItem value={USER_TYPES.STAFF} className="text-xs">Staff</SelectItem>
+              </SelectContent>
+            </Select>
+            </label>
+          </div>
+          {/* payment status dropdown */}
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">
+              <span>Payment Status</span>
+            <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)} aria-label="Payment Status">
+              <SelectTrigger id="payment-status" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5 text-gray-700">
+                <SelectValue placeholder="All" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={PAYMENT_STATUSES.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={PAYMENT_STATUSES.PAID} className="text-xs">Paid</SelectItem>
+                <SelectItem value={PAYMENT_STATUSES.UNPAID} className="text-xs">Unpaid</SelectItem>
+              </SelectContent>
+            </Select>
+            </label>
+          </div>
         </div>
-
-        {/* Search */}
         <div className="relative mb-3">
           <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
           <Input
             placeholder="Search name, email, or ID (min 2 chars)..."
+            className="pl-8 text-xs"
             value={searchInput}
             onChange={(e) => handleSearchChange(e.target.value)}
-            className="pl-10 h-8 text-xs"
           />
         </div>
 
@@ -100,27 +137,11 @@ export default function UserList({
             Searching...
           </p>
         )}
-
-        {/* Stats legend */}
-        <div className="text-xs text-gray-400 mb-3">
-          <div className="flex items-center gap-3 justify-center">
-            <div className="flex items-center gap-1">
-            <GraduationCap className="h-3 w-3 text-blue-500" />
-              <span>Reco</span>
-            </div>
-            <div className="flex items-center gap-1">
-            <Bot className="h-3 w-3 text-green-500" />
-              <span>Ollie</span>
-            </div>
-            <div className="flex items-center gap-1">
-            <PenTool className="h-3 w-3 text-purple-500" />
-              <span>Essay</span>
-            </div>
-          </div>
-        </div>
-
+      
         {/* Pagination */}
         <div className="flex items-center justify-between text-xs">
+        <span className="text-xs font-medium text-gray-500">Total users: {totalCount}</span>
+       
           <div className="flex items-center gap-1">
             <Button
               variant="outline"
@@ -150,7 +171,7 @@ export default function UserList({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="25">25</SelectItem>
+              <SelectItem value="25" >25</SelectItem>
               <SelectItem value="50">50</SelectItem>
               <SelectItem value="100">100</SelectItem>
             </SelectContent>

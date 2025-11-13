@@ -452,3 +452,59 @@ export function safeJsonParse(jsonString: string): any {
     return null;
   }
 }
+
+export const toString = (value: unknown): string | null => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "string") return value;
+  return String(value);
+};
+
+export const toNumber = (value: unknown): number | null => {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return value;
+  if (typeof value === "bigint") return Number(value);
+  const parsed = Number(value);
+  return isNaN(parsed) ? null : parsed;
+};
+
+export const toDateString = (value: unknown): string | null => {
+  if (value === null || value === undefined) return null;
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string") return value;
+  return String(value);
+};
+
+export const toBoolean = (value: unknown): boolean => {
+  if (typeof value === "boolean") return value;
+  return Boolean(value);
+};
+
+export const toStringArray = (value: unknown): string[] => {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map(item => toString(item))
+    .filter((item): item is string => !!item);
+};
+
+// main sanitization fn for this specific use case
+export const sanitizeUserForAdmin = (user: any) => ({
+  id: toString(user.id) || "",
+  name: toString(user.name),
+  firstName: toString(user.firstName),
+  lastName: toString(user.lastName),
+  email: toString(user.email) || "",
+  createdAt: toDateString(user.createdAt) || "",
+  updatedAt: toDateString(user.updatedAt) || "",
+  submittedAt: toDateString(user.submittedAt),
+  gender: toString(user.gender),
+  dateOfBirth: toString(user.dateOfBirth),
+  phoneNumber: toString(user.phoneNumber),
+  parentEmail: toString(user.parentEmail),
+  currentGrade: toNumber(user.currentGrade),
+  stripeSubscriptionStatus: toString(user.stripeSubscriptionStatus),
+  isActive: toBoolean(user.isActive),
+  recommendationsCount: toNumber(user.recommendationsCount) ?? 0,
+  ollieConversationsCount: toNumber(user.ollieConversationsCount) ?? 0,
+  essaySubmissionsCount: toNumber(user.essaySubmissionsCount) ?? 0,
+  roles: toStringArray(user.roles),
+});

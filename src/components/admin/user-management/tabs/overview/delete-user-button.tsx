@@ -33,12 +33,10 @@ export default function DeleteUserButton({
 
     setIsDeleting(true);
     try {
-      console.log("Deleting user:", userDetails.id);
       const result = await deleteUser(userDetails.id);
       
       if (result?.error) {
         throw new Error(result.error.message || "Failed to delete user");
-        // console.log("Failed to delete user:", result.error.message);
       }
 
       toast.success("User deleted successfully");
@@ -46,7 +44,6 @@ export default function DeleteUserButton({
         onUserDeleted();
       }
     } catch (error: any) {
-      console.error("Delete user error:", error);
       toast.error(error.message || "Failed to delete user");
     } finally {
       setIsDeleting(false);
