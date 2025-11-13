@@ -265,104 +265,106 @@ export function TasksClient({
               </div>
             ) : (
               <>
-                <div className="text-center mb-8">
-                  <h2 className="text-2xl font-bold mb-3 text-foreground">
-                    Get Started with Your College Journey
+                <div className="text-center mb-12">
+                  <h2 className="text-3xl font-bold mb-4 text-foreground">
+                    Ready to get organized?
                   </h2>
-                  <p className="text-lg text-muted-foreground leading-relaxed">
-                    Choose how you'd like to begin organizing your college
-                    preparation tasks
+                  <p className="text-base text-muted-foreground max-w-lg mx-auto">
+                    Start managing your college application journey with
+                    personalized tasks
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Default Tasks Section */}
-                  <div className="bg-gradient-to-br from-primary/5 to-primary/10 rounded-xl border-2 border-primary/20 p-8 text-center relative overflow-hidden">
-                    <div className="relative z-10">
-                      <div className="w-16 h-16 bg-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Sparkles className="h-8 w-8 text-primary-foreground" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                  {/* AI Suggestions Card */}
+                  <div className="group relative bg-card hover:bg-accent/5 rounded-2xl border border-border hover:border-primary/30 p-10 text-center transition-all duration-300 hover:shadow-lg">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                    <div className="relative z-10 flex flex-col items-center">
+                      <div className="w-20 h-20 bg-primary/10 group-hover:bg-primary/20 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110">
+                        <Sparkles className="h-10 w-10 text-primary" />
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-foreground">
-                        Get Suggestions from Ollie
+
+                      <h3 className="text-xl font-semibold mb-3 text-foreground">
+                        AI-Powered Suggestions
                       </h3>
-                      <p className="text-muted-foreground mb-6 leading-relaxed">
-                        Get personalized task suggestions based on your profile
-                        and goals.
+
+                      <p className="text-sm text-muted-foreground mb-8 leading-relaxed max-w-xs">
+                        Let Ollie analyze your profile and create personalized
+                        tasks tailored to your goals
                       </p>
+
                       {!isPreviewMode ? (
                         <Button
                           onClick={handleCreateDefaultTasks}
-                          className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                           size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
                         >
-                          <Sparkles className="h-5 w-5" />
+                          <Sparkles className="h-4 w-4" />
                           Ask Ollie
                         </Button>
                       ) : (
                         <Button
                           onClick={onUpgradeClick}
-                          className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                           size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
                         >
-                          <Sparkles className="h-5 w-5" />
-                          Upgrade to Ask Ollie
+                          <Sparkles className="h-4 w-4" />
+                          Upgrade to Use AI
                         </Button>
                       )}
                     </div>
-                    <div className="absolute top-4 right-4 opacity-20">
-                      <div className="text-6xl">🎓</div>
-                    </div>
                   </div>
 
-                  {/* Custom Tasks Section */}
-                  <div className="bg-gradient-to-br from-muted/50 to-muted rounded-xl border-2 border-border p-8 text-center relative overflow-hidden">
-                    <div className="relative z-10">
-                      <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Plus className="h-8 w-8 text-secondary-foreground" />
+                  {/* Manual Creation Card */}
+                  <div className="group relative bg-card hover:bg-accent/5 rounded-2xl border border-border hover:border-primary/30 p-10 text-center transition-all duration-300 hover:shadow-lg">
+                    <div className="absolute inset-0 bg-gradient-to-br from-muted/30 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                    <div className="relative z-10 flex flex-col items-center">
+                      <div className="w-20 h-20 bg-muted group-hover:bg-muted/80 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110">
+                        <Plus className="h-10 w-10 text-foreground" />
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-foreground">
-                        Create Custom Task
+
+                      <h3 className="text-xl font-semibold mb-3 text-foreground">
+                        Create Manually
                       </h3>
-                      <p className="text-muted-foreground mb-6 leading-relaxed">
-                        Start from scratch with your own personalized tasks.
-                        Perfect for unique goals and specific requirements.
+
+                      <p className="text-sm text-muted-foreground mb-8 leading-relaxed max-w-xs">
+                        Build your task list from scratch with complete control
+                        over every detail
                       </p>
-                      <div className="flex items-end h-[52px]">
-                        {!isPreviewMode ? (
-                          <Button
-                            onClick={() => {
-                              setSelectedTask(null);
-                              setIsCreateTaskOpen(true);
-                            }}
-                            variant="outline"
-                            className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                            size="lg"
-                          >
-                            <Plus className="h-5 w-5" />
-                            Create Your First Task
-                          </Button>
-                        ) : (
-                          <Button
-                            onClick={onUpgradeClick}
-                            className="font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                            size="lg"
-                          >
-                            <Plus className="h-5 w-5" />
-                            Upgrade to Create Tasks
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="absolute top-4 right-4 opacity-20">
-                      <div className="text-6xl">✏️</div>
+
+                      {!isPreviewMode ? (
+                        <Button
+                          onClick={() => {
+                            setSelectedTask(null);
+                            setIsCreateTaskOpen(true);
+                          }}
+                          variant="outline"
+                          size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Create Task
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={onUpgradeClick}
+                          size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Upgrade to Create
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="text-center mt-8">
+                <div className="text-center mt-12">
                   <p className="text-sm text-muted-foreground">
-                    Don't worry, you can always create custom tasks later and
-                    mix both approaches!
+                    💡 Tip: You can always switch between AI suggestions and
+                    manual creation
                   </p>
                 </div>
               </>
