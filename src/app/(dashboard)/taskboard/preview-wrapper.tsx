@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { UpgradePopup } from "@/components/ui/upgrade-popup";
-import { TasksClient } from "./tasks-client.deprecated";
+import { TasksClient } from "./tasks-client";
 import { Crown, Sparkles } from "lucide-react";
 import type { SimpleTask } from "./actions/get-tasks";
 
