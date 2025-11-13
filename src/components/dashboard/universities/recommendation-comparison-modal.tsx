@@ -251,22 +251,26 @@ function RecommendationComparisonCard({
           )}
         </div>
         <div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <h3 className="font-bold text-lg line-clamp-1">
               {safeGet(() => university.name, "University")}
             </h3>
-            <Badge
-              variant={
-                matchPercentage >= 90
-                  ? "default"
-                  : matchPercentage >= 75
-                    ? "default"
-                    : "secondary"
-              }
-              className="ml-1"
-            >
-              {recommendation.classification || "N/A"}
-            </Badge>
+            {/* V2 Lite: Classification Badge */}
+            {recommendation.classification && (
+              <Badge
+                className={
+                  recommendation.classification === "SAFE"
+                    ? "bg-green-500 hover:bg-green-600 text-white"
+                    : recommendation.classification === "TARGET"
+                      ? "bg-blue-500 hover:bg-blue-600 text-white"
+                      : recommendation.classification === "REACH"
+                        ? "bg-amber-500 hover:bg-amber-600 text-white"
+                        : "bg-gray-500 hover:bg-gray-600 text-white"
+                }
+              >
+                {recommendation.classification}
+              </Badge>
+            )}
           </div>
           <div className="flex items-center text-sm text-muted-foreground">
             <MapPin className="h-3 w-3 mr-1 shrink-0" />
@@ -568,24 +572,29 @@ function RecommendationComparisonCard({
           </div>
         </TabsContent>
 
-        {/* Match Tab */}
+        {/* Match Tab - V2 Lite Enhanced */}
         <TabsContent value="match" className="space-y-4">
+          {/* V2 Lite: Personalized Reasons (with legacy fallback) */}
           <div className="space-y-3">
             <SectionHeader title="Why This College Matches Your Profile" />
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
               {safeGet(
-                () => recommendation.extra_data.reason.length > 0,
+                () => recommendation.extra_data.personalized_reasons?.length > 0,
+                false
+              ) || safeGet(
+                () => recommendation.extra_data.reason?.length > 0,
                 false
               ) ? (
                 <ul className="list-disc pl-5 space-y-2">
-                  {safeGet(() => recommendation.extra_data.reason, []).map(
-                    (reason: string, index: number) => (
-                      <li key={index} className="text-sm">
-                        {reason}
-                      </li>
-                    )
-                  )}
+                  {(safeGet(() => recommendation.extra_data.personalized_reasons, []).length > 0
+                    ? safeGet(() => recommendation.extra_data.personalized_reasons, [])
+                    : safeGet(() => recommendation.extra_data.reason, [])
+                  ).map((reason: string, index: number) => (
+                    <li key={index} className="text-sm">
+                      {reason}
+                    </li>
+                  ))}
                 </ul>
               ) : (
                 <p className="text-sm text-muted-foreground">
@@ -595,18 +604,36 @@ function RecommendationComparisonCard({
             </div>
           </div>
 
-          <div className="space-y-3">
-            <SectionHeader title="Recommendations for You" />
+          {/* V2 Lite: Competitive Context */}
+          {safeGet(() => recommendation.extra_data.competitive_context, "").length > 0 && (
+            <div className="space-y-3">
+              <SectionHeader title="Competitive Context" />
 
-            <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
-              {safeGet(
-                () => recommendation.extra_data.suggest.length > 0,
+              <div className="space-y-2 bg-blue-50 p-3 rounded-lg border border-blue-200">
+                <p className="text-sm text-gray-700">
+                  {recommendation.extra_data.competitive_context}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* V2 Lite: Improvement Suggestions (with legacy fallback) */}
+          <div className="space-y-3">
+            <SectionHeader title="How to Strengthen Your Application" />
+
+            <div className="space-y-2 bg-amber-50 p-3 rounded-lg border border-amber-200">
+              {safeGet(() => recommendation.extra_data.improvement_suggestions, "").length > 0 ? (
+                <p className="text-sm text-gray-700 whitespace-pre-line">
+                  {recommendation.extra_data.improvement_suggestions}
+                </p>
+              ) : safeGet(
+                () => recommendation.extra_data.suggest?.length > 0,
                 false
               ) ? (
                 <ul className="list-disc pl-5 space-y-2">
                   {safeGet(() => recommendation.extra_data.suggest, []).map(
                     (suggestion: string, index: number) => (
-                      <li key={index} className="text-sm">
+                      <li key={index} className="text-sm text-gray-700">
                         {suggestion}
                       </li>
                     )
@@ -619,6 +646,25 @@ function RecommendationComparisonCard({
               )}
             </div>
           </div>
+
+          {/* V2 Lite: Fit Highlights */}
+          {safeGet(() => recommendation.extra_data.fit_highlights?.length > 0, false) && (
+            <div className="space-y-3">
+              <SectionHeader title="Fit Highlights" />
+
+              <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
+                <ul className="list-disc pl-5 space-y-2">
+                  {safeGet(() => recommendation.extra_data.fit_highlights, []).map(
+                    (highlight: string, index: number) => (
+                      <li key={index} className="text-sm">
+                        {highlight}
+                      </li>
+                    )
+                  )}
+                </ul>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
             <SectionHeader title="Match Indicators" />

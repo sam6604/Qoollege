@@ -19,6 +19,7 @@ import type {
   ScoredUniversity,
   AcademicProfile,
 } from "@/types/recommendation-engine";
+import { classifyUniversity, type Classification } from "./recommendation-classifier";
 
 export class RecommendationScorer {
   /**
@@ -44,9 +45,10 @@ export class RecommendationScorer {
       preferences_score * FinalScoringWeights.PREFERENCES +
       activities_score * FinalScoringWeights.ACTIVITIES;
 
-    // Note: Classification removed from UI but kept in database for historical records
-    // Set to empty string - will be stored but not displayed
-    const classification = "";
+    // V2 Lite: Classify university based on acceptance rate and fit score
+    const acceptanceRate = university.admission_rate || 0;
+    const classificationResult = classifyUniversity(acceptanceRate, university_score);
+    const classification = classificationResult.classification;
     const zone = undefined;
 
     return {
@@ -184,16 +186,19 @@ export class RecommendationScorer {
   }
 
   /**
-   * Select top 6 recommendations by score
+   * V2 Lite: Select top recommendations with 2-2-2 balanced selection
    * 
-   * Returns top 6 universities sorted by:
-   * 1. university_score (descending - HIGHEST SCORES FIRST)
-   * 2. school_size (descending - largest schools as tiebreaker)
+   * Returns 6 universities balanced across classifications:
+   * - 2 SAFE schools
+   * - 2 TARGET schools
+   * - 2 REACH schools
+   * 
+   * With fallback logic if bins have insufficient universities.
    */
   selectTopRecommendations(
     scoredUniversities: ScoredUniversity[]
   ): ScoredUniversity[] {
-    console.log(`\n=== Selection Debug ===`);
+    console.log(`\n=== V2 Lite Selection Debug ===`);
     console.log(
       `Total universities before dedup: ${scoredUniversities.length}`
     );
@@ -206,30 +211,118 @@ export class RecommendationScorer {
       `Unique universities after dedup: ${uniqueUniversities.length}`
     );
 
-    // Sort ALL universities by score (descending) then school_size (descending)
-    const sortedUniversities = uniqueUniversities.sort((a, b) => {
-      // PRIMARY: Sort by university_score (descending - higher scores first)
-      const scoreDiff = b.university_score - a.university_score;
-      if (scoreDiff !== 0) {
-        return scoreDiff;
+    // Filter out universities with acceptance rate of 0 (missing data or non-traditional admissions)
+    const validUniversities = uniqueUniversities.filter(
+      (uni) => (uni.acceptance_rate || 0) > 0
+    );
+    console.log(
+      `Valid universities after filtering 0% acceptance: ${validUniversities.length} (filtered out: ${uniqueUniversities.length - validUniversities.length})`
+    );
+
+    // Separate universities into classification bins
+    const safeBin: ScoredUniversity[] = [];
+    const targetBin: ScoredUniversity[] = [];
+    const reachBin: ScoredUniversity[] = [];
+
+    for (const uni of validUniversities) {
+      switch (uni.classification) {
+        case "SAFE":
+          safeBin.push(uni);
+          break;
+        case "TARGET":
+          targetBin.push(uni);
+          break;
+        case "REACH":
+          reachBin.push(uni);
+          break;
+        default:
+          // If classification is missing, add to target bin as fallback
+          targetBin.push(uni);
       }
-      // TIEBREAKER: Then by school_size (descending - larger schools for same score)
-      return (b.school_size || 0) - (a.school_size || 0);
-    });
+    }
 
-    // Take top 6 universities
-    const topRecommendations = sortedUniversities.slice(0, 6);
+    // Sort each bin by university_score (descending) then school_size (descending)
+    const sortBin = (bin: ScoredUniversity[]) =>
+      bin.sort((a, b) => {
+        const scoreDiff = b.university_score - a.university_score;
+        if (scoreDiff !== 0) return scoreDiff;
+        return (b.school_size || 0) - (a.school_size || 0);
+      });
 
-    console.log(`\nTop 6 Selected Universities:`);
-    topRecommendations.forEach((uni, idx) => {
+    sortBin(safeBin);
+    sortBin(targetBin);
+    sortBin(reachBin);
+
+    console.log(`\nClassification Bins:`);
+    console.log(`  SAFE: ${safeBin.length} universities`);
+    console.log(`  TARGET: ${targetBin.length} universities`);
+    console.log(`  REACH: ${reachBin.length} universities`);
+
+    // Select top 2 from each bin (or as many as available)
+    const selected: ScoredUniversity[] = [];
+    const safeCount = Math.min(safeBin.length, 2);
+    const targetCount = Math.min(targetBin.length, 2);
+    const reachCount = Math.min(reachBin.length, 2);
+
+    selected.push(...safeBin.slice(0, safeCount));
+    selected.push(...targetBin.slice(0, targetCount));
+    selected.push(...reachBin.slice(0, reachCount));
+
+    // Fallback logic: Fill deficit from other bins
+    // Priority order: Target > Reach > Safe
+    let deficit = 6 - selected.length;
+
+    if (deficit > 0 && targetBin.length > targetCount) {
+      const extra = targetBin.slice(targetCount, targetCount + deficit);
+      selected.push(...extra);
+      deficit -= extra.length;
+      console.log(`  Added ${extra.length} extra TARGET schools`);
+    }
+
+    if (deficit > 0 && reachBin.length > reachCount) {
+      const extra = reachBin.slice(reachCount, reachCount + deficit);
+      selected.push(...extra);
+      deficit -= extra.length;
+      console.log(`  Added ${extra.length} extra REACH schools`);
+    }
+
+    if (deficit > 0 && safeBin.length > safeCount) {
+      const extra = safeBin.slice(safeCount, safeCount + deficit);
+      selected.push(...extra);
+      deficit -= extra.length;
+      console.log(`  Added ${extra.length} extra SAFE schools`);
+    }
+
+    console.log(`\n2-2-2 Balanced Selection (${selected.length} total):`);
+    
+    // Group by classification for display
+    const selectedSafe = selected.filter((u) => u.classification === "SAFE");
+    const selectedTarget = selected.filter((u) => u.classification === "TARGET");
+    const selectedReach = selected.filter((u) => u.classification === "REACH");
+
+    console.log(`\n  SAFE (${selectedSafe.length}):`);
+    selectedSafe.forEach((uni, idx) => {
       console.log(
-        `  ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, size: ${uni.school_size || 0}, academic: ${uni.academic_score.toFixed(2)}, pref: ${uni.preferences_score.toFixed(2)}, activities: ${uni.activities_score.toFixed(2)})`
+        `    ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, acceptance: ${((uni.acceptance_rate || 0) * 100).toFixed(1)}%)`
       );
     });
 
-    console.log(`\nTotal selected: ${topRecommendations.length}`);
-    console.log(`=== End Selection Debug ===\n`);
+    console.log(`\n  TARGET (${selectedTarget.length}):`);
+    selectedTarget.forEach((uni, idx) => {
+      console.log(
+        `    ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, acceptance: ${((uni.acceptance_rate || 0) * 100).toFixed(1)}%)`
+      );
+    });
 
-    return topRecommendations;
+    console.log(`\n  REACH (${selectedReach.length}):`);
+    selectedReach.forEach((uni, idx) => {
+      console.log(
+        `    ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, acceptance: ${((uni.acceptance_rate || 0) * 100).toFixed(1)}%)`
+      );
+    });
+
+    console.log(`\n=== End V2 Lite Selection Debug ===\n`);
+
+    return selected;
   }
 }

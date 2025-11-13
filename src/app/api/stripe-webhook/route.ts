@@ -35,6 +35,8 @@ export async function POST(req: NextRequest) {
     const eventType = event.type;
     const dataObject = event.data.object;
 
+
+
     console.log(`Received Stripe webhook: ${eventType}`);
 
     // Handle different event types
