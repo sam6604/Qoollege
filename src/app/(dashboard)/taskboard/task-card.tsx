@@ -9,28 +9,9 @@ import dayjs from "dayjs";
 
 interface TaskCardProps {
   task: SimpleTask;
-  onClick?: () => void;
 }
 
-export function TaskCard({ task, onClick }: TaskCardProps) {
-  // Get status color using shadcn tokens and more subtle backgrounds
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case "pending":
-        return "bg-yellow-100/70 dark:bg-yellow-900/30 text-yellow-900 dark:text-yellow-200 border-yellow-200/60 dark:border-yellow-800/60";
-      case "in progress":
-      case "in_progress":
-        return "bg-blue-100/60 dark:bg-blue-900/20 text-blue-900 dark:text-blue-200 border-blue-200/60 dark:border-blue-800/60";
-      case "completed":
-        return "bg-green-100/60 dark:bg-green-900/20 text-green-900 dark:text-green-200 border-green-200/60 dark:border-green-800/60";
-      case "on hold":
-      case "on_hold":
-        return "bg-muted text-muted-foreground border-border";
-      default:
-        return "bg-muted text-muted-foreground border-border";
-    }
-  };
-
+export function TaskCard({ task }: TaskCardProps) {
   // Format date
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -94,7 +75,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
 
         {/* Task type & due date */}
         <div className="flex items-center justify-between gap-2">
-          <div className="text-xs font-medium text-primary/80 dark:text-primary-300/80">
+          <div className="text-xs font-medium text-primary/80 ">
             {task.task_type?.name || "No type"}
           </div>
           {task.dueDate && (
