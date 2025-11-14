@@ -13,3 +13,4 @@ export { submitPracticeAnswer } from "./submit-practice-answer";
 export { revealPracticeContent } from "./reveal-practice-content";
 export { completePracticeSession } from "./complete-practice-session";
 export { getPracticeReview } from "./get-practice-review";
+export { markQuestionUnpublished } from "./mark-question-unpublished";

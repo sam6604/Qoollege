@@ -16,6 +16,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { useSidebar } from "@/components/ui/sidebar";
 import toast from "react-hot-toast";
 import {
@@ -24,6 +35,7 @@ import {
   submitPracticeAnswer,
   revealPracticeContent,
   completePracticeSession,
+  markQuestionUnpublished,
 } from "@/lib/actions/test-prep";
 import { cn } from "@/lib/utils";
 
@@ -45,18 +57,25 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   const [feedback, setFeedback] = useState<any>(null);
   const [revealedHint, setRevealedHint] = useState<string | null>(null);
   const [revealedExplanation, setRevealedExplanation] = useState<string | null>(null);
+  const [isMarkingUnpublished, setIsMarkingUnpublished] = useState(false);
+  const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
   
   // Track if initial question has been loaded to prevent double-loading in Strict Mode
   const initialLoadDone = useRef(false);
   
-  // Close sidebar when practice interface loads
+  // Check if in development environment
+  const isDevelopment = process.env.NODE_ENV === "development";
+  
+  // Close sidebar when practice interface loads for maximum focus during practice
+  // Runs ONLY ONCE on mount, then sidebar is freely toggle-able
   useEffect(() => {
     if (isMobile) {
       setOpenMobile(false);
     } else {
       setOpen(false);
     }
-  }, [isMobile, setOpen, setOpenMobile]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty array = runs only once on mount
   
   const loadNextQuestion = useCallback(async () => {
     setLoading(true);
@@ -182,6 +201,11 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     // Only mark as skipped if NOT already answered
     if (!answered && result?.isSkipped) {
       setSkipped(true);
+      
+      setProgress((prev: any) => ({
+        ...prev,
+        skipped: (prev.skipped || 0) + 1,
+      }));
     }
   };
   
@@ -201,6 +225,32 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     
     setFeedback(result);
     setAnswered(true);
+    
+    // Update progress immediately
+    setProgress((prev: any) => ({
+      ...prev,
+      attempted: (prev.attempted || 0) + 1,
+      correct: result.isCorrect ? (prev.correct || 0) + 1 : (prev.correct || 0),
+      incorrect: !result.isCorrect ? (prev.incorrect || 0) + 1 : (prev.incorrect || 0),
+    }));
+  };
+  
+  const handleMarkUnpublished = async () => {
+    if (!currentQuestion || isMarkingUnpublished) return;
+    
+    setIsMarkingUnpublished(true);
+    try {
+      const { error } = await markQuestionUnpublished(currentQuestion.question_id);
+      if (error) {
+        toast.error("Failed to mark question as unpublished");
+      } else {
+        toast.success("Question marked as unpublished (DRAFT)");
+      }
+    } catch (error) {
+      toast.error("Failed to mark question as unpublished");
+    } finally {
+      setIsMarkingUnpublished(false);
+    }
   };
   
   const handleFinish = async () => {
@@ -610,6 +660,39 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
           )}
         </CardContent>
       </Card>
+      
+      {/* Development-only: Mark question as unpublished - Below question card */}
+      {isDevelopment && (
+        <AlertDialog open={showUnpublishDialog} onOpenChange={setShowUnpublishDialog}>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="outline"
+              className="w-fit border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/20"
+            >
+              Mark Question as Unpublished
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Mark Question as Unpublished?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will mark the current question as DRAFT (unpublished) in the database. 
+                The question will no longer be served in practice sessions. This action is only available in development.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleMarkUnpublished}
+                disabled={isMarkingUnpublished}
+                className="bg-amber-600 hover:bg-amber-700"
+              >
+                {isMarkingUnpublished ? "Marking..." : "Mark as Unpublished"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
 }
