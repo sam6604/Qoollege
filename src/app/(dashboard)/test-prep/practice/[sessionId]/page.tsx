@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import PracticeInterface from "@/components/test-prep/PracticeInterface";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 export default async function PracticePage({
   params,
@@ -20,9 +21,11 @@ export default async function PracticePage({
 
   return (
     <div className="container mx-auto py-8">
-      <Suspense fallback={<Skeleton className="h-96" />}>
-        <PracticeInterface practiceSessionId={sessionId} />
-      </Suspense>
+      <ErrorBoundary resetKeys={[sessionId]}>
+        <Suspense fallback={<Skeleton className="h-96" />}>
+          <PracticeInterface practiceSessionId={sessionId} />
+        </Suspense>
+      </ErrorBoundary>
     </div>
   );
 }

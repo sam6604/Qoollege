@@ -71,10 +71,13 @@ export async function submitPracticeAnswer(
     const content = question.content as any;
     const correctAnswer = content.correct_answer as number[];
     
-    // Evaluate correctness (use spread to avoid mutating original arrays)
+    // Evaluate correctness - sort once and compare directly
+    const sortedUserAnswer = [...userAnswer].sort();
+    const sortedCorrectAnswer = [...correctAnswer].sort();
+    
     const isCorrect = 
-      userAnswer.length === correctAnswer.length &&
-      [...userAnswer].sort().every((val, idx) => val === [...correctAnswer].sort()[idx]);
+      sortedUserAnswer.length === sortedCorrectAnswer.length &&
+      sortedUserAnswer.every((val, idx) => val === sortedCorrectAnswer[idx]);
     
     // Update practiceQuestionDetails
     await db

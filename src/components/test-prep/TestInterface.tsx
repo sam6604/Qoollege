@@ -317,7 +317,6 @@ export default function TestInterface({
           const errorMessage =
             error?.message || error?.toString() || String(error);
           if (errorMessage.toLowerCase().includes("expired")) {
-            console.log("Test expired, redirecting to results");
             toast.error("Test time has expired. Redirecting to results...");
             setTimeout(() => {
               router.replace(`/test-prep/${testId}/results`);

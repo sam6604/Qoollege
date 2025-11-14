@@ -235,12 +235,6 @@ export async function updateEducation(data: EducationRecord) {
         // Optional: Configure retries
         retries: 3,
       });
-      console.log(res);
-
-      console.log(
-        "Recommendation generation queued successfully for user:",
-        result.data.userId
-      );
     } catch (error) {
       console.error("Failed to queue recommendation generation:", error);
       // Don't throw - education update already succeeded

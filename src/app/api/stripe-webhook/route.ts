@@ -35,10 +35,6 @@ export async function POST(req: NextRequest) {
     const eventType = event.type;
     const dataObject = event.data.object;
 
-
-
-    console.log(`Received Stripe webhook: ${eventType}`);
-
     // Handle different event types
     switch (eventType) {
       case "invoice.payment_succeeded": {
@@ -63,10 +59,6 @@ export async function POST(req: NextRequest) {
                 updatedAt: new Date().toISOString(),
               })
               .where(eq(schema.user.id, user.id));
-
-            console.log(
-              `Updated user ${user.email} - subscription payment succeeded`
-            );
           }
         }
         break;
@@ -91,8 +83,6 @@ export async function POST(req: NextRequest) {
               updatedAt: new Date().toISOString(),
             })
             .where(eq(schema.user.id, user.id));
-
-          console.log(`Updated user ${user.email} - subscription canceled`);
         }
         break;
       }
@@ -166,10 +156,6 @@ export async function POST(req: NextRequest) {
               .update(schema.user)
               .set(updateData)
               .where(eq(schema.user.id, user.id));
-
-            console.log(
-              `Updated user ${user.email} - checkout completed (${session.mode})`
-            );
           }
         }
         break;
@@ -205,10 +191,6 @@ export async function POST(req: NextRequest) {
                 updatedAt: new Date().toISOString(),
               })
               .where(eq(schema.user.id, user.id));
-
-            console.log(
-              `Updated user ${user.email} - payment intent succeeded`
-            );
           }
         }
         break;

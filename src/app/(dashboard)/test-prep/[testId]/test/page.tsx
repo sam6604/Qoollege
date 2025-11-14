@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 async function TestData({ testId }: { testId: string }) {
   try {
@@ -33,7 +34,11 @@ async function TestData({ testId }: { testId: string }) {
       redirect(`/test-prep/${testId}/results`);
     }
 
-    return <TestInterface testId={testId} initialSessionData={sessionData} />;
+    return (
+      <ErrorBoundary resetKeys={[testId]}>
+        <TestInterface testId={testId} initialSessionData={sessionData} />
+      </ErrorBoundary>
+    );
   } catch (error) {
     // Don't show error for Next.js redirects
     if (error instanceof Error && error.message === "NEXT_REDIRECT") {

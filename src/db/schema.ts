@@ -1156,6 +1156,10 @@ export const practiceQuestionDetails = pgTable(
   (table) => [
     primaryKey({ columns: [table.practiceSessionId, table.questionId] }),
     index("idx_practice_session_id").on(table.practiceSessionId),
+    index("idx_practice_session_order").on(
+      table.practiceSessionId,
+      table.orderIndex
+    ),
   ]
 );
 

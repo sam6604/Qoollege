@@ -198,25 +198,14 @@ export class RecommendationScorer {
   selectTopRecommendations(
     scoredUniversities: ScoredUniversity[]
   ): ScoredUniversity[] {
-    console.log(`\n=== V2 Lite Selection Debug ===`);
-    console.log(
-      `Total universities before dedup: ${scoredUniversities.length}`
-    );
-
     // Remove duplicates
     const uniqueUniversities = Array.from(
       new Map(scoredUniversities.map((uni) => [uni.id, uni])).values()
-    );
-    console.log(
-      `Unique universities after dedup: ${uniqueUniversities.length}`
     );
 
     // Filter out universities with acceptance rate of 0 (missing data or non-traditional admissions)
     const validUniversities = uniqueUniversities.filter(
       (uni) => (uni.acceptance_rate || 0) > 0
-    );
-    console.log(
-      `Valid universities after filtering 0% acceptance: ${validUniversities.length} (filtered out: ${uniqueUniversities.length - validUniversities.length})`
     );
 
     // Separate universities into classification bins
@@ -253,11 +242,6 @@ export class RecommendationScorer {
     sortBin(targetBin);
     sortBin(reachBin);
 
-    console.log(`\nClassification Bins:`);
-    console.log(`  SAFE: ${safeBin.length} universities`);
-    console.log(`  TARGET: ${targetBin.length} universities`);
-    console.log(`  REACH: ${reachBin.length} universities`);
-
     // Select top 2 from each bin (or as many as available)
     const selected: ScoredUniversity[] = [];
     const safeCount = Math.min(safeBin.length, 2);
@@ -276,52 +260,19 @@ export class RecommendationScorer {
       const extra = targetBin.slice(targetCount, targetCount + deficit);
       selected.push(...extra);
       deficit -= extra.length;
-      console.log(`  Added ${extra.length} extra TARGET schools`);
     }
 
     if (deficit > 0 && reachBin.length > reachCount) {
       const extra = reachBin.slice(reachCount, reachCount + deficit);
       selected.push(...extra);
       deficit -= extra.length;
-      console.log(`  Added ${extra.length} extra REACH schools`);
     }
 
     if (deficit > 0 && safeBin.length > safeCount) {
       const extra = safeBin.slice(safeCount, safeCount + deficit);
       selected.push(...extra);
       deficit -= extra.length;
-      console.log(`  Added ${extra.length} extra SAFE schools`);
     }
-
-    console.log(`\n2-2-2 Balanced Selection (${selected.length} total):`);
-    
-    // Group by classification for display
-    const selectedSafe = selected.filter((u) => u.classification === "SAFE");
-    const selectedTarget = selected.filter((u) => u.classification === "TARGET");
-    const selectedReach = selected.filter((u) => u.classification === "REACH");
-
-    console.log(`\n  SAFE (${selectedSafe.length}):`);
-    selectedSafe.forEach((uni, idx) => {
-      console.log(
-        `    ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, acceptance: ${((uni.acceptance_rate || 0) * 100).toFixed(1)}%)`
-      );
-    });
-
-    console.log(`\n  TARGET (${selectedTarget.length}):`);
-    selectedTarget.forEach((uni, idx) => {
-      console.log(
-        `    ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, acceptance: ${((uni.acceptance_rate || 0) * 100).toFixed(1)}%)`
-      );
-    });
-
-    console.log(`\n  REACH (${selectedReach.length}):`);
-    selectedReach.forEach((uni, idx) => {
-      console.log(
-        `    ${idx + 1}. ${uni.name} (score: ${uni.university_score.toFixed(2)}, acceptance: ${((uni.acceptance_rate || 0) * 100).toFixed(1)}%)`
-      );
-    });
-
-    console.log(`\n=== End V2 Lite Selection Debug ===\n`);
 
     return selected;
   }

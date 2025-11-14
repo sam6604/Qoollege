@@ -2,12 +2,15 @@ import ResultsContainer from "@/components/test-prep/ResultsContainer";
 import { getTestResults } from "@/lib/actions/test-prep";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 async function ResultsData({ testId }: { testId: string }) {
   try {
     const resultsData = await getTestResults(testId);
     return (
-      <ResultsContainer testId={testId} initialResultsData={resultsData} />
+      <ErrorBoundary resetKeys={[testId]}>
+        <ResultsContainer testId={testId} initialResultsData={resultsData} />
+      </ErrorBoundary>
     );
   } catch (error) {
     // Handle errors - could be unauthorized, test not found, etc.

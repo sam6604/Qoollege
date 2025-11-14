@@ -63,8 +63,6 @@ export class RecommendationEngine {
     };
 
     try {
-      console.log("Starting recommendation generation for user:", userId);
-
       // Step 0: Validate and normalize academic profile
       const validationResult = academicProfileValidator.validate({
         gpa: academicData.gpa,
@@ -112,8 +110,6 @@ export class RecommendationEngine {
         await this.universityRepository.findMatchingUniversities(criteria);
       performanceMetrics.university_search_time = Date.now() - searchStart;
 
-      console.log(`Found ${matchingUniversities.length} matching universities`);
-
       if (matchingUniversities.length === 0) {
         return {
           status: "no_matches",
@@ -133,13 +129,9 @@ export class RecommendationEngine {
       );
       performanceMetrics.scoring_time = Date.now() - scoringStart;
 
-      console.log(`Scored ${scoredUniversities.length} universities`);
-
       // Step 3: Select top recommendations (2 per classification)
       const topRecommendations =
         this.scorer.selectTopRecommendations(scoredUniversities);
-
-      console.log(`Selected ${topRecommendations.length} top recommendations`);
 
       // Update status to COMPLETED after core recommendations are done
       if (recommendationId) {
@@ -147,7 +139,6 @@ export class RecommendationEngine {
           recommendationId,
           "COMPLETED"
         );
-        console.log(`Updated recommendation ${recommendationId} to COMPLETED status`);
       }
 
       // Step 4: Batch enrich with programs, athletics, and extracurriculars

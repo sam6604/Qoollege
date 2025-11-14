@@ -39,6 +39,9 @@ import {
 } from "@/lib/actions/test-prep";
 import { cn } from "@/lib/utils";
 
+// Build-time constant - Next.js will replace this at build time and eliminate dead code in production
+const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
+
 interface PracticeInterfaceProps {
   practiceSessionId: string;
 }
@@ -62,9 +65,6 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   
   // Track if initial question has been loaded to prevent double-loading in Strict Mode
   const initialLoadDone = useRef(false);
-  
-  // Check if in development environment
-  const isDevelopment = process.env.NODE_ENV === "development";
   
   // Close sidebar when practice interface loads for maximum focus during practice
   // Runs ONLY ONCE on mount, then sidebar is freely toggle-able
@@ -662,7 +662,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
       </Card>
       
       {/* Development-only: Mark question as unpublished - Below question card */}
-      {isDevelopment && (
+      {IS_DEVELOPMENT && (
         <AlertDialog open={showUnpublishDialog} onOpenChange={setShowUnpublishDialog}>
           <AlertDialogTrigger asChild>
             <Button
