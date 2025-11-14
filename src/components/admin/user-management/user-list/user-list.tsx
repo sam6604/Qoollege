@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import UserListItem from "./user-list-item";
 import { UserForAdmin } from "@/types/user";
-import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus } from "@/types/admin/user-management";
+import { USER_TYPES, PAYMENT_STATUSES, AFFILIATE_STATUSES, UserType, PaymentStatus, AffiliateStatus } from "@/types/admin/user-management";
 
 interface UserListProps {
   users: UserForAdmin[];
@@ -27,6 +27,8 @@ interface UserListProps {
   setUserType: (value: UserType) => void;
   paymentStatus: PaymentStatus;
   setPaymentStatus: (value: PaymentStatus) => void;
+  affiliateStatus: AffiliateStatus;
+  setAffiliateStatus: (value: AffiliateStatus) => void;
 }
 
 export default function UserList({
@@ -46,6 +48,8 @@ export default function UserList({
   setUserType,
   paymentStatus,
   setPaymentStatus,
+  affiliateStatus,
+  setAffiliateStatus,
 }: UserListProps) {
   const [isSearching, setIsSearching] = useState(false);
 
@@ -80,46 +84,65 @@ export default function UserList({
   return (
     <>
       {/* Header - fixed at top */}
-      <div className="flex-shrink-0 p-4 border-b bg-gray-50 rounded-t-lg">
-      <div className="flex items-start gap-4 mb-3">
-          {/* user type dropdown */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="user-type" className="text-xs font-medium text-gray-500">
-              <span>User Type</span>
-            <Select value={userType} onValueChange={(value) => setUserType(value as UserType)} aria-label="User Type" >
-              <SelectTrigger id="user-type" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5 text-gray-700">
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={USER_TYPES.ALL} className="text-xs">All</SelectItem>
-                <SelectItem value={USER_TYPES.STUDENT} className="text-xs">Student</SelectItem>
-                <SelectItem value={USER_TYPES.STAFF} className="text-xs">Staff</SelectItem>
-              </SelectContent>
-            </Select>
-            </label>
+      <div className="flex-shrink-0 p-3 border-b bg-gray-50 rounded-t-lg">
+        <div className="space-y-2 mb-3">
+          {/* Filters in a grid layout */}
+          <div className="grid grid-cols-2 gap-2">
+            {/* user type dropdown */}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="user-type" className="text-xs font-medium text-gray-500">
+                Type
+              </label>
+              <Select value={userType} onValueChange={(value) => setUserType(value as UserType)} aria-label="User Type">
+                <SelectTrigger id="user-type" className="h-8 text-xs py-1">
+                  <SelectValue placeholder="All" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={USER_TYPES.ALL} className="text-xs">All</SelectItem>
+                  <SelectItem value={USER_TYPES.STUDENT} className="text-xs">Student</SelectItem>
+                  <SelectItem value={USER_TYPES.STAFF} className="text-xs">Staff</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {/* payment status dropdown */}
+            <div className="flex flex-col gap-1">
+              <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">
+                Payment
+              </label>
+              <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)} aria-label="Payment Status">
+                <SelectTrigger id="payment-status" className="h-8 text-xs py-1">
+                  <SelectValue placeholder="All" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={PAYMENT_STATUSES.ALL} className="text-xs">All</SelectItem>
+                  <SelectItem value={PAYMENT_STATUSES.PAID} className="text-xs">Paid</SelectItem>
+                  <SelectItem value={PAYMENT_STATUSES.UNPAID} className="text-xs">Unpaid</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
-          {/* payment status dropdown */}
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="payment-status" className="text-xs font-medium text-gray-500">
-              <span>Payment Status</span>
-            <Select value={paymentStatus} onValueChange={(value) => setPaymentStatus(value as PaymentStatus)} aria-label="Payment Status">
-              <SelectTrigger id="payment-status" className="h-auto min-h-9 w-auto min-w-[120px] text-xs py-1.5 text-gray-700">
+          {/* affiliate status dropdown - full width */}
+          <div className="flex flex-col gap-1">
+            <label htmlFor="affiliate-status" className="text-xs font-medium text-gray-500">
+              Affiliate
+            </label>
+            <Select value={affiliateStatus} onValueChange={(value) => setAffiliateStatus(value as AffiliateStatus)} aria-label="Affiliate Status">
+              <SelectTrigger id="affiliate-status" className="h-8 text-xs py-1">
                 <SelectValue placeholder="All" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={PAYMENT_STATUSES.ALL} className="text-xs">All</SelectItem>
-                <SelectItem value={PAYMENT_STATUSES.PAID} className="text-xs">Paid</SelectItem>
-                <SelectItem value={PAYMENT_STATUSES.UNPAID} className="text-xs">Unpaid</SelectItem>
+                <SelectItem value={AFFILIATE_STATUSES.ALL} className="text-xs">All</SelectItem>
+                <SelectItem value={AFFILIATE_STATUSES.AFFILIATE} className="text-xs">Affiliate</SelectItem>
+                <SelectItem value={AFFILIATE_STATUSES.NON_AFFILIATE} className="text-xs">Non-Affiliate</SelectItem>
               </SelectContent>
             </Select>
-            </label>
           </div>
         </div>
-        <div className="relative mb-3">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+        <div className="relative mb-2">
+          <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 text-gray-400 h-3.5 w-3.5" />
           <Input
-            placeholder="Search name, email, or ID (min 2 chars)..."
-            className="pl-8 text-xs"
+            placeholder="Search (min 2 chars)..."
+            className="pl-7 h-8 text-xs"
             value={searchInput}
             onChange={(e) => handleSearchChange(e.target.value)}
           />
@@ -127,20 +150,20 @@ export default function UserList({
 
         {/* Search status */}
         {searchInput.length > 0 && searchInput.length < 2 && (
-          <p className="text-xs text-amber-600 mb-2">
-            Enter at least 2 characters to search
+          <p className="text-xs text-amber-600 mb-1.5">
+            Min 2 chars
           </p>
         )}
         {isSearching && (
-          <p className="text-xs text-gray-500 mb-2 flex items-center gap-1">
+          <p className="text-xs text-gray-500 mb-1.5 flex items-center gap-1">
             <Loader2 className="h-3 w-3 animate-spin" />
             Searching...
           </p>
         )}
       
         {/* Pagination */}
-        <div className="flex items-center justify-between text-xs">
-        <span className="text-xs font-medium text-gray-500">Total users: {totalCount}</span>
+        <div className="flex items-center justify-between text-xs mt-2">
+        <span className="text-xs font-medium text-gray-500">Total: {totalCount}</span>
        
           <div className="flex items-center gap-1">
             <Button

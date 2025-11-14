@@ -556,6 +556,7 @@ export const user = pgTable(
     currentGrade: integer("current_grade"),
     oneTimePurchases: varchar("one_time_purchases"),
     totalSpent: doublePrecision("total_spent"),
+    isAffiliate: boolean("is_afffiliate").default(false),
   },
   (table) => [
     uniqueIndex("ix_user_email").using(

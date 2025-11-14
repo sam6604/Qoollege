@@ -6,7 +6,7 @@ import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { UserForAdmin } from "@/types/user";
 import { sanitizeUserForAdmin } from "@/lib/utils/data-sanitization";
-import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus, parseUserType, parsePaymentStatus } from "@/types/admin/user-management";
+import { USER_TYPES, PAYMENT_STATUSES, AFFILIATE_STATUSES, UserType, PaymentStatus, AffiliateStatus, parseUserType, parsePaymentStatus, parseAffiliateStatus } from "@/types/admin/user-management";
 
 interface SearchParams {
   search?: string;
@@ -20,7 +20,8 @@ async function getUsersWithCounts(
   page: number = 1,
   pageSize: number = 50,
   userType?: UserType,
-  paymentStatus?: PaymentStatus
+  paymentStatus?: PaymentStatus,
+  affiliateStatus?: AffiliateStatus
 ): Promise<{ users: UserForAdmin[]; totalCount: number }> {
   // Build search conditions for multi-value search (name, email, id)
   const searchConditions = searchTerm
@@ -80,6 +81,21 @@ async function getUsersWithCounts(
     }
   }
 
+  // Affiliate status filtering
+  if (affiliateStatus && affiliateStatus !== AFFILIATE_STATUSES.ALL) {
+    if (affiliateStatus === AFFILIATE_STATUSES.AFFILIATE) {
+      // Users who are affiliates
+      filterConditions.push(
+        eq(schema.user.isAffiliate, true)
+      );
+    } else if (affiliateStatus === AFFILIATE_STATUSES.NON_AFFILIATE) {
+      // Users who are not affiliates
+      filterConditions.push(
+        eq(schema.user.isAffiliate, false)
+      );
+    }
+  }
+
   // Combine all conditions
   const whereConditions: any[] = [];
   if (searchConditions) {
@@ -118,6 +134,7 @@ async function getUsersWithCounts(
         currentGrade: schema.user.currentGrade,
         stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
         isActive: schema.user.isActive,
+        isAffiliate: schema.user.isAffiliate,
         // Aggregated counts using COALESCE to handle nulls
         recommendationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.recommendation.id}), 0)`.as('recommendations_count'),
         ollieConversationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.chatMessage.id}), 0)`.as('ollie_conversations_count'),
@@ -146,7 +163,8 @@ async function getUsersWithCounts(
         schema.user.parentEmail,
         schema.user.currentGrade,
         schema.user.stripeSubscriptionStatus,
-        schema.user.isActive
+        schema.user.isActive,
+        schema.user.isAffiliate
       )
       .orderBy(desc(schema.user.createdAt))
       .limit(pageSize)
@@ -210,13 +228,18 @@ export default async function UsersDashboardServer({
     typeof searchParams.paymentStatus === "string"
       ? parsePaymentStatus(searchParams.paymentStatus)
       : undefined;
+  const affiliateStatus = 
+    typeof searchParams.affiliateStatus === "string"
+      ? parseAffiliateStatus(searchParams.affiliateStatus)
+      : undefined;
 
   const { users, totalCount } = await getUsersWithCounts(
     searchTerm, 
     page, 
     pageSize, 
     userType && userType !== USER_TYPES.ALL ? userType : undefined, 
-    paymentStatus && paymentStatus !== PAYMENT_STATUSES.ALL ? paymentStatus : undefined
+    paymentStatus && paymentStatus !== PAYMENT_STATUSES.ALL ? paymentStatus : undefined,
+    affiliateStatus && affiliateStatus !== AFFILIATE_STATUSES.ALL ? affiliateStatus : undefined
   );
 
   return (
@@ -227,4 +250,5 @@ export default async function UsersDashboardServer({
     />
   );
 }
+
 

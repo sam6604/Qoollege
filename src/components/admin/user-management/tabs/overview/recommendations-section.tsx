@@ -165,18 +165,16 @@ export default function RecommendationsSection({ userId }: RecommendationsSectio
     <Card className="shadow-sm border">
       <CardHeader className="py-2">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 text-blue-600" />
-            College Recommendations&nbsp;
-            {allRecommendationsData?.total_recommendations && (
-              <Badge
-                variant="secondary"
-                className="bg-blue-50 text-blue-700 border-blue-200 text-xs"
-              >
-                {allRecommendationsData.total_recommendations}
-              </Badge>
-            )}
-          </CardTitle>
+        <CardTitle className="text-sm flex items-center gap-2">
+          <GraduationCap className="h-4 w-4 text-blue-600" />
+          College Recommendations&nbsp;
+          <Badge
+            variant="secondary"
+            className="bg-blue-50 text-blue-700 border-blue-200 text-xs"
+          >
+            {allRecommendationsData?.total_recommendations ?? 0}
+          </Badge>
+        </CardTitle>
           <RecommendationsHeaderActions
             userId={userId}
             allRecommendationsData={allRecommendationsData}

@@ -190,6 +190,7 @@ export function UpgradePopup({
   }, [isOpen]);
 
   // Payment completion checker - polls for payment status when we have a session_id
+  // frontend payment verification route
   const checkPaymentCompletion = useCallback(async (sessionId: string) => {
     // Prevent duplicate processing of the same session ID
     if (processedSessionIds.current.has(sessionId)) {
@@ -282,6 +283,7 @@ export function UpgradePopup({
     setLockState({ isLocked: true });
     setPaymentStatus("processing");
 
+    // code for promotekit referral
     try {
       const response = await fetch("/api/embedded-checkout", {
         method: "POST",
@@ -296,9 +298,12 @@ export function UpgradePopup({
           // Email will be fetched from the session on the server side
           // Pass PromoteKit referral if available (parity with onboarding finalize)
           promotekitReferral:
+          // checks if promotekit is loaded and if it is, uses the referral code
+          // if present sends to embedded-checkout route.ts
             typeof window !== "undefined" && (window as any).promotekit_referral
               ? (window as any).promotekit_referral
-              : undefined,
+              // : undefined,
+              : "TestReferral123",
           paymentMode:
             currentPaymentOption === "subscription"
               ? "subscription"

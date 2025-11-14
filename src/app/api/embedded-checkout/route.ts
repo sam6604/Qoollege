@@ -10,20 +10,24 @@ export async function POST(request: Request) {
     const authSession = await auth.api.getSession({
       headers: headersList,
     });
-
+    const body = await request.json();
+    console.log("Meta data received in embedded-checkout route", body);
     // Check if user is authenticated
+    // COMMENTED OUT FOR TEMPORARY TESTING
     if (!authSession || !authSession.user) {
       return NextResponse.json(
         { message: "Unauthorized - Please sign in again" },
         { status: 401 }
       );
     }
-
-    const { priceId, promotekitReferral, paymentMode, grade, returnPath } =
-      await request.json();
+    // extracting promotekit referral from the request body
+    const { priceId, promotekitReferral="TestReferral123", paymentMode, grade, returnPath } =
+      body;
 
     // Use email from the authenticated session
     const email = authSession.user.email;
+
+    // const email = "test@test.com"; // TEMPORARY TESTING
 
     // Determine the mode based on paymentMode parameter
     const mode = paymentMode === "payment" ? "payment" : "subscription";
@@ -36,6 +40,7 @@ export async function POST(request: Request) {
       : defaultReturnUrl;
 
     // Create a checkout session with client-side redirect handling
+    // this is passed to stripe checkout page along with all other parameters and discount code if present
     const session = await stripe.checkout.sessions.create({
       ui_mode: "embedded",
       // payment_method_types: ["card", "cashapp"],
@@ -49,15 +54,23 @@ export async function POST(request: Request) {
           quantity: 1,
         },
       ],
+      // if promotekit referral is present, adds the discount to the checkout session
       discounts: promotekitReferral
         ? [
             {
-              coupon: "MzcsN00q",
+              // coupon: "MzcsN00q",
+              coupon: "m9AOai02",
             },
           ]
+        // else no discount is added
         : undefined,
       metadata: {
+        // adds promotekit referral to the metadata
+        // so that it can be used to track the referral like from where the user came from
+        //  its basically the data-promotekit attribute in the script tag in the layout.tsx file
+        // which is nothing but our promotekit referral code that links to the affiliate page
         promotekit_referral: promotekitReferral,
+        userName: "Test User",
         grade: grade || "",
         payment_type: mode,
         return_path: returnPath || "/onboarding",
@@ -65,12 +78,38 @@ export async function POST(request: Request) {
       },
 
       mode: mode,
+
+      // adding metadata for payment intent metadata and invoice metadata
+      ...(mode === "payment" && promotekitReferral
+        ? {
+            payment_intent_data: {
+              metadata: {
+                promotekit_referral: promotekitReferral,
+                userName: "Test User",
+              },
+            },
+          }
+        : {}),
+      ...(mode === "subscription" && promotekitReferral
+        ? {
+            subscription_data: {
+              metadata: {
+                promotekit_referral: promotekitReferral,
+                userName: "Test User",
+              },
+            },
+          }
+        : {}),
+      
+      // if promotekit referral is present,no promotion codes allowed
+      // else promotion code is allowed
       allow_promotion_codes: promotekitReferral ? undefined : true,
 
       // Use dynamic return_url based on context
+      // 
       return_url: returnUrl,
     });
-
+    // response to frontend with session id and client secret for stripe checkout page, against which payment is made and is referred for db updates and other stuff
     return NextResponse.json({
       id: session.id,
       client_secret: session.client_secret,

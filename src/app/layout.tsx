@@ -39,6 +39,7 @@ export default function RootLayout({
           <Toaster />
           <QueryProvider>{children}</QueryProvider>
           <ThemeToggle />
+          {/* this script tag loads the promotekit script */}
           <Script
             async
             src="https://cdn.promotekit.com/promotekit.js"

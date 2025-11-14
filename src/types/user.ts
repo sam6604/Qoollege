@@ -19,6 +19,7 @@ export interface UserForAdmin {
   email: string;
   roles: string[];
   isActive: boolean;
+  isAffiliate: boolean;
   createdAt: string;
   updatedAt: string;
   // Optional fields commonly used in admin components

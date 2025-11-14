@@ -503,8 +503,10 @@ export const sanitizeUserForAdmin = (user: any) => ({
   currentGrade: toNumber(user.currentGrade),
   stripeSubscriptionStatus: toString(user.stripeSubscriptionStatus),
   isActive: toBoolean(user.isActive),
+  isAffiliate: toBoolean(user.isAffiliate),
   recommendationsCount: toNumber(user.recommendationsCount) ?? 0,
   ollieConversationsCount: toNumber(user.ollieConversationsCount) ?? 0,
   essaySubmissionsCount: toNumber(user.essaySubmissionsCount) ?? 0,
   roles: toStringArray(user.roles),
 });
+
