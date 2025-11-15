@@ -13,6 +13,14 @@ import type { SimpleTask } from "./actions/get-tasks";
 import type { TaskTypeWithCategory } from "./actions/get-task-types";
 import type { CreateDefaultTasksResult } from "./types";
 import TaskboardFormPanel from "@/components/taskboard/taskboard-form-panel";
+import {
+  KanbanBoard,
+  KanbanCard,
+  KanbanCards,
+  KanbanHeader,
+  KanbanProvider,
+} from "@/components/ui/shadcn-io/kanban";
+import { updateTaskStatus } from "./actions/update-task-status";
 
 interface TasksClientProps {
   tasksData: SimpleTask[];
@@ -21,6 +29,12 @@ interface TasksClientProps {
   isPreviewMode?: boolean;
   onUpgradeClick?: () => void;
 }
+
+const STATUS_COLUMNS = [
+  { id: "pending", name: "To Do", color: "#8B5CF6" },
+  { id: "in_progress", name: "In Progress", color: "#F59E0B" },
+  { id: "completed", name: "Completed", color: "#10B981" },
+] as const;
 
 export function TasksClient({
   tasksData,
@@ -32,33 +46,45 @@ export function TasksClient({
   const router = useRouter();
   const [tasks, setTasks] = useState<SimpleTask[]>(tasksData);
   const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
-
-  // Task creation state
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [taskTypes, setTaskTypes] = useState<TaskTypeWithCategory[]>([]);
   const [isLoadingTaskTypes, setIsLoadingTaskTypes] = useState(false);
-
-  // Default tasks state
   const [isCreatingDefaultTasks, setIsCreatingDefaultTasks] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [mouseDownPos, setMouseDownPos] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
 
-  // Sync tasks with prop changes
+  // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
+  // The DndContext component generates different aria-describedby IDs on server vs client
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
   useEffect(() => {
     setTasks(tasksData);
   }, [tasksData]);
 
-  // Group tasks by category
-  const groupedTasks = useMemo(() => {
-    const groups: Record<string, SimpleTask[]> = {};
+  // Prepare columns with task counts
+  const columns = useMemo(() => {
+    const cols = STATUS_COLUMNS.map((col) => ({
+      id: col.id,
+      name: col.name,
+      color: col.color,
+      tasks: tasks.filter((task) => task.status === col.id),
+    }));
+    return cols;
+  }, [tasks]);
 
-    tasks.forEach((task) => {
-      const categoryName = task.task_type?.category?.name || "Uncategorized";
-      if (!groups[categoryName]) {
-        groups[categoryName] = [];
-      }
-      groups[categoryName].push(task);
-    });
+  const kanbanData = useMemo(() => {
+    const data = tasks.map((task) => ({
+      ...task,
+      name: task.title,
+      column: task.status || "pending",
+    }));
 
-    return groups;
+    return data;
   }, [tasks]);
 
   const fetchTaskTypes = useCallback(async () => {
@@ -76,7 +102,6 @@ export function TasksClient({
     }
   }, []);
 
-  // Fetch task types when create task dialog opens
   useEffect(() => {
     if (isCreateTaskOpen) {
       fetchTaskTypes();
@@ -95,81 +120,54 @@ export function TasksClient({
     setIsCreateTaskOpen(true);
   };
 
-  // Get category color for visual distinction
-  const getCategoryColor = (categoryName: string) => {
-    const colors = [
-      "bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-800/50",
-      "bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-800/50",
-      "bg-purple-50 border-purple-200 dark:bg-purple-950/30 dark:border-purple-800/50",
-      "bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-800/50",
-      "bg-pink-50 border-pink-200 dark:bg-pink-950/30 dark:border-pink-800/50",
-      "bg-indigo-50 border-indigo-200 dark:bg-indigo-950/30 dark:border-indigo-800/50",
-    ];
+  const handleKanbanDataChange = async (newData: typeof kanbanData) => {
+    // Find tasks that changed status
+    const updatedTasks = await Promise.all(
+      newData.map((newTask) => {
+        const oldTask = tasks.find((t) => t.id === newTask.id);
+        if (oldTask && oldTask.status !== newTask.column) {
+          updateTaskStatus(newTask.id, newTask.column);
+        }
+        return {
+          ...newTask,
+          status: newTask.column,
+        };
+      })
+    );
 
-    // Simple hash function to consistently assign colors
-    let hash = 0;
-    for (let i = 0; i < categoryName.length; i++) {
-      hash = categoryName.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
-  };
-
-  const getCategoryHeaderColor = (categoryName: string) => {
-    const colors = [
-      "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200",
-      "bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-200",
-      "bg-purple-100 text-purple-800 dark:bg-purple-900/50 dark:text-purple-200",
-      "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200",
-      "bg-pink-100 text-pink-800 dark:bg-pink-900/50 dark:text-pink-200",
-      "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200",
-    ];
-
-    let hash = 0;
-    for (let i = 0; i < categoryName.length; i++) {
-      hash = categoryName.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    return colors[Math.abs(hash) % colors.length];
+    setTasks(updatedTasks);
   };
 
   const handleCreateDefaultTasks = async () => {
     setIsCreatingDefaultTasks(true);
-
-    // Track start time for minimum loading duration
     const startTime = Date.now();
-    const minimumLoadingTime = 5000; // 5 seconds
+    const minimumLoadingTime = 5000;
 
     try {
       const result: CreateDefaultTasksResult = await createDefaultTasks();
 
       if (result.success) {
-        // Calculate remaining time to meet minimum loading duration
         const elapsedTime = Date.now() - startTime;
         const remainingTime = minimumLoadingTime - elapsedTime;
 
         if (remainingTime > 0) {
-          // Wait for the remaining time to complete minimum loading duration
           await new Promise((resolve) => setTimeout(resolve, remainingTime));
         }
-
         toast.success(
           `Created ${result.created_tasks_count} default tasks successfully!`
         );
         router.refresh();
       } else {
-        // Even on error, ensure minimum loading time
         const elapsedTime = Date.now() - startTime;
         const remainingTime = minimumLoadingTime - elapsedTime;
 
         if (remainingTime > 0) {
           await new Promise((resolve) => setTimeout(resolve, remainingTime));
         }
-
         toast.error(result.error || "Failed to create default tasks");
       }
     } catch (error) {
       console.error("Error creating default tasks:", error);
-
-      // Even on error, ensure minimum loading time
       const elapsedTime = Date.now() - startTime;
       const remainingTime = minimumLoadingTime - elapsedTime;
 
@@ -225,59 +223,39 @@ export function TasksClient({
           <div className="max-w-4xl mx-auto px-6">
             {isCreatingDefaultTasks ? (
               <div className="relative flex flex-col items-center justify-center py-20 min-h-[60vh]">
-                {/* Animated background elements */}
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                  <div className="absolute -top-40 -left-40 w-80 h-80 bg-gradient-to-br from-blue-400/20 to-purple-600/20 rounded-full blur-3xl animate-pulse"></div>
-                  <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-gradient-to-br from-indigo-400/20 to-pink-600/20 rounded-full blur-3xl animate-pulse delay-1000"></div>
-                  <div className="absolute top-20 right-20 w-32 h-32 bg-gradient-to-br from-yellow-400/30 to-orange-600/30 rounded-full blur-2xl animate-bounce delay-500"></div>
-
-                  {/* Edge fade effects */}
-                  <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white via-white/80 to-transparent"></div>
-                  <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-white via-white/80 to-transparent"></div>
-                  <div className="absolute inset-y-0 left-0 w-20 bg-gradient-to-r from-white via-white/80 to-transparent"></div>
-                  <div className="absolute inset-y-0 right-0 w-20 bg-gradient-to-l from-white via-white/80 to-transparent"></div>
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-r from-primary/10 to-primary/5 rounded-full blur-3xl animate-pulse"></div>
                 </div>
 
-                {/* Main content */}
-                <div className="relative z-10 flex flex-col items-center">
-                  {/* Loader with glowing effect */}
-                  <div className="relative">
-                    <div className="absolute inset-0 animate-ping bg-blue-400/30 rounded-full blur-xl scale-150"></div>
-                    <OllieLoader
-                      className="relative z-10 drop-shadow-2xl"
-                      showBorder={false}
-                    />
+                <div className="relative z-10 flex flex-col items-center max-w-md">
+                  <div className="relative mb-8">
+                    <div className="absolute inset-0 bg-primary/20 rounded-full blur-xl animate-pulse"></div>
+                    <OllieLoader className="relative z-10" showBorder={false} />
                   </div>
 
-                  {/* Animated text */}
-                  <div className="mt-12 text-center space-y-4">
-                    <h2 className="text-2xl md:text-3xl font-black bg-gradient-to-r from-blue-600 via-purple-600 to-indigo-600 bg-clip-text text-transparent animate-pulse">
-                      ✨ Creating Magic ✨
+                  <div className="text-center space-y-3">
+                    <h2 className="text-2xl font-bold text-foreground">
+                      Ollie is creating your tasks
                     </h2>
-                    <p className="text-lg font-semibold text-gray-700 animate-bounce delay-300">
-                      Crafting your personalized college journey...
-                    </p>
-                    <p className="text-sm text-gray-500 animate-pulse delay-700">
-                      🚀 Initializing essential tasks • Building your success
-                      roadmap
+                    <p className="text-muted-foreground">
+                      Analyzing your profile and tailoring suggestions just for
+                      you
                     </p>
                   </div>
 
-                  {/* Progress dots */}
                   <div className="flex space-x-2 mt-8">
-                    <div className="w-3 h-3 bg-blue-500 rounded-full animate-bounce"></div>
-                    <div className="w-3 h-3 bg-purple-500 rounded-full animate-bounce delay-150"></div>
-                    <div className="w-3 h-3 bg-indigo-500 rounded-full animate-bounce delay-300"></div>
+                    <div className="w-2 h-2 bg-primary rounded-full animate-bounce"></div>
+                    <div className="w-2 h-2 bg-primary rounded-full animate-bounce delay-150"></div>
+                    <div className="w-2 h-2 bg-primary rounded-full animate-bounce delay-300"></div>
                   </div>
                 </div>
               </div>
             ) : isLinked ? (
-              // Read-only empty state for linked users
               <div className="text-center py-12">
-                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <Sparkles className="h-10 w-10 text-gray-400" />
+                <div className="w-20 h-20 bg-muted rounded-full flex items-center justify-center mx-auto mb-6">
+                  <Sparkles className="h-10 w-10 text-muted-foreground" />
                 </div>
-                <h2 className="text-2xl font-bold mb-3 text-gray-900">
+                <h2 className="text-2xl font-bold mb-3 text-foreground">
                   No Tasks Yet
                 </h2>
                 <p className="text-lg text-muted-foreground leading-relaxed max-w-md mx-auto">
@@ -287,111 +265,106 @@ export function TasksClient({
               </div>
             ) : (
               <>
-                <div className="text-center mb-8">
-                  <h2 className="text-2xl font-bold mb-3 text-gray-900">
-                    Get Started with Your College Journey
+                <div className="text-center mb-12">
+                  <h2 className="text-3xl font-bold mb-4 text-foreground">
+                    Ready to get organized?
                   </h2>
-                  <p className="text-lg text-muted-foreground leading-relaxed">
-                    Choose how you'd like to begin organizing your college
-                    preparation tasks
+                  <p className="text-base text-muted-foreground max-w-lg mx-auto">
+                    Start managing your college application journey with
+                    personalized tasks
                   </p>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* Default Tasks Section */}
-                  <div className="bg-gradient-to-br from-blue-50 to-indigo-100 rounded-xl border-2 border-blue-200 p-8 text-center relative overflow-hidden">
-                    <div className="relative z-10">
-                      <div className="w-16 h-16 bg-blue-500 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Sparkles className="h-8 w-8 text-white" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
+                  {/* AI Suggestions Card */}
+                  <div className="group relative bg-card hover:bg-accent/5 rounded-2xl border border-border hover:border-primary/30 p-10 text-center transition-all duration-300 hover:shadow-lg">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                    <div className="relative z-10 flex flex-col items-center">
+                      <div className="w-20 h-20 bg-primary/10 group-hover:bg-primary/20 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110">
+                        <Sparkles className="h-10 w-10 text-primary" />
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-blue-900">
-                        Start with Default Tasks
+
+                      <h3 className="text-xl font-semibold mb-3 text-foreground">
+                        AI-Powered Suggestions
                       </h3>
-                      <p className="text-blue-700 mb-6 leading-relaxed">
-                        Get a comprehensive college prep checklist with
-                        essential tasks covering academics, testing,
-                        applications, and more.
+
+                      <p className="text-sm text-muted-foreground mb-8 leading-relaxed max-w-xs">
+                        Let Ollie analyze your profile and create personalized
+                        tasks tailored to your goals
                       </p>
+
                       {!isPreviewMode ? (
                         <Button
-                          onClick={() => {
-                            handleCreateDefaultTasks();
-                          }}
-                          className="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
+                          onClick={handleCreateDefaultTasks}
                           size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
                         >
-                          <>
-                            <Sparkles className="h-5 w-5" />
-                            Create Default Tasks
-                          </>
+                          <Sparkles className="h-4 w-4" />
+                          Ask Ollie
                         </Button>
                       ) : (
                         <Button
                           onClick={onUpgradeClick}
-                          className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
                           size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
                         >
-                          <>
-                            <Sparkles className="h-5 w-5" />
-                            Upgrade to Create Tasks
-                          </>
+                          <Sparkles className="h-4 w-4" />
+                          Upgrade to Use AI
                         </Button>
                       )}
                     </div>
-                    <div className="absolute top-4 right-4 opacity-20">
-                      <div className="text-6xl">🎓</div>
-                    </div>
                   </div>
 
-                  {/* Custom Tasks Section */}
-                  <div className="bg-gradient-to-br from-gray-50 to-slate-100 rounded-xl border-2 border-gray-200 p-8 text-center relative overflow-hidden">
-                    <div className="relative z-10">
-                      <div className="w-16 h-16 bg-gray-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <Plus className="h-8 w-8 text-white" />
+                  {/* Manual Creation Card */}
+                  <div className="group relative bg-card hover:bg-accent/5 rounded-2xl border border-border hover:border-primary/30 p-10 text-center transition-all duration-300 hover:shadow-lg">
+                    <div className="absolute inset-0 bg-gradient-to-br from-muted/30 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+
+                    <div className="relative z-10 flex flex-col items-center">
+                      <div className="w-20 h-20 bg-muted group-hover:bg-muted/80 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110">
+                        <Plus className="h-10 w-10 text-foreground" />
                       </div>
-                      <h3 className="text-xl font-bold mb-3 text-gray-900">
-                        Create Custom Task
+
+                      <h3 className="text-xl font-semibold mb-3 text-foreground">
+                        Create Manually
                       </h3>
-                      <p className="text-gray-700 mb-6 leading-relaxed">
-                        Start from scratch with your own personalized tasks.
-                        Perfect for unique goals and specific requirements.
+
+                      <p className="text-sm text-muted-foreground mb-8 leading-relaxed max-w-xs">
+                        Build your task list from scratch with complete control
+                        over every detail
                       </p>
-                      <div className="flex items-end h-[52px]">
-                        {!isPreviewMode ? (
-                          <Button
-                            onClick={() => {
-                              setSelectedTask(null);
-                              setIsCreateTaskOpen(true);
-                            }}
-                            variant="outline"
-                            className="border-gray-300 text-gray-700 hover:bg-gray-100 font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                            size="lg"
-                          >
-                            <Plus className="h-5 w-5" />
-                            Create Your First Task
-                          </Button>
-                        ) : (
-                          <Button
-                            onClick={onUpgradeClick}
-                            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold px-6 py-3 rounded-lg flex items-center gap-2 mx-auto"
-                            size="lg"
-                          >
-                            <Plus className="h-5 w-5" />
-                            Upgrade to Create Tasks
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="absolute top-4 right-4 opacity-20">
-                      <div className="text-6xl">✏️</div>
+
+                      {!isPreviewMode ? (
+                        <Button
+                          onClick={() => {
+                            setSelectedTask(null);
+                            setIsCreateTaskOpen(true);
+                          }}
+                          variant="outline"
+                          size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Create Task
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={onUpgradeClick}
+                          size="lg"
+                          className="w-full max-w-xs group-hover:shadow-md transition-shadow"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Upgrade to Create
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="text-center mt-8">
+                <div className="text-center mt-12">
                   <p className="text-sm text-muted-foreground">
-                    Don't worry, you can always create custom tasks later and
-                    mix both approaches!
+                    💡 Tip: You can always switch between AI suggestions and
+                    manual creation
                   </p>
                 </div>
               </>
@@ -399,51 +372,101 @@ export function TasksClient({
           </div>
         </div>
       ) : (
-        <div className="space-y-0 h-[calc(100vh-14.5rem)] overflow-hidden">
-          <div className="overflow-x-auto h-full">
-            <div
-              className="flex gap-6 min-w-max pb-4 h-full"
-              style={{ minWidth: "fit-content" }}
+        <div className="h-[calc(100vh-14.5rem)] overflow-hidden">
+          {!isMounted ? (
+            <div className="flex items-center justify-center h-full">
+              <div className="text-muted-foreground">
+                Loading kanban board...
+              </div>
+            </div>
+          ) : (
+            <KanbanProvider
+              columns={columns}
+              data={kanbanData}
+              onDataChange={handleKanbanDataChange}
             >
-              {Object.entries(groupedTasks).map(([categoryName, tasks]) => (
-                <div
-                  key={categoryName}
-                  className={`flex flex-col rounded-lg border-2 ${getCategoryColor(categoryName)} w-80 flex-shrink-0 h-full`}
-                >
-                  <div
-                    className={`px-4 py-3 rounded-t-lg ${getCategoryHeaderColor(categoryName)} flex-shrink-0`}
-                  >
-                    <h3 className="font-semibold text-sm uppercase tracking-wide">
-                      {categoryName}
-                    </h3>
-                    <p className="text-xs opacity-75 mt-1">
-                      {tasks.length} task{tasks.length !== 1 ? "s" : ""}
-                    </p>
-                  </div>
-                  <div className="flex-1 p-4 space-y-3 overflow-y-auto min-h-0">
-                    {tasks.map((task) => (
-                      <div key={task.id} className="relative">
-                        <TaskCard
-                          task={task}
-                          onClick={() => {
-                            handleTaskClick(task);
+              {(column) => (
+                <KanbanBoard id={column.id} key={column.id}>
+                  <KanbanHeader>
+                    <div
+                      className="flex items-center justify-between w-full px-4 py-3 rounded-lg"
+                      style={{
+                        backgroundColor: `${column.color}15`, // 15 = ~8% opacity
+                      }}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div
+                          className="h-2 w-2 rounded-full"
+                          style={{
+                            backgroundColor: column.color,
                           }}
                         />
-
-                        {isPreviewMode && (
-                          <div className="absolute inset-0 bg-white/50 backdrop-blur-[1px] rounded-lg flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 cursor-pointer">
-                            <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-medium shadow-lg">
-                              🔒 Upgrade to interact
-                            </div>
-                          </div>
-                        )}
+                        <span
+                          className="font-semibold text-sm uppercase tracking-wide"
+                          style={{
+                            color: column.color,
+                          }}
+                        >
+                          {column.name}
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                      <span
+                        className="text-xs font-medium"
+                        style={{
+                          color: column.color,
+                          opacity: 0.7,
+                        }}
+                      >
+                        {column.tasks?.length || 0} task
+                        {column.tasks?.length !== 1 ? "s" : ""}
+                      </span>
+                    </div>
+                  </KanbanHeader>
+                  <KanbanCards id={column.id}>
+                    {(task: any) => (
+                      <KanbanCard
+                        column={task.column}
+                        id={task.id}
+                        key={task.id}
+                        name={task.name}
+                      >
+                        <div
+                          className="relative cursor-pointer"
+                          onMouseDown={(e) => {
+                            setMouseDownPos({ x: e.clientX, y: e.clientY });
+                          }}
+                          onMouseUp={(e) => {
+                            if (mouseDownPos) {
+                              const deltaX = Math.abs(
+                                e.clientX - mouseDownPos.x
+                              );
+                              const deltaY = Math.abs(
+                                e.clientY - mouseDownPos.y
+                              );
+                              // If mouse moved less than 5px, treat it as a click
+                              if (deltaX < 5 && deltaY < 5) {
+                                handleTaskClick(task);
+                              }
+                              setMouseDownPos(null);
+                            }
+                          }}
+                        >
+                          <TaskCard task={task} />
+                          {isPreviewMode && (
+                            <div className="absolute inset-0 bg-background/50 backdrop-blur-[1px] rounded-lg flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity duration-200 cursor-pointer">
+                              <div className="bg-primary text-primary-foreground px-3 py-1 rounded-full text-xs font-medium shadow-lg">
+                                🔒 Upgrade to interact
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </KanbanCard>
+                    )}
+                  </KanbanCards>
+                </KanbanBoard>
+              )}
+            </KanbanProvider>
+          )}
         </div>
       )}
 
@@ -453,7 +476,6 @@ export function TasksClient({
         setOpen={(open) => {
           setIsCreateTaskOpen(open);
           if (!open) {
-            // Clear selected task when panel closes
             setSelectedTask(null);
           }
         }}
