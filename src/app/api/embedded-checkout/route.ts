@@ -13,7 +13,6 @@ export async function POST(request: Request) {
     const body = await request.json();
     console.log("Meta data received in embedded-checkout route", body);
     // Check if user is authenticated
-    // COMMENTED OUT FOR TEMPORARY TESTING
     if (!authSession || !authSession.user) {
       return NextResponse.json(
         { message: "Unauthorized - Please sign in again" },

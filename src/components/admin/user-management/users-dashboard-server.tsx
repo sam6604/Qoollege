@@ -7,6 +7,8 @@ import { headers } from "next/headers";
 import { UserForAdmin } from "@/types/user";
 import { sanitizeUserForAdmin } from "@/lib/utils/data-sanitization";
 import { USER_TYPES, PAYMENT_STATUSES, AFFILIATE_STATUSES, UserType, PaymentStatus, AffiliateStatus, parseUserType, parsePaymentStatus, parseAffiliateStatus } from "@/types/admin/user-management";
+import { toast } from "react-hot-toast";
+import { redirect } from "next/navigation";
 
 interface SearchParams {
   search?: string;
@@ -191,24 +193,24 @@ export default async function UsersDashboardServer({
   
 
   // ROLE-BASED ACCESS CONTROL
-  // Ensure only admins / superusers can access this server component
-  const extractRoles = (r: any) => {
-    if (!r) return [];
-    if (Array.isArray(r)) {
-      // roles might be array of strings or array of objects { role: string }
-      return r.map((role: any) => (typeof role === 'string' ? role : role?.role)).filter(Boolean);
-    }
-    // single role value
-    return [typeof r === 'string' ? r : r?.role].filter(Boolean);
-  };
+  // Ensure only staff / superusers can access this server component
+  const currentUserRoles = userData?.roles?.map((role: { role: string }) => role.role);
 
-  const currentUserRoles = extractRoles(userData?.roles);
-  const allowedRoles = ['ADMIN', 'SUPERUSER'];
-  const isAuthorized = currentUserRoles.some((role) => allowedRoles.includes(role));
+  // const allowedRoles = ['STAFF', 'SUPERUSER'];
+  // const isAuthorized = currentUserRoles.some((role) => allowedRoles.includes(role));
+  const isAuthorized = currentUserRoles?.some((role: string) => role === 'STAFF' || role === 'SUPERUSER');
 
   if (!isAuthorized) {
-    // Throwing prevents rendering; you may replace with a proper error component or redirect as needed
-    throw new Error("Unauthorized access to admin dashboard");
+    // // Throwing prevents rendering; you may replace with a proper error component or redirect as needed
+    // throw new Error("Unauthorized access to admin dashboard");
+    // redirect to home page with a toast message of unauthorized access
+    return (
+      <div className="flex flex-col items-center justify-center py-24">
+        <h1 className="text-2xl font-semibold text-red-600">Unauthorized Access</h1>
+        <p className="mt-2">You do not have permission to view this page.</p>
+      </div>
+    );
+    
   }
 
   // Extract search params

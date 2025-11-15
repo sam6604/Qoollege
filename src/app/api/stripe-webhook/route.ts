@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
               
               if (subscriptionId) {
                 const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-                
+                const sessionsLimit = 10;
                 // Check subscription metadata
                 if (subscription.metadata?.promotekit_referral) {
                   promotekitReferralFound = true;
@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
                   // List checkout sessions for this customer and find the one that created this subscription
                   const sessions = await stripe.checkout.sessions.list({
                     customer: stripeCustomerId,
-                    limit: 10, // Get more sessions to find the right one
+                    limit: sessionsLimit, // Get more sessions to find the right one
                   });
                   
                   // Find the session that created this subscription
@@ -255,7 +255,6 @@ export async function POST(req: NextRequest) {
               } catch(e) {
                 console.error("Failed to update isAffiliate:", e);
               }
-              console.log("Updated user isAffiliate to true");
             }
           }
 
