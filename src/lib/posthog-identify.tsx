@@ -6,15 +6,17 @@ import posthog from "posthog-js";
 import { tryCatch } from "@/lib/try-catch";
 import { authClient } from "@/lib/auth-client";
 
+const POSTHOG_IDENTIFIED_KEY = "posthog_identified_user_id";
+
 export function PostHogIdentifySession() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const hasIdentifiedRef = useRef(false);
 
   useEffect(() => {
-    const identifyUser = async () => {
-      // Prevent multiple identifications
-      if (hasIdentifiedRef.current) return;
+    const identifyUser = async (force = false) => {
+      // Prevent multiple identifications in the same render cycle
+      if (hasIdentifiedRef.current && !force) return;
 
       // Check if PostHog is loaded
       if (typeof window === "undefined" || !posthog) return;
@@ -24,6 +26,21 @@ export function PostHogIdentifySession() {
       if (!session?.data?.user) return;
 
       const user = session.data.user;
+
+      // Check if we've already identified this user
+      // This prevents calling identify on every page navigation
+      const lastIdentifiedUserId = localStorage.getItem(POSTHOG_IDENTIFIED_KEY);
+      
+      // If a different user is logged in, clear the stored ID
+      if (lastIdentifiedUserId && lastIdentifiedUserId !== user.id) {
+        localStorage.removeItem(POSTHOG_IDENTIFIED_KEY);
+      }
+      
+      // Skip identification if we've already identified this user (unless forced)
+      if (!force && lastIdentifiedUserId === user.id) {
+        hasIdentifiedRef.current = true;
+        return;
+      }
 
       // Identify user with PostHog
       const { error } = await tryCatch(
@@ -40,6 +57,8 @@ export function PostHogIdentifySession() {
       if (error) {
         console.error("Failed to identify user with PostHog:", error);
       } else {
+        // Store the user ID in localStorage to track that we've identified them
+        localStorage.setItem(POSTHOG_IDENTIFIED_KEY, user.id);
         hasIdentifiedRef.current = true;
       }
     };
@@ -48,17 +67,18 @@ export function PostHogIdentifySession() {
     const isNewUser = searchParams.get("isNewUser") === "true";
 
     if (isNewUser) {
-      // Identify new user and clean up query parameter
-      identifyUser().then(() => {
+      // Force identify new user (even if already identified) and clean up query parameter
+      identifyUser(true).then(() => {
         // Clean up query parameter after identifying
         const url = new URL(window.location.href);
         url.searchParams.delete("isNewUser");
         router.replace(url.pathname + url.search, { scroll: false });
       });
+    } else {
+      // For existing logged-in users, identify them once per browser session
+      // This handles the case when a user opens their browser with an active session
+      identifyUser(false);
     }
-    // Note: We don't identify on every page load for existing users
-    // Identification happens in the login form after successful login
-    // This component only handles the isNewUser case for signups/OAuth
   }, [searchParams, router]);
 
   return null; // This component doesn't render any UI
