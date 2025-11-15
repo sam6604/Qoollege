@@ -185,7 +185,7 @@ export default async function UsersDashboardServer({
   };
 
   const currentUserRoles = extractRoles(userData?.roles);
-  const allowedRoles = ['ADMIN', 'SUPERUSER'];
+  const allowedRoles = ['STAFF', 'SUPERUSER'];  
   const isAuthorized = currentUserRoles.some((role) => allowedRoles.includes(role));
 
   if (!isAuthorized) {
