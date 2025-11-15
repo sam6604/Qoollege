@@ -1,11 +1,29 @@
 import TestInterface from "@/components/test-prep/TestInterface";
 import { getTestSession } from "@/lib/actions/test-prep";
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 async function TestData({ testId }: { testId: string }) {
   try {
+    // Check if this is a practice test - if so, redirect to practice route
+    const [test] = await db
+      .select({ config: schema.tests.config })
+      .from(schema.tests)
+      .where(eq(schema.tests.id, testId))
+      .limit(1);
+    
+    if (test) {
+      const config = test.config as any;
+      if (config?.isPracticeMode === true) {
+        redirect(`/test-prep/practice/${testId}`);
+      }
+    }
+    
     const sessionData = await getTestSession(testId);
 
     // Redirect to results if test already completed or expired
@@ -16,7 +34,11 @@ async function TestData({ testId }: { testId: string }) {
       redirect(`/test-prep/${testId}/results`);
     }
 
-    return <TestInterface testId={testId} initialSessionData={sessionData} />;
+    return (
+      <ErrorBoundary resetKeys={[testId]}>
+        <TestInterface testId={testId} initialSessionData={sessionData} />
+      </ErrorBoundary>
+    );
   } catch (error) {
     // Don't show error for Next.js redirects
     if (error instanceof Error && error.message === "NEXT_REDIRECT") {

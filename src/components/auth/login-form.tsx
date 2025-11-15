@@ -30,6 +30,7 @@ import {
 import { loginSchema, LoginFormValues } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
 import posthog from "posthog-js";
+import { tryCatch } from "@/lib/try-catch";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
@@ -40,6 +41,7 @@ export function LoginForm() {
   // Check if user is coming from an invitation
   const fromInvitation = searchParams.get("from") === "invitation";
   const inviterName = searchParams.get("inviter");
+  const isNewUser = searchParams.get("isNewUser") === "true";
 
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -65,6 +67,28 @@ export function LoginForm() {
         return;
       }
 
+      // Get session to identify user with PostHog
+      const session = await authClient.getSession();
+      if (session?.data?.user) {
+        const user = session.data.user;
+        // Identify user with PostHog after successful login
+        if (typeof window !== "undefined" && posthog) {
+          const { error } = await tryCatch(
+            Promise.resolve(
+              posthog.identify(user.id, {
+                email: user.email,
+                name: user.name || undefined,
+                firstName: (user as any).firstName || undefined,
+                lastName: (user as any).lastName || undefined,
+              })
+            )
+          );
+          if (error) {
+            console.error("Failed to identify user with PostHog:", error);
+          }
+        }
+      }
+
       // Show appropriate success message
       if (fromInvitation && inviterName) {
         toast.success(
@@ -74,8 +98,9 @@ export function LoginForm() {
         toast.success("You have been logged in successfully.");
       }
 
-      // Redirect to dashboard or home page
-      router.push("/");
+      // Clean up query params before redirecting
+      const redirectUrl = isNewUser ? "/?isNewUser=true" : "/";
+      router.push(redirectUrl);
     } catch (error) {
       console.error("Login error:", error);
       const errorMessage = "An unexpected error occurred. Please try again.";

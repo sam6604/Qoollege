@@ -27,7 +27,7 @@ export default function SettingsContent({ userData }: SettingsContentProps) {
   }, [userData]);
 
   const handleSubmit = (data: PersonalInfo) => {
-    console.log("Form submitted:", data);
+    // Form submission handled by child components
   };
 
   return (

@@ -28,8 +28,19 @@ export interface TestPublic {
 }
 
 function calculateQuestionCount(isActive: boolean, subject: Subject): number {
-  // Business logic: 10 questions for active users, 5 for inactive
-  return isActive ? 10 : 5;
+  if (isActive) {
+    // Real SAT numbers for paid users
+    if (subject === "ebrw") {
+      return 54;
+    }
+    if (subject === "math") {
+      return 44;
+    }
+    return 10; // fallback for unexpected subjects
+  } else {
+    // Free users: 10 questions per subject
+    return 10;
+  }
 }
 
 function calculateDuration(
@@ -55,9 +66,9 @@ function calculateDuration(
 }
 
 function validateSubjects(subjects?: Subject[]): Subject[] {
-  // Default to both subjects if none provided
+  // Require users to explicitly select subjects
   if (!subjects || subjects.length === 0) {
-    return ["ebrw", "math"];
+    throw new Error("Please select at least one subject (EBRW or Math)");
   }
 
   // Validate that subjects are valid
@@ -106,7 +117,8 @@ export async function createTest(
     }
 
     const user = userData[0];
-    const isActive = user.isActive || false;
+    // Check subscription status via Stripe (not isActive field)
+    const isActive = user.stripeSubscriptionStatus === "active";
 
     // Check test creation limit for non-paid users
     if (!isActive) {

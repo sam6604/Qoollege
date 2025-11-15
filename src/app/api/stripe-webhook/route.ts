@@ -67,10 +67,6 @@ export async function POST(req: NextRequest) {
                 updatedAt: new Date().toISOString(),
               })
               .where(eq(schema.user.id, user.id));
-
-            console.log(
-              `Updated user ${user.email} - subscription payment succeeded`
-            );
           }
           // check if promotekit_referral is present in invoice metadata if yes update isAffiliate to true
           // This serves as a backup handler to ensure affiliate tracking is accurate for recurring payments
@@ -162,8 +158,6 @@ export async function POST(req: NextRequest) {
               updatedAt: new Date().toISOString(),
             })
             .where(eq(schema.user.id, user.id));
-
-          console.log(`Updated user ${user.email} - subscription canceled`);
         }
         break;
       }
@@ -295,10 +289,6 @@ export async function POST(req: NextRequest) {
                 updatedAt: new Date().toISOString(),
               })
               .where(eq(schema.user.id, user.id));
-
-            console.log(
-              `Updated user ${user.email} - payment intent succeeded`
-            );
           }
           // check if promotekit_referral is present in payment intent metadata if yes update isAffiliate to true
           // This serves as a backup handler to ensure affiliate tracking is accurate

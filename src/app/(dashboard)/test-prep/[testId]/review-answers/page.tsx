@@ -4,6 +4,7 @@ import AnswerReviewInterface from "@/components/test-prep/AnswerReviewInterface"
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent } from "@/components/ui/card";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
+import { ErrorBoundary } from "@/components/ui/error-boundary";
 
 function ReviewLoadingSkeleton() {
   return (
@@ -50,7 +51,9 @@ async function ReviewContent({ testId }: { testId: string }) {
     const reviewData = await getReviewData(testId);
 
     return (
-      <AnswerReviewInterface testId={testId} initialReviewData={reviewData} />
+      <ErrorBoundary resetKeys={[testId]}>
+        <AnswerReviewInterface testId={testId} initialReviewData={reviewData} />
+      </ErrorBoundary>
     );
   } catch (error: any) {
     // Re-throw redirect errors to let Next.js handle them

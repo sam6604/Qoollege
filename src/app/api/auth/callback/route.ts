@@ -28,7 +28,8 @@ export async function GET(request: NextRequest) {
       });
 
       // If no role exists, this is likely a new OAuth signup
-      if (!existingRole) {
+      const isNewUser = !existingRole;
+      if (isNewUser) {
         await handlePostSignup({
           userId: user.id,
           email: user.email,
@@ -36,9 +37,16 @@ export async function GET(request: NextRequest) {
           name: user.name || undefined,
         });
       }
+
+      // Redirect to home page with isNewUser flag if it's a new user
+      const redirectUrl = new URL("/", request.url);
+      if (isNewUser) {
+        redirectUrl.searchParams.set("isNewUser", "true");
+      }
+      return NextResponse.redirect(redirectUrl);
     }
 
-    // Redirect to home page
+    // Redirect to home page if no session
     return NextResponse.redirect(new URL("/", request.url));
   } catch (error) {
     console.error("Error in OAuth callback:", error);

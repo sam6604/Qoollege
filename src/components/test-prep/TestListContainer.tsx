@@ -181,7 +181,6 @@ export default function TestListContainer() {
   useEffect(() => {
     if (!allTests || allTests.length === 0) return;
     const expired = allTests.filter((t: TestWithUserData) => isTestExpired(t));
-    console.log("expired", expired);
     if (expired.length === 0) return;
 
     let cancelled = false;
@@ -354,7 +353,7 @@ export default function TestListContainer() {
 
           {/* Instructions and shortcuts */}
           <div className="space-y-3">
-            <InstructionsContent />
+            <InstructionsContent testMode="timed" />
             <div className="rounded-md border p-3">
               <div className="flex items-center gap-2 text-sm font-medium mb-2">
                 <Keyboard className="h-4 w-4" /> Shortcuts

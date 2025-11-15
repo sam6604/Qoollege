@@ -85,7 +85,7 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
               {adminNavigationItems.map((item) => {
                 // Hide certain routes for non-superusers
                 if (
-                  (item.href === "/admin/access-management" ||
+                  (item.href === "/admin/user-management" ||
                     item.href === "/admin/interests" ||
                     item.href === "/admin/recommendations" ||
                     item.href === "/admin/playground") &&

@@ -8,6 +8,7 @@ import NextTopLoader from "nextjs-toploader";
 import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
 import ThemeToggle from "@/components/ui/theme-toggle";
+import { Suspense } from "react";
 
 const figtree = Inter({
   subsets: ["latin"],
@@ -35,7 +36,9 @@ export default function RootLayout({
         <body className={figtree.className}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
 
-          {/* <PostHogIdentifySession /> */}
+          <Suspense fallback={null}>
+            <PostHogIdentifySession />
+          </Suspense>
           <Toaster />
           <QueryProvider>{children}</QueryProvider>
           <ThemeToggle />

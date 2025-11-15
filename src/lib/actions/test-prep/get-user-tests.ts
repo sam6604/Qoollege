@@ -27,6 +27,8 @@ export interface TestWithUserData {
   final_score: number | null;
   started_at: string | null;
   finished_at: string | null;
+  is_practice_mode?: boolean; // NEW: indicates if this is a practice test
+  practice_status?: "not_started" | "in_progress" | "completed"; // NEW: practice-specific status
 }
 
 export interface TestsWithUserDataPublic {
@@ -112,30 +114,71 @@ export async function getUserTests({
       // Extract subjects from config
       const config = test.config as any;
       const subjects = config?.subjects || [];
+      const isPracticeMode = config?.isPracticeMode === true;
+
+      // For practice tests, check practice session status
+      let practiceStatus: "not_started" | "in_progress" | "completed" | undefined;
+      if (isPracticeMode) {
+        const [practiceSession] = await db
+          .select()
+          .from(schema.practiceSessions)
+          .where(eq(schema.practiceSessions.id, test.id))
+          .limit(1);
+        
+        if (practiceSession) {
+          if (practiceSession.completedAt) {
+            practiceStatus = "completed";
+          } else if (practiceSession.questionsServed > 0) {
+            practiceStatus = "in_progress";
+          } else {
+            practiceStatus = "not_started";
+          }
+        } else {
+          practiceStatus = "not_started";
+        }
+      }
 
       // Calculate total questions from config
       let totalQuestions = config?.number_of_questions || 0;
-      if (Array.isArray(subjects) && subjects.length > 0) {
+      if (isPracticeMode) {
+        // For practice mode, use maxQuestions from config
+        totalQuestions = config?.maxQuestions || 0;
+      } else if (Array.isArray(subjects) && subjects.length > 0) {
         totalQuestions = totalQuestions * subjects.length;
       }
 
       // Count answered questions for this test
-      const answeredCountResult = await db
-        .select({ count: count() })
-        .from(schema.testResponses)
-        .where(
-          and(
-            eq(schema.testResponses.userId, userId),
-            eq(schema.testResponses.testId, test.id),
-            sql`${schema.testResponses.response} IS NOT NULL`
-          )
-        );
+      let answeredQuestions = 0;
+      if (isPracticeMode) {
+        // For practice tests, count from practiceQuestionDetails
+        const answeredCountResult = await db
+          .select({ count: count() })
+          .from(schema.practiceQuestionDetails)
+          .where(
+            and(
+              eq(schema.practiceQuestionDetails.practiceSessionId, test.id),
+              sql`${schema.practiceQuestionDetails.userAnswer} IS NOT NULL`
+            )
+          );
+        answeredQuestions = answeredCountResult[0]?.count || 0;
+      } else {
+        // For timed tests, count from testResponses
+        const answeredCountResult = await db
+          .select({ count: count() })
+          .from(schema.testResponses)
+          .where(
+            and(
+              eq(schema.testResponses.userId, userId),
+              eq(schema.testResponses.testId, test.id),
+              sql`${schema.testResponses.response} IS NOT NULL`
+            )
+          );
+        answeredQuestions = answeredCountResult[0]?.count || 0;
+      }
 
-      const answeredQuestions = answeredCountResult[0]?.count || 0;
-
-      // Check for test expiry if in progress
+      // Check for test expiry if in progress (only for timed tests)
       let effectiveStatus = test.userTestStatus || "NOT_STARTED";
-      if (effectiveStatus === "IN_PROGRESS" && test.userTestStartedAt) {
+      if (!isPracticeMode && effectiveStatus === "IN_PROGRESS" && test.userTestStartedAt) {
         const startedAt = new Date(test.userTestStartedAt);
         const now = new Date();
         const elapsedSeconds = Math.floor(
@@ -164,6 +207,11 @@ export async function getUserTests({
         }
       }
 
+      // For practice tests, use practice status
+      if (isPracticeMode && practiceStatus) {
+        effectiveStatus = practiceStatus.toUpperCase().replace("-", "_") as any;
+      }
+
       processedTests.push({
         id: test.id,
         test_type: test.testType,
@@ -177,6 +225,8 @@ export async function getUserTests({
         final_score: test.userTestFinalScore,
         started_at: test.userTestStartedAt,
         finished_at: test.userTestFinishedAt,
+        is_practice_mode: isPracticeMode,
+        practice_status: practiceStatus,
       });
     }
 

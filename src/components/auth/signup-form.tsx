@@ -133,8 +133,8 @@ export function SignUpForm() {
     onSuccess: () => {
       toast.success("Your account has been created successfully!");
 
-      // Redirect to the sign-in page
-      router.push("/sign-in");
+      // Redirect to the sign-in page with isNewUser flag
+      router.push("/sign-in?isNewUser=true");
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -171,7 +171,8 @@ export function SignUpForm() {
       return;
     }
 
-    if (parentEmailInput === getValues("email")) {
+    const normalizedParentEmail = parentEmailInput.toLowerCase().trim();
+    if (normalizedParentEmail === getValues("email")) {
       toast.error("Your parent's email can't be the same as yours.");
       return;
     }
@@ -183,8 +184,8 @@ export function SignUpForm() {
       return;
     }
 
-    // Update the form value first
-    setValue("parentEmail", parentEmailInput);
+    // Update the form value first (normalizedParentEmail already defined above)
+    setValue("parentEmail", normalizedParentEmail);
     const formData = getValues();
     setShowParentEmailModal(false);
     signUpMutation.mutate(formData);

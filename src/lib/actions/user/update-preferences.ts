@@ -70,12 +70,6 @@ export async function updateUserPreferences(preferences: PreferencesData) {
         // Optional: Add delay if needed  // RECOMMENDATION_ENGINE_URL
         // delay: 5, // seconds
       });
-      console.log(res);
-
-      console.log(
-        "Recommendation generation queued successfully for user:",
-        result.data.userId
-      );
     } catch (error) {
       console.error("Failed to queue recommendation generation:", error);
       // Don't throw - preference update already succeeded
