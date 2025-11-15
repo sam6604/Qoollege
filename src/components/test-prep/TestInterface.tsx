@@ -105,7 +105,7 @@ export default function TestInterface({
   initialSessionData: TestSessionResponse;
 }) {
   const router = useRouter();
-  const { isMobile, setOpenMobile, setOpen } = useSidebar();
+  const { isMobile, setOpenMobile, setOpen } = useSidebar(); 
 
   // Local state for test responses - single source of truth
   const [responses, setResponses] = useState<Record<string, number[]>>({});
@@ -117,13 +117,15 @@ export default function TestInterface({
   const [showWarning, setShowWarning] = useState(false);
 
   // Close sidebar when test interface loads for maximum focus during tests
+  // Runs ONLY ONCE on mount, then sidebar is freely toggle-able
   useEffect(() => {
     if (isMobile) {
       setOpenMobile(false);
     } else {
       setOpen(false);
     }
-  }, [isMobile, setOpen, setOpenMobile]); // Include all dependencies
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Empty array = runs only once on mount
 
   // Use initial session data
   const [session, setSession] =
@@ -315,7 +317,6 @@ export default function TestInterface({
           const errorMessage =
             error?.message || error?.toString() || String(error);
           if (errorMessage.toLowerCase().includes("expired")) {
-            console.log("Test expired, redirecting to results");
             toast.error("Test time has expired. Redirecting to results...");
             setTimeout(() => {
               router.replace(`/test-prep/${testId}/results`);

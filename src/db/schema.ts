@@ -1125,3 +1125,60 @@ export const universityEditHistory = pgTable(
     ),
   ]
 );
+
+export const practiceQuestionDetails = pgTable(
+  "practice_question_details",
+  {
+    practiceSessionId: uuid("practice_session_id")
+      .references(() => tests.id, { onDelete: "cascade" })
+      .notNull(),
+    questionId: uuid("question_id")
+      .references(() => questions.id, { onDelete: "cascade" })
+      .notNull(),
+    orderIndex: integer("order_index").notNull(),
+    
+    // User interaction
+    userAnswer: json("user_answer").$type<number[]>(),
+    isCorrect: boolean("is_correct"),
+    isSkipped: boolean("is_skipped").notNull().default(false),
+    
+    // Reveal tracking
+    hintRevealed: boolean("hint_revealed").notNull().default(false),
+    explanationRevealed: boolean("explanation_revealed").notNull().default(false),
+    answerRevealed: boolean("answer_revealed").notNull().default(false),
+    
+    // Timestamps
+    servedAt: timestamp("served_at", { mode: "string" }).notNull(),
+    answeredAt: timestamp("answered_at", { mode: "string" }),
+    skippedAt: timestamp("skipped_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.practiceSessionId, table.questionId] }),
+    index("idx_practice_session_id").on(table.practiceSessionId),
+    index("idx_practice_session_order").on(
+      table.practiceSessionId,
+      table.orderIndex
+    ),
+  ]
+);
+
+export const practiceSessions = pgTable(
+  "practice_sessions",
+  {
+    id: uuid()
+      .primaryKey()
+      .references(() => tests.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .references(() => user.id, { onDelete: "cascade" })
+      .notNull(),
+    questionsServed: integer("questions_served").notNull().default(0),
+    questionsAttempted: integer("questions_attempted").notNull().default(0),
+    questionsCorrect: integer("questions_correct").notNull().default(0),
+    questionsIncorrect: integer("questions_incorrect").notNull().default(0),
+    questionsSkipped: integer("questions_skipped").notNull().default(0),
+    completedAt: timestamp("completed_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [index("idx_practice_user_id").on(table.userId)]
+);

@@ -16,8 +16,10 @@ import type {
 
 // Helper function to calculate question count based on subscription status
 function calculateQuestionCount(user: any, subject: string): number {
-  // Check if user has active subscription
-  if (user.isActive) {
+  // Check if user has active Stripe subscription
+  const hasActiveSubscription = user.stripeSubscriptionStatus === "active";
+  
+  if (hasActiveSubscription) {
     if (subject.toLowerCase() === "ebrw") {
       return 54;
     }
@@ -119,7 +121,7 @@ export async function getTestSession(testId: string) {
       }
 
       // 5. Get test questions
-      const testQuestions = await db
+      let testQuestions = await db
         .select({
           questionId: schema.testQuestions.questionId,
           question: schema.questions,
@@ -132,14 +134,33 @@ export async function getTestSession(testId: string) {
         .where(eq(schema.testQuestions.testId, testId));
 
       if (!testQuestions.length) {
-        // Generate test questions if they don't exist
-        console.log("Generating test questions for test:", testId);
+        // Double-check to prevent race condition (another request might have just generated)
+        const recheckQuestions = await db
+          .select({ questionId: schema.testQuestions.questionId })
+          .from(schema.testQuestions)
+          .where(eq(schema.testQuestions.testId, testId))
+          .limit(1);
 
-        const config = test.config as any;
-        const subjects = config?.subjects || [];
-        const subjectQuestionCounts = config?.subject_question_counts || {};
+        if (recheckQuestions.length > 0) {
+          // Another request already generated questions, re-fetch them
+          testQuestions = await db
+            .select({
+              questionId: schema.testQuestions.questionId,
+              question: schema.questions,
+            })
+            .from(schema.testQuestions)
+            .innerJoin(
+              schema.questions,
+              eq(schema.testQuestions.questionId, schema.questions.id)
+            )
+            .where(eq(schema.testQuestions.testId, testId));
+        } else {
+          // Safe to generate - no other request beat us to it
+          const config = test.config as any;
+          const subjects = config?.subjects || [];
+          const subjectQuestionCounts = config?.subject_question_counts || {};
 
-        const generatedQuestions = [];
+          const generatedQuestions = [];
 
         for (const subjectStr of subjects) {
           const subject = subjectStr.toLowerCase();
@@ -188,9 +209,6 @@ export async function getTestSession(testId: string) {
             // Insert test questions for this subject
             await db.insert(schema.testQuestions).values(subjectTestQuestions);
             generatedQuestions.push(...subjectTestQuestions);
-            console.log(
-              `Generated ${subjectTestQuestions.length} questions for subject: ${subject}`
-            );
           }
         }
 
@@ -214,11 +232,8 @@ export async function getTestSession(testId: string) {
           .where(eq(schema.testQuestions.testId, testId));
 
         // Update testQuestions variable for the rest of the function
-        testQuestions.push(...newTestQuestions);
-
-        console.log(
-          `Successfully generated ${generatedQuestions.length} total questions for test: ${testId}`
-        );
+        testQuestions = newTestQuestions;
+        }
       }
 
       // 6. Group questions by subject

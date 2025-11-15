@@ -83,8 +83,6 @@ export async function getMyTests(params?: {
   );
   if (error) throw error;
   const json = await response.json();
-  console.log("my-tests");
-  console.log(json);
   if (!response.ok)
     throw new Error(extractErrorMessage(json, "Failed to load tests"));
   return json as TestsWithUserDataPublic;
@@ -98,8 +96,6 @@ export async function getTestSession(testId: string) {
   );
   if (error) throw error;
   const json = await response.json();
-  console.log("test-session");
-  console.log(json);
   if (!response.ok)
     throw new Error(extractErrorMessage(json, "Failed to load test session"));
   return json as TestSessionResponse;
@@ -114,8 +110,6 @@ export async function getQuestion(testId: string, questionId: string) {
   );
   if (error) throw error;
   const json = await response.json();
-  console.log("question");
-  console.log(json);
   if (!response.ok)
     throw new Error(extractErrorMessage(json, "Failed to load question"));
   return json as SingleQuestionResponse;
