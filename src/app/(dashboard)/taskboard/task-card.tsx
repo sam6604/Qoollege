@@ -9,9 +9,10 @@ import dayjs from "dayjs";
 
 interface TaskCardProps {
   task: SimpleTask;
+  onClick?: () => void;
 }
 
-export function TaskCard({ task }: TaskCardProps) {
+export function TaskCard({ task, onClick }: TaskCardProps) {
   // Format date
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -38,7 +39,10 @@ export function TaskCard({ task }: TaskCardProps) {
   };
 
   return (
-    <Card className="hover:shadow-lg transition-shadow duration-200 border border-border bg-background/80 dark:bg-background/60 rounded-xl group">
+    <Card 
+      className={`hover:shadow-lg transition-shadow duration-200 border border-border bg-background/80 dark:bg-background/60 rounded-xl group ${onClick ? 'cursor-pointer' : ''}`}
+      onClick={onClick}
+    >
       <CardContent className="p-5 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center justify-between mt-1">
