@@ -19,6 +19,7 @@ export interface PersonalInfo {
   phone_number: string;
   date_of_birth: string;
   gender: string;
+  current_grade?: number;
   about: string;
   profilePicture?: string;
   parent_email?: string;
@@ -31,6 +32,9 @@ export const PersonalInfoSchema = z
     gender: z.string().min(1, "Gender is required"),
     date_of_birth: z.string().min(1, "Date of birth is required"),
     phone_number: z.string().min(10, "Phone number must be at least 10 digits"),
+    current_grade: z
+      .union([z.literal(9), z.literal(10), z.literal(11), z.literal(12)])
+      .optional(),
     // email: z.string().email("Invalid email address").optional(),
     // parentEmail: z.union([z.literal(""), z.string().email()]),
     about: z.string().optional(),

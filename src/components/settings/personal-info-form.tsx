@@ -42,6 +42,7 @@ export function PersonalInfoForm({
     phone_number: initialData?.phoneNumber || "",
     date_of_birth: initialData?.dateOfBirth || "",
     gender: initialData?.gender || "",
+    current_grade: initialData?.currentGrade || undefined,
     about: initialData?.about || "",
     profilePicture: initialData?.image || "",
     parent_email: initialData?.parentEmail || "",
@@ -83,6 +84,7 @@ export function PersonalInfoForm({
           phone_number: formatPhoneNumber(initialData?.phoneNumber || ""),
           date_of_birth: initialData?.dateOfBirth || "",
           gender: initialData?.gender || "",
+          current_grade: initialData?.currentGrade || undefined,
           about: initialData?.about || "",
           profilePicture: initialData?.image || "",
           parent_email: initialData?.parentEmail || "",
@@ -180,6 +182,7 @@ export function PersonalInfoForm({
       date_of_birth: data.date_of_birth || "",
       gender: (data.gender as "male" | "female" | "other") || undefined,
       phone_number: data.phone_number.replace(/\D/g, "") || "",
+      current_grade: data.current_grade || undefined,
       about: data.about || "",
       parent_email: showParentEmail ? data.parent_email || "" : undefined,
     };
@@ -454,6 +457,37 @@ export function PersonalInfoForm({
                         <p className="text-destructive text-sm">
                           {errors.gender}
                         </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Current Grade Section */}
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
+                    <div>
+                      <h3 className="text-sm font-medium">Current Grade</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Select your current grade level
+                      </p>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      {renderSkeletonOrContent(
+                        <Select
+                          value={data.current_grade?.toString()}
+                          onValueChange={(value) =>
+                            setData({ ...data, current_grade: parseInt(value) })
+                          }
+                        >
+                          <SelectTrigger className="mt-2">
+                            <SelectValue placeholder="Select grade" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="9">9th Grade</SelectItem>
+                            <SelectItem value="10">10th Grade</SelectItem>
+                            <SelectItem value="11">11th Grade</SelectItem>
+                            <SelectItem value="12">12th Grade</SelectItem>
+                          </SelectContent>
+                        </Select>
                       )}
                     </div>
                   </div>
