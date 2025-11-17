@@ -61,12 +61,11 @@ const PREMIUM_FEATURES = [
   "/sat-coach",
   "/essay-genie",
   "/linked-accounts",
+  "/preferences",
 ];
 
 // Features that show preview mode for non-subscribed users
-const PREVIEW_FEATURES = [
-  "/recommendations",
-];
+const PREVIEW_FEATURES = ["/recommendations"];
 
 function NavItem({
   href,
@@ -406,19 +405,20 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const searchParams = useSearchParams();
   const { selectedStudentId } = useLinkedAccount();
-  
+
   const isParent = userRoles.includes("PARENT");
   const isLinked = userRoles.includes("LINKED");
   const hasStudentRole = userRoles.includes("STUDENT");
-  
+
   // Determine if user is viewing as themselves or a linked account
   // For STUDENT+LINKED users: viewing as self = normal student experience
   // For LINKED-only users: always viewing a linked account
   const urlStudentId = searchParams.get("studentId");
   const effectiveStudentId = urlStudentId || selectedStudentId;
-  
-  const isViewingAsLinkedAccount = isLinked && 
-    (hasStudentRole 
+
+  const isViewingAsLinkedAccount =
+    isLinked &&
+    (hasStudentRole
       ? Boolean(effectiveStudentId && effectiveStudentId !== currentUser?.id)
       : true); // LINKED-only users are always viewing linked accounts
 
@@ -449,7 +449,7 @@ export function AppSidebar({
           </>
         </Link>
         {isLinked && (
-          <AccountSwitcher 
+          <AccountSwitcher
             hasStudentRole={hasStudentRole}
             currentUser={currentUser}
           />
@@ -470,7 +470,9 @@ export function AppSidebar({
 
                 // Separate free, preview, and premium items
                 const freeItems = navItems.filter(
-                  (item) => !PREMIUM_FEATURES.includes(item.href) && !PREVIEW_FEATURES.includes(item.href)
+                  (item) =>
+                    !PREMIUM_FEATURES.includes(item.href) &&
+                    !PREVIEW_FEATURES.includes(item.href)
                 );
                 const previewItems = navItems.filter((item) =>
                   PREVIEW_FEATURES.includes(item.href)
@@ -480,25 +482,36 @@ export function AppSidebar({
                 );
 
                 // Render free items first, then preview items, then premium items
-                return [...freeItems, ...previewItems, ...premiumItems].map((item) =>
-                  item.children && item.children.length > 0 ? (
-                    <CollapsibleNavItem
-                      key={item.href}
-                      item={item as NavItemType}
-                      subscriptionActive={effectiveSubscriptionActive}
-                      isLinked={isViewingAsLinkedAccount}
-                    />
-                  ) : (
-                    <NavItem
-                      key={item.href}
-                      href={item.href}
-                      icon={item.icon}
-                      title={item.title}
-                      subscriptionActive={effectiveSubscriptionActive}
-                      isLinked={isViewingAsLinkedAccount}
-                    />
-                  )
-                );
+                return [...freeItems, ...previewItems, ...premiumItems]
+                  .filter((item) => {
+                    // Hide preferences page for free users
+                    if (
+                      item.href === "/preferences" &&
+                      !effectiveSubscriptionActive
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  })
+                  .map((item) =>
+                    item.children && item.children.length > 0 ? (
+                      <CollapsibleNavItem
+                        key={item.href}
+                        item={item as NavItemType}
+                        subscriptionActive={effectiveSubscriptionActive}
+                        isLinked={isViewingAsLinkedAccount}
+                      />
+                    ) : (
+                      <NavItem
+                        key={item.href}
+                        href={item.href}
+                        icon={item.icon}
+                        title={item.title}
+                        subscriptionActive={effectiveSubscriptionActive}
+                        isLinked={isViewingAsLinkedAccount}
+                      />
+                    )
+                  );
               })()}
             </SidebarMenu>
           </SidebarGroupContent>
@@ -524,8 +537,18 @@ export function AppSidebar({
                   );
 
                   // Render free account items first, then premium account items
-                  return [...freeAccountItems, ...premiumAccountItems].map(
-                    (item) =>
+                  return [...freeAccountItems, ...premiumAccountItems]
+                    .filter((item) => {
+                      // Hide preferences page for free users
+                      if (
+                        item.href === "/preferences" &&
+                        !effectiveSubscriptionActive
+                      ) {
+                        return false;
+                      }
+                      return true;
+                    })
+                    .map((item) =>
                       item.children && item.children.length > 0 ? (
                         <CollapsibleNavItem
                           key={item.href}
@@ -543,7 +566,7 @@ export function AppSidebar({
                           isLinked={isViewingAsLinkedAccount}
                         />
                       )
-                  );
+                    );
                 })()}
 
                 <BillingMenuItem scid={effectiveScid} />
