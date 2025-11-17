@@ -80,9 +80,10 @@ interface AllRecommendationsResponse {
 
 interface RecommendationsSectionProps {
   userId: string;
+  isActive?: boolean;
 }
 
-export default function RecommendationsSection({ userId }: RecommendationsSectionProps) {
+export default function RecommendationsSection({ userId, isActive = true }: RecommendationsSectionProps) {
   const [openRecommendations, setOpenRecommendations] = useState<Set<string>>(new Set());
 
   // Fetch all recommendations data using server action
@@ -105,7 +106,9 @@ export default function RecommendationsSection({ userId }: RecommendationsSectio
         throw error;
       }
     },
-    enabled: !!userId,
+    enabled: !!userId && isActive,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   // Handle refresh
@@ -544,3 +547,4 @@ export default function RecommendationsSection({ userId }: RecommendationsSectio
     </Card>
   );
 }
+

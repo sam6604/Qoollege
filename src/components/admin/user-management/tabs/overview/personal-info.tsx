@@ -40,6 +40,7 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
     }
   };
   const [user, setUser] = useState(userDetails);
+  const subscriptionStatus = user?.stripeSubscriptionStatus ?? "inactive";
   const triggerColor = user?.stripeSubscriptionStatus === "active" ? "bg-green-100 text-green-700" 
   : user?.stripeSubscriptionStatus === "canceled" ? "bg-red-100 text-red-700" 
   : user?.stripeSubscriptionStatus === "inactive" ? "bg-gray-100 text-gray-700" : "bg-gray-100 text-gray-700";
@@ -176,7 +177,7 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
                 Subscription:
               </span>
              <Select
-              value={user?.stripeSubscriptionStatus || ""}
+              value={subscriptionStatus}
 
               onValueChange={handleSubscriptionChange}
               > 

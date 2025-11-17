@@ -39,7 +39,8 @@ export default function UserDashboardClient({
 
   // Update selectedUser initialization
   const [selectedUser, setSelectedUser] = useState<UserForAdmin | undefined>(
-    initialUsers.find(user => user.id === selectedUserId) || initialUsers[0]
+    initialUsers.find(user => user.id === selectedUserId)
+    
   );
   const [searchInput, setSearchInput] = useState(
     searchParams.get("search") || ""
@@ -174,6 +175,8 @@ export default function UserDashboardClient({
     if (urlPage !== currentPage) setCurrentPage(urlPage);
     if (urlPageSize !== pageSize) setPageSize(urlPageSize);
     if (urlTab !== activeTab) setActiveTab(urlTab);
+
+    
     if (urlSelectedUserId !== selectedUserId) setSelectedUserId(urlSelectedUserId);
     if (urlUserType !== userType) setUserType(urlUserType);
     if (urlPaymentStatus !== paymentStatus) setPaymentStatus(urlPaymentStatus);
@@ -218,22 +221,31 @@ export default function UserDashboardClient({
 
   const safeUsers = initialUsers;
 
-  // set selected user to null when filter changes
-  useEffect(() => {
-    if (!safeUsers.length) return; // no users to show, nothing to select
-  
-    if (
-      !selectedUser ||
-      !safeUsers.some((u) => u.id === selectedUser.id)
-    ) {
-      const firstUser = safeUsers[0];
-      // convert to plain object to avoid serialization issues
-      const plainUser = firstUser;
-      setSelectedUser(plainUser);
-      setSelectedUserId(plainUser.id);
-      localStorage.setItem("selectedUser", JSON.stringify(plainUser));
-    }
-  }, [safeUsers, selectedUser]);
+  // Track if initial user selection has been made to prevent race conditions
+  const hasInitializedUserRef = useRef(false);
+
+  // auto select user from url params if available
+    useEffect(() => {
+      if (!safeUsers.length) return;
+    
+      // Only auto-select if we haven't initialized yet to prevent race conditions
+      if (!hasInitializedUserRef.current) {
+        const userFromUrl = safeUsers.find(
+          (u) => u.id === searchParams.get("selectedUserId")
+        );
+        // if no user from url params, select first user
+        const userToSelect = userFromUrl || safeUsers[0];
+    
+        setSelectedUser(userToSelect);
+        // set selected user id to the selected user id
+        setSelectedUserId(userToSelect.id);
+        // set selected user to localStorage to persist across sessions
+        localStorage.setItem("selectedUser", JSON.stringify(userToSelect));
+    
+        hasInitializedUserRef.current = true; // mark initialized
+      }
+    }, [safeUsers, searchParams]); 
+    
 
   // Update URL when page size changes (one-way: State → URL)
   useEffect(() => {
@@ -368,13 +380,15 @@ export default function UserDashboardClient({
                 className="h-full m-0 data-[state=active]:flex data-[state=active]:flex-col"
               >
                 <div className="flex-1 overflow-auto min-h-0">
-                  {selectedUser && (
-                    <OverviewTab
-                      userDetails={selectedUser}
-                      onUserDeleted={handleUserDeleted}
-                      currentUserRoles={currentUserRoles}
-                      onRoleUpdate={handleRoleUpdate}
-                    />
+                  {activeTab === "overview" && selectedUser?.id && (
+                     <OverviewTab
+                     key={selectedUser.id} // forces remount when selectedUser changes
+                     userDetails={selectedUser}
+                     onUserDeleted={handleUserDeleted}
+                     currentUserRoles={currentUserRoles}
+                     onRoleUpdate={handleRoleUpdate}
+                     isActive={activeTab === "overview"}
+                   />
                   )}
                 </div>
               </TabsContent>
@@ -384,7 +398,8 @@ export default function UserDashboardClient({
                 className="h-full m-0 data-[state=active]:flex data-[state=active]:flex-col"
               >
                 <div className="flex-1 overflow-auto min-h-0">
-                  {selectedUser && <OllieTab userDetails={selectedUser} />}
+                {/* loads ollie tab only if active tab is ollie */}
+                {activeTab === "ollie" && selectedUser && <OllieTab userDetails={selectedUser} />}
                 </div>
               </TabsContent>
 
@@ -393,7 +408,7 @@ export default function UserDashboardClient({
                 className="h-full m-0 data-[state=active]:flex data-[state=active]:flex-col"
               >
                 <div className="flex-1 overflow-auto min-h-0">
-                  {selectedUser && <EssayGenieTab userDetails={selectedUser} />}
+                  {activeTab === "essay-genie" && selectedUser && <EssayGenieTab userDetails={selectedUser} />}
                 </div>
               </TabsContent>
             </div>
@@ -403,6 +418,7 @@ export default function UserDashboardClient({
     </div>
   );
 }
+
 
 
 

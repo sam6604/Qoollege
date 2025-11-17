@@ -19,9 +19,10 @@ interface UserPreferences {
 
 interface PreferenceSectionProps {
   userId: string;
+  isActive?: boolean;
 }
 
-export default function PreferenceSection({ userId }: PreferenceSectionProps) {
+export default function PreferenceSection({ userId, isActive = true }: PreferenceSectionProps) {
   // Fetch preferences data using server action
   const {
     data: preferencesData,
@@ -42,7 +43,9 @@ export default function PreferenceSection({ userId }: PreferenceSectionProps) {
         return {};
       }
     },
-    enabled: !!userId,
+    enabled: !!userId && isActive,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   return (
@@ -75,3 +78,4 @@ export default function PreferenceSection({ userId }: PreferenceSectionProps) {
     </Card>
   );
 }
+

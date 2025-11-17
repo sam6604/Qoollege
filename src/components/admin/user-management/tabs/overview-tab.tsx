@@ -17,11 +17,13 @@ export default function OverviewTab({
   onUserDeleted,
   currentUserRoles,
   onRoleUpdate,
+  isActive = true,
 }: {
   userDetails: UserForAdmin;
   onUserDeleted?: () => void;
   currentUserRoles?: string[];
   onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => void;
+  isActive?: boolean;
 }) {
   // Check if current user is superuser
   const isSuperuser = currentUserRoles?.includes("SUPERUSER");
@@ -73,16 +75,17 @@ export default function OverviewTab({
             <PersonalInfo userDetails={userDetails} />
 
             {/* Education Section */}
-            <EducationData userId={userDetails.id} />
+            <EducationData userId={userDetails.id} isActive={isActive} />
 
             {/* Preferences Section */}
-            <PreferenceSection userId={userDetails.id} />
+            <PreferenceSection userId={userDetails.id} isActive={isActive} />
           </div>
 
           {/* Recommendations Section */}
-          <RecommendationsSection userId={userDetails.id} />
+          <RecommendationsSection userId={userDetails.id} isActive={isActive} />
         </div>
       </ScrollArea>
     </div>
   );
 }
+

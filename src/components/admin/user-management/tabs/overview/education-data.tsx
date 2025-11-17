@@ -30,9 +30,10 @@ interface EducationsResponse {
 
 interface EducationDataProps {
   userId: string;
+  isActive?: boolean;
 }
 
-export default function EducationData({ userId }: EducationDataProps) {
+export default function EducationData({ userId, isActive = true }: EducationDataProps) {
   // Fetch education data using server action
   const { data: educationData, isLoading: isLoadingEducation } =
     useQuery<EducationsResponse>({
@@ -50,7 +51,9 @@ export default function EducationData({ userId }: EducationDataProps) {
           return { data: [], count: 0 };
         }
       },
-      enabled: !!userId,
+      enabled: !!userId && isActive,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+      refetchOnWindowFocus: false,
     });
 
   return (
@@ -152,3 +155,4 @@ export default function EducationData({ userId }: EducationDataProps) {
     </Card>
   );
 }
+
