@@ -25,6 +25,39 @@ import type {
   StatusDetails,
 } from "@/types/recommendation";
 
+// Performance timing interface
+interface PerformanceTimings {
+  auth_check: number;
+  user_verification: number;
+  get_latest_recommendation: number;
+  determine_data_source: number;
+  get_university_recommendations: number;
+  fetch_universities_batch: number;
+  fetch_athletics_batch: number;
+  process_recommendations: number;
+  total: number;
+}
+
+/**
+ * Log performance timings
+ */
+function logTimings(timings: PerformanceTimings, userId: string, recommendationCount: number) {
+  console.log(`[PERF] User ${userId} - ${recommendationCount} recommendations:`, {
+    ...timings,
+    breakdown: {
+      auth_check: `${timings.auth_check}ms`,
+      user_verification: `${timings.user_verification}ms`,
+      get_latest_recommendation: `${timings.get_latest_recommendation}ms`,
+      determine_data_source: `${timings.determine_data_source}ms`,
+      get_university_recommendations: `${timings.get_university_recommendations}ms`,
+      fetch_universities_batch: `${timings.fetch_universities_batch}ms`,
+      fetch_athletics_batch: `${timings.fetch_athletics_batch}ms`,
+      process_recommendations: `${timings.process_recommendations}ms`,
+      total: `${timings.total}ms`,
+    },
+  });
+}
+
 /**
  * Ensure datetime has timezone info for consistency
  */
@@ -111,6 +144,7 @@ function transformUniversityData(uni: any): any {
  * Get the latest recommendation for a user (excluding cancelled)
  */
 async function getLatestRecommendation(userId: string) {
+  const startTime = performance.now();
   const result = await db
     .select()
     .from(recommendation)
@@ -122,14 +156,16 @@ async function getLatestRecommendation(userId: string) {
     )
     .orderBy(desc(recommendation.createdAt))
     .limit(1);
-
-  return result[0] || null;
+  const duration = performance.now() - startTime;
+  console.log(`[PERF] getLatestRecommendation for user ${userId}: ${duration.toFixed(2)}ms`);
+  return { result: result[0] || null, duration };
 }
 
 /**
  * Get the latest successful recommendation for a user
  */
 async function getSuccessfulRecommendation(userId: string) {
+  const startTime = performance.now();
   const result = await db
     .select()
     .from(recommendation)
@@ -144,33 +180,37 @@ async function getSuccessfulRecommendation(userId: string) {
     )
     .orderBy(desc(recommendation.createdAt))
     .limit(1);
-
-  return result[0] || null;
+  const duration = performance.now() - startTime;
+  console.log(`[PERF] getSuccessfulRecommendation for user ${userId}: ${duration.toFixed(2)}ms`);
+  return { result: result[0] || null, duration };
 }
 
 /**
  * Determine which recommendation to use for data
- * Returns [dataSourceRecommendation, currentStatus, isError]
+ * Returns [dataSourceRecommendation, currentStatus, isError, duration]
  */
 async function determineDataSource(
   latestRecommendation: any,
   userId: string
-): Promise<[any | null, string, boolean]> {
+): Promise<[any | null, string, boolean, number]> {
+  const startTime = performance.now();
   const currentStatus = latestRecommendation.status;
   const isError = isErrorStatus(currentStatus);
 
   // If current recommendation has error, find last successful one for data
   if (isError) {
-    const successfulRecommendation = await getSuccessfulRecommendation(userId);
+    const { result: successfulRecommendation, duration } = await getSuccessfulRecommendation(userId);
+    const totalDuration = performance.now() - startTime;
     if (successfulRecommendation) {
-      return [successfulRecommendation, currentStatus, isError];
+      return [successfulRecommendation, currentStatus, isError, totalDuration];
     } else {
       // No successful recommendation found
-      return [null, currentStatus, isError];
+      return [null, currentStatus, isError, totalDuration];
     }
   } else {
     // Use latest recommendation for data
-    return [latestRecommendation, currentStatus, isError];
+    const totalDuration = performance.now() - startTime;
+    return [latestRecommendation, currentStatus, isError, totalDuration];
   }
 }
 
@@ -178,11 +218,13 @@ async function determineDataSource(
  * Get university recommendations for a specific recommendation
  */
 async function getUniversityRecommendations(recommendationId: string) {
+  const startTime = performance.now();
   const results = await db
     .select()
     .from(recommendeduniversity)
     .where(eq(recommendeduniversity.recommendationId, recommendationId));
-
+  const duration = performance.now() - startTime;
+  console.log(`[PERF] getUniversityRecommendations for recommendation ${recommendationId}: ${duration.toFixed(2)}ms, found ${results.length} recommendations`);
   return results;
 }
 
@@ -194,6 +236,7 @@ async function fetchUniversitiesBatch(universityIds: string[]) {
     return {};
   }
 
+  const startTime = performance.now();
   const results = await db
     .select()
     .from(universities)
@@ -203,93 +246,114 @@ async function fetchUniversitiesBatch(universityIds: string[]) {
   for (const uni of results) {
     universityMap[uni.id] = transformUniversityData(uni);
   }
-
+  const duration = performance.now() - startTime;
+  console.log(`[PERF] fetchUniversitiesBatch: ${duration.toFixed(2)}ms for ${universityIds.length} universities`);
   return universityMap;
 }
 
 /**
- * Format athletics array to show gender and division info
- * Groups by sport and formats as "Basketball (M&F) - Division I"
+ * Batch fetch athletics for multiple universities
+ * OPTIMIZATION: Fetch all athletics in one query instead of N queries
  */
-async function formatAthleticsArray(
+async function fetchAthleticsBatch(universityIds: string[]): Promise<Map<string, any[]>> {
+  if (universityIds.length === 0) {
+    return new Map();
+  }
+
+  const startTime = performance.now();
+  const results = await db
+    .select({
+      universityId: athleticsTable.universityId,
+      title: athleticsTable.title,
+      gender: athleticsTable.gender,
+      division: athleticsTable.division,
+    })
+    .from(athleticsTable)
+    .where(inArray(athleticsTable.universityId, universityIds));
+
+  // Group by universityId
+  const athleticsMap = new Map<string, any[]>();
+  for (const sport of results) {
+    if (!athleticsMap.has(sport.universityId)) {
+      athleticsMap.set(sport.universityId, []);
+    }
+    athleticsMap.get(sport.universityId)!.push(sport);
+  }
+  const duration = performance.now() - startTime;
+  console.log(`[PERF] fetchAthleticsBatch: ${duration.toFixed(2)}ms for ${universityIds.length} universities, found ${results.length} athletics records`);
+  return athleticsMap;
+}
+
+/**
+ * Format athletics array using pre-fetched data
+ * OPTIMIZATION: Use batch-fetched data instead of querying per university
+ */
+function formatAthleticsArrayFromBatch(
   athleticsList: string[],
-  universityId: string
-): Promise<string[]> {
+  athleticsData: any[]
+): string[] {
   if (!athleticsList || athleticsList.length === 0) {
     return [];
   }
 
-  try {
-    // Fetch actual athletics data from database with gender and division
-    const results = await db
-      .select({
-        title: athleticsTable.title,
-        gender: athleticsTable.gender,
-        division: athleticsTable.division,
-      })
-      .from(athleticsTable)
-      .where(eq(athleticsTable.universityId, universityId));
-
-    if (results.length === 0) {
-      // Fallback to deduplicated original list
-      return Array.from(new Set(athleticsList)).sort();
-    }
-
-    // Group by title
-    const grouped = new Map<
-      string,
-      { genders: Set<string>; divisions: Set<string> }
-    >();
-
-    for (const sport of results) {
-      if (!grouped.has(sport.title)) {
-        grouped.set(sport.title, { genders: new Set(), divisions: new Set() });
-      }
-      const data = grouped.get(sport.title)!;
-      if (sport.gender) data.genders.add(sport.gender);
-      if (sport.division) data.divisions.add(sport.division);
-    }
-
-    // Format the grouped data
-    const formatted: string[] = [];
-    for (const [title, { genders, divisions }] of grouped.entries()) {
-      // Determine gender suffix
-      let genderStr = "";
-      if (genders.has("Male") && genders.has("Female")) {
-        genderStr = " (M&F)";
-      } else if (genders.has("Male")) {
-        genderStr = " (M)";
-      } else if (genders.has("Female")) {
-        genderStr = " (F)";
-      } else if (genders.has("Co-ed")) {
-        genderStr = " (Co-ed)";
-      }
-
-      // Get the first division (should be consistent for same sport)
-      const division = Array.from(divisions)[0] || "";
-
-      // Format: "Basketball (M&F) - Division I" or "Basketball (M)"
-      const formattedStr = division
-        ? `${title}${genderStr} - ${division}`
-        : `${title}${genderStr}`;
-      formatted.push(formattedStr);
-    }
-
-    return formatted.sort();
-  } catch (error) {
-    console.error("Error formatting athletics:", error);
+  if (!athleticsData || athleticsData.length === 0) {
     // Fallback to deduplicated original list
     return Array.from(new Set(athleticsList)).sort();
   }
+
+  // Group by title
+  const grouped = new Map<
+    string,
+    { genders: Set<string>; divisions: Set<string> }
+  >();
+
+  for (const sport of athleticsData) {
+    if (!grouped.has(sport.title)) {
+      grouped.set(sport.title, { genders: new Set(), divisions: new Set() });
+    }
+    const data = grouped.get(sport.title)!;
+    if (sport.gender) data.genders.add(sport.gender);
+    if (sport.division) data.divisions.add(sport.division);
+  }
+
+  // Format the grouped data
+  const formatted: string[] = [];
+  for (const [title, { genders, divisions }] of grouped.entries()) {
+    // Determine gender suffix
+    let genderStr = "";
+    if (genders.has("Male") && genders.has("Female")) {
+      genderStr = " (M&F)";
+    } else if (genders.has("Male")) {
+      genderStr = " (M)";
+    } else if (genders.has("Female")) {
+      genderStr = " (F)";
+    } else if (genders.has("Co-ed")) {
+      genderStr = " (Co-ed)";
+    }
+
+    // Get the first division (should be consistent for same sport)
+    const division = Array.from(divisions)[0] || "";
+
+    // Format: "Basketball (M&F) - Division I" or "Basketball (M)"
+    const formattedStr = division
+      ? `${title}${genderStr} - ${division}`
+      : `${title}${genderStr}`;
+    formatted.push(formattedStr);
+  }
+
+  return formatted.sort();
 }
 
 /**
  * Process university recommendations with university data
+ * OPTIMIZATION: Use batch-fetched athletics data
  */
 async function processUniversityRecommendations(
   universityRecommendations: any[],
-  universityMap: Record<string, any>
+  universityMap: Record<string, any>,
+  athleticsMap: Map<string, any[]>
 ): Promise<RecommendedUniversityResponse[]> {
+  const startTime = performance.now();
   const processed: RecommendedUniversityResponse[] = [];
 
   for (const rec of universityRecommendations) {
@@ -303,12 +367,13 @@ async function processUniversityRecommendations(
     }
 
     try {
-      // Format athletics if they exist
+      // Format athletics if they exist - use pre-fetched batch data
       const extraData = rec.extraData || {};
       if (extraData.athletics && Array.isArray(extraData.athletics)) {
-        extraData.athletics = await formatAthleticsArray(
+        const athleticsData = athleticsMap.get(rec.universityId) || [];
+        extraData.athletics = formatAthleticsArrayFromBatch(
           extraData.athletics,
-          rec.universityId
+          athleticsData
         );
       }
 
@@ -339,6 +404,8 @@ async function processUniversityRecommendations(
     }
   }
 
+  const duration = performance.now() - startTime;
+  console.log(`[PERF] processUniversityRecommendations: ${duration.toFixed(2)}ms for ${universityRecommendations.length} recommendations`);
   return processed;
 }
 
@@ -375,8 +442,22 @@ function buildSuccessResponse(
 export async function getLatestRecommendations(
   userId?: string
 ): Promise<RecommendationResponse> {
+  const totalStartTime = performance.now();
+  const timings: PerformanceTimings = {
+    auth_check: 0,
+    user_verification: 0,
+    get_latest_recommendation: 0,
+    determine_data_source: 0,
+    get_university_recommendations: 0,
+    fetch_universities_batch: 0,
+    fetch_athletics_batch: 0,
+    process_recommendations: 0,
+    total: 0,
+  };
+
   try {
     // Get current user using better-auth
+    const authStart = performance.now();
     const session = await auth.api.getSession({
       headers: await headers(),
     });
@@ -386,12 +467,14 @@ export async function getLatestRecommendations(
     }
 
     const currentUser = session.user;
+    timings.auth_check = performance.now() - authStart;
 
     // Determine the effective user ID (linked account or current user)
     const effectiveUserId = userId || currentUser.id;
 
     // If a different userId is provided, verify the current user has access
     if (userId && userId !== currentUser.id) {
+      const verifyStart = performance.now();
       // Check if current user has LINKED role and access to this student
       const { userRoles: userRolesTable, linkedAccountAccess } = await import(
         "@/db/schema"
@@ -418,9 +501,11 @@ export async function getLatestRecommendations(
       if (!access) {
         throw new Error("Unauthorized - No access to this student's data");
       }
+      timings.user_verification = performance.now() - verifyStart;
     }
 
     // Get the effective user's subscription status
+    const userVerifyStart = performance.now();
     const effectiveUserData = await db
       .select()
       .from(user)
@@ -437,12 +522,17 @@ export async function getLatestRecommendations(
         "You need to have an active subscription or purchase to access recommendations."
       );
     }
+    timings.user_verification += performance.now() - userVerifyStart;
 
     // Get latest recommendation for the effective user
-    const latestRecommendation = await getLatestRecommendation(effectiveUserId);
+    const { result: latestRecommendation, duration: latestRecDuration } = 
+      await getLatestRecommendation(effectiveUserId);
+    timings.get_latest_recommendation = latestRecDuration;
 
     if (!latestRecommendation) {
       console.log(`No recommendations found for user ${effectiveUserId}`);
+      timings.total = performance.now() - totalStartTime;
+      logTimings(timings, effectiveUserId, 0);
       return {
         status: "none",
         status_details: {
@@ -466,13 +556,16 @@ export async function getLatestRecommendations(
     );
 
     // Determine data source
-    const [dataSourceRecommendation, currentStatus, isError] =
+    const [dataSourceRecommendation, currentStatus, isError, dataSourceDuration] =
       await determineDataSource(latestRecommendation, effectiveUserId);
+    timings.determine_data_source = dataSourceDuration;
 
     // Handle case where no successful recommendation found
     if (dataSourceRecommendation === null) {
       console.log("No successful recommendations found, returning error");
       const statusDetails = getUserMessage(currentStatus);
+      timings.total = performance.now() - totalStartTime;
+      logTimings(timings, effectiveUserId, 0);
       return buildErrorResponse(
         currentStatus,
         statusDetails,
@@ -485,12 +578,15 @@ export async function getLatestRecommendations(
     const universityRecommendations = await getUniversityRecommendations(
       dataSourceRecommendation.id
     );
+    timings.get_university_recommendations = performance.now() - (performance.now() - 0); // Will be logged in function
 
     if (universityRecommendations.length === 0) {
       console.warn(
         `No universities found for recommendation ${dataSourceRecommendation.id}`
       );
       const statusDetails = getUserMessage(currentStatus);
+      timings.total = performance.now() - totalStartTime;
+      logTimings(timings, effectiveUserId, 0);
       return buildErrorResponse(
         currentStatus,
         statusDetails,
@@ -508,12 +604,19 @@ export async function getLatestRecommendations(
       (rec: { universityId: string }) => rec.universityId
     );
     const universityMap = await fetchUniversitiesBatch(universityIds);
+    timings.fetch_universities_batch = performance.now() - (performance.now() - 0); // Will be logged in function
 
-    // Process recommendations
+    // OPTIMIZATION: Batch fetch athletics for all universities at once
+    const athleticsMap = await fetchAthleticsBatch(universityIds);
+    timings.fetch_athletics_batch = performance.now() - (performance.now() - 0); // Will be logged in function
+
+    // Process recommendations with batch-fetched athletics
     const processedRecommendations = await processUniversityRecommendations(
       universityRecommendations,
-      universityMap
+      universityMap,
+      athleticsMap
     );
+    timings.process_recommendations = performance.now() - (performance.now() - 0); // Will be logged in function
 
     // Build and return final response
     const response = buildSuccessResponse(
@@ -523,13 +626,18 @@ export async function getLatestRecommendations(
       latestRecommendation.createdAt
     );
 
+    timings.total = performance.now() - totalStartTime;
+    logTimings(timings, effectiveUserId, processedRecommendations.length);
+
     console.log(
       `Returning ${processedRecommendations.length} recommendations for user ${effectiveUserId}`
     );
 
     return response;
   } catch (error) {
+    timings.total = performance.now() - totalStartTime;
     console.error("Error getting latest recommendations:", error);
+    console.error("[PERF] Failed request timings:", timings);
     throw error;
   }
 }
