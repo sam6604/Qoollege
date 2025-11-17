@@ -85,7 +85,7 @@ export function PersonalInfoForm({
           phone_number: formatPhoneNumber(initialData?.phoneNumber || ""),
           date_of_birth: initialData?.dateOfBirth || "",
           gender: initialData?.gender || "",
-          current_grade: initialData?.currentGrade || undefined,
+          current_grade: initialData?.currentGrade ?? undefined,
           about: initialData?.about || "",
           profilePicture: initialData?.image || "",
           parent_email: initialData?.parentEmail || "",
@@ -476,7 +476,7 @@ export function PersonalInfoForm({
                         <GradeSelector
                           value={data.current_grade}
                           onValueChange={(value) =>
-                            setData({ ...data, current_grade: parseInt(value) })
+                            setData({ ...data, current_grade: Number(value) })
                           }
                           label=""
                           placeholder="Select grade"
