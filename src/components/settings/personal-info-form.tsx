@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DatePicker } from "../ui/date-picker";
+import GradeSelector from "@/components/ui/grade-selector";
 import toast from "react-hot-toast";
 import Loader from "../ui/loader";
 import { updateUserInfo } from "@/lib/actions/user/update-user";
@@ -472,22 +473,15 @@ export function PersonalInfoForm({
 
                     <div className="md:col-span-2">
                       {renderSkeletonOrContent(
-                        <Select
-                          value={data.current_grade?.toString()}
+                        <GradeSelector
+                          value={data.current_grade}
                           onValueChange={(value) =>
                             setData({ ...data, current_grade: parseInt(value) })
                           }
-                        >
-                          <SelectTrigger className="mt-2">
-                            <SelectValue placeholder="Select grade" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="9">9th Grade</SelectItem>
-                            <SelectItem value="10">10th Grade</SelectItem>
-                            <SelectItem value="11">11th Grade</SelectItem>
-                            <SelectItem value="12">12th Grade</SelectItem>
-                          </SelectContent>
-                        </Select>
+                          label=""
+                          placeholder="Select grade"
+                          className="mt-2"
+                        />
                       )}
                     </div>
                   </div>
