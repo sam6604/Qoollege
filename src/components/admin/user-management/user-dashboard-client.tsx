@@ -171,7 +171,6 @@ export default function UserDashboardClient({
     const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
     
     // Update state only if values differ
-    if (urlSearch !== searchInput) setSearchInput(urlSearch);
     if (urlPage !== currentPage) setCurrentPage(urlPage);
     if (urlPageSize !== pageSize) setPageSize(urlPageSize);
     if (urlTab !== activeTab) setActiveTab(urlTab);

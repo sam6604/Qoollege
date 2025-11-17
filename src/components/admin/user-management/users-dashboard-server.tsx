@@ -29,7 +29,10 @@ async function getUsersWithCounts(
         ilike(schema.user.name, `%${searchTerm}%`),
         ilike(schema.user.firstName, `%${searchTerm}%`),
         ilike(schema.user.lastName, `%${searchTerm}%`),
-        sql`CAST(${schema.user.id} AS TEXT) ILIKE ${`%${searchTerm}%`}`
+        ilike(
+          sql`CAST(${schema.user.id} AS TEXT)`,
+          `%${searchTerm}%`
+        )
       )
     : undefined;
 

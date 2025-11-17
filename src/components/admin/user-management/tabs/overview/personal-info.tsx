@@ -6,6 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { UserForAdmin } from "@/types/user";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { updateUserSubscriptionStatus } from "@/lib/actions/user/update-user";
 
 // Consistent date formatting to avoid hydration errors
 const formatDate = (dateString: string | null | undefined): string => {
@@ -35,6 +37,24 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
       setCopiedId(true);
       toast.success("User ID copied to clipboard");
       setTimeout(() => setCopiedId(false), 2000);
+    }
+  };
+  const [user, setUser] = useState(userDetails);
+  const triggerColor = user?.stripeSubscriptionStatus === "active" ? "bg-green-100 text-green-700" 
+  : user?.stripeSubscriptionStatus === "canceled" ? "bg-red-100 text-red-700" 
+  : user?.stripeSubscriptionStatus === "inactive" ? "bg-gray-100 text-gray-700" : "bg-gray-100 text-gray-700";
+
+  const handleSubscriptionChange = async (value: string) => {
+    console.log(value);
+    const response = await updateUserSubscriptionStatus(value, userDetails?.id);
+    if (response?.success) {
+      setUser((prev: UserForAdmin) => ({
+        ...prev,
+        stripeSubscriptionStatus: value,
+      }));
+        toast.success("Subscription status updated successfully");
+    } else {
+      toast.error("Failed to update subscription status");
     }
   };
 
@@ -151,23 +171,27 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
             </span>
           </div>
 
-          {userDetails?.stripeSubscriptionStatus && (
             <div className="flex items-start justify-between">
               <span className="text-xs font-medium text-gray-600">
                 Subscription:
               </span>
-              <span
-                className={`text-xs px-2 py-1 rounded-full ${
-                  userDetails.stripeSubscriptionStatus ===
-                  "active"
-                    ? "bg-green-100 text-green-700"
-                    : "bg-gray-100 text-gray-700"
-                }`}
-              >
-                {userDetails.stripeSubscriptionStatus}
-              </span>
+             <Select
+              value={user?.stripeSubscriptionStatus || ""}
+
+              onValueChange={handleSubscriptionChange}
+              > 
+              <SelectTrigger className={`text-xs px-2 w-23 h-5 ${triggerColor}`}>
+                <SelectValue className={`text-xs`} placeholder="Select Subscription" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active" className={`text-xs`}>Active</SelectItem>
+                <SelectItem value="canceled" className={`text-xs`}>Canceled</SelectItem>
+                <SelectItem value="inactive" className={`text-xs`}>Inactive</SelectItem>
+              </SelectContent>
+              </Select>
+
+
             </div>
-          )}
 
           <div className="flex items-start justify-between">
             <span className="text-xs font-medium text-gray-600">
