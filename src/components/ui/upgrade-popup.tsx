@@ -302,8 +302,8 @@ export function UpgradePopup({
           // if present sends to embedded-checkout route.ts
             typeof window !== "undefined" && (window as any).promotekit_referral
               ? (window as any).promotekit_referral
-              // : undefined,
-              : "TestReferral123",
+              : undefined,
+              // : "TestPromotekitReferral",
           paymentMode:
             currentPaymentOption === "subscription"
               ? "subscription"

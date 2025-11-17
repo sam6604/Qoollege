@@ -20,6 +20,7 @@ export async function POST(request: Request) {
       );
     }
     // extracting promotekit referral from the request body
+    // const { priceId, promotekitReferral="TestPromotekitReferral", paymentMode, grade, returnPath } =
     const { priceId, promotekitReferral, paymentMode, grade, returnPath } =
       body;
 
