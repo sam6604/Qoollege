@@ -39,18 +39,15 @@ export default function EducationData({ userId, isActive = true }: EducationData
     useQuery<EducationsResponse>({
       queryKey: ["educationData", userId],
       queryFn: async () => {
-        try {
-          const result = await getUserEducation(userId);
-          if (result?.error) {
-            console.error("Education fetch error:", result.error.message);
-            return { data: [], count: 0 };
-          }
-          return result?.data as EducationsResponse;
-        } catch (error) {
-          console.error("Error fetching education data:", error);
-          return { data: [], count: 0 };
+        const result = await getUserEducation(userId);
+      
+        if (result?.error) {
+          throw new Error(result.error.message || "Failed to fetch education data");
         }
+      
+        return result.data as EducationsResponse;
       },
+      retry: false,
       enabled: !!userId && isActive,
       staleTime: 5 * 60 * 1000, // 5 minutes
       refetchOnWindowFocus: false,

@@ -90,8 +90,14 @@ export async function updateUserSubscriptionStatus(status: string, userId: strin
 
       const userRoles = await db.select().from(schema.userRoles).where(eq(schema.userRoles.userId, session?.user?.id));
 
-      if (!userRoles.some(role => role.role === "STAFF" || role.role === "SUPERUSER")) {
-        throw new Error("Unauthorized - You are not authorized to update the subscription status");
+      const isAuthorized = userRoles?.some(
+        (role) => role.role === "STAFF" || role.role === "SUPERUSER"
+      );
+      
+      if (!isAuthorized) {
+        throw new Error(
+          "Unauthorized — Only STAFF or SUPERUSER roles can update the subscription status."
+        );
       }
 
       const updateData: Record<string, any> = { stripeSubscriptionStatus: status, updatedAt: new Date().toISOString() };

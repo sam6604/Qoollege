@@ -46,7 +46,6 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
   : user?.stripeSubscriptionStatus === "inactive" ? "bg-gray-100 text-gray-700" : "bg-gray-100 text-gray-700";
 
   const handleSubscriptionChange = async (value: string) => {
-    console.log(value);
     const response = await updateUserSubscriptionStatus(value, userDetails?.id);
     if (response?.success) {
       setUser((prev: UserForAdmin) => ({

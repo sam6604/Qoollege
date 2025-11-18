@@ -31,17 +31,13 @@ export default function PreferenceSection({ userId, isActive = true }: Preferenc
   } = useQuery<UserPreferences>({
     queryKey: ["preferencesData", userId],
     queryFn: async () => {
-      try {
-        const result = await getUserPreferences(userId);
-        if (result?.error) {
-          console.error("Preferences fetch error:", result.error.message);
-          return {};
-        }
-        return (result?.data || {}) as UserPreferences;
-      } catch (error) {
-        console.error("Error fetching preferences data:", error);
-        return {};
+      const result = await getUserPreferences(userId);
+    
+      if (result?.error) {
+        throw new Error(result.error.message || "Failed to fetch preferences");
       }
+    
+      return (result?.data || {}) as UserPreferences;
     },
     enabled: !!userId && isActive,
     staleTime: 5 * 60 * 1000, // 5 minutes

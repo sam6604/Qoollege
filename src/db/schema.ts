@@ -52,6 +52,10 @@ export const chatMessage = pgTable(
     userId: uuid("user_id"),
   },
   (table) => [
+    index("ix_chat_message_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
@@ -324,6 +328,10 @@ export const piqSubmissions = pgTable(
       "btree",
       table.id.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_piq_submissions_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.piqId],
       foreignColumns: [piqs.id],
@@ -456,6 +464,10 @@ export const recommendation = pgTable(
     index("ix_recommendation_status").using(
       "btree",
       table.status.asc().nullsLast().op("text_ops")
+    ),
+    index("ix_recommendation_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
       columns: [table.userId],
@@ -705,6 +717,10 @@ export const userRoles = pgTable(
     role: varchar().notNull(),
   },
   (table) => [
+    index("ix_user_roles_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
