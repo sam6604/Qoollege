@@ -181,7 +181,7 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
 
               onValueChange={handleSubscriptionChange}
               > 
-              <SelectTrigger className={`text-xs px-2 w-23 h-5 ${triggerColor}`}>
+              <SelectTrigger className={`text-xs px-2 w-auto h-5 ${triggerColor}`}>
                 <SelectValue className={`text-xs`} placeholder="Select Subscription" />
               </SelectTrigger>
               <SelectContent>

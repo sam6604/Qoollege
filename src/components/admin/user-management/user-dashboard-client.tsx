@@ -221,30 +221,26 @@ export default function UserDashboardClient({
 
   const safeUsers = initialUsers;
 
-  // Track if initial user selection has been made to prevent race conditions
-  const hasInitializedUserRef = useRef(false);
-
-  // auto select user from url params if available
-    useEffect(() => {
-      if (!safeUsers.length) return;
-    
-      // Only auto-select if we haven't initialized yet to prevent race conditions
-      if (!hasInitializedUserRef.current) {
-        const userFromUrl = safeUsers.find(
-          (u) => u.id === searchParams.get("selectedUserId")
-        );
-        // if no user from url params, select first user
-        const userToSelect = userFromUrl || safeUsers[0];
-    
-        setSelectedUser(userToSelect);
-        // set selected user id to the selected user id
-        setSelectedUserId(userToSelect.id);
-        // set selected user to localStorage to persist across sessions
-        localStorage.setItem("selectedUser", JSON.stringify(userToSelect));
-    
-        hasInitializedUserRef.current = true; // mark initialized
-      }
-    }, [safeUsers, searchParams]); 
+  const urlReady = !isSyncingFromUrl.current;
+  const hasInitializedUser = useRef(false);
+  
+  useEffect(() => {
+    if (!urlReady) return;                  // ⛔ do NOT select early
+    if (hasInitializedUser.current) return; // select ONLY once
+  
+    const urlUserId = searchParams.get("selectedUserId");
+  
+    const userFromUrl = safeUsers.find(u => u.id === urlUserId);
+    const fallbackUser = safeUsers[0];
+  
+    const userToSelect = userFromUrl || fallbackUser;
+    if (!userToSelect) return; // no users yet
+  
+    setSelectedUser(userToSelect);
+    setSelectedUserId(userToSelect.id);
+  
+    hasInitializedUser.current = true;
+  }, [urlReady, safeUsers, searchParams]);
     
 
   // Update URL when page size changes (one-way: State → URL)
