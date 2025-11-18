@@ -10,6 +10,8 @@ import EducationData from "./overview/education-data";
 import PreferenceSection from "./overview/preference-section";
 import RecommendationsSection from "./overview/recommendations-section";
 import { UserForAdmin } from "@/types/user";
+import { useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 
 
 export default function OverviewTab({
@@ -18,15 +20,75 @@ export default function OverviewTab({
   currentUserRoles,
   onRoleUpdate,
   isActive = true,
+  onDataLoaded,
 }: {
   userDetails: UserForAdmin;
   onUserDeleted?: () => void;
   currentUserRoles?: string[];
   onRoleUpdate?: (rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => void;
   isActive?: boolean;
+  onDataLoaded?: () => void;
 }) {
   // Check if current user is superuser
   const isSuperuser = currentUserRoles?.includes("SUPERUSER");
+  const queryClient = useQueryClient();
+  const hasNotifiedRef = useRef(false);
+
+  // Track data loading state by checking query status from React Query cache
+  useEffect(() => {
+    if (!userDetails?.id || !isActive || !onDataLoaded || hasNotifiedRef.current) return;
+    
+    let checkCount = 0;
+    const maxChecks = 200; // Maximum 20 seconds (200 * 100ms)
+    
+    // Check the status of both queries in the cache
+    const checkQueriesStatus = () => {
+      checkCount++;
+      const preferencesQuery = queryClient.getQueryState(["preferencesData", userDetails.id]);
+      const recommendationsQuery = queryClient.getQueryState(["allRecommendationsData", userDetails.id]);
+      
+      // Both queries have completed (either success or error, but not loading)
+      const preferencesDone = preferencesQuery && (preferencesQuery.status === "success" || preferencesQuery.status === "error");
+      const recommendationsDone = recommendationsQuery && (recommendationsQuery.status === "success" || recommendationsQuery.status === "error");
+      
+      if (preferencesDone && recommendationsDone) {
+        hasNotifiedRef.current = true;
+        onDataLoaded();
+        return true;
+      }
+      
+      // If we've checked too many times, notify anyway to prevent infinite waiting
+      if (checkCount >= maxChecks) {
+        hasNotifiedRef.current = true;
+        onDataLoaded();
+        return true;
+      }
+      
+      return false;
+    };
+
+    // Check immediately in case queries are already done
+    if (checkQueriesStatus()) {
+      return;
+    }
+
+    // Set up interval to check query status periodically
+    const interval = setInterval(() => {
+      if (checkQueriesStatus()) {
+        clearInterval(interval);
+      }
+    }, 100); // Check every 100ms
+
+    // Cleanup interval on unmount or when dependencies change
+    return () => {
+      clearInterval(interval);
+    };
+  }, [userDetails?.id, isActive, onDataLoaded, queryClient]);
+
+  // Reset notification flag when user changes
+  useEffect(() => {
+    hasNotifiedRef.current = false;
+  }, [userDetails?.id]);
 
   if (!userDetails) {
     return (
@@ -88,4 +150,3 @@ export default function OverviewTab({
     </div>
   );
 }
-

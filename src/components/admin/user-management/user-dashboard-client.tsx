@@ -223,6 +223,8 @@ export default function UserDashboardClient({
 
   const urlReady = !isSyncingFromUrl.current;
   const hasInitializedUser = useRef(false);
+  const isAutoSelectedUser = useRef(false);
+  const [dataLoadedForAutoSelected, setDataLoadedForAutoSelected] = useState(false);
   
   useEffect(() => {
     if (!urlReady) return;                  // ⛔ do NOT select early
@@ -235,6 +237,10 @@ export default function UserDashboardClient({
   
     const userToSelect = userFromUrl || fallbackUser;
     if (!userToSelect) return; // no users yet
+  
+    // Track if this is an auto-selection (no user in URL, so we're selecting the first user)
+    isAutoSelectedUser.current = !urlUserId;
+    setDataLoadedForAutoSelected(false); // Reset data loaded state
   
     setSelectedUser(userToSelect);
     setSelectedUserId(userToSelect.id);
@@ -252,6 +258,18 @@ export default function UserDashboardClient({
     }
   }, [initialUsers, selectedUser?.id]);
 
+  // Reset auto-selection flag when user changes (except during initial auto-selection)
+  useEffect(() => {
+    // Only reset if we're not in the middle of auto-selecting
+    if (!hasInitializedUser.current) return;
+    
+    const urlUserId = searchParams.get("selectedUserId");
+    // If there's a user in URL, it's not an auto-selection
+    if (urlUserId && urlUserId === selectedUserId) {
+      isAutoSelectedUser.current = false;
+    }
+  }, [selectedUserId, searchParams]);
+
   // Update URL when page size changes (one-way: State → URL)
   useEffect(() => {
     if (isSyncingFromUrl.current) return;
@@ -264,12 +282,30 @@ export default function UserDashboardClient({
   }, [pageSize, searchParams, updateUrlParams]);
 
   // Update URL when user selection changes
+  // For auto-selected users, wait until data is loaded before updating URL
   useEffect(() => {
     if (isSyncingFromUrl.current) return;
     
     const urlSelectedUserId = searchParams.get("selectedUserId") || "";
     if (selectedUserId !== urlSelectedUserId) {
+      // If this is an auto-selected user, wait for data to load before updating URL
+      if (isAutoSelectedUser.current && !dataLoadedForAutoSelected) {
+        return; // Don't update URL yet, wait for data to load
+      }
+      
       updateUrlParams({ selectedUserId: selectedUserId });
+    }
+  }, [selectedUserId, searchParams, updateUrlParams, dataLoadedForAutoSelected]);
+
+  // Callback to handle when user data (preferences + recommendations) has loaded
+  const handleDataLoaded = useCallback(() => {
+    if (isAutoSelectedUser.current) {
+      setDataLoadedForAutoSelected(true);
+      // Now update the URL since data is loaded
+      const urlSelectedUserId = searchParams.get("selectedUserId") || "";
+      if (selectedUserId !== urlSelectedUserId) {
+        updateUrlParams({ selectedUserId: selectedUserId });
+      }
     }
   }, [selectedUserId, searchParams, updateUrlParams]);
 
@@ -323,6 +359,9 @@ export default function UserDashboardClient({
   }, [router, selectedUser]);
 
   const handleUserSelect = useCallback((user: UserForAdmin) => {
+    // Manual selection - update URL immediately
+    isAutoSelectedUser.current = false;
+    setDataLoadedForAutoSelected(false);
     setSelectedUser(user);
     setSelectedUserId(user.id);
     updateUrlParams({ selectedUserId: user.id });
@@ -393,6 +432,7 @@ export default function UserDashboardClient({
                      currentUserRoles={currentUserRoles}
                      onRoleUpdate={handleRoleUpdate}
                      isActive={activeTab === "overview"}
+                     onDataLoaded={handleDataLoaded}
                    />
                   )}
                 </div>
@@ -423,6 +463,3 @@ export default function UserDashboardClient({
     </div>
   );
 }
-
-
-
