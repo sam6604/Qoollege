@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm/relations";
-import { user, chatMessage, comments, tasks, counselorStudents, universities, flatFeePricingRules, extracurriculars, piqs, programs, pricingRules, athletics, piqSubmissions, piqDrafts, recommendation, recommendeduniversity, sources, questions, taskTypes, userContextQnas, tests, universitiesExtraData, userRoles, work, highschool, education, taskCategories, account, session, linkedAccountAccess, linkedAccountInvitations, savedUniversities, universityEditHistory, testQuestions, interest, userInterest, userTests, testResponses } from "./schema";
+import { user, chatMessage, comments, tasks, counselorStudents, universities, flatFeePricingRules, extracurriculars, piqs, programs, pricingRules, athletics, piqSubmissions, piqDrafts, recommendation, recommendeduniversity, sources, questions, taskTypes, userContextQnas, tests, universitiesExtraData, userRoles, work, highschool, education, taskCategories, account, session, linkedAccountAccess, linkedAccountInvitations, savedUniversities, universityEditHistory, practiceSessions, testQuestions, interest, userInterest, userTests, testResponses, practiceQuestionDetails } from "./schema";
 
 export const chatMessageRelations = relations(chatMessage, ({one}) => ({
 	user: one(user, {
@@ -54,6 +54,7 @@ export const userRelations = relations(user, ({many}) => ({
 	linkedAccountInvitations: many(linkedAccountInvitations),
 	savedUniversities: many(savedUniversities),
 	universityEditHistories: many(universityEditHistory),
+	practiceSessions: many(practiceSessions),
 	userInterests: many(userInterest),
 	userTests: many(userTests),
 	testResponses: many(testResponses),
@@ -240,6 +241,7 @@ export const questionsRelations = relations(questions, ({one, many}) => ({
 	}),
 	testQuestions: many(testQuestions),
 	testResponses: many(testResponses),
+	practiceQuestionDetails: many(practiceQuestionDetails),
 }));
 
 export const taskTypesRelations = relations(taskTypes, ({one, many}) => ({
@@ -262,9 +264,11 @@ export const testsRelations = relations(tests, ({one, many}) => ({
 		fields: [tests.createdBy],
 		references: [user.id]
 	}),
+	practiceSessions: many(practiceSessions),
 	testQuestions: many(testQuestions),
 	userTests: many(userTests),
 	testResponses: many(testResponses),
+	practiceQuestionDetails: many(practiceQuestionDetails),
 }));
 
 export const universitiesExtraDataRelations = relations(universitiesExtraData, ({one}) => ({
@@ -363,6 +367,17 @@ export const universityEditHistoryRelations = relations(universityEditHistory, (
 	}),
 }));
 
+export const practiceSessionsRelations = relations(practiceSessions, ({one}) => ({
+	test: one(tests, {
+		fields: [practiceSessions.id],
+		references: [tests.id]
+	}),
+	user: one(user, {
+		fields: [practiceSessions.userId],
+		references: [user.id]
+	}),
+}));
+
 export const testQuestionsRelations = relations(testQuestions, ({one}) => ({
 	question: one(questions, {
 		fields: [testQuestions.questionId],
@@ -412,5 +427,16 @@ export const testResponsesRelations = relations(testResponses, ({one}) => ({
 	user: one(user, {
 		fields: [testResponses.userId],
 		references: [user.id]
+	}),
+}));
+
+export const practiceQuestionDetailsRelations = relations(practiceQuestionDetails, ({one}) => ({
+	test: one(tests, {
+		fields: [practiceQuestionDetails.practiceSessionId],
+		references: [tests.id]
+	}),
+	question: one(questions, {
+		fields: [practiceQuestionDetails.questionId],
+		references: [questions.id]
 	}),
 }));

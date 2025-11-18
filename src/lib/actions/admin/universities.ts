@@ -12,6 +12,7 @@ import {
   pricingRules,
   flatFeePricingRules,
   userRoles,
+  universityComments,
 } from "@/db/schema";
 import {
   eq,
@@ -29,7 +30,11 @@ import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
 import { compareObjects } from "@/lib/utils/history-helpers";
-import type { ChangeType, EntityType, FieldChange } from "@/types/university-history";
+import type {
+  ChangeType,
+  EntityType,
+  FieldChange,
+} from "@/types/university-history";
 import type {
   UniversityUpdatePayload,
   ProgramUpdateInput,
@@ -449,7 +454,9 @@ export async function getUniversitiesGrid({
 /**
  * Get university by ID
  */
-export async function getUniversityById(universityId: string): Promise<UniversityDTO> {
+export async function getUniversityById(
+  universityId: string
+): Promise<UniversityDTO> {
   try {
     const [university] = await db
       .select()
@@ -562,15 +569,26 @@ export async function updateUniversity(
 
   try {
     // Get existing university and all related data in parallel
-    const [existingUniResult, existingPrograms, existingAthletics, existingExtracurriculars] = await Promise.all([
+    const [
+      existingUniResult,
+      existingPrograms,
+      existingAthletics,
+      existingExtracurriculars,
+    ] = await Promise.all([
       db
         .select()
         .from(universities)
         .where(eq(universities.id, universityId))
         .limit(1),
       db.select().from(programs).where(eq(programs.universityId, universityId)),
-      db.select().from(athletics).where(eq(athletics.universityId, universityId)),
-      db.select().from(extracurriculars).where(eq(extracurriculars.universityId, universityId)),
+      db
+        .select()
+        .from(athletics)
+        .where(eq(athletics.universityId, universityId)),
+      db
+        .select()
+        .from(extracurriculars)
+        .where(eq(extracurriculars.universityId, universityId)),
     ]);
 
     const [existingUni] = existingUniResult;
@@ -581,27 +599,35 @@ export async function updateUniversity(
     // Prepare program operations
     const existingProgramIds = new Set(
       universityData.programs
-        .filter((p): p is ProgramUpdateInput & { id: string } => !!p.id && typeof p.id === 'string')
+        .filter(
+          (p): p is ProgramUpdateInput & { id: string } =>
+            !!p.id && typeof p.id === "string"
+        )
         .map((p) => p.id)
     );
-    const programsToDelete = existingPrograms
-      .filter((p) => !existingProgramIds.has(p.id));
+    const programsToDelete = existingPrograms.filter(
+      (p) => !existingProgramIds.has(p.id)
+    );
 
     const programsToUpdate = universityData.programs.filter(
-      (p): p is ProgramUpdateInput & { id: string } => !!p.id && typeof p.id === 'string'
+      (p): p is ProgramUpdateInput & { id: string } =>
+        !!p.id && typeof p.id === "string"
     );
-    const programsToInsert = universityData.programs.filter((p): p is ProgramUpdateInput => !p.id);
+    const programsToInsert = universityData.programs.filter(
+      (p): p is ProgramUpdateInput => !p.id
+    );
 
     // Prepare athletics operations
     const athleticsData: AthleticUpdateInput[] = universityData.athletics || [];
     const athleticsToInsert = athleticsData.filter(
-      (a) => !a.id || a.id.startsWith('temp-')
+      (a) => !a.id || a.id.startsWith("temp-")
     );
 
-    // Prepare extracurriculars operations  
-    const extracurricularsData: ExtracurricularUpdateInput[] = universityData.extracurriculars || [];
+    // Prepare extracurriculars operations
+    const extracurricularsData: ExtracurricularUpdateInput[] =
+      universityData.extracurriculars || [];
     const extracurricularsToInsert = extracurricularsData.filter(
-      (e) => !e.id || e.id.startsWith('temp-')
+      (e) => !e.id || e.id.startsWith("temp-")
     );
 
     // Prepare all operations to run in parallel
@@ -662,7 +688,12 @@ export async function updateUniversity(
     // 2. Batch delete programs
     if (programsToDelete.length > 0) {
       operations.push(
-        db.delete(programs).where(inArray(programs.id, programsToDelete.map(p => p.id)))
+        db.delete(programs).where(
+          inArray(
+            programs.id,
+            programsToDelete.map((p) => p.id)
+          )
+        )
       );
     }
 
@@ -708,28 +739,35 @@ export async function updateUniversity(
     }
 
     // 5. Handle athletics - ID-based updates
-    const existingAthleticsIds = new Set(existingAthletics.map(a => a.id));
+    const existingAthleticsIds = new Set(existingAthletics.map((a) => a.id));
     const incomingAthleticsIds = new Set(
       athleticsData
-        .filter((a): a is AthleticUpdateInput & { id: string } => !!a.id && !a.id.startsWith('temp-'))
+        .filter(
+          (a): a is AthleticUpdateInput & { id: string } =>
+            !!a.id && !a.id.startsWith("temp-")
+        )
         .map((a) => a.id)
     );
 
     // Delete removed athletics
     const athleticsToDelete = existingAthletics.filter(
-      a => !incomingAthleticsIds.has(a.id)
+      (a) => !incomingAthleticsIds.has(a.id)
     );
     if (athleticsToDelete.length > 0) {
       operations.push(
         db.delete(athletics).where(
-          inArray(athletics.id, athleticsToDelete.map(a => a.id))
+          inArray(
+            athletics.id,
+            athleticsToDelete.map((a) => a.id)
+          )
         )
       );
     }
 
     // Update existing athletics
     const athleticsToUpdate = athleticsData.filter(
-      (a: AthleticUpdateInput) => a.id && !a.id.startsWith('temp-') && existingAthleticsIds.has(a.id)
+      (a: AthleticUpdateInput) =>
+        a.id && !a.id.startsWith("temp-") && existingAthleticsIds.has(a.id)
     );
     for (const athletic of athleticsToUpdate) {
       operations.push(
@@ -761,29 +799,38 @@ export async function updateUniversity(
 
     // 6. Handle extracurriculars - ID-based updates
     const existingExtracurricularsIds = new Set(
-      existingExtracurriculars.map(e => e.id)
+      existingExtracurriculars.map((e) => e.id)
     );
     const incomingExtracurricularsIds = new Set(
       extracurricularsData
-        .filter((e): e is ExtracurricularUpdateInput & { id: string } => !!e.id && !e.id.startsWith('temp-'))
+        .filter(
+          (e): e is ExtracurricularUpdateInput & { id: string } =>
+            !!e.id && !e.id.startsWith("temp-")
+        )
         .map((e) => e.id)
     );
 
     // Delete removed extracurriculars
     const extracurricularsToDelete = existingExtracurriculars.filter(
-      e => !incomingExtracurricularsIds.has(e.id)
+      (e) => !incomingExtracurricularsIds.has(e.id)
     );
     if (extracurricularsToDelete.length > 0) {
       operations.push(
         db.delete(extracurriculars).where(
-          inArray(extracurriculars.id, extracurricularsToDelete.map(e => e.id))
+          inArray(
+            extracurriculars.id,
+            extracurricularsToDelete.map((e) => e.id)
+          )
         )
       );
     }
 
     // Update existing extracurriculars
     const extracurricularsToUpdate = extracurricularsData.filter(
-      (e): e is ExtracurricularUpdateInput & { id: string } => !!e.id && !e.id.startsWith('temp-') && existingExtracurricularsIds.has(e.id)
+      (e): e is ExtracurricularUpdateInput & { id: string } =>
+        !!e.id &&
+        !e.id.startsWith("temp-") &&
+        existingExtracurricularsIds.has(e.id)
     );
     for (const extracurricular of extracurricularsToUpdate) {
       operations.push(
@@ -811,27 +858,28 @@ export async function updateUniversity(
     await Promise.all(operations);
 
     // Fetch and return updated university with all related data in parallel
-    const [updatedUni, fetchedPrograms, fetchedAthletics, fetchedExtracurriculars] =
-      await Promise.all([
-        db
-          .select()
-          .from(universities)
-          .where(eq(universities.id, universityId))
-          .limit(1)
-          .then((rows) => rows[0]),
-        db
-          .select()
-          .from(programs)
-          .where(eq(programs.universityId, universityId)),
-        db
-          .select()
-          .from(athletics)
-          .where(eq(athletics.universityId, universityId)),
-        db
-          .select()
-          .from(extracurriculars)
-          .where(eq(extracurriculars.universityId, universityId)),
-      ]);
+    const [
+      updatedUni,
+      fetchedPrograms,
+      fetchedAthletics,
+      fetchedExtracurriculars,
+    ] = await Promise.all([
+      db
+        .select()
+        .from(universities)
+        .where(eq(universities.id, universityId))
+        .limit(1)
+        .then((rows) => rows[0]),
+      db.select().from(programs).where(eq(programs.universityId, universityId)),
+      db
+        .select()
+        .from(athletics)
+        .where(eq(athletics.universityId, universityId)),
+      db
+        .select()
+        .from(extracurriculars)
+        .where(eq(extracurriculars.universityId, universityId)),
+    ]);
 
     const data = transformUniversityData({
       ...updatedUni,
@@ -1006,7 +1054,7 @@ export async function updateUniversity(
           cipCode: { old: program.cipCode, new: null },
         },
         entityId: program.id,
-        metadata: { 
+        metadata: {
           title: program.title,
           level: program.level,
           duration: program.duration,
@@ -1068,7 +1116,7 @@ export async function updateUniversity(
           cipCode: { old: null, new: program.cip_code },
         },
         entityId: null,
-        metadata: { 
+        metadata: {
           title: program.title,
           level: program.level,
           duration: program.duration,
@@ -1079,15 +1127,15 @@ export async function updateUniversity(
 
     // Track athletics changes item by item (similar to programs)
     const athleticsArray = existingAthletics || [];
-    const existingAthleticsMap = new Map(athleticsArray.map(a => [a.id, a]));
-    
+    const existingAthleticsMap = new Map(athleticsArray.map((a) => [a.id, a]));
+
     // incomingAthleticsIds already defined above in database operations section
 
     // Track deletes
     for (const oldAthletic of athleticsArray) {
       if (!incomingAthleticsIds.has(oldAthletic.id)) {
         historyEntries.push({
-          universityId, 
+          universityId,
           userId: userData.id,
           changeType: "ATHLETICS_DELETE",
           entityType: "ATHLETICS",
@@ -1097,7 +1145,11 @@ export async function updateUniversity(
             division: { old: oldAthletic.division, new: null },
           },
           entityId: oldAthletic.id,
-          metadata: { title: oldAthletic.title, gender: oldAthletic.gender, division: oldAthletic.division },
+          metadata: {
+            title: oldAthletic.title,
+            gender: oldAthletic.gender,
+            division: oldAthletic.division,
+          },
         });
       }
     }
@@ -1115,33 +1167,49 @@ export async function updateUniversity(
           division: { old: null, new: athletic.division },
         },
         entityId: null,
-        metadata: { title: athletic.title, gender: athletic.gender, division: athletic.division },
+        metadata: {
+          title: athletic.title,
+          gender: athletic.gender,
+          division: athletic.division,
+        },
       });
     }
 
     // Track updates - only for items that exist in both old and new
     for (const newAthletic of athleticsData) {
       // Skip temporary IDs for history tracking
-      if (newAthletic.id?.startsWith('temp-')) continue;
-      
+      if (newAthletic.id?.startsWith("temp-")) continue;
+
       const oldAthletic = existingAthleticsMap.get(newAthletic.id as string);
-      
+
       if (oldAthletic) {
         // Check for field changes
         const changes = compareObjects(
-          { title: oldAthletic.title, gender: oldAthletic.gender, division: oldAthletic.division },
-          { title: newAthletic.title, gender: newAthletic.gender, division: newAthletic.division }
+          {
+            title: oldAthletic.title,
+            gender: oldAthletic.gender,
+            division: oldAthletic.division,
+          },
+          {
+            title: newAthletic.title,
+            gender: newAthletic.gender,
+            division: newAthletic.division,
+          }
         );
-        
+
         if (Object.keys(changes).length > 0) {
           historyEntries.push({
-            universityId, 
+            universityId,
             userId: userData.id,
             changeType: "ATHLETICS_UPDATE",
             entityType: "ATHLETICS",
             fieldChanges: changes,
             entityId: newAthletic.id,
-            metadata: { title: newAthletic.title, gender: newAthletic.gender, division: newAthletic.division },
+            metadata: {
+              title: newAthletic.title,
+              gender: newAthletic.gender,
+              division: newAthletic.division,
+            },
           });
         }
       }
@@ -1149,15 +1217,17 @@ export async function updateUniversity(
 
     // Track extracurriculars changes item by item (similar to programs and athletics)
     const extracurricularsArray = existingExtracurriculars || [];
-    const existingExtracurricularsMap = new Map(extracurricularsArray.map(e => [e.id, e]));
-    
+    const existingExtracurricularsMap = new Map(
+      extracurricularsArray.map((e) => [e.id, e])
+    );
+
     // incomingExtracurricularsIds already defined above in database operations section
 
     // Track deletes
     for (const oldExtracurricular of extracurricularsArray) {
       if (!incomingExtracurricularsIds.has(oldExtracurricular.id)) {
         historyEntries.push({
-          universityId, 
+          universityId,
           userId: userData.id,
           changeType: "EXTRACURRICULARS_DELETE",
           entityType: "EXTRACURRICULAR",
@@ -1188,20 +1258,22 @@ export async function updateUniversity(
     // Track updates - only for items that exist in both old and new
     for (const newExtracurricular of extracurricularsData) {
       // Skip temporary IDs for history tracking
-      if (newExtracurricular.id?.startsWith('temp-')) continue;
-      
-      const oldExtracurricular = existingExtracurricularsMap.get(newExtracurricular.id as string);
-      
+      if (newExtracurricular.id?.startsWith("temp-")) continue;
+
+      const oldExtracurricular = existingExtracurricularsMap.get(
+        newExtracurricular.id as string
+      );
+
       if (oldExtracurricular) {
         // Check for field changes
         const changes = compareObjects(
           { title: oldExtracurricular.title },
           { title: newExtracurricular.title }
         );
-        
+
         if (Object.keys(changes).length > 0) {
           historyEntries.push({
-            universityId, 
+            universityId,
             userId: userData.id,
             changeType: "EXTRACURRICULARS_UPDATE",
             entityType: "EXTRACURRICULAR",
@@ -1212,7 +1284,7 @@ export async function updateUniversity(
         }
       }
     }
-    
+
     // Create all history entries
     if (historyEntries.length > 0) {
       await createBulkHistoryEntries(historyEntries);
@@ -1355,7 +1427,9 @@ export async function assignUniversitiesByFilter(
 
     // University group filter
     if (filters.universityGroup) {
-      conditions.push(eq(universities.universityGroup, filters.universityGroup.trim()));
+      conditions.push(
+        eq(universities.universityGroup, filters.universityGroup.trim())
+      );
     }
 
     // Build base query for update
@@ -1447,7 +1521,10 @@ export async function assignUniversitiesByFilter(
     console.error("Error assigning universities by filter:", error);
     return {
       success: false,
-      error: error instanceof Error ? error.message : "Failed to assign universities"
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to assign universities",
     };
   }
 }
@@ -1709,7 +1786,7 @@ export async function getStaffUsers(): Promise<StaffUser[]> {
             .where(
               and(
                 eq(userRoles.userId, user.id),
-                inArray(userRoles.role, ['STAFF', 'SUPERUSER'])
+                inArray(userRoles.role, ["STAFF", "SUPERUSER"])
               )
             )
         )
@@ -1727,13 +1804,15 @@ export async function getStaffUsers(): Promise<StaffUser[]> {
  * Get staff and superuser users with their university counts
  * Returns all users who have been assigned at least one university, regardless of filters
  */
-export async function getStaffWithUniversityCounts(): Promise<{
-  id: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-  universityCount: number;
-}[]> {
+export async function getStaffWithUniversityCounts(): Promise<
+  {
+    id: string;
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+    universityCount: number;
+  }[]
+> {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -1742,7 +1821,7 @@ export async function getStaffWithUniversityCounts(): Promise<{
   }
 
   try {
-    // Show only staff and superuser users who are responsible for validating uni data 
+    // Show only staff and superuser users who are responsible for validating uni data
     const result = await db
       .select({
         id: user.id,
@@ -1762,7 +1841,7 @@ export async function getStaffWithUniversityCounts(): Promise<{
               .where(
                 and(
                   eq(userRoles.userId, user.id),
-                  inArray(userRoles.role, ['STAFF', 'SUPERUSER'])
+                  inArray(userRoles.role, ["STAFF", "SUPERUSER"])
                 )
               )
           )
@@ -1776,5 +1855,60 @@ export async function getStaffWithUniversityCounts(): Promise<{
   } catch (error) {
     console.error("Error fetching staff with university counts:", error);
     return [];
+  }
+}
+export async function submitComment(universityId: string, commentText: string) {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles.map((role: { role: string }) => role.role)
+    : [];
+
+  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+    throw new Error("Not authorized to submit comments");
+  }
+
+  if (!commentText.trim()) {
+    throw new Error("Comment text is required");
+  }
+
+  try {
+    // Verify university exists
+    const [university] = await db
+      .select()
+      .from(universities)
+      .where(eq(universities.id, universityId))
+      .limit(1);
+
+    if (!university) {
+      throw new Error("University not found");
+    }
+
+    // Insert comment
+    const commentId = crypto.randomUUID();
+    await db.insert(universityComments).values({
+      id: commentId,
+      universityId: universityId,
+      authorId: userData.id,
+      content: commentText.trim(),
+      createdAt: new Date().toISOString(),
+    });
+
+    revalidatePath(`/admin/universities/${universityId}`);
+    revalidatePath(`/admin/universities/${universityId}/history`);
+
+    return {
+      success: true,
+      commentId,
+      message: "Comment submitted successfully",
+    };
+  } catch (error) {
+    console.error("Error submitting comment:", error);
+    throw error;
   }
 }
