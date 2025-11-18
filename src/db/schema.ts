@@ -721,6 +721,11 @@ export const userRoles = pgTable(
       "btree",
       table.userId.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_user_roles_userid_role").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops"),
+      table.role.asc().nullsLast().op("text_ops")
+    ),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
