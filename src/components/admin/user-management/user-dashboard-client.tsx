@@ -406,13 +406,13 @@ export default function UserDashboardClient({
           <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col h-full">
             {/* Tab navigation - fixed at top */}
             <TabsList className="grid w-full grid-cols-3 mb-4 flex-shrink-0">
-              <TabsTrigger value="overview" className="text-xs">
+              <TabsTrigger value="overview" className="text-xs cursor-pointer hover:bg-background">
                 Overview & Recommendations
               </TabsTrigger>
-              <TabsTrigger value="ollie" className="text-xs">
+              <TabsTrigger value="ollie" className="text-xs cursor-pointer hover:bg-background">
                 Ollie
               </TabsTrigger>
-              <TabsTrigger value="essay-genie" className="text-xs">
+              <TabsTrigger value="essay-genie" className="text-xs cursor-pointer hover:bg-background">
                 Essay Genie
               </TabsTrigger>
             </TabsList>
