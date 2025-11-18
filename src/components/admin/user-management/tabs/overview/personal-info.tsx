@@ -42,10 +42,13 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
     }
   };
   const subscriptionStatus = userDetails?.stripeSubscriptionStatus ?? "inactive";
-  const triggerColor = userDetails?.stripeSubscriptionStatus === "active" ? "bg-green-100 text-green-700" 
-  : userDetails?.stripeSubscriptionStatus === "canceled" ? "bg-red-100 text-red-700" 
-  : userDetails?.stripeSubscriptionStatus === "inactive" ? "bg-gray-100 text-gray-700" : "bg-gray-100 text-gray-700";
 
+  const STATUS_COLORS = {
+  active: "bg-green-100 text-green-700",
+  canceled: "bg-red-100 text-red-700",
+  inactive: "bg-gray-100 text-gray-700",
+} as const;
+const triggerColor = STATUS_COLORS[subscriptionStatus as keyof typeof STATUS_COLORS] ?? "bg-gray-100 text-gray-700";
   const handleSubscriptionChange = async (value: string) => {
     const VALID_STATUSES = ['active', 'canceled', 'inactive'];
     if (!VALID_STATUSES.includes(value)) {

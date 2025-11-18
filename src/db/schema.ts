@@ -18,6 +18,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
+
+stripeSubscriptionStatus: subscriptionStatus("stripe_subscription_status");
+
+
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
   "PENDING",
@@ -561,7 +566,7 @@ export const user = pgTable(
     preference: varchar(),
     stripeCustomerId: varchar("stripe_customer_id"),
     stripeSubscriptionId: varchar("stripe_subscription_id"),
-    stripeSubscriptionStatus: varchar("stripe_subscription_status"),
+    stripeSubscriptionStatus: subscriptionStatus("stripe_subscription_status"),
     currentPeriodEnd: varchar("current_period_end"),
     subscriptionType: varchar("subscription_type"),
     phoneStatus: varchar("phone_status", { length: 50 }),
