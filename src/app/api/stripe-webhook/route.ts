@@ -11,6 +11,29 @@ const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
 
 const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
 
+/**
+ * Maps Stripe subscription status to our database allowed values.
+ * Stripe has many statuses, but our DB only supports: "active" | "canceled" | "inactive"
+ */
+function mapStripeSubscriptionStatus(
+  stripeStatus: Stripe.Subscription.Status
+): "active" | "canceled" | "inactive" {
+  // Direct matches
+  if (stripeStatus === "active") return "active";
+  if (stripeStatus === "canceled") return "canceled";
+
+  // Trialing users should have active access
+  if (stripeStatus === "trialing") return "active";
+
+  // All other statuses (incomplete, incomplete_expired, past_due, unpaid, paused, etc.)
+  // map to inactive
+  return "inactive";
+}
+
+// Map stripe subscription status to our db allowed subscription status values
+// stripe has many statuses but our db only allows active, inactive and canceled
+
+
 export async function POST(req: NextRequest) {
   try {
     const body = await req.text();
@@ -212,7 +235,7 @@ export async function POST(req: NextRequest) {
             .update(schema.user)
             .set({
               stripeSubscriptionId: subscription.id,
-              stripeSubscriptionStatus: subscription.status,
+              stripeSubscriptionStatus: mapStripeSubscriptionStatus(subscription.status),
               currentPeriodEnd: new Date(
                 subscription.current_period_end * 1000
               ).toISOString(),

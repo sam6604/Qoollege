@@ -20,7 +20,6 @@ import { sql } from "drizzle-orm";
 
 export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
 
-stripeSubscriptionStatus: subscriptionStatus("stripe_subscription_status");
 
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
