@@ -1857,6 +1857,46 @@ export async function getStaffWithUniversityCounts(): Promise<
     return [];
   }
 }
+
+export async function getComments(universityId: string) {
+  const headersList = await headers();
+  const userData = await getUserServer(headersList);
+
+  if (!userData) {
+    throw new Error("Unauthorized");
+  }
+
+  const roles = Array.isArray(userData.roles)
+    ? userData.roles.map((role: { role: string }) => role.role)
+    : [];
+
+  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+    throw new Error("Not authorized to submit comments");
+  }
+  try {
+    const comments = await db
+      .select({
+        id: universityComments.id,
+        content: universityComments.content,
+        createdAt: universityComments.createdAt,
+        author: {
+          id: user.id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+        },
+      })
+      .from(universityComments)
+      .leftJoin(user, eq(universityComments.authorId, user.id))
+      .where(eq(universityComments.universityId, universityId))
+      .orderBy(asc(universityComments.createdAt));
+
+    return comments;
+  } catch (error) {
+    console.error("Error fetching comments:", error);
+    throw error;
+  }
+}
 export async function submitComment(universityId: string, commentText: string) {
   const headersList = await headers();
   const userData = await getUserServer(headersList);

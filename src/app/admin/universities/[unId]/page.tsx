@@ -11,8 +11,8 @@ import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
-import { Suspense } from "react";
 import {
+  getComments,
   getUniversityById,
   getUniversitySources,
 } from "@/lib/actions/admin/universities";
@@ -47,6 +47,7 @@ export default async function University({
   };
 
   const university = (await getUniversityById(unId)) as any;
+  const comments = await getComments(unId);
 
   const universitySources = await getUniversitySources(unId);
 
@@ -119,6 +120,8 @@ export default async function University({
     field: source.field,
     source: Array.isArray(source.source) ? source.source : [],
   }));
+
+  console.log(comments);
   return (
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
@@ -142,7 +145,7 @@ export default async function University({
         </div>
 
         <div className="ml-auto space-x-2">
-          <CommentsPanel university={university} />
+          <CommentsPanel university={university} comments={comments} />
           <Button variant="outline" size="sm" asChild>
             <Link
               href={`/admin/universities/${unId}/history`}
