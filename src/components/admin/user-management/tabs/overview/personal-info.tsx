@@ -8,6 +8,7 @@ import toast from "react-hot-toast";
 import { UserForAdmin } from "@/types/user";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { updateUserSubscriptionStatus } from "@/lib/actions/user/update-user";
+import { useRouter } from "next/navigation";
 
 // Consistent date formatting to avoid hydration errors
 const formatDate = (dateString: string | null | undefined): string => {
@@ -24,6 +25,7 @@ interface PersonalInfoProps {
 }
 
 export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
+  const router = useRouter();
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
 
@@ -39,20 +41,21 @@ export default function PersonalInfo({ userDetails }: PersonalInfoProps) {
       setTimeout(() => setCopiedId(false), 2000);
     }
   };
-  const [user, setUser] = useState(userDetails);
-  const subscriptionStatus = user?.stripeSubscriptionStatus ?? "inactive";
-  const triggerColor = user?.stripeSubscriptionStatus === "active" ? "bg-green-100 text-green-700" 
-  : user?.stripeSubscriptionStatus === "canceled" ? "bg-red-100 text-red-700" 
-  : user?.stripeSubscriptionStatus === "inactive" ? "bg-gray-100 text-gray-700" : "bg-gray-100 text-gray-700";
+  const subscriptionStatus = userDetails?.stripeSubscriptionStatus ?? "inactive";
+  const triggerColor = userDetails?.stripeSubscriptionStatus === "active" ? "bg-green-100 text-green-700" 
+  : userDetails?.stripeSubscriptionStatus === "canceled" ? "bg-red-100 text-red-700" 
+  : userDetails?.stripeSubscriptionStatus === "inactive" ? "bg-gray-100 text-gray-700" : "bg-gray-100 text-gray-700";
 
   const handleSubscriptionChange = async (value: string) => {
+    const VALID_STATUSES = ['active', 'canceled', 'inactive'];
+    if (!VALID_STATUSES.includes(value)) {
+      toast.error("Invalid subscription status");
+      return;
+    }
     const response = await updateUserSubscriptionStatus(value, userDetails?.id);
     if (response?.success) {
-      setUser((prev: UserForAdmin) => ({
-        ...prev,
-        stripeSubscriptionStatus: value,
-      }));
-        toast.success("Subscription status updated successfully");
+      toast.success("Subscription status updated successfully");
+      router.refresh();
     } else {
       toast.error("Failed to update subscription status");
     }

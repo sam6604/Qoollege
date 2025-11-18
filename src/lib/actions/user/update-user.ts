@@ -80,6 +80,12 @@ export async function updateUserInfo(data: UpdateUserData) {
 }
 
 export async function updateUserSubscriptionStatus(status: string, userId: string) {
+  const ALLOWED_SUBSCRIPTION_STATUSES = ['active', 'canceled', 'inactive'] as const;
+type SubscriptionStatus = typeof ALLOWED_SUBSCRIPTION_STATUSES[number];
+
+if (!ALLOWED_SUBSCRIPTION_STATUSES.includes(status as SubscriptionStatus)) {
+  throw new Error("Invalid subscription status provided");
+}
   const result = await tryCatch(
     (async () => {
       const headersList = await headers();

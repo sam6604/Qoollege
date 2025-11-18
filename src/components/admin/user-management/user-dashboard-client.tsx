@@ -241,7 +241,16 @@ export default function UserDashboardClient({
   
     hasInitializedUser.current = true;
   }, [urlReady, safeUsers, searchParams]);
+
+  // Sync selectedUser with refreshed initialUsers when data is refetched
+  useEffect(() => {
+    if (!selectedUser?.id) return; // No user selected yet
     
+    const refreshedUser = initialUsers.find(u => u.id === selectedUser.id);
+    if (refreshedUser) {
+      setSelectedUser(refreshedUser);
+    }
+  }, [initialUsers, selectedUser?.id]);
 
   // Update URL when page size changes (one-way: State → URL)
   useEffect(() => {
@@ -414,7 +423,6 @@ export default function UserDashboardClient({
     </div>
   );
 }
-
 
 
 
