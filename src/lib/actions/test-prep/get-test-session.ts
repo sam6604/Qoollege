@@ -77,8 +77,8 @@ export async function getTestSession(testId: string) {
         throw new Error("Test has been deleted");
       }
 
-      // 4. Get user test session data
-      const userTestData = await db
+      // 4. Get or create user test session data
+      let userTestData = await db
         .select()
         .from(schema.userTests)
         .where(
@@ -89,7 +89,7 @@ export async function getTestSession(testId: string) {
         )
         .limit(1);
 
-      const userTest = userTestData[0];
+      let userTest = userTestData[0];
 
       // 4.1. Early status check for immediate redirect cases
       if (userTest?.status === "COMPLETED" || userTest?.status === "EXPIRED") {
@@ -345,53 +345,21 @@ export async function getTestSession(testId: string) {
             elapsed
           );
           timeRemainingSeconds = test.totalDuration;
+        } else if (elapsed >= test.totalDuration) {
+          timeRemainingSeconds = 0;
         } else {
           timeRemainingSeconds = Math.max(0, test.totalDuration - elapsed);
         }
+      } else if (userTest && userTest.status === "IN_PROGRESS" && test.totalDuration) {
+        // If test is IN_PROGRESS but no startedAt (shouldn't happen, but handle it)
+        // Give full time remaining
+        timeRemainingSeconds = test.totalDuration;
       }
 
       // 11. Determine current status
       let currentStatus: UserTestStatus = "not_started";
       if (userTest) {
         currentStatus = userTest.status as UserTestStatus;
-
-        // Check for expiry
-        if (userTest.status === "IN_PROGRESS" && timeRemainingSeconds === 0) {
-          // Calculate duration when test expires
-          let duration = 0;
-          if (userTest.startedAt) {
-            // Handle timezone: legacy timestamps without 'Z' are UTC
-            let startedAtStr = userTest.startedAt;
-            if (
-              typeof startedAtStr === "string" &&
-              !startedAtStr.endsWith("Z") &&
-              !startedAtStr.includes("+")
-            ) {
-              startedAtStr += "Z";
-            }
-            const startedTime = new Date(startedAtStr).getTime();
-            const currentTime = Date.now();
-            duration = Math.floor((currentTime - startedTime) / 1000);
-          }
-
-          // Update status to EXPIRED in database with duration
-          const now = new Date().toISOString();
-          await db
-            .update(schema.userTests)
-            .set({
-              status: "EXPIRED",
-              finishedAt: now,
-              duration: duration,
-              updatedAt: now,
-            })
-            .where(
-              and(
-                eq(schema.userTests.userId, currentUser.id),
-                eq(schema.userTests.testId, testId)
-              )
-            );
-          currentStatus = "expired";
-        }
       }
 
       // 12. Get test config subjects and convert to lowercase

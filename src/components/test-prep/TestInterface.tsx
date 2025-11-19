@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { getQuestion, submitAnswer, submitTest } from "@/lib/actions/test-prep";
+import { getQuestion, submitAnswer, submitTest, markQuestionUnpublished } from "@/lib/actions/test-prep";
 import type {
   SingleQuestionResponse,
   TestSessionResponse,
@@ -32,6 +32,20 @@ import {
 import { useSidebar } from "@/components/ui/sidebar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertTriangle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+
+// Build-time constant - Next.js will replace this at build time and eliminate dead code in production
+const IS_DEVELOPMENT = process.env.NODE_ENV === "development";
 
 function useTestTimer(remainingSeconds: number | null, onExpire: () => void) {
   const [timeLeft, setTimeLeft] = useState<number | null>(remainingSeconds);
@@ -115,6 +129,8 @@ export default function TestInterface({
   >({});
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [showWarning, setShowWarning] = useState(false);
+  const [isMarkingUnpublished, setIsMarkingUnpublished] = useState(false);
+  const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
 
   // Close sidebar when test interface loads for maximum focus during tests
   // Runs ONLY ONCE on mount, then sidebar is freely toggle-able
@@ -223,6 +239,25 @@ export default function TestInterface({
       router.replace(`/test-prep/${testId}/results`);
     });
   }, [handleSubmitTest, router, testId]);
+
+  // Mark question as unpublished (development only)
+  const handleMarkUnpublished = async () => {
+    if (!currentQ || isMarkingUnpublished) return;
+    
+    setIsMarkingUnpublished(true);
+    try {
+      const { error } = await markQuestionUnpublished(currentQ.question_data.question_id);
+      if (error) {
+        toast.error("Failed to mark question as unpublished");
+      } else {
+        toast.success("Question marked as unpublished (DRAFT)");
+      }
+    } catch (error) {
+      toast.error("Failed to mark question as unpublished");
+    } finally {
+      setIsMarkingUnpublished(false);
+    }
+  };
 
   // Calculate remaining time
   const baseRemaining = useMemo(() => {
@@ -859,6 +894,39 @@ export default function TestInterface({
             )}
           </CardContent>
         </Card>
+        
+        {/* Development-only: Mark question as unpublished - Below question card */}
+        {IS_DEVELOPMENT && (
+          <AlertDialog open={showUnpublishDialog} onOpenChange={setShowUnpublishDialog}>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                className="w-fit border-amber-200 text-amber-700 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-400 dark:hover:bg-amber-950/20"
+              >
+                Mark Question as Unpublished
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Mark Question as Unpublished?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  This will mark the current question as DRAFT (unpublished) in the database. 
+                  The question will no longer be served in tests or practice sessions. This action is only available in development.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleMarkUnpublished}
+                  disabled={isMarkingUnpublished}
+                  className="bg-amber-600 hover:bg-amber-700"
+                >
+                  {isMarkingUnpublished ? "Marking..." : "Mark as Unpublished"}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
       </div>
 
       <aside className="hidden lg:block sticky top-16 space-y-3">
@@ -968,6 +1036,7 @@ export default function TestInterface({
           </div>
         </div>
       )}
+
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq, count, and, sql } from "drizzle-orm";
+import { eq, count, and, sql, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { randomUUID } from "crypto";
 
@@ -119,6 +119,47 @@ export async function createTest(
     const user = userData[0];
     // Check subscription status via Stripe (not isActive field)
     const isActive = user.stripeSubscriptionStatus === "active";
+
+    // Check for ongoing timed tests
+    const ongoingTimedTests = await db
+      .select({
+        testId: schema.userTests.testId,
+        status: schema.userTests.status,
+      })
+      .from(schema.userTests)
+      .where(
+        and(
+          eq(schema.userTests.userId, userId),
+          inArray(schema.userTests.status, ["NOT_STARTED", "IN_PROGRESS"])
+        )
+      )
+      .limit(1);
+
+    if (ongoingTimedTests.length > 0) {
+      throw new Error(
+        "You have an ongoing timed test. Please complete or submit it before creating a new test."
+      );
+    }
+
+    // Check for ongoing practice sessions (completedAt is null)
+    const ongoingPracticeSessions = await db
+      .select({
+        id: schema.practiceSessions.id,
+      })
+      .from(schema.practiceSessions)
+      .where(
+        and(
+          eq(schema.practiceSessions.userId, userId),
+          sql`${schema.practiceSessions.completedAt} IS NULL`
+        )
+      )
+      .limit(1);
+
+    if (ongoingPracticeSessions.length > 0) {
+      throw new Error(
+        "You have an ongoing practice session. Please complete it before creating a new test."
+      );
+    }
 
     // Check test creation limit for non-paid users
     if (!isActive) {

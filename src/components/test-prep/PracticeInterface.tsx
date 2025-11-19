@@ -10,7 +10,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { LaTeXRenderer } from "@/components/latex-renderer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckCircle2, XCircle, ChevronLeft, ChevronRight, Keyboard } from "lucide-react";
+import { CheckCircle2, XCircle, ChevronLeft, ChevronRight, Keyboard, CheckCircle } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -53,6 +53,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   const [currentQuestion, setCurrentQuestion] = useState<any>(null);
   const [progress, setProgress] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [isLastQuestion, setIsLastQuestion] = useState(false);
   const [isFinishing, setIsFinishing] = useState(false);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [answered, setAnswered] = useState(false);
@@ -103,6 +104,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     
     setCurrentQuestion(result?.question);
     setProgress(result?.progress);
+    setIsLastQuestion(result?.isLastQuestion || false);
     setLoading(false);
   }, [practiceSessionId, router]);
   
@@ -125,6 +127,12 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     
     // If practice is done
     if (result?.done) {
+      // If already completed, just redirect (don't call completePracticeSession again)
+      if (result.reason === "completed") {
+        router.push(`/test-prep/practice/${practiceSessionId}/results`);
+        return;
+      }
+      // Otherwise, complete it and redirect
       await completePracticeSession(practiceSessionId);
       router.push(`/test-prep/practice/${practiceSessionId}/results`);
       return;
@@ -640,10 +648,19 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                     Submit Answer
                   </Button>
                   
-                  {(answered || skipped) && (
+                  {(answered || skipped) && !isLastQuestion && (
                     <Button onClick={loadNextQuestion}>
                       Next Question <ChevronRight className="h-4 w-4 ml-1" />
                     </Button>
+                  )}
+                  
+                  {(answered || skipped) && isLastQuestion && (
+                    <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300">
+                      <CheckCircle className="h-5 w-5 flex-shrink-0" />
+                      <span className="text-sm font-medium">
+                        All questions completed! Click "Finish Practice" to review.
+                      </span>
+                    </div>
                   )}
                 </div>
                 

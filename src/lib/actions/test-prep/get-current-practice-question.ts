@@ -30,6 +30,14 @@ export async function getCurrentPracticeQuestion(practiceSessionId: string) {
       .from(schema.practiceSessions)
       .where(eq(schema.practiceSessions.id, practiceSessionId));
     
+    // Check if session is completed - redirect to results
+    if (stats?.completedAt) {
+      return {
+        done: true,
+        reason: "completed" as const
+      };
+    }
+    
     // Get the last served question (highest orderIndex)
     const lastQuestion = await db
       .select({
