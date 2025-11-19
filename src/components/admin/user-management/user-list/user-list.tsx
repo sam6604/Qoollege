@@ -47,15 +47,25 @@ export default function UserList({
   paymentStatus,
   setPaymentStatus,
 }: UserListProps) {
+  
   const [isSearching, setIsSearching] = useState(false);
 
   // Simulate search loading state
   useEffect(() => {
-    if (searchInput !== effectiveSearchTerm && searchInput.length >= 2) {
-      setIsSearching(true);
-      const timer = setTimeout(() => setIsSearching(false), 300);
-      return () => clearTimeout(timer);
+    // If fewer than 2 chars → no search, no searching indicator
+    if (effectiveSearchTerm.length < 2) {
+      setIsSearching(false);
+      return;
     }
+  
+    // Show searching while debounce is running
+    if (searchInput !== effectiveSearchTerm) {
+      setIsSearching(true);
+      return;
+    }
+  
+    // When debounce finishes AND searchInput is equal to effectiveSearchTerm → stop searching
+    setIsSearching(false);
   }, [searchInput, effectiveSearchTerm]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -74,7 +84,6 @@ export default function UserList({
   const handlePageSizeChange = (newPageSize: string) => {
     const size = Number(newPageSize);
     setPageSize(size);
-    setCurrentPage(1);
   };
 
   return (

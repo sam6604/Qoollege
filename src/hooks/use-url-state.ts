@@ -1,42 +1,45 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { useDebounce } from "./use-debounce";
-import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus, parseUserType, parsePaymentStatus } from "@/types/admin/user-management";
+import {
+  USER_TYPES,
+  PAYMENT_STATUSES,
+  UserType,
+  PaymentStatus,
+  parseUserType,
+  parsePaymentStatus,
+} from "@/types/admin/user-management";
 
 export function useUrlState() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
-  // Initialize state from URL params
-  const [searchInput, setSearchInputState] = useState<string>(
-    searchParams.get("search") || ""
-  );
-  const [currentPage, setCurrentPageState] = useState<number>(
+  // --- prevent infinite loops / re-sync races ---
+  const isSyncingRef = useRef(false);
+
+  // Initialize state from URL only once
+  const [searchInput, setSearchInputState] = useState(searchParams.get("search") || "");
+  const [currentPage, setCurrentPageState] = useState(
     searchParams.get("page") ? parseInt(searchParams.get("page")!) : 1
   );
-  const [pageSize, setPageSizeState] = useState<number>(
+  const [pageSize, setPageSizeState] = useState(
     searchParams.get("pageSize") ? parseInt(searchParams.get("pageSize")!) : 50
   );
-  const [activeTab, setActiveTabState] = useState<string>(
-    searchParams.get("tab") || "overview"
-  );
-  const [selectedUserId, setSelectedUserIdState] = useState<string>(
+  const [activeTab, setActiveTabState] = useState(searchParams.get("tab") || "overview");
+  const [selectedUserId, setSelectedUserIdState] = useState(
     searchParams.get("userId") || ""
   );
-  const [userType, setUserTypeState] = useState<UserType>(
-    parseUserType(searchParams.get("userType"))
-  );
-  const [paymentStatus, setPaymentStatusState] = useState<PaymentStatus>(
+  const [userType, setUserTypeState] = useState(parseUserType(searchParams.get("userType")));
+  const [paymentStatus, setPaymentStatusState] = useState(
     parsePaymentStatus(searchParams.get("paymentStatus"))
   );
 
-  // Debounce search input for effective search term
   const effectiveSearchTerm = useDebounce(searchInput, 300);
 
-  // Update URL when state changes
+  // ----------------- URL UPDATE -----------------
   const updateUrl = useCallback(
     (updates: Record<string, string | number | undefined>) => {
       const params = new URLSearchParams(searchParams.toString());
@@ -49,19 +52,25 @@ export function useUrlState() {
         }
       });
 
-      // Reset to page 1 when search or filters change (except when explicitly setting page)
-      if (updates.search !== undefined || updates.userType !== undefined || updates.paymentStatus !== undefined) {
-        if (updates.page === undefined) {
-          params.set("page", "1");
-        }
+      if (
+        updates.search !== undefined ||
+        updates.userType !== undefined ||
+        updates.paymentStatus !== undefined
+      ) {
+        if (updates.page === undefined) params.set("page", "1");
       }
 
+      isSyncingRef.current = true; // prevent URL→state loop
       router.push(`${pathname}?${params.toString()}`, { scroll: false });
+
+      setTimeout(() => {
+        isSyncingRef.current = false;
+      }, 50);
     },
     [searchParams, router, pathname]
   );
 
-  // Sync state setters that update URL
+  // ----------------- STATE SETTERS -----------------
   const setSearchInput = useCallback(
     (value: string) => {
       setSearchInputState(value);
@@ -81,7 +90,7 @@ export function useUrlState() {
   const setPageSize = useCallback(
     (value: number) => {
       setPageSizeState(value);
-      updateUrl({ pageSize: value });
+      updateUrl({ pageSize: value, page: 1 });
     },
     [updateUrl]
   );
@@ -113,21 +122,28 @@ export function useUrlState() {
   const setPaymentStatus = useCallback(
     (value: PaymentStatus) => {
       setPaymentStatusState(value);
-      updateUrl({ paymentStatus: value === PAYMENT_STATUSES.ALL ? undefined : value });
+      updateUrl({
+        paymentStatus: value === PAYMENT_STATUSES.ALL ? undefined : value,
+      });
     },
     [updateUrl]
   );
 
-  // Sync state from URL when searchParams change (e.g., browser back/forward)
+  // ----------------- URL → STATE SYNC -----------------
   useEffect(() => {
+    if (isSyncingRef.current) return; // skip updates triggered by ourselves
+
     const urlSearch = searchParams.get("search") || "";
     const urlPage = searchParams.get("page") ? parseInt(searchParams.get("page")!) : 1;
-    const urlPageSize = searchParams.get("pageSize") ? parseInt(searchParams.get("pageSize")!) : 50;
+    const urlPageSize = searchParams.get("pageSize")
+      ? parseInt(searchParams.get("pageSize")!)
+      : 50;
     const urlTab = searchParams.get("tab") || "overview";
     const urlUserId = searchParams.get("userId") || "";
     const urlUserType = parseUserType(searchParams.get("userType"));
     const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
 
+    // Only update local state if values actually changed → prevents unnecessary rerenders
     if (urlSearch !== searchInput) setSearchInputState(urlSearch);
     if (urlPage !== currentPage) setCurrentPageState(urlPage);
     if (urlPageSize !== pageSize) setPageSizeState(urlPageSize);
@@ -135,7 +151,7 @@ export function useUrlState() {
     if (urlUserId !== selectedUserId) setSelectedUserIdState(urlUserId);
     if (urlUserType !== userType) setUserTypeState(urlUserType);
     if (urlPaymentStatus !== paymentStatus) setPaymentStatusState(urlPaymentStatus);
-  }, [searchParams, searchInput, currentPage, pageSize, activeTab, selectedUserId, userType, paymentStatus]);
+  }, [searchParams]);
 
   return {
     searchInput,
