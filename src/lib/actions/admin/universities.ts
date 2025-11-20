@@ -2018,10 +2018,24 @@ export async function submitComment(
         }));
 
         await db.insert(universityCommentMentions).values(mentionValues);
+      }
 
-        // Send email notifications to mentioned users
-        const mentionedUserIds = mentions.map((m) => m.userId);
-        const mentionedUsers = await db
+      // Send email notifications to mentioned users AND university creator
+      const recipientUserIds = new Set<string>();
+
+      // Add mentioned users
+      if (mentions && mentions.length > 0) {
+        mentions.forEach((m) => recipientUserIds.add(m.userId));
+      }
+
+      // Add university creator (if they exist and aren't the commenter)
+      if (university.createdBy && university.createdBy !== userData.id) {
+        recipientUserIds.add(university.createdBy);
+      }
+
+      // Fetch all recipients
+      if (recipientUserIds.size > 0) {
+        const recipients = await db
           .select({
             id: user.id,
             email: user.email,
@@ -2029,7 +2043,7 @@ export async function submitComment(
             lastName: user.lastName,
           })
           .from(user)
-          .where(inArray(user.id, mentionedUserIds));
+          .where(inArray(user.id, Array.from(recipientUserIds)));
 
         // Get commenter name
         const commenterName =
@@ -2038,13 +2052,13 @@ export async function submitComment(
             : userData.email;
 
         // Send emails in parallel (fire and forget - don't block the response)
-        const emailPromises = mentionedUsers.map((mentionedUser) =>
+        const emailPromises = recipients.map((recipient) =>
           sendEmail({
-            to: mentionedUser.email,
+            to: recipient.email,
             subject: `You've been mentioned in a comment on ${university.name}`,
             template: CommentNotificationEmail({
               mentionedUserName:
-                mentionedUser.firstName || mentionedUser.email.split("@")[0],
+                recipient.firstName || recipient.email.split("@")[0],
               commenterName: commenterName,
               universityName: university.name,
               commentText: commentText.trim(),
@@ -2053,7 +2067,7 @@ export async function submitComment(
           }).catch((error) => {
             // Log email errors but don't fail the comment submission
             console.error(
-              `Failed to send mention email to ${mentionedUser.email}:`,
+              `Failed to send mention email to ${recipient.email}:`,
               error
             );
           })
