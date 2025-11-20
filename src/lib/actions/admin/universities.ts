@@ -2048,7 +2048,7 @@ export async function submitComment(
               commenterName: commenterName,
               universityName: university.name,
               commentText: commentText.trim(),
-              commentLink: `${process.env.NEXT_PUBLIC_APP_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
+              commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
             }),
           }).catch((error) => {
             // Log email errors but don't fail the comment submission
