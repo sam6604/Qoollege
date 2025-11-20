@@ -3,6 +3,7 @@
 import Loader from "@/components/ui/loader";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { env } from "@/env";
 
 export default function AffiliatePage() {
   const router = useRouter();
@@ -13,7 +14,7 @@ export default function AffiliatePage() {
       // adds cookie to the user's browser
       if (typeof window !== "undefined" && (window as any).promotekit) {
         // PromoteKit is loaded, redirect to sign-up
-        router.push("/");
+        router.push(env.NEXT_PUBLIC_MARKETING_URL);
         return;
       }
 
