@@ -10,7 +10,7 @@ import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
 import { UserForAdmin } from "@/types/user";
 import { sanitizeDatabaseRows } from "@/lib/utils/data-sanitization";
-import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus, parseUserType, parsePaymentStatus, userTypeToString, paymentStatusToString } from "@/types/admin/user-management";
+import { USER_TYPES, PAYMENT_STATUSES, AFFILIATE_STATUSES, UserType, PaymentStatus, AffiliateStatus, parseUserType, parsePaymentStatus, parseAffiliateStatus, userTypeToString, paymentStatusToString, affiliateStatusToString } from "@/types/admin/user-management";
 
 interface UserDashboardClientProps {
   initialUsers: UserForAdmin[];
@@ -59,6 +59,9 @@ export default function UserDashboardClient({
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(
     parsePaymentStatus(searchParams.get("paymentStatus"))
   );
+  const [affiliateStatus, setAffiliateStatus] = useState<AffiliateStatus>(
+    parseAffiliateStatus(searchParams.get("affiliateStatus"))
+  );
 
   // Debounce search input with 500ms delay
   const debouncedSearchTerm = useDebounce(searchInput, 500);
@@ -76,6 +79,7 @@ export default function UserDashboardClient({
     selectedUserId?: string;
     userType?: UserType;
     paymentStatus?: PaymentStatus;
+    affiliateStatus?: AffiliateStatus;
   }) => {
     // Don't update URL if we're currently syncing from URL
     if (isSyncingFromUrl.current) return;
@@ -138,6 +142,14 @@ export default function UserDashboardClient({
       }
     }
 
+    if (params.affiliateStatus !== undefined) {
+      if (params.affiliateStatus !== AFFILIATE_STATUSES.ALL) {
+        currentParams.set("affiliateStatus", affiliateStatusToString(params.affiliateStatus));
+      } else {
+        currentParams.delete("affiliateStatus");
+      }
+    }
+
     const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
     const newSearchParamsString = currentParams.toString();
     
@@ -169,6 +181,7 @@ export default function UserDashboardClient({
     const urlSelectedUserId = searchParams.get("selectedUserId") || "";
     const urlUserType = parseUserType(searchParams.get("userType"));
     const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
+    const urlAffiliateStatus = parseAffiliateStatus(searchParams.get("affiliateStatus"));
     
     // Update state only if values differ
     if (urlSearch !== searchInput) setSearchInput(urlSearch);
@@ -178,6 +191,7 @@ export default function UserDashboardClient({
     if (urlSelectedUserId !== selectedUserId) setSelectedUserId(urlSelectedUserId);
     if (urlUserType !== userType) setUserType(urlUserType);
     if (urlPaymentStatus !== paymentStatus) setPaymentStatus(urlPaymentStatus);
+    if (urlAffiliateStatus !== affiliateStatus) setAffiliateStatus(urlAffiliateStatus);
   }, [
     searchParams,
     searchInput,
@@ -187,6 +201,7 @@ export default function UserDashboardClient({
     selectedUserId,
     userType,
     paymentStatus,
+    affiliateStatus,
   ]);
 
   // Reset sync flag after state updates complete (synchronously)
@@ -279,6 +294,17 @@ export default function UserDashboardClient({
     }
   }, [paymentStatus, searchParams, updateUrlParams]);
 
+  // Update URL when affiliate status filter changes
+  useEffect(() => {
+    if (isSyncingFromUrl.current) return;
+    
+    const urlAffiliateStatus = parseAffiliateStatus(searchParams.get("affiliateStatus"));
+    if (affiliateStatus !== urlAffiliateStatus) {
+      updateUrlParams({ affiliateStatus: affiliateStatus, page: 1 });
+      setCurrentPage(1); // Reset page when filter changes
+    }
+  }, [affiliateStatus, searchParams, updateUrlParams]);
+
   const handleUserDeleted = useCallback(() => {
     // Clear the selected user if it was the deleted user
     setSelectedUser(undefined);
@@ -343,6 +369,8 @@ export default function UserDashboardClient({
             setUserType={setUserType}
             paymentStatus={paymentStatus}
             setPaymentStatus={setPaymentStatus}
+            affiliateStatus={affiliateStatus}
+            setAffiliateStatus={setAffiliateStatus}
           />
         </div>
 
@@ -404,6 +432,7 @@ export default function UserDashboardClient({
     </div>
   );
 }
+
 
 
 

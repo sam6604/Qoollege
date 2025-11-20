@@ -6,7 +6,9 @@ import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { UserForAdmin } from "@/types/user";
 import { sanitizeUserForAdmin } from "@/lib/utils/data-sanitization";
-import { USER_TYPES, PAYMENT_STATUSES, UserType, PaymentStatus, parseUserType, parsePaymentStatus } from "@/types/admin/user-management";
+import { USER_TYPES, PAYMENT_STATUSES, AFFILIATE_STATUSES, UserType, PaymentStatus, AffiliateStatus, parseUserType, parsePaymentStatus, parseAffiliateStatus } from "@/types/admin/user-management";
+import { toast } from "react-hot-toast";
+import { redirect } from "next/navigation";
 
 interface SearchParams {
   search?: string;
@@ -20,7 +22,8 @@ async function getUsersWithCounts(
   page: number = 1,
   pageSize: number = 50,
   userType?: UserType,
-  paymentStatus?: PaymentStatus
+  paymentStatus?: PaymentStatus,
+  affiliateStatus?: AffiliateStatus
 ): Promise<{ users: UserForAdmin[]; totalCount: number }> {
   // Build search conditions for multi-value search (name, email, id)
   const searchConditions = searchTerm
@@ -80,6 +83,21 @@ async function getUsersWithCounts(
     }
   }
 
+  // Affiliate status filtering
+  if (affiliateStatus && affiliateStatus !== AFFILIATE_STATUSES.ALL) {
+    if (affiliateStatus === AFFILIATE_STATUSES.AFFILIATE) {
+      // Users who are affiliates
+      filterConditions.push(
+        eq(schema.user.isAffiliate, true)
+      );
+    } else if (affiliateStatus === AFFILIATE_STATUSES.NON_AFFILIATE) {
+      // Users who are not affiliates
+      filterConditions.push(
+        eq(schema.user.isAffiliate, false)
+      );
+    }
+  }
+
   // Combine all conditions
   const whereConditions: any[] = [];
   if (searchConditions) {
@@ -118,6 +136,7 @@ async function getUsersWithCounts(
         currentGrade: schema.user.currentGrade,
         stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
         isActive: schema.user.isActive,
+        isAffiliate: schema.user.isAffiliate,
         // Aggregated counts using COALESCE to handle nulls
         recommendationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.recommendation.id}), 0)`.as('recommendations_count'),
         ollieConversationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.chatMessage.id}), 0)`.as('ollie_conversations_count'),
@@ -146,7 +165,8 @@ async function getUsersWithCounts(
         schema.user.parentEmail,
         schema.user.currentGrade,
         schema.user.stripeSubscriptionStatus,
-        schema.user.isActive
+        schema.user.isActive,
+        schema.user.isAffiliate
       )
       .orderBy(desc(schema.user.createdAt))
       .limit(pageSize)
@@ -173,24 +193,24 @@ export default async function UsersDashboardServer({
   
 
   // ROLE-BASED ACCESS CONTROL
-  // Ensure only admins / superusers can access this server component
-  const extractRoles = (r: any) => {
-    if (!r) return [];
-    if (Array.isArray(r)) {
-      // roles might be array of strings or array of objects { role: string }
-      return r.map((role: any) => (typeof role === 'string' ? role : role?.role)).filter(Boolean);
-    }
-    // single role value
-    return [typeof r === 'string' ? r : r?.role].filter(Boolean);
-  };
+  // Ensure only staff / superusers can access this server component
+  const currentUserRoles = userData?.roles?.map((role: { role: string }) => role.role);
 
-  const currentUserRoles = extractRoles(userData?.roles);
-  const allowedRoles = ['STAFF', 'SUPERUSER'];  
-  const isAuthorized = currentUserRoles.some((role) => allowedRoles.includes(role));
+  // const allowedRoles = ['STAFF', 'SUPERUSER'];
+  // const isAuthorized = currentUserRoles.some((role) => allowedRoles.includes(role));
+  const isAuthorized = currentUserRoles?.some((role: string) => role === 'STAFF' || role === 'SUPERUSER');
 
   if (!isAuthorized) {
-    // Throwing prevents rendering; you may replace with a proper error component or redirect as needed
-    throw new Error("Unauthorized access to admin dashboard");
+    // // Throwing prevents rendering; you may replace with a proper error component or redirect as needed
+    // throw new Error("Unauthorized access to admin dashboard");
+    // redirect to home page with a toast message of unauthorized access
+    return (
+      <div className="flex flex-col items-center justify-center py-24">
+        <h1 className="text-2xl font-semibold text-red-600">Unauthorized Access</h1>
+        <p className="mt-2">You do not have permission to view this page.</p>
+      </div>
+    );
+    
   }
 
   // Extract search params
@@ -210,13 +230,18 @@ export default async function UsersDashboardServer({
     typeof searchParams.paymentStatus === "string"
       ? parsePaymentStatus(searchParams.paymentStatus)
       : undefined;
+  const affiliateStatus = 
+    typeof searchParams.affiliateStatus === "string"
+      ? parseAffiliateStatus(searchParams.affiliateStatus)
+      : undefined;
 
   const { users, totalCount } = await getUsersWithCounts(
     searchTerm, 
     page, 
     pageSize, 
     userType && userType !== USER_TYPES.ALL ? userType : undefined, 
-    paymentStatus && paymentStatus !== PAYMENT_STATUSES.ALL ? paymentStatus : undefined
+    paymentStatus && paymentStatus !== PAYMENT_STATUSES.ALL ? paymentStatus : undefined,
+    affiliateStatus && affiliateStatus !== AFFILIATE_STATUSES.ALL ? affiliateStatus : undefined
   );
 
   return (
@@ -227,4 +252,5 @@ export default async function UsersDashboardServer({
     />
   );
 }
+
 
