@@ -19,9 +19,10 @@ interface UserPreferences {
 
 interface PreferenceSectionProps {
   userId: string;
+  isActive?: boolean;
 }
 
-export default function PreferenceSection({ userId }: PreferenceSectionProps) {
+export default function PreferenceSection({ userId, isActive = true }: PreferenceSectionProps) {
   // Fetch preferences data using server action
   const {
     data: preferencesData,
@@ -30,19 +31,17 @@ export default function PreferenceSection({ userId }: PreferenceSectionProps) {
   } = useQuery<UserPreferences>({
     queryKey: ["preferencesData", userId],
     queryFn: async () => {
-      try {
-        const result = await getUserPreferences(userId);
-        if (result?.error) {
-          console.error("Preferences fetch error:", result.error.message);
-          return {};
-        }
-        return (result?.data || {}) as UserPreferences;
-      } catch (error) {
-        console.error("Error fetching preferences data:", error);
-        return {};
+      const result = await getUserPreferences(userId);
+    
+      if (result?.error) {
+        throw new Error(result.error.message || "Failed to fetch preferences");
       }
+    
+      return (result?.data || {}) as UserPreferences;
     },
-    enabled: !!userId,
+    enabled: !!userId && isActive,
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchOnWindowFocus: false,
   });
 
   return (
@@ -75,3 +74,4 @@ export default function PreferenceSection({ userId }: PreferenceSectionProps) {
     </Card>
   );
 }
+

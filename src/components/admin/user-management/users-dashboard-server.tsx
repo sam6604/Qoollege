@@ -32,7 +32,10 @@ async function getUsersWithCounts(
         ilike(schema.user.name, `%${searchTerm}%`),
         ilike(schema.user.firstName, `%${searchTerm}%`),
         ilike(schema.user.lastName, `%${searchTerm}%`),
-        sql`CAST(${schema.user.id} AS TEXT) ILIKE ${`%${searchTerm}%`}`
+        ilike(
+          sql`CAST(${schema.user.id} AS TEXT)`,
+          `%${searchTerm}%`
+        )
       )
     : undefined;
 
@@ -110,76 +113,150 @@ async function getUsersWithCounts(
     ? and(...whereConditions) 
     : undefined;
 
-  // Execute count query and main query in parallel for better performance
-  const [totalCountResult, usersWithCounts] = await Promise.all([
-    // Separate count query for pagination - uses same WHERE conditions but no JOINs needed
-    db
-      .select({ count: count() })
-      .from(schema.user)
-      .where(finalWhereCondition),
-    // Main query with JOINs and aggregates for user data
-    db
-      .select({
-        // User fields
-        id: schema.user.id,
-        name: schema.user.name,
-        firstName: schema.user.firstName,
-        lastName: schema.user.lastName,
-        email: schema.user.email,
-        createdAt: schema.user.createdAt,
-        updatedAt: schema.user.updatedAt,
-        submittedAt: schema.user.submittedAt,
-        gender: schema.user.gender,
-        dateOfBirth: schema.user.dateOfBirth,
-        phoneNumber: schema.user.phoneNumber,
-        parentEmail: schema.user.parentEmail,
-        currentGrade: schema.user.currentGrade,
-        stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
-        isActive: schema.user.isActive,
-        isAffiliate: schema.user.isAffiliate,
-        // Aggregated counts using COALESCE to handle nulls
-        recommendationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.recommendation.id}), 0)`.as('recommendations_count'),
-        ollieConversationsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.chatMessage.id}), 0)`.as('ollie_conversations_count'),
-        essaySubmissionsCount: sql<number>`COALESCE(COUNT(DISTINCT ${schema.piqSubmissions.id}), 0)`.as('essay_submissions_count'),
-        // Roles aggregation using ARRAY_AGG with COALESCE
-        roles: sql<string[]>`COALESCE(ARRAY_AGG(DISTINCT ${schema.userRoles.role}) FILTER (WHERE ${schema.userRoles.role} IS NOT NULL), ARRAY[]::text[])`.as('roles'),
-      })
-      .from(schema.user)
-      .leftJoin(schema.recommendation, eq(schema.recommendation.userId, schema.user.id))
-      .leftJoin(schema.chatMessage, eq(schema.chatMessage.userId, schema.user.id))
-      .leftJoin(schema.piqSubmissions, eq(schema.piqSubmissions.userId, schema.user.id))
-      .leftJoin(schema.userRoles, eq(schema.userRoles.userId, schema.user.id))
-      .where(finalWhereCondition)
-      .groupBy(
-        schema.user.id,
-        schema.user.name,
-        schema.user.firstName,
-        schema.user.lastName,
-        schema.user.email,
-        schema.user.createdAt,
-        schema.user.updatedAt,
-        schema.user.submittedAt,
-        schema.user.gender,
-        schema.user.dateOfBirth,
-        schema.user.phoneNumber,
-        schema.user.parentEmail,
-        schema.user.currentGrade,
-        schema.user.stripeSubscriptionStatus,
-        schema.user.isActive,
-        schema.user.isAffiliate
-      )
-      .orderBy(desc(schema.user.createdAt))
-      .limit(pageSize)
-      .offset((page - 1) * pageSize),
+
+        const totalCountResult = await db
+        .select({ count: count() })
+        .from(schema.user)
+        .where(finalWhereCondition);
+
+      const totalCount = Number(totalCountResult?.[0]?.count ?? 0);
+
+      //
+      // 2) Fetch paginated users (no roles, no joins)
+      //
+      const users = await db
+        .select({
+          id: schema.user.id,
+          name: schema.user.name,
+          firstName: schema.user.firstName,
+          lastName: schema.user.lastName,
+          email: schema.user.email,
+          createdAt: schema.user.createdAt,
+          updatedAt: schema.user.updatedAt,
+          submittedAt: schema.user.submittedAt,
+          gender: schema.user.gender,
+          dateOfBirth: schema.user.dateOfBirth,
+          phoneNumber: schema.user.phoneNumber,
+          parentEmail: schema.user.parentEmail,
+          currentGrade: schema.user.currentGrade,
+          stripeSubscriptionStatus: schema.user.stripeSubscriptionStatus,
+          isActive: schema.user.isActive,
+        })
+        .from(schema.user)
+        .where(finalWhereCondition)
+        .orderBy(desc(schema.user.createdAt))
+        .limit(pageSize)
+        .offset((page - 1) * pageSize);
+
+      //
+      // 3) Extract user IDs
+      //
+      const userIds = users.map((u) => u.id);
+
+      if (userIds.length === 0) {
+        return { users: [], totalCount };
+      }
+
+      //
+      // 4) Fetch roles for the page in one query
+      //
+      const roleRows = await db
+        .select({
+          userId: schema.userRoles.userId,
+          role: schema.userRoles.role,
+        })
+        .from(schema.userRoles)
+        .where(inArray(schema.userRoles.userId, userIds));
+
+      //
+      // 5) Build a roles map
+      //
+      const rolesMap = new Map<string, string[]>();
+      for (const row of roleRows) {
+        if (!row.role) continue;
+
+        const arr = rolesMap.get(row.userId) ?? [];
+        if (!arr.includes(row.role)) arr.push(row.role);
+        rolesMap.set(row.userId, arr);
+      }
+
+      //
+      // 6) Merge users + roles
+      //
+      const usersWithRoles = users.map((u) => ({
+        ...u,
+        roles: rolesMap.get(u.id) ?? [],
+      }));
+
+  // Extract userIds from paginated results for count queries
+  const userIdsForCounts = usersWithRoles.map((user) => user.id);
+
+  // Run three separate indexed GROUP BY queries for counts in parallel
+  const [recommendationsCounts, chatMessagesCounts, piqSubmissionsCounts] = await Promise.all([
+    // Recommendations count query
+    userIdsForCounts.length > 0
+      ? db
+          .select({
+            userId: schema.recommendation.userId,
+            count: sql<number>`COUNT(*)::int`.as('count'),
+          })
+          .from(schema.recommendation)
+          .where(inArray(schema.recommendation.userId, userIdsForCounts))
+          .groupBy(schema.recommendation.userId)
+      : Promise.resolve([]),
+    // Chat messages count query
+    userIdsForCounts.length > 0
+      ? db
+          .select({
+            userId: schema.chatMessage.userId,
+            count: sql<number>`COUNT(*)::int`.as('count'),
+          })
+          .from(schema.chatMessage)
+          .where(inArray(schema.chatMessage.userId, userIdsForCounts))
+          .groupBy(schema.chatMessage.userId)
+      : Promise.resolve([]),
+    // PIQ submissions count query
+    userIdsForCounts.length > 0
+      ? db
+          .select({
+            userId: schema.piqSubmissions.userId,
+            count: sql<number>`COUNT(*)::int`.as('count'),
+          })
+          .from(schema.piqSubmissions)
+          .where(inArray(schema.piqSubmissions.userId, userIdsForCounts))
+          .groupBy(schema.piqSubmissions.userId)
+      : Promise.resolve([]),
   ]);
 
-  // Extract total count from count query result
-  const totalCount = Number(totalCountResult[0]?.count ?? 0);
+  // Create maps for fast lookup of counts by userId
+  const recommendationsCountMap = new Map<string, number>(
+    recommendationsCounts
+      .filter((row) => row.userId !== null)
+      .map((row) => [row.userId!, Number(row.count ?? 0)])
+  );
+  const chatMessagesCountMap = new Map<string, number>(
+    chatMessagesCounts
+      .filter((row) => row.userId !== null)
+      .map((row) => [row.userId!, Number(row.count ?? 0)])
+  );
+  const piqSubmissionsCountMap = new Map<string, number>(
+    piqSubmissionsCounts
+      .filter((row) => row.userId !== null)
+      .map((row) => [row.userId!, Number(row.count ?? 0)])
+  );
+
+  // Merge counts back into user objects
+  const usersWithCounts = usersWithRoles.map((user) => ({
+    ...user,
+    recommendationsCount: recommendationsCountMap.get(user.id) ?? 0,
+    ollieConversationsCount: chatMessagesCountMap.get(user.id) ?? 0,
+    essaySubmissionsCount: piqSubmissionsCountMap.get(user.id) ?? 0,
+  }));
 
   // Sanitize results to ensure JSON-serializable safe output
-  const users: UserForAdmin[] = usersWithCounts.map(sanitizeUserForAdmin);
+  const sanitizedUsers: UserForAdmin[] = usersWithCounts.map(sanitizeUserForAdmin);
 
-  return { users, totalCount };
+  return { users: sanitizedUsers, totalCount };
 }
 
 export default async function UsersDashboardServer({

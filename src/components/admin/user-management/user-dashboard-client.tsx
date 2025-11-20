@@ -1,16 +1,14 @@
+// src/components/admin/user-management/user-dashboard-client.tsx
 "use client";
 
-import { useState, useEffect, useCallback, useRef, useLayoutEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useDebounce } from "@/hooks/use-debounce";
+import { useUrlState } from "@/hooks/use-url-state";
 import UserList from "./user-list/user-list";
 import OverviewTab from "./tabs/overview-tab";
 import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
 import { UserForAdmin } from "@/types/user";
-import { sanitizeDatabaseRows } from "@/lib/utils/data-sanitization";
-import { USER_TYPES, PAYMENT_STATUSES, AFFILIATE_STATUSES, UserType, PaymentStatus, AffiliateStatus, parseUserType, parsePaymentStatus, parseAffiliateStatus, userTypeToString, paymentStatusToString, affiliateStatusToString } from "@/types/admin/user-management";
 
 interface UserDashboardClientProps {
   initialUsers: UserForAdmin[];
@@ -23,300 +21,109 @@ export default function UserDashboardClient({
   totalCount,
   currentUserRoles,
 }: UserDashboardClientProps) {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  
-  // Track previous searchParams to detect actual URL changes
-  const previousSearchParamsRef = useRef<string>(searchParams.toString());
-  
-  // Track if we're syncing from URL to prevent loops
-  const isSyncingFromUrl = useRef(false);
-
-  // Add selectedUserId to URL params
-  const [selectedUserId, setSelectedUserId] = useState(
-    searchParams.get("selectedUserId") || ""
-  );
-
-  // Update selectedUser initialization
-  const [selectedUser, setSelectedUser] = useState<UserForAdmin | undefined>(
-    initialUsers.find(user => user.id === selectedUserId) || initialUsers[0]
-  );
-  const [searchInput, setSearchInput] = useState(
-    searchParams.get("search") || ""
-  );
-  const [currentPage, setCurrentPage] = useState(
-    parseInt(searchParams.get("page") || "1")
-  );
-  const [pageSize, setPageSize] = useState(
-    parseInt(searchParams.get("pageSize") || "50")
-  );
-  const [activeTab, setActiveTab] = useState(
-    searchParams.get("tab") || "overview"
-  );
-  const [userType, setUserType] = useState<UserType>(
-    parseUserType(searchParams.get("userType"))
-  );
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(
-    parsePaymentStatus(searchParams.get("paymentStatus"))
-  );
-  const [affiliateStatus, setAffiliateStatus] = useState<AffiliateStatus>(
-    parseAffiliateStatus(searchParams.get("affiliateStatus"))
-  );
-
-  // Debounce search input with 500ms delay
-  const debouncedSearchTerm = useDebounce(searchInput, 500);
-
-  // Only include search term in query if it's at least 2 characters
-  const effectiveSearchTerm =
-    debouncedSearchTerm.trim().length >= 2 ? debouncedSearchTerm : "";
-
-  // Function to update URL parameters - memoized without searchParams dependency
-  const updateUrlParams = useCallback((params: {
-    search?: string;
-    page?: number;
-    pageSize?: number;
-    tab?: string;
-    selectedUserId?: string;
-    userType?: UserType;
-    paymentStatus?: PaymentStatus;
-    affiliateStatus?: AffiliateStatus;
-  }) => {
-    // Don't update URL if we're currently syncing from URL
-    if (isSyncingFromUrl.current) return;
-
-    const currentParams = new URLSearchParams(window.location.search);
-
-    if (params.search !== undefined) {
-      if (params.search.trim()) {
-        currentParams.set("search", params.search);
-      } else {
-        currentParams.delete("search");
-      }
-    }
-
-    if (params.page !== undefined) {
-      if (params.page > 1) {
-        currentParams.set("page", params.page.toString());
-      } else {
-        currentParams.delete("page");
-      }
-    }
-
-    if (params.pageSize !== undefined) {
-      if (params.pageSize !== 50) {
-        currentParams.set("pageSize", params.pageSize.toString());
-      } else {
-        currentParams.delete("pageSize");
-      }
-    }
-
-    if (params.tab !== undefined) {
-      if (params.tab !== "overview") {
-        currentParams.set("tab", params.tab);
-      } else {
-        currentParams.delete("tab");
-      }
-    }
-
-    if (params.selectedUserId !== undefined) {
-      if (params.selectedUserId) {
-        currentParams.set("selectedUserId", params.selectedUserId);
-      } else {
-        currentParams.delete("selectedUserId");
-      }
-    }
-
-    if (params.userType !== undefined) {
-      if (params.userType !== USER_TYPES.ALL) {
-        currentParams.set("userType", userTypeToString(params.userType));
-      } else {
-        currentParams.delete("userType");
-      }
-    }
-
-    if (params.paymentStatus !== undefined) {
-      if (params.paymentStatus !== PAYMENT_STATUSES.ALL) {
-        currentParams.set("paymentStatus", paymentStatusToString(params.paymentStatus));
-      } else {
-        currentParams.delete("paymentStatus");
-      }
-    }
-
-    if (params.affiliateStatus !== undefined) {
-      if (params.affiliateStatus !== AFFILIATE_STATUSES.ALL) {
-        currentParams.set("affiliateStatus", affiliateStatusToString(params.affiliateStatus));
-      } else {
-        currentParams.delete("affiliateStatus");
-      }
-    }
-
-    const newUrl = `${window.location.pathname}?${currentParams.toString()}`;
-    const newSearchParamsString = currentParams.toString();
-    
-    // Update the ref to track this as the new previous value
-    previousSearchParamsRef.current = newSearchParamsString;
-    
-    router.replace(newUrl, { scroll: false });
-  }, [router]);
-
-  // Sync state FROM URL when searchParams changes (one-way: URL → State)
-  useEffect(() => {
-    const currentSearchParamsString = searchParams.toString();
-    
-    // Only sync if URL actually changed (not from our own updates)
-    if (currentSearchParamsString === previousSearchParamsRef.current) {
-      return;
-    }
-    
-    // Update the ref to track this as the new previous value
-    previousSearchParamsRef.current = currentSearchParamsString;
-    
-    // Set flag to prevent URL updates during sync
-    isSyncingFromUrl.current = true;
-    
-    const urlSearch = searchParams.get("search") || "";
-    const urlPage = parseInt(searchParams.get("page") || "1");
-    const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
-    const urlTab = searchParams.get("tab") || "overview";
-    const urlSelectedUserId = searchParams.get("selectedUserId") || "";
-    const urlUserType = parseUserType(searchParams.get("userType"));
-    const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
-    const urlAffiliateStatus = parseAffiliateStatus(searchParams.get("affiliateStatus"));
-    
-    // Update state only if values differ
-    if (urlSearch !== searchInput) setSearchInput(urlSearch);
-    if (urlPage !== currentPage) setCurrentPage(urlPage);
-    if (urlPageSize !== pageSize) setPageSize(urlPageSize);
-    if (urlTab !== activeTab) setActiveTab(urlTab);
-    if (urlSelectedUserId !== selectedUserId) setSelectedUserId(urlSelectedUserId);
-    if (urlUserType !== userType) setUserType(urlUserType);
-    if (urlPaymentStatus !== paymentStatus) setPaymentStatus(urlPaymentStatus);
-    if (urlAffiliateStatus !== affiliateStatus) setAffiliateStatus(urlAffiliateStatus);
-  }, [
-    searchParams,
+  // Use URL state hook for all URL-synced state
+  const {
     searchInput,
+    setSearchInput,
+    effectiveSearchTerm,
     currentPage,
+    setCurrentPage,
     pageSize,
+    setPageSize,
     activeTab,
+    setActiveTab,
     selectedUserId,
+    setSelectedUserId,
     userType,
+    setUserType,
     paymentStatus,
+    setPaymentStatus,
     affiliateStatus,
-  ]);
-
-  // Reset sync flag after state updates complete (synchronously)
-  useLayoutEffect(() => {
-    if (isSyncingFromUrl.current) {
-      isSyncingFromUrl.current = false;
-    }
-  });
-
-  // Update URL when debounced search term changes (one-way: State → URL)
-  useEffect(() => {
-    if (isSyncingFromUrl.current) return;
-    
-    const currentUrlSearch = searchParams.get("search") || "";
-    if (debouncedSearchTerm !== currentUrlSearch) {
-      updateUrlParams({ search: debouncedSearchTerm, page: 1 });
-      setCurrentPage(1); // Reset page when search changes
-    }
-  }, [debouncedSearchTerm, searchParams, updateUrlParams]);
-
-  // Update URL when page changes (one-way: State → URL)
-  useEffect(() => {
-    if (isSyncingFromUrl.current) return;
-    
-    const urlPage = parseInt(searchParams.get("page") || "1");
-    if (currentPage !== urlPage) {
-      updateUrlParams({ page: currentPage });
-    }
-  }, [currentPage, searchParams, updateUrlParams]);
+    setAffiliateStatus,
+  } = useUrlState();
 
   const safeUsers = initialUsers;
 
-  // set selected user to null when filter changes
-  useEffect(() => {
-    if (!safeUsers.length) return; // no users to show, nothing to select
+  // Selected user state management (component-specific logic)
+  const [selectedUser, setSelectedUser] = useState<UserForAdmin | undefined>(
+    initialUsers.find(user => user.id === selectedUserId) || initialUsers[0]
+  );
   
-    if (
-      !selectedUser ||
-      !safeUsers.some((u) => u.id === selectedUser.id)
-    ) {
-      const firstUser = safeUsers[0];
-      // convert to plain object to avoid serialization issues
-      const plainUser = firstUser;
-      setSelectedUser(plainUser);
-      setSelectedUserId(plainUser.id);
-      localStorage.setItem("selectedUser", JSON.stringify(plainUser));
-    }
-  }, [safeUsers, selectedUser]);
+  const hasInitializedUser = useRef(false);
+  const isAutoSelectedUser = useRef(false);
+  const [dataLoadedForAutoSelected, setDataLoadedForAutoSelected] = useState(false);
 
-  // Update URL when page size changes (one-way: State → URL)
+  // Initialize user selection from URL or first user
   useEffect(() => {
-    if (isSyncingFromUrl.current) return;
+    if (hasInitializedUser.current) return;
     
-    const urlPageSize = parseInt(searchParams.get("pageSize") || "50");
-    if (pageSize !== urlPageSize) {
-      updateUrlParams({ pageSize: pageSize, page: 1 });
-      setCurrentPage(1); // Reset page when page size changes
+    const userFromUrl = safeUsers.find(u => u.id === selectedUserId);
+    const fallbackUser = safeUsers[0];
+    const userToSelect = userFromUrl || fallbackUser;
+    
+    if (!userToSelect) return;
+    
+    isAutoSelectedUser.current = !selectedUserId;
+    setDataLoadedForAutoSelected(false);
+    setSelectedUser(userToSelect);
+    // Only update URL immediately if user was selected from URL
+    // For auto-selected first user, wait until data loads
+    if (selectedUserId) {
+      setSelectedUserId(userToSelect.id);
     }
-  }, [pageSize, searchParams, updateUrlParams]);
+    hasInitializedUser.current = true;
+  }, [safeUsers, selectedUserId, setSelectedUserId]);
 
-  // Update URL when user selection changes
+  // Sync selectedUser when selectedUserId changes from URL
   useEffect(() => {
-    if (isSyncingFromUrl.current) return;
-    
-    const urlSelectedUserId = searchParams.get("selectedUserId") || "";
-    if (selectedUserId !== urlSelectedUserId) {
-      updateUrlParams({ selectedUserId: selectedUserId });
+    if (!selectedUserId) {
+      setSelectedUser(undefined);
+      return;
     }
-  }, [selectedUserId, searchParams, updateUrlParams]);
+    
+    const user = safeUsers.find(u => u.id === selectedUserId);
+    if (user && user.id !== selectedUser?.id) {
+      isAutoSelectedUser.current = false;
+      setDataLoadedForAutoSelected(false);
+      setSelectedUser(user);
+    }
+  }, [selectedUserId, safeUsers, selectedUser?.id]);
 
-  // Update URL when user type filter changes
+  // Sync selectedUser with refreshed initialUsers when data is refetched
   useEffect(() => {
-    if (isSyncingFromUrl.current) return;
+    if (!selectedUser?.id) return;
     
-    const urlUserType = parseUserType(searchParams.get("userType"));
-    if (userType !== urlUserType) {
-      updateUrlParams({ userType: userType, page: 1 });
-      setCurrentPage(1); // Reset page when filter changes
+    const refreshedUser = initialUsers.find(u => u.id === selectedUser.id);
+    if (refreshedUser) {
+      setSelectedUser(refreshedUser);
     }
-  }, [userType, searchParams, updateUrlParams]);
+  }, [initialUsers, selectedUser?.id]);
 
-  // Update URL when payment status filter changes
-  useEffect(() => {
-    if (isSyncingFromUrl.current) return;
-    
-    const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
-    if (paymentStatus !== urlPaymentStatus) {
-      updateUrlParams({ paymentStatus: paymentStatus, page: 1 });
-      setCurrentPage(1); // Reset page when filter changes
+  // Callback to handle when user data (preferences + recommendations) has loaded
+  const handleDataLoaded = useCallback(() => {
+    if (isAutoSelectedUser.current && selectedUser?.id) {
+      setDataLoadedForAutoSelected(true);
+      // Update URL after data loads for auto-selected first user
+      setSelectedUserId(selectedUser.id);
     }
-  }, [paymentStatus, searchParams, updateUrlParams]);
-
-  // Update URL when affiliate status filter changes
-  useEffect(() => {
-    if (isSyncingFromUrl.current) return;
-    
-    const urlAffiliateStatus = parseAffiliateStatus(searchParams.get("affiliateStatus"));
-    if (affiliateStatus !== urlAffiliateStatus) {
-      updateUrlParams({ affiliateStatus: affiliateStatus, page: 1 });
-      setCurrentPage(1); // Reset page when filter changes
-    }
-  }, [affiliateStatus, searchParams, updateUrlParams]);
+  }, [selectedUser?.id, setSelectedUserId]);
 
   const handleUserDeleted = useCallback(() => {
-    // Clear the selected user if it was the deleted user
     setSelectedUser(undefined);
-  }, []);
+    setSelectedUserId("");
+  }, [setSelectedUserId]);
 
-  const handleRoleUpdate = useCallback((rolesToAdd: string[], rolesToRemove: string[], isSuccess?: boolean, updatedUser?: UserForAdmin) => {
-
+  const handleRoleUpdate = useCallback((
+    rolesToAdd: string[], 
+    rolesToRemove: string[], 
+    isSuccess?: boolean, 
+    updatedUser?: UserForAdmin
+  ) => {
     if (updatedUser && selectedUser) {
-      const wasSuperuser = selectedUser.roles.includes("superuser"); // check current user
+      const wasSuperuser = selectedUser.roles.includes("superuser");
       const newRoles = wasSuperuser
-        ? Array.from(new Set([...updatedUser.roles, "superuser"])) // retain superuser
-        : updatedUser.roles; // just use the updated roles
+        ? Array.from(new Set([...updatedUser.roles, "superuser"]))
+        : updatedUser.roles;
     
       setSelectedUser({
         ...selectedUser,
@@ -324,33 +131,26 @@ export default function UserDashboardClient({
       });
     }
     
-    
-    
-    // Refresh the page on successful role update to ensure data consistency
     if (isSuccess) {
-      router.refresh();
+      // Refresh the page on successful role update to ensure data consistency
+      window.location.reload();
     }
-  }, [router, selectedUser]);
+  }, [selectedUser]);
 
   const handleUserSelect = useCallback((user: UserForAdmin) => {
+    isAutoSelectedUser.current = false;
+    setDataLoadedForAutoSelected(false);
     setSelectedUser(user);
     setSelectedUserId(user.id);
-    updateUrlParams({ selectedUserId: user.id });
-  }, [updateUrlParams]);
+  }, [setSelectedUserId]);
 
   const handleTabChange = useCallback((value: string) => {
     setActiveTab(value);
-    // Don't update URL if syncing from URL
-    if (!isSyncingFromUrl.current) {
-      updateUrlParams({ tab: value });
-    }
-  }, [updateUrlParams]);
+  }, [setActiveTab]);
 
   return (
     <div className="h-[calc(100vh-5rem)] w-full flex flex-col overflow-hidden mt-4">
-      {/* Main content container */}
       <div className="flex-1 flex overflow-hidden py-4 gap-4 min-h-0">
-        {/* Left side - Student list (320px width) */}
         <div className="w-80 flex flex-col bg-white rounded-lg border shadow-sm min-h-0">
           <UserList
             users={safeUsers}
@@ -374,35 +174,35 @@ export default function UserDashboardClient({
           />
         </div>
 
-        {/* Right side - Tab content (75% width) */}
         <div className="flex-1 flex flex-col min-w-0 min-h-0">
           <Tabs value={activeTab} onValueChange={handleTabChange} className="flex flex-col h-full">
-            {/* Tab navigation - fixed at top */}
             <TabsList className="grid w-full grid-cols-3 mb-4 flex-shrink-0">
-              <TabsTrigger value="overview" className="text-xs">
+              <TabsTrigger value="overview" className="text-xs cursor-pointer hover:bg-background">
                 Overview & Recommendations
               </TabsTrigger>
-              <TabsTrigger value="ollie" className="text-xs">
+              <TabsTrigger value="ollie" className="text-xs cursor-pointer hover:bg-background">
                 Ollie
               </TabsTrigger>
-              <TabsTrigger value="essay-genie" className="text-xs">
+              <TabsTrigger value="essay-genie" className="text-xs cursor-pointer hover:bg-background">
                 Essay Genie
               </TabsTrigger>
             </TabsList>
 
-            {/* Tab content - scrollable area */}
             <div className="flex-1 overflow-hidden min-h-0">
               <TabsContent
                 value="overview"
                 className="h-full m-0 data-[state=active]:flex data-[state=active]:flex-col"
               >
                 <div className="flex-1 overflow-auto min-h-0">
-                  {selectedUser && (
+                  {activeTab === "overview" && selectedUser?.id && (
                     <OverviewTab
+                      key={selectedUser.id}
                       userDetails={selectedUser}
                       onUserDeleted={handleUserDeleted}
                       currentUserRoles={currentUserRoles}
                       onRoleUpdate={handleRoleUpdate}
+                      isActive={activeTab === "overview"}
+                      onDataLoaded={handleDataLoaded}
                     />
                   )}
                 </div>
@@ -413,7 +213,9 @@ export default function UserDashboardClient({
                 className="h-full m-0 data-[state=active]:flex data-[state=active]:flex-col"
               >
                 <div className="flex-1 overflow-auto min-h-0">
-                  {selectedUser && <OllieTab userDetails={selectedUser} />}
+                  {activeTab === "ollie" && selectedUser && (
+                    <OllieTab userDetails={selectedUser} />
+                  )}
                 </div>
               </TabsContent>
 
@@ -422,7 +224,9 @@ export default function UserDashboardClient({
                 className="h-full m-0 data-[state=active]:flex data-[state=active]:flex-col"
               >
                 <div className="flex-1 overflow-auto min-h-0">
-                  {selectedUser && <EssayGenieTab userDetails={selectedUser} />}
+                  {activeTab === "essay-genie" && selectedUser && (
+                    <EssayGenieTab userDetails={selectedUser} />
+                  )}
                 </div>
               </TabsContent>
             </div>
@@ -432,7 +236,3 @@ export default function UserDashboardClient({
     </div>
   );
 }
-
-
-
-

@@ -18,6 +18,10 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
+
+
+
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
   "PENDING",
@@ -52,6 +56,10 @@ export const chatMessage = pgTable(
     userId: uuid("user_id"),
   },
   (table) => [
+    index("ix_chat_message_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
@@ -340,6 +348,10 @@ export const piqSubmissions = pgTable(
       "btree",
       table.id.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_piq_submissions_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.piqId],
       foreignColumns: [piqs.id],
@@ -481,15 +493,15 @@ export const recommendation = pgTable(
       "btree",
       table.status.asc().nullsLast().op("text_ops")
     ),
-    index("ix_recommendation_user_id").using(
-      "btree",
-      table.userId.asc().nullsLast().op("uuid_ops")
-    ),
     index("ix_recommendation_user_status").using(
       "btree",
       table.status.asc().nullsLast().op("text_ops"),
       table.userId.asc().nullsLast().op("uuid_ops"),
       table.createdAt.asc().nullsLast().op("timestamp_ops")
+    ),
+    index("ix_recommendation_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
       columns: [table.userId],
@@ -583,7 +595,7 @@ export const user = pgTable(
     preference: varchar(),
     stripeCustomerId: varchar("stripe_customer_id"),
     stripeSubscriptionId: varchar("stripe_subscription_id"),
-    stripeSubscriptionStatus: varchar("stripe_subscription_status"),
+    stripeSubscriptionStatus: subscriptionStatus("stripe_subscription_status"),
     currentPeriodEnd: varchar("current_period_end"),
     subscriptionType: varchar("subscription_type"),
     phoneStatus: varchar("phone_status", { length: 50 }),
@@ -740,6 +752,15 @@ export const userRoles = pgTable(
     role: varchar().notNull(),
   },
   (table) => [
+    index("ix_user_roles_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_user_roles_userid_role").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops"),
+      table.role.asc().nullsLast().op("text_ops")
+    ),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
