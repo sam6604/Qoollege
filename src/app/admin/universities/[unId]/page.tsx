@@ -145,7 +145,7 @@ export default async function University({
         </div>
 
         <div className="ml-auto space-x-2">
-          <CommentsPanel university={university} comments={comments} />
+          <CommentsPanel university={university} />
           <Button variant="outline" size="sm" asChild>
             <Link
               href={`/admin/universities/${unId}/history`}
