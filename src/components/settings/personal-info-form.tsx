@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/hover-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DatePicker } from "../ui/date-picker";
+import GradeSelector from "@/components/ui/grade-selector";
 import toast from "react-hot-toast";
 import Loader from "../ui/loader";
 import { updateUserInfo } from "@/lib/actions/user/update-user";
@@ -42,6 +43,7 @@ export function PersonalInfoForm({
     phone_number: initialData?.phoneNumber || "",
     date_of_birth: initialData?.dateOfBirth || "",
     gender: initialData?.gender || "",
+    current_grade: initialData?.currentGrade || undefined,
     about: initialData?.about || "",
     profilePicture: initialData?.image || "",
     parent_email: initialData?.parentEmail || "",
@@ -83,6 +85,7 @@ export function PersonalInfoForm({
           phone_number: formatPhoneNumber(initialData?.phoneNumber || ""),
           date_of_birth: initialData?.dateOfBirth || "",
           gender: initialData?.gender || "",
+          current_grade: initialData?.currentGrade ?? undefined,
           about: initialData?.about || "",
           profilePicture: initialData?.image || "",
           parent_email: initialData?.parentEmail || "",
@@ -180,6 +183,7 @@ export function PersonalInfoForm({
       date_of_birth: data.date_of_birth || "",
       gender: (data.gender as "male" | "female" | "other") || undefined,
       phone_number: data.phone_number.replace(/\D/g, "") || "",
+      current_grade: data.current_grade || undefined,
       about: data.about || "",
       parent_email: showParentEmail ? data.parent_email || "" : undefined,
     };
@@ -454,6 +458,30 @@ export function PersonalInfoForm({
                         <p className="text-destructive text-sm">
                           {errors.gender}
                         </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Current Grade Section */}
+                  <div className="grid grid-cols-1 gap-x-8 gap-y-3 md:grid-cols-3">
+                    <div>
+                      <h3 className="text-sm font-medium">Current Grade</h3>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        Select your current grade level
+                      </p>
+                    </div>
+
+                    <div className="md:col-span-2">
+                      {renderSkeletonOrContent(
+                        <GradeSelector
+                          value={data.current_grade}
+                          onValueChange={(value) =>
+                            setData({ ...data, current_grade: Number(value) })
+                          }
+                          label=""
+                          placeholder="Select grade"
+                          className="mt-2"
+                        />
                       )}
                     </div>
                   </div>
