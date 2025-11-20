@@ -13,6 +13,7 @@ import {
   flatFeePricingRules,
   userRoles,
   universityComments,
+  universityCommentMentions,
 } from "@/db/schema";
 import {
   eq,
@@ -1871,9 +1872,11 @@ export async function getComments(universityId: string) {
     : [];
 
   if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
-    throw new Error("Not authorized to submit comments");
+    throw new Error("Not authorized to view comments");
   }
+
   try {
+    // Fetch comments
     const comments = await db
       .select({
         id: universityComments.id,
@@ -1891,13 +1894,70 @@ export async function getComments(universityId: string) {
       .where(eq(universityComments.universityId, universityId))
       .orderBy(asc(universityComments.createdAt));
 
-    return comments;
+    if (comments.length === 0) {
+      return [];
+    }
+
+    // Fetch all mentions for these comments
+    const commentIds = comments.map((c) => c.id);
+    const mentionsData = await db
+      .select({
+        id: universityCommentMentions.id,
+        commentId: universityCommentMentions.commentId,
+        mentionedUserId: universityCommentMentions.mentionedUserId,
+        mentionText: universityCommentMentions.mentionText,
+        startIndex: universityCommentMentions.startIndex,
+        endIndex: universityCommentMentions.endIndex,
+        user: {
+          id: user.id,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          email: user.email,
+        },
+      })
+      .from(universityCommentMentions)
+      .leftJoin(user, eq(universityCommentMentions.mentionedUserId, user.id))
+      .where(inArray(universityCommentMentions.commentId, commentIds));
+
+    // Group mentions by comment ID
+    const mentionsByComment = mentionsData.reduce(
+      (acc, mention) => {
+        if (!acc[mention.commentId]) {
+          acc[mention.commentId] = [];
+        }
+        acc[mention.commentId].push({
+          id: mention.id,
+          mentionedUserId: mention.mentionedUserId,
+          mentionText: mention.mentionText,
+          startIndex: mention.startIndex,
+          endIndex: mention.endIndex,
+          user: mention.user,
+        });
+        return acc;
+      },
+      {} as Record<string, any[]>
+    );
+
+    // Attach mentions to comments
+    return comments.map((comment) => ({
+      ...comment,
+      mentions: mentionsByComment[comment.id] || [],
+    }));
   } catch (error) {
     console.error("Error fetching comments:", error);
     throw error;
   }
 }
-export async function submitComment(universityId: string, commentText: string) {
+export async function submitComment(
+  universityId: string,
+  commentText: string,
+  mentions?: Array<{
+    userId: string;
+    mentionText: string;
+    startIndex: number;
+    endIndex: number;
+  }>
+) {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -1929,15 +1989,47 @@ export async function submitComment(universityId: string, commentText: string) {
       throw new Error("University not found");
     }
 
-    // Insert comment
+    // Insert comment and mentions sequentially
+    // Note: neon-http driver doesn't support transactions for us to use transaction, we might need to switch to using neon-serverless
     const commentId = crypto.randomUUID();
-    await db.insert(universityComments).values({
-      id: commentId,
-      universityId: universityId,
-      authorId: userData.id,
-      content: commentText.trim(),
-      createdAt: new Date().toISOString(),
-    });
+
+    try {
+      // Insert comment first
+      await db.insert(universityComments).values({
+        id: commentId,
+        universityId: universityId,
+        authorId: userData.id,
+        content: commentText.trim(),
+        createdAt: new Date().toISOString(),
+      });
+
+      // Insert mentions if any
+      if (mentions && mentions.length > 0) {
+        const mentionValues = mentions.map((mention) => ({
+          id: crypto.randomUUID(),
+          commentId: commentId,
+          mentionedUserId: mention.userId,
+          mentionText: mention.mentionText,
+          startIndex: mention.startIndex,
+          endIndex: mention.endIndex,
+          createdAt: new Date().toISOString(),
+        }));
+
+        await db.insert(universityCommentMentions).values(mentionValues);
+      }
+    } catch (insertError) {
+      // If mention insert fails, try to clean up the comment
+      // (though this is best-effort without transaction support)
+      console.error("Error inserting comment/mentions:", insertError);
+      try {
+        await db
+          .delete(universityComments)
+          .where(eq(universityComments.id, commentId));
+      } catch (cleanupError) {
+        console.error("Error cleaning up comment:", cleanupError);
+      }
+      throw insertError;
+    }
 
     revalidatePath(`/admin/universities/${universityId}`);
     revalidatePath(`/admin/universities/${universityId}/history`);

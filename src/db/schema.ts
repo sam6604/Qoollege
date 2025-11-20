@@ -122,6 +122,39 @@ export const universityComments = pgTable(
   ]
 );
 
+export const universityCommentMentions = pgTable(
+  "university_comment_mentions",
+  {
+    id: uuid().primaryKey().notNull(),
+    commentId: uuid("comment_id").notNull(),
+    mentionedUserId: uuid("mentioned_user_id").notNull(),
+    mentionText: varchar("mention_text").notNull(),
+    startIndex: integer("start_index"),
+    endIndex: integer("end_index"),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    index("ix_ucm_id").using(
+      "btree",
+      table.id.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_ucm_comment_id").using(
+      "btree",
+      table.commentId.asc().nullsLast().op("uuid_ops")
+    ),
+    foreignKey({
+      columns: [table.commentId],
+      foreignColumns: [universityComments.id],
+      name: "ucm_comment_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.mentionedUserId],
+      foreignColumns: [user.id],
+      name: "ucm_mentioned_user_id_fkey",
+    }),
+  ]
+);
+
 export const counselorStudents = pgTable(
   "counselor_students",
   {

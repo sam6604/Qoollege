@@ -1,8 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   Sheet,
   SheetContent,
@@ -12,15 +11,20 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { MessageSquare, Send, X } from "lucide-react";
+import { MessageSquare, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UniversityFilterResult } from "@/types/university";
-import { submitComment } from "@/lib/actions/admin/universities";
+import { submitComment, getStaffUsers } from "@/lib/actions/admin/universities";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { authClient } from "@/lib/auth-client";
+import {
+  Mention,
+  MentionTextarea,
+  type MentionUser,
+} from "@/components/ui/mention-textarea";
 
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
@@ -36,6 +40,26 @@ interface Comment {
   };
   createdAt: Date;
   isPending?: boolean;
+  mentions?: Array<{
+    id: string;
+    mentionedUserId: string;
+    mentionText: string;
+    startIndex: number | null;
+    endIndex: number | null;
+    user: {
+      id: string;
+      firstName: string | null;
+      lastName: string | null;
+      email: string;
+    } | null;
+  }>;
+}
+
+interface StaffUser {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
 }
 
 interface CommentsPanelProps {
@@ -57,6 +81,71 @@ export function CommentsPanel({
     useState<Comment[]>(comments);
   const [newComment, setNewComment] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [staffUsers, setStaffUsers] = useState<MentionUser[]>([]);
+  const [mentions, setMentions] = useState<Mention[]>([]);
+
+  // Helper function to render comment content with highlighted mentions
+  const renderCommentContent = (comment: Comment) => {
+    if (!comment.mentions || comment.mentions.length === 0) {
+      return comment.content;
+    }
+
+    const parts: Array<{ text: string; isMention: boolean; user?: any }> = [];
+    let lastIndex = 0;
+
+    // Sort mentions by start position
+    const sortedMentions = [...comment.mentions]
+      .filter((m) => m.startIndex !== null && m.endIndex !== null)
+      .sort((a, b) => (a.startIndex || 0) - (b.startIndex || 0));
+
+    sortedMentions.forEach((mention) => {
+      const start = mention.startIndex || 0;
+      const end = mention.endIndex || 0;
+
+      // Add text before mention
+      if (start > lastIndex) {
+        parts.push({
+          text: comment.content.substring(lastIndex, start),
+          isMention: false,
+        });
+      }
+
+      // Add mention
+      parts.push({
+        text: comment.content.substring(start, end),
+        isMention: true,
+        user: mention.user,
+      });
+
+      lastIndex = end;
+    });
+
+    // Add remaining text
+    if (lastIndex < comment.content.length) {
+      parts.push({
+        text: comment.content.substring(lastIndex),
+        isMention: false,
+      });
+    }
+
+    return (
+      <>
+        {parts.map((part, index) =>
+          part.isMention ? (
+            <span
+              key={index}
+              className="bg-blue-500/20 text-blue-600 dark:text-blue-400 font-semibold rounded-sm px-0.5"
+              title={part.user?.email || ""}
+            >
+              {part.text}
+            </span>
+          ) : (
+            <span key={index}>{part.text}</span>
+          )
+        )}
+      </>
+    );
+  };
 
   // Fetch current user session
   useEffect(() => {
@@ -70,6 +159,11 @@ export function CommentsPanel({
         });
       }
     });
+  }, []);
+
+  // Fetch staff users for mentions
+  useEffect(() => {
+    getStaffUsers().then((users) => setStaffUsers(users));
   }, []);
 
   const handleSubmit = async () => {
@@ -89,12 +183,21 @@ export function CommentsPanel({
     };
 
     setOptimisticComments((prev) => [...prev, optimisticComment]);
+    const commentText = newComment;
+    const commentMentions = mentions;
     setNewComment("");
+    setMentions([]);
 
     try {
       const response = await submitComment(
         university.id,
-        optimisticComment.content
+        commentText.trim(),
+        commentMentions.map((m) => ({
+          userId: m.id,
+          mentionText: m.name,
+          startIndex: m.start,
+          endIndex: m.end,
+        }))
       );
 
       setOptimisticComments((prev) =>
@@ -105,13 +208,6 @@ export function CommentsPanel({
       console.error("Error adding comment:", error);
       // Remove the failed comment
       setOptimisticComments((prev) => prev.filter((c) => c.id !== tempId));
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === "Enter" && !e.shiftKey && !e.metaKey && !e.ctrlKey) {
-      e.preventDefault();
-      handleSubmit();
     }
   };
 
@@ -167,7 +263,7 @@ export function CommentsPanel({
                         </span>
                       </div>
                       <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                        {comment.content}
+                        {renderCommentContent(comment)}
                       </p>
                     </div>
                   </div>
@@ -189,12 +285,15 @@ export function CommentsPanel({
           {/* Add Comment Form */}
           <div className="border-t px-6 py-4 bg-muted/30">
             <div className="space-y-3">
-              <Textarea
-                placeholder="Write a comment... (Enter to submit, Shift + Enter for new line)"
+              <MentionTextarea
+                mentions={mentions}
+                setMentions={setMentions}
                 value={newComment}
-                onChange={(e) => setNewComment(e.target.value)}
-                onKeyDown={handleKeyDown}
-                className="min-h-[100px] resize-none bg-background"
+                onChange={setNewComment}
+                onSubmit={handleSubmit}
+                placeholder="Write a comment... (Enter to submit, Shift + Enter for new line, @ to mention)"
+                users={staffUsers}
+                className="min-h-[100px]"
               />
               <div className="flex items-center justify-between">
                 <p className="text-xs text-muted-foreground">
