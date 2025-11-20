@@ -2057,7 +2057,7 @@ export async function submitComment(
         mentionsInserted = true;
       }
 
-      // Send email notifications to mentioned users AND university creator
+      // Send email notifications to mentioned users, university creator, and assigned user
       const recipientUserIds = new Set<string>();
 
       // Add mentioned users
@@ -2068,6 +2068,11 @@ export async function submitComment(
       // Add university creator (if they exist and aren't the commenter)
       if (university.createdBy && university.createdBy !== userData.id) {
         recipientUserIds.add(university.createdBy);
+      }
+
+      // Add assigned user (if they exist and aren't the commenter)
+      if (university.assignedTo && university.assignedTo !== userData.id) {
+        recipientUserIds.add(university.assignedTo);
       }
 
       // Fetch all recipients
