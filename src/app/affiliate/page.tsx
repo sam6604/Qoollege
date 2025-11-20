@@ -10,6 +10,7 @@ export default function AffiliatePage() {
   useEffect(() => {
     const checkPromoteKitAndRedirect = () => {
       // Check if PromoteKit is loaded
+      // adds cookie to the user's browser
       if (typeof window !== "undefined" && (window as any).promotekit) {
         // PromoteKit is loaded, redirect to sign-up
         router.push("/");

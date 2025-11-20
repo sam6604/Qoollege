@@ -213,8 +213,23 @@ const triggerColor = STATUS_COLORS[subscriptionStatus as keyof typeof STATUS_COL
               {userDetails?.isActive ? "Active" : "Inactive"}
             </span>
           </div>
+          <div className="flex items-start justify-between">
+            <span className="text-xs font-medium text-gray-600">
+              Affiliate:
+            </span>
+            <span
+              className={`text-xs px-2 py-1 rounded-full ${
+                userDetails?.isAffiliate
+                  ? "bg-green-100 text-green-700"
+                  : "bg-red-100 text-red-700"
+              }`}
+            >
+              {userDetails?.isAffiliate ? "Yes" : "No"}
+            </span>
+          </div>
         </div>
       </CardContent>
     </Card>
   );
 }
+

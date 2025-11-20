@@ -6,10 +6,13 @@ import { useDebounce } from "./use-debounce";
 import {
   USER_TYPES,
   PAYMENT_STATUSES,
+  AFFILIATE_STATUSES,
   UserType,
   PaymentStatus,
+  AffiliateStatus,
   parseUserType,
   parsePaymentStatus,
+  parseAffiliateStatus,
 } from "@/types/admin/user-management";
 
 export function useUrlState() {
@@ -30,11 +33,14 @@ export function useUrlState() {
   );
   const [activeTab, setActiveTabState] = useState(searchParams.get("tab") || "overview");
   const [selectedUserId, setSelectedUserIdState] = useState(
-    searchParams.get("userId") || ""
+    searchParams.get("selectedUserId") || ""
   );
   const [userType, setUserTypeState] = useState(parseUserType(searchParams.get("userType")));
   const [paymentStatus, setPaymentStatusState] = useState(
     parsePaymentStatus(searchParams.get("paymentStatus"))
+  );
+  const [affiliateStatus, setAffiliateStatusState] = useState(
+    parseAffiliateStatus(searchParams.get("affiliateStatus"))
   );
 
   const effectiveSearchTerm = useDebounce(searchInput, 300);
@@ -55,7 +61,8 @@ export function useUrlState() {
       if (
         updates.search !== undefined ||
         updates.userType !== undefined ||
-        updates.paymentStatus !== undefined
+        updates.paymentStatus !== undefined ||
+        updates.affiliateStatus !== undefined
       ) {
         if (updates.page === undefined) params.set("page", "1");
       }
@@ -106,7 +113,7 @@ export function useUrlState() {
   const setSelectedUserId = useCallback(
     (value: string) => {
       setSelectedUserIdState(value);
-      updateUrl({ userId: value || undefined });
+      updateUrl({ selectedUserId: value || undefined });
     },
     [updateUrl]
   );
@@ -129,6 +136,16 @@ export function useUrlState() {
     [updateUrl]
   );
 
+  const setAffiliateStatus = useCallback(
+    (value: AffiliateStatus) => {
+      setAffiliateStatusState(value);
+      updateUrl({
+        affiliateStatus: value === AFFILIATE_STATUSES.ALL ? undefined : value,
+      });
+    },
+    [updateUrl]
+  );
+
   // ----------------- URL → STATE SYNC -----------------
   useEffect(() => {
     if (isSyncingRef.current) return; // skip updates triggered by ourselves
@@ -139,9 +156,10 @@ export function useUrlState() {
       ? parseInt(searchParams.get("pageSize")!)
       : 50;
     const urlTab = searchParams.get("tab") || "overview";
-    const urlUserId = searchParams.get("userId") || "";
+    const urlUserId = searchParams.get("selectedUserId") || "";
     const urlUserType = parseUserType(searchParams.get("userType"));
     const urlPaymentStatus = parsePaymentStatus(searchParams.get("paymentStatus"));
+    const urlAffiliateStatus = parseAffiliateStatus(searchParams.get("affiliateStatus"));
 
     // Only update local state if values actually changed → prevents unnecessary rerenders
     if (urlSearch !== searchInput) setSearchInputState(urlSearch);
@@ -151,6 +169,7 @@ export function useUrlState() {
     if (urlUserId !== selectedUserId) setSelectedUserIdState(urlUserId);
     if (urlUserType !== userType) setUserTypeState(urlUserType);
     if (urlPaymentStatus !== paymentStatus) setPaymentStatusState(urlPaymentStatus);
+    if (urlAffiliateStatus !== affiliateStatus) setAffiliateStatusState(urlAffiliateStatus);
   }, [searchParams]);
 
   return {
@@ -169,5 +188,7 @@ export function useUrlState() {
     setUserType,
     paymentStatus,
     setPaymentStatus,
+    affiliateStatus,
+    setAffiliateStatus,
   };
 }

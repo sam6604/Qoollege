@@ -9,7 +9,6 @@ import OverviewTab from "./tabs/overview-tab";
 import OllieTab from "./tabs/ollie-tab";
 import EssayGenieTab from "./tabs/essay-genie-tab";
 import { UserForAdmin } from "@/types/user";
-import { sanitizeDatabaseRows } from "@/lib/utils/data-sanitization";
 
 interface UserDashboardClientProps {
   initialUsers: UserForAdmin[];
@@ -22,7 +21,7 @@ export default function UserDashboardClient({
   totalCount,
   currentUserRoles,
 }: UserDashboardClientProps) {
-  // Single hook for all URL ↔ state synchronization
+  // Use URL state hook for all URL-synced state
   const {
     searchInput,
     setSearchInput,
@@ -39,13 +38,15 @@ export default function UserDashboardClient({
     setUserType,
     paymentStatus,
     setPaymentStatus,
+    affiliateStatus,
+    setAffiliateStatus,
   } = useUrlState();
 
   const safeUsers = initialUsers;
 
-  // Selected user state management
+  // Selected user state management (component-specific logic)
   const [selectedUser, setSelectedUser] = useState<UserForAdmin | undefined>(
-    initialUsers.find(user => user.id === selectedUserId)
+    initialUsers.find(user => user.id === selectedUserId) || initialUsers[0]
   );
   
   const hasInitializedUser = useRef(false);
@@ -65,7 +66,11 @@ export default function UserDashboardClient({
     isAutoSelectedUser.current = !selectedUserId;
     setDataLoadedForAutoSelected(false);
     setSelectedUser(userToSelect);
-    setSelectedUserId(userToSelect.id);
+    // Only update URL immediately if user was selected from URL
+    // For auto-selected first user, wait until data loads
+    if (selectedUserId) {
+      setSelectedUserId(userToSelect.id);
+    }
     hasInitializedUser.current = true;
   }, [safeUsers, selectedUserId, setSelectedUserId]);
 
@@ -96,10 +101,12 @@ export default function UserDashboardClient({
 
   // Callback to handle when user data (preferences + recommendations) has loaded
   const handleDataLoaded = useCallback(() => {
-    if (isAutoSelectedUser.current) {
+    if (isAutoSelectedUser.current && selectedUser?.id) {
       setDataLoadedForAutoSelected(true);
+      // Update URL after data loads for auto-selected first user
+      setSelectedUserId(selectedUser.id);
     }
-  }, []);
+  }, [selectedUser?.id, setSelectedUserId]);
 
   const handleUserDeleted = useCallback(() => {
     setSelectedUser(undefined);
@@ -162,6 +169,8 @@ export default function UserDashboardClient({
             setUserType={setUserType}
             paymentStatus={paymentStatus}
             setPaymentStatus={setPaymentStatus}
+            affiliateStatus={affiliateStatus}
+            setAffiliateStatus={setAffiliateStatus}
           />
         </div>
 

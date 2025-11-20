@@ -51,6 +51,9 @@ async function getPreferences(): Promise<PreferencesData> {
   if (!userData) {
     redirect("/sign-in");
   }
+  if (userData.stripeSubscriptionStatus !== "active") {
+    redirect("/recommendations");
+  }
 
   // Parse the preference JSON if it exists
   if (userData.preference) {

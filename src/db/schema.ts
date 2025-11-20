@@ -150,6 +150,10 @@ export const flatFeePricingRules = pgTable(
       "btree",
       table.id.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_flat_fee_pricing_rules_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.universityId],
       foreignColumns: [universities.id],
@@ -173,6 +177,10 @@ export const extracurriculars = pgTable(
     index("ix_extracurriculars_id").using(
       "btree",
       table.id.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_extracurriculars_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
       columns: [table.universityId],
@@ -239,6 +247,10 @@ export const programs = pgTable(
       "btree",
       table.id.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_programs_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.universityId],
       foreignColumns: [universities.id],
@@ -301,6 +313,10 @@ export const athletics = pgTable(
     index("ix_athletics_id").using(
       "btree",
       table.id.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_athletics_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
     ),
     foreignKey({
       columns: [table.universityId],
@@ -385,6 +401,10 @@ export const recommendeduniversity = pgTable(
     zone: varchar(),
   },
   (table) => [
+    index("ix_recommendeduniversity_recommendation_id").using(
+      "btree",
+      table.recommendationId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.recommendationId],
       foreignColumns: [recommendation.id],
@@ -402,6 +422,10 @@ export const sources = pgTable(
     source: json(),
   },
   (table) => [
+    index("ix_sources_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
+    ),
     foreignKey({
       columns: [table.universityId],
       foreignColumns: [universities.id],
@@ -468,6 +492,16 @@ export const recommendation = pgTable(
     index("ix_recommendation_status").using(
       "btree",
       table.status.asc().nullsLast().op("text_ops")
+    ),
+    index("ix_recommendation_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_recommendation_user_status").using(
+      "btree",
+      table.status.asc().nullsLast().op("text_ops"),
+      table.userId.asc().nullsLast().op("uuid_ops"),
+      table.createdAt.asc().nullsLast().op("timestamp_ops")
     ),
     index("ix_recommendation_user_id").using(
       "btree",
@@ -572,6 +606,7 @@ export const user = pgTable(
     currentGrade: integer("current_grade"),
     oneTimePurchases: varchar("one_time_purchases"),
     totalSpent: doublePrecision("total_spent"),
+    isAffiliate: boolean("is_affiliate").default(false),
   },
   (table) => [
     uniqueIndex("ix_user_email").using(
