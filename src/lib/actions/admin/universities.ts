@@ -46,6 +46,7 @@ import type {
   UniversityDTO,
   StateWithCounts,
 } from "@/types/admin/universities";
+import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -1951,7 +1952,6 @@ export async function getComments(universityId: string) {
   }
 }
 // Constants for validation
-export const MAX_COMMENT_LENGTH = 1000;
 const EMAIL_RETRY_ATTEMPTS = 3;
 const EMAIL_RETRY_DELAY = 1000; // ms
 

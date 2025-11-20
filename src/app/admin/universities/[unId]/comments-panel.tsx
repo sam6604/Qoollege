@@ -17,8 +17,8 @@ import { UniversityFilterResult } from "@/types/university";
 import {
   submitComment,
   getStaffUsers,
-  MAX_COMMENT_LENGTH,
 } from "@/lib/actions/admin/universities";
+import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import utc from "dayjs/plugin/utc";
