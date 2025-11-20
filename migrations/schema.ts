@@ -482,6 +482,7 @@ export const tasks = pgTable(
     universityId: uuid("university_id"),
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
+    dueDate: timestamp("due_date", { mode: "string" }),
   },
   (table) => [
     index("ix_tasks_id").using(
@@ -1042,6 +1043,37 @@ export const universityEditHistory = pgTable(
   ]
 );
 
+export const practiceSessions = pgTable(
+  "practice_sessions",
+  {
+    id: uuid().primaryKey().notNull(),
+    userId: uuid("user_id").notNull(),
+    questionsServed: integer("questions_served").default(0).notNull(),
+    questionsAttempted: integer("questions_attempted").default(0).notNull(),
+    questionsCorrect: integer("questions_correct").default(0).notNull(),
+    questionsIncorrect: integer("questions_incorrect").default(0).notNull(),
+    questionsSkipped: integer("questions_skipped").default(0).notNull(),
+    completedAt: timestamp("completed_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    index("idx_practice_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
+    foreignKey({
+      columns: [table.id],
+      foreignColumns: [tests.id],
+      name: "practice_sessions_id_tests_id_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [user.id],
+      name: "practice_sessions_user_id_user_id_fk",
+    }).onDelete("cascade"),
+  ]
+);
+
 export const testQuestions = pgTable(
   "test_questions",
   {
@@ -1156,6 +1188,52 @@ export const testResponses = pgTable(
     primaryKey({
       columns: [table.userId, table.testId, table.questionId],
       name: "test_responses_pkey",
+    }),
+  ]
+);
+
+export const practiceQuestionDetails = pgTable(
+  "practice_question_details",
+  {
+    practiceSessionId: uuid("practice_session_id").notNull(),
+    questionId: uuid("question_id").notNull(),
+    orderIndex: integer("order_index").notNull(),
+    userAnswer: json("user_answer"),
+    isCorrect: boolean("is_correct"),
+    isSkipped: boolean("is_skipped").default(false).notNull(),
+    hintRevealed: boolean("hint_revealed").default(false).notNull(),
+    explanationRevealed: boolean("explanation_revealed")
+      .default(false)
+      .notNull(),
+    answerRevealed: boolean("answer_revealed").default(false).notNull(),
+    servedAt: timestamp("served_at", { mode: "string" }).notNull(),
+    answeredAt: timestamp("answered_at", { mode: "string" }),
+    skippedAt: timestamp("skipped_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    index("idx_practice_session_id").using(
+      "btree",
+      table.practiceSessionId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("idx_practice_session_order").using(
+      "btree",
+      table.practiceSessionId.asc().nullsLast().op("int4_ops"),
+      table.orderIndex.asc().nullsLast().op("uuid_ops")
+    ),
+    foreignKey({
+      columns: [table.practiceSessionId],
+      foreignColumns: [tests.id],
+      name: "practice_question_details_practice_session_id_tests_id_fk",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.questionId],
+      foreignColumns: [questions.id],
+      name: "practice_question_details_question_id_questions_id_fk",
+    }).onDelete("cascade"),
+    primaryKey({
+      columns: [table.practiceSessionId, table.questionId],
+      name: "practice_question_details_practice_session_id_question_id_pk",
     }),
   ]
 );

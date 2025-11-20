@@ -4,18 +4,19 @@ import type {
 } from "@/types/admin-universtiy";
 
 import UniversityFormWrapper from "./university-form-wrapper";
-import { ChevronLeft, History } from "lucide-react";
+import { ChevronLeft, History, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import UniversityStoreUpdater from "./university-store-updater";
 import ApprovalButton from "@/components/admin/universities/approval-button";
 import ApproveRejectButton from "@/components/admin/universities/approve-reject-button";
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
-import { Suspense } from "react";
 import {
+  getComments,
   getUniversityById,
   getUniversitySources,
 } from "@/lib/actions/admin/universities";
+import { CommentsPanel } from "./comments-panel";
 
 type PageProps = {
   unId: string;
@@ -46,6 +47,21 @@ export default async function University({
   };
 
   const university = (await getUniversityById(unId)) as any;
+  const rawComments = await getComments(unId);
+  const comments = rawComments.map((comment: any) => ({
+    ...comment,
+    author: comment.author
+      ? {
+          id: comment.author.id,
+          firstName: comment.author.firstName || "",
+          lastName: comment.author.lastName || "",
+        }
+      : {
+          id: "",
+          firstName: "",
+          lastName: "",
+        },
+  }));
 
   const universitySources = await getUniversitySources(unId);
 
@@ -110,12 +126,15 @@ export default async function University({
     is_rigor: university?.is_rigor || false,
   } as University;
 
-  const universitySourceData: UniversityFieldSource[] = (universitySources || []).map((source) => ({
+  const universitySourceData: UniversityFieldSource[] = (
+    universitySources || []
+  ).map((source) => ({
     id: source.id,
     university_id: source.universityId,
     field: source.field,
     source: Array.isArray(source.source) ? source.source : [],
   }));
+
   return (
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
@@ -138,22 +157,19 @@ export default async function University({
           />
         </div>
 
-        {/* History Button */}
-        <Button
-          variant="outline"
-          size="sm"
-          asChild
-          className="ml-auto"
-        >
-          <Link
-            href={`/admin/universities/${unId}/history`}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <History className="size-4 mr-2" />
-            View History
-          </Link>
-        </Button>
+        <div className="ml-auto space-x-2">
+          <CommentsPanel university={university} comments={comments} />
+          <Button variant="outline" size="sm" asChild>
+            <Link
+              href={`/admin/universities/${unId}/history`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <History className="size-4" />
+              View History
+            </Link>
+          </Button>
+        </div>
 
         {/* Request for Approval Button */}
         {(university?.status?.toLowerCase() === "draft" ||

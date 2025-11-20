@@ -99,6 +99,70 @@ export const comments = pgTable(
   ]
 );
 
+export const universityComments = pgTable(
+  "university_comments",
+  {
+    id: uuid().primaryKey().notNull(),
+    universityId: uuid("university_id").notNull(),
+    authorId: uuid("author_id").notNull(),
+    content: varchar().notNull(),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    index("ix_university_comments_id").using(
+      "btree",
+      table.id.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_university_comments_university_id").using(
+      "btree",
+      table.universityId.asc().nullsLast().op("uuid_ops")
+    ),
+    foreignKey({
+      columns: [table.authorId],
+      foreignColumns: [user.id],
+      name: "university_comments_author_id_fkey",
+    }),
+    foreignKey({
+      columns: [table.universityId],
+      foreignColumns: [universities.id],
+      name: "university_comments_university_id_fkey",
+    }),
+  ]
+);
+
+export const universityCommentMentions = pgTable(
+  "university_comment_mentions",
+  {
+    id: uuid().primaryKey().notNull(),
+    commentId: uuid("comment_id").notNull(),
+    mentionedUserId: uuid("mentioned_user_id").notNull(),
+    mentionText: varchar("mention_text").notNull(),
+    startIndex: integer("start_index"),
+    endIndex: integer("end_index"),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+  },
+  (table) => [
+    index("ix_ucm_id").using(
+      "btree",
+      table.id.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_ucm_comment_id").using(
+      "btree",
+      table.commentId.asc().nullsLast().op("uuid_ops")
+    ),
+    foreignKey({
+      columns: [table.commentId],
+      foreignColumns: [universityComments.id],
+      name: "ucm_comment_id_fkey",
+    }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.mentionedUserId],
+      foreignColumns: [user.id],
+      name: "ucm_mentioned_user_id_fkey",
+    }),
+  ]
+);
+
 export const counselorStudents = pgTable(
   "counselor_students",
   {
@@ -456,21 +520,23 @@ export const taskCategories = pgTable(
   ]
 );
 
-export const questions = pgTable("questions", {
-  content: json(),
-  testType: testtype("test_type").notNull(),
-  subject: subject().notNull(),
-  category: varchar({ length: 100 }),
-  difficulty: difficulty().notNull(),
-  userId: uuid("user_id"),
-  tags: json(),
-  status: questionstatus().notNull(),
-  needsCal: boolean("needs_cal").notNull(),
-  id: uuid().primaryKey().notNull(),
-  createdAt: timestamp("created_at", { mode: "string" }).notNull(),
-  updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
-  deletedAt: timestamp("deleted_at", { mode: "string" }),
-},
+export const questions = pgTable(
+  "questions",
+  {
+    content: json(),
+    testType: testtype("test_type").notNull(),
+    subject: subject().notNull(),
+    category: varchar({ length: 100 }),
+    difficulty: difficulty().notNull(),
+    userId: uuid("user_id"),
+    tags: json(),
+    status: questionstatus().notNull(),
+    needsCal: boolean("needs_cal").notNull(),
+    id: uuid().primaryKey().notNull(),
+    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
+    updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
+    deletedAt: timestamp("deleted_at", { mode: "string" }),
+  },
   (table) => [
     foreignKey({
       columns: [table.userId],
@@ -765,8 +831,7 @@ export const userRoles = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "user_roles_user_id_fkey",
-    })
-      .onDelete("cascade"),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -1192,17 +1257,19 @@ export const practiceQuestionDetails = pgTable(
       .references(() => questions.id, { onDelete: "cascade" })
       .notNull(),
     orderIndex: integer("order_index").notNull(),
-    
+
     // User interaction
     userAnswer: json("user_answer").$type<number[]>(),
     isCorrect: boolean("is_correct"),
     isSkipped: boolean("is_skipped").notNull().default(false),
-    
+
     // Reveal tracking
     hintRevealed: boolean("hint_revealed").notNull().default(false),
-    explanationRevealed: boolean("explanation_revealed").notNull().default(false),
+    explanationRevealed: boolean("explanation_revealed")
+      .notNull()
+      .default(false),
     answerRevealed: boolean("answer_revealed").notNull().default(false),
-    
+
     // Timestamps
     servedAt: timestamp("served_at", { mode: "string" }).notNull(),
     answeredAt: timestamp("answered_at", { mode: "string" }),
