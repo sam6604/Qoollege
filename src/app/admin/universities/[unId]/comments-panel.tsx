@@ -180,6 +180,19 @@ export function CommentsPanel({
       },
       createdAt: new Date(),
       isPending: true,
+      mentions: mentions.map((m) => ({
+        id: `temp-mention-${m.id}`,
+        mentionedUserId: m.id,
+        mentionText: m.name,
+        startIndex: m.start,
+        endIndex: m.end,
+        user: {
+          id: m.id,
+          firstName: staffUsers.find((u) => u.id === m.id)?.firstName || null,
+          lastName: staffUsers.find((u) => u.id === m.id)?.lastName || null,
+          email: m.email,
+        },
+      })),
     };
 
     setOptimisticComments((prev) => [...prev, optimisticComment]);

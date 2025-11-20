@@ -31,6 +31,8 @@ import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
 import { compareObjects } from "@/lib/utils/history-helpers";
+import { sendEmail } from "@/lib/email";
+import { CommentNotificationEmail } from "@/emails/comment-notification";
 import type {
   ChangeType,
   EntityType,
@@ -2016,6 +2018,51 @@ export async function submitComment(
         }));
 
         await db.insert(universityCommentMentions).values(mentionValues);
+
+        // Send email notifications to mentioned users
+        const mentionedUserIds = mentions.map((m) => m.userId);
+        const mentionedUsers = await db
+          .select({
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName,
+            lastName: user.lastName,
+          })
+          .from(user)
+          .where(inArray(user.id, mentionedUserIds));
+
+        // Get commenter name
+        const commenterName =
+          userData.firstName && userData.lastName
+            ? `${userData.firstName} ${userData.lastName}`
+            : userData.email;
+
+        // Send emails in parallel (fire and forget - don't block the response)
+        const emailPromises = mentionedUsers.map((mentionedUser) =>
+          sendEmail({
+            to: mentionedUser.email,
+            subject: `You've been mentioned in a comment on ${university.name}`,
+            template: CommentNotificationEmail({
+              mentionedUserName:
+                mentionedUser.firstName || mentionedUser.email.split("@")[0],
+              commenterName: commenterName,
+              universityName: university.name,
+              commentText: commentText.trim(),
+              commentLink: `${process.env.NEXT_PUBLIC_APP_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
+            }),
+          }).catch((error) => {
+            // Log email errors but don't fail the comment submission
+            console.error(
+              `Failed to send mention email to ${mentionedUser.email}:`,
+              error
+            );
+          })
+        );
+
+        // Don't await - let emails send in background
+        Promise.all(emailPromises).catch((error) => {
+          console.error("Error sending mention emails:", error);
+        });
       }
     } catch (insertError) {
       // If mention insert fails, try to clean up the comment
