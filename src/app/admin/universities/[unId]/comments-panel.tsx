@@ -14,7 +14,11 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageSquare, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UniversityFilterResult } from "@/types/university";
-import { submitComment, getStaffUsers } from "@/lib/actions/admin/universities";
+import {
+  submitComment,
+  getStaffUsers,
+  MAX_COMMENT_LENGTH,
+} from "@/lib/actions/admin/universities";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import utc from "dayjs/plugin/utc";
@@ -166,8 +170,21 @@ export function CommentsPanel({
     getStaffUsers().then((users) => setStaffUsers(users));
   }, []);
 
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const handleSubmit = async () => {
     if (!newComment.trim()) return;
+
+    // Clear any previous errors
+    setErrorMessage(null);
+
+    // Client-side validation
+    if (newComment.length > MAX_COMMENT_LENGTH) {
+      setErrorMessage(
+        `Comment exceeds maximum length of ${MAX_COMMENT_LENGTH} characters`
+      );
+      return;
+    }
 
     const tempId = `temp-${Date.now()}`;
     const optimisticComment = {
@@ -219,8 +236,20 @@ export function CommentsPanel({
       return response;
     } catch (error) {
       console.error("Error adding comment:", error);
+
+      // Set user-friendly error message
+      const errorMsg =
+        error instanceof Error
+          ? error.message
+          : "Failed to submit comment. Please try again.";
+      setErrorMessage(errorMsg);
+
       // Remove the failed comment
       setOptimisticComments((prev) => prev.filter((c) => c.id !== tempId));
+
+      // Restore the comment text and mentions so user doesn't lose their work
+      setNewComment(commentText);
+      setMentions(commentMentions);
     }
   };
 
@@ -298,6 +327,11 @@ export function CommentsPanel({
           {/* Add Comment Form */}
           <div className="border-t px-6 py-4 bg-muted/30">
             <div className="space-y-3">
+              {errorMessage && (
+                <div className="bg-destructive/10 text-destructive text-sm p-3 rounded-md border border-destructive/20">
+                  {errorMessage}
+                </div>
+              )}
               <MentionTextarea
                 mentions={mentions}
                 setMentions={setMentions}
@@ -308,31 +342,38 @@ export function CommentsPanel({
                 users={staffUsers}
                 className="min-h-[100px]"
               />
-              <div className="flex items-center justify-between">
-                <p className="text-xs text-muted-foreground">
-                  Press{" "}
-                  <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
-                    Enter
-                  </kbd>{" "}
-                  to submit,{" "}
-                  <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
-                    Shift
-                  </kbd>{" "}
-                  +{" "}
-                  <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
-                    Enter
-                  </kbd>{" "}
-                  for new line
-                </p>
-                <Button
-                  onClick={handleSubmit}
-                  disabled={!newComment.trim()}
-                  size="sm"
-                  className="gap-2"
-                >
-                  <Send className="h-4 w-4" />
-                  Post Comment
-                </Button>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs text-muted-foreground">
+                    Press{" "}
+                    <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
+                      Enter
+                    </kbd>{" "}
+                    to submit,{" "}
+                    <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
+                      Shift
+                    </kbd>{" "}
+                    +{" "}
+                    <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
+                      Enter
+                    </kbd>{" "}
+                    for new line
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {newComment.length} / {MAX_COMMENT_LENGTH} characters
+                  </p>
+                </div>
+                <div className="flex justify-end">
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={!newComment.trim()}
+                    size="sm"
+                    className="gap-2"
+                  >
+                    <Send className="h-4 w-4" />
+                    Post Comment
+                  </Button>
+                </div>
               </div>
             </div>
           </div>

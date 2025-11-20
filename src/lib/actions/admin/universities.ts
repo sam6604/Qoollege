@@ -1950,6 +1950,31 @@ export async function getComments(universityId: string) {
     throw error;
   }
 }
+// Constants for validation
+export const MAX_COMMENT_LENGTH = 1000;
+const EMAIL_RETRY_ATTEMPTS = 3;
+const EMAIL_RETRY_DELAY = 1000; // ms
+
+// Helper function to retry email sending
+async function sendEmailWithRetry(
+  emailParams: Parameters<typeof sendEmail>[0],
+  attempts = EMAIL_RETRY_ATTEMPTS
+): Promise<void> {
+  for (let i = 0; i < attempts; i++) {
+    try {
+      await sendEmail(emailParams);
+      return;
+    } catch (error) {
+      if (i === attempts - 1) {
+        throw error;
+      }
+      await new Promise((resolve) =>
+        setTimeout(resolve, EMAIL_RETRY_DELAY * (i + 1))
+      );
+    }
+  }
+}
+
 export async function submitComment(
   universityId: string,
   commentText: string,
@@ -1975,8 +2000,15 @@ export async function submitComment(
     throw new Error("Not authorized to submit comments");
   }
 
+  // Input validation
   if (!commentText.trim()) {
     throw new Error("Comment text is required");
+  }
+
+  if (commentText.length > MAX_COMMENT_LENGTH) {
+    throw new Error(
+      `Comment exceeds maximum length of ${MAX_COMMENT_LENGTH} characters`
+    );
   }
 
   try {
@@ -1995,6 +2027,9 @@ export async function submitComment(
     // Note: neon-http driver doesn't support transactions for us to use transaction, we might need to switch to using neon-serverless
     const commentId = crypto.randomUUID();
 
+    let commentInserted = false;
+    let mentionsInserted = false;
+
     try {
       // Insert comment first
       await db.insert(universityComments).values({
@@ -2004,6 +2039,7 @@ export async function submitComment(
         content: commentText.trim(),
         createdAt: new Date().toISOString(),
       });
+      commentInserted = true;
 
       // Insert mentions if any
       if (mentions && mentions.length > 0) {
@@ -2018,6 +2054,7 @@ export async function submitComment(
         }));
 
         await db.insert(universityCommentMentions).values(mentionValues);
+        mentionsInserted = true;
       }
 
       // Send email notifications to mentioned users AND university creator
@@ -2051,45 +2088,87 @@ export async function submitComment(
             ? `${userData.firstName} ${userData.lastName}`
             : userData.email;
 
-        // Send emails in parallel (fire and forget - don't block the response)
-        const emailPromises = recipients.map((recipient) =>
-          sendEmail({
-            to: recipient.email,
-            subject: `You've been mentioned in a comment on ${university.name}`,
-            template: CommentNotificationEmail({
-              mentionedUserName:
-                recipient.firstName || recipient.email.split("@")[0],
-              commenterName: commenterName,
-              universityName: university.name,
-              commentText: commentText.trim(),
-              commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
-            }),
-          }).catch((error) => {
-            // Log email errors but don't fail the comment submission
+        // Send emails with retry mechanism
+        const failedEmails: string[] = [];
+        const emailPromises = recipients.map(async (recipient) => {
+          try {
+            await sendEmailWithRetry({
+              to: recipient.email,
+              subject: `You've been mentioned in a comment on ${university.name}`,
+              template: CommentNotificationEmail({
+                mentionedUserName:
+                  recipient.firstName || recipient.email.split("@")[0],
+                commenterName: commenterName,
+                universityName: university.name,
+                commentText: commentText.trim(),
+                commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
+              }),
+            });
+          } catch (error) {
+            // Track failed emails for logging
+            failedEmails.push(recipient.email);
             console.error(
-              `Failed to send mention email to ${recipient.email}:`,
+              `Failed to send mention email to ${recipient.email} after ${EMAIL_RETRY_ATTEMPTS} attempts:`,
               error
             );
-          })
-        );
+          }
+        });
 
         // Don't await - let emails send in background
-        Promise.all(emailPromises).catch((error) => {
-          console.error("Error sending mention emails:", error);
-        });
+        Promise.all(emailPromises)
+          .then(() => {
+            if (failedEmails.length > 0) {
+              console.warn(
+                `Failed to send ${failedEmails.length} notification email(s) for comment ${commentId}:`,
+                failedEmails
+              );
+            }
+          })
+          .catch((error) => {
+            console.error("Unexpected error in email notification:", error);
+          });
       }
     } catch (insertError) {
-      // If mention insert fails, try to clean up the comment
-      // (though this is best-effort without transaction support)
-      console.error("Error inserting comment/mentions:", insertError);
-      try {
-        await db
-          .delete(universityComments)
-          .where(eq(universityComments.id, commentId));
-      } catch (cleanupError) {
-        console.error("Error cleaning up comment:", cleanupError);
+      // Comprehensive rollback logic
+      console.error("Error inserting comment/mentions:", {
+        commentId,
+        universityId,
+        userId: userData.id,
+        commentInserted,
+        mentionsInserted,
+        error: insertError,
+      });
+
+      // Attempt rollback if comment was inserted
+      if (commentInserted) {
+        try {
+          await db
+            .delete(universityComments)
+            .where(eq(universityComments.id, commentId));
+        } catch (cleanupError) {
+          // Critical: comment exists but mentions may be incomplete
+          console.error(
+            `CRITICAL: Failed to rollback comment ${commentId}. Manual cleanup may be required:`,
+            cleanupError
+          );
+        }
       }
-      throw insertError;
+
+      // Throw user-friendly error
+      if (
+        insertError instanceof Error &&
+        insertError.message.includes("foreign key")
+      ) {
+        throw new Error(
+          "One or more mentioned users no longer exist. Please refresh and try again."
+        );
+      }
+
+      throw new Error(
+        insertError instanceof Error
+          ? insertError.message
+          : "Failed to submit comment. Please try again."
+      );
     }
 
     revalidatePath(`/admin/universities/${universityId}`);

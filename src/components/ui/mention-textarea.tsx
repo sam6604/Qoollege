@@ -275,7 +275,6 @@ export const MentionTextarea = forwardRef<
       ));
     };
 
-    console.log("Rendered mentions:", mentions);
     return (
       <div className="relative">
         <div className="relative">

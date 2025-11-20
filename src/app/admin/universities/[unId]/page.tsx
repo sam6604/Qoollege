@@ -47,7 +47,21 @@ export default async function University({
   };
 
   const university = (await getUniversityById(unId)) as any;
-  const comments = await getComments(unId);
+  const rawComments = await getComments(unId);
+  const comments = rawComments.map((comment: any) => ({
+    ...comment,
+    author: comment.author
+      ? {
+          id: comment.author.id,
+          firstName: comment.author.firstName || "",
+          lastName: comment.author.lastName || "",
+        }
+      : {
+          id: "",
+          firstName: "",
+          lastName: "",
+        },
+  }));
 
   const universitySources = await getUniversitySources(unId);
 
@@ -121,7 +135,6 @@ export default async function University({
     source: Array.isArray(source.source) ? source.source : [],
   }));
 
-  console.log(comments);
   return (
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
@@ -145,7 +158,7 @@ export default async function University({
         </div>
 
         <div className="ml-auto space-x-2">
-          <CommentsPanel university={university} />
+          <CommentsPanel university={university} comments={comments} />
           <Button variant="outline" size="sm" asChild>
             <Link
               href={`/admin/universities/${unId}/history`}
