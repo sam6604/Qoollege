@@ -493,10 +493,6 @@ export const recommendation = pgTable(
       "btree",
       table.status.asc().nullsLast().op("text_ops")
     ),
-    index("ix_recommendation_user_id").using(
-      "btree",
-      table.userId.asc().nullsLast().op("uuid_ops")
-    ),
     index("ix_recommendation_user_status").using(
       "btree",
       table.status.asc().nullsLast().op("text_ops"),
