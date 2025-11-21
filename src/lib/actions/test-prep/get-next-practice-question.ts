@@ -6,6 +6,7 @@ import * as schema from "@/db/schema";
 import { eq, and, notInArray, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
+import { isPaidUser } from "@/lib/utils/subscription";
 
 export async function getNextPracticeQuestion(practiceSessionId: string) {
   return tryCatch((async () => {
@@ -20,7 +21,7 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
       .where(eq(schema.user.id, session.user.id))
       .limit(1);
     
-    const isPaidUser = userData?.stripeSubscriptionStatus === "active";
+    const isPaid = isPaidUser(userData?.stripeSubscriptionStatus);
     
     // Get practice config
     const [practice] = await db
@@ -47,7 +48,7 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
       return { 
         done: true, 
         reason: "max_reached" as const,
-        isPaidUser
+        isPaidUser: isPaid
       };
     }
     
@@ -103,7 +104,7 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
       return { 
         done: true, 
         reason: "no_questions_available" as const,
-        isPaidUser
+        isPaidUser: isPaid
       };
     }
     
@@ -159,7 +160,7 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
         skipped: stats.questionsSkipped,
       },
       isLastQuestion: servedQuestions.length + 1 >= maxQuestions,
-      isPaidUser,
+      isPaidUser: isPaid,
     };
   })());
 }

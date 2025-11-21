@@ -7,6 +7,7 @@ import { eq, and, or, sql, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { randomUUID } from "crypto";
 import type { Subject } from "@/types/test-prep";
+import { isFreeUser } from "@/lib/utils/subscription";
 
 export async function createPracticeSession(subjects: Subject[]) {
   const headersList = await headers();
@@ -70,12 +71,12 @@ export async function createPracticeSession(subjects: Subject[]) {
       "You have an ongoing practice session. Please complete it before starting a new one."
     );
   }
-  const isFreeUser = user.stripeSubscriptionStatus !== "active";
+  const isFree = isFreeUser(user.stripeSubscriptionStatus);
 
   // Calculate max questions based on subscription and subjects selected
   let maxQuestions: number;
   
-  if (isFreeUser) {
+  if (isFree) {
     // Free users: 10 questions per subject
     // EBRW only = 10, Math only = 10, EBRW + Math = 20
     maxQuestions = subjects.length * 10;

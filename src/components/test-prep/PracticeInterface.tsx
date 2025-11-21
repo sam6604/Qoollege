@@ -38,6 +38,7 @@ import {
   markQuestionUnpublished,
 } from "@/lib/actions/test-prep";
 import { getUserInfo } from "@/lib/actions/user/get-user-info";
+import { isPaidUser as checkIsPaidUser } from "@/lib/utils/subscription";
 import { cn } from "@/lib/utils";
 
 // Build-time constant - Next.js will replace this at build time and eliminate dead code in production
@@ -168,7 +169,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     const fetchUserStatus = async () => {
       const result = await getUserInfo();
       if (result && "success" in result && result.success && "data" in result) {
-        setIsPaidUser(result.data.stripeSubscriptionStatus === "active");
+        setIsPaidUser(checkIsPaidUser(result.data.stripeSubscriptionStatus));
       }
     };
     fetchUserStatus();

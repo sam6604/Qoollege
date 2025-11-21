@@ -6,6 +6,7 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { tryCatch } from "@/lib/try-catch";
+import { isSubscriptionActive } from "@/lib/utils/subscription";
 import type {
   TestSessionResponse,
   Subject,
@@ -17,7 +18,7 @@ import type {
 // Helper function to calculate question count based on subscription status
 function calculateQuestionCount(user: any, subject: string): number {
   // Check if user has active Stripe subscription
-  const hasActiveSubscription = user.stripeSubscriptionStatus === "active";
+  const hasActiveSubscription = isSubscriptionActive(user.stripeSubscriptionStatus);
   
   if (hasActiveSubscription) {
     if (subject.toLowerCase() === "ebrw") {
@@ -120,7 +121,8 @@ export async function getTestSession(testId: string) {
         };
       }
 
-      // 5. Get test questions
+      // 5. Get test questions with race condition protection (no transactions - using unique constraint)
+      // First, check if questions already exist (fast path)
       let testQuestions = await db
         .select({
           questionId: schema.testQuestions.questionId,
@@ -162,77 +164,113 @@ export async function getTestSession(testId: string) {
 
           const generatedQuestions = [];
 
-        for (const subjectStr of subjects) {
-          const subject = subjectStr.toLowerCase();
+          for (const subjectStr of subjects) {
+            const subject = subjectStr.toLowerCase();
 
-          // Determine number of questions for this subject
-          let numQuestions: number;
-          if (subjectQuestionCounts && subjectQuestionCounts[subjectStr]) {
-            numQuestions = subjectQuestionCounts[subjectStr];
-          } else {
-            numQuestions = calculateQuestionCount(currentUser, subject);
-          }
+            // Determine number of questions for this subject
+            let numQuestions: number;
+            if (subjectQuestionCounts && subjectQuestionCounts[subjectStr]) {
+              numQuestions = subjectQuestionCounts[subjectStr];
+            } else {
+              numQuestions = calculateQuestionCount(currentUser, subject);
+            }
 
-          // Query available questions for this subject
-          const availableQuestions = await db
-            .select()
-            .from(schema.questions)
-            .where(
-              and(
-                eq(schema.questions.testType, test.testType),
-                eq(schema.questions.subject, subject.toUpperCase() as any),
-                eq(schema.questions.status, "PUBLISHED"),
-                sql`${schema.questions.deletedAt} IS NULL`
-              )
+            // Query available questions for this subject
+            const availableQuestions = await db
+              .select()
+              .from(schema.questions)
+              .where(
+                and(
+                  eq(schema.questions.testType, test.testType),
+                  eq(schema.questions.subject, subject.toUpperCase() as any),
+                  eq(schema.questions.status, "PUBLISHED"),
+                  sql`${schema.questions.deletedAt} IS NULL`
+                )
+              );
+
+            if (!availableQuestions.length) {
+              console.warn(`No questions available for subject: ${subject}`);
+              continue; // Skip if no questions available for this subject
+            }
+
+            // Randomly select questions
+            const shuffledQuestions = shuffleArray(availableQuestions);
+            const selectedQuestions = shuffledQuestions.slice(
+              0,
+              Math.min(numQuestions, availableQuestions.length)
             );
 
-          if (!availableQuestions.length) {
-            console.warn(`No questions available for subject: ${subject}`);
-            continue; // Skip if no questions available for this subject
+            // Create TestQuestion entries for this subject
+            const subjectTestQuestions = selectedQuestions.map((question) => ({
+              testId: testId,
+              questionId: question.id,
+              createdAt: new Date().toISOString(),
+            }));
+
+            if (subjectTestQuestions.length > 0) {
+              // Insert test questions for this subject
+              // The unique constraint (testId, questionId) will prevent duplicates
+              // If another request inserted the same questions, we'll catch the error and re-fetch
+              try {
+                await db.insert(schema.testQuestions).values(subjectTestQuestions);
+                generatedQuestions.push(...subjectTestQuestions);
+              } catch (error: any) {
+                // If unique constraint violation, another request inserted questions
+                // This handles the race condition gracefully
+                if (
+                  error?.code === "23505" ||
+                  error?.message?.includes("unique constraint") ||
+                  error?.message?.includes("duplicate key")
+                ) {
+                  // Questions were inserted by another request - stop generating and re-fetch
+                  // Re-fetch all questions that exist now
+                  const existingAfterConflict = await db
+                    .select({
+                      questionId: schema.testQuestions.questionId,
+                      question: schema.questions,
+                    })
+                    .from(schema.testQuestions)
+                    .innerJoin(
+                      schema.questions,
+                      eq(schema.testQuestions.questionId, schema.questions.id)
+                    )
+                    .where(eq(schema.testQuestions.testId, testId));
+
+                  if (existingAfterConflict.length > 0) {
+                    testQuestions = existingAfterConflict;
+                    // Exit the loop since questions now exist (another request completed generation)
+                    break;
+                  }
+                  // If no questions found after conflict, continue trying other subjects
+                  // (edge case: conflict on partial insert)
+                } else {
+                  // Re-throw if it's not a duplicate key error
+                  throw error;
+                }
+              }
+            }
           }
 
-          // Randomly select questions
-          const shuffledQuestions = shuffleArray(availableQuestions);
-          const selectedQuestions = shuffledQuestions.slice(
-            0,
-            Math.min(numQuestions, availableQuestions.length)
-          );
-
-          // Create TestQuestion entries for this subject
-          const subjectTestQuestions = selectedQuestions.map((question) => ({
-            testId: testId,
-            questionId: question.id,
-            createdAt: new Date().toISOString(),
-          }));
-
-          if (subjectTestQuestions.length > 0) {
-            // Insert test questions for this subject
-            await db.insert(schema.testQuestions).values(subjectTestQuestions);
-            generatedQuestions.push(...subjectTestQuestions);
+          if (!generatedQuestions.length && !testQuestions.length) {
+            throw new Error(
+              "No questions could be generated. Please ensure questions are available for the selected subjects."
+            );
           }
-        }
 
-        if (!generatedQuestions.length) {
-          throw new Error(
-            "No questions could be generated. Please ensure questions are available for the selected subjects."
-          );
-        }
-
-        // Re-fetch the test questions after generation
-        const newTestQuestions = await db
-          .select({
-            questionId: schema.testQuestions.questionId,
-            question: schema.questions,
-          })
-          .from(schema.testQuestions)
-          .innerJoin(
-            schema.questions,
-            eq(schema.testQuestions.questionId, schema.questions.id)
-          )
-          .where(eq(schema.testQuestions.testId, testId));
-
-        // Update testQuestions variable for the rest of the function
-        testQuestions = newTestQuestions;
+          // If we generated questions, re-fetch them with full question data
+          if (generatedQuestions.length > 0 && !testQuestions.length) {
+            testQuestions = await db
+              .select({
+                questionId: schema.testQuestions.questionId,
+                question: schema.questions,
+              })
+              .from(schema.testQuestions)
+              .innerJoin(
+                schema.questions,
+                eq(schema.testQuestions.questionId, schema.questions.id)
+              )
+              .where(eq(schema.testQuestions.testId, testId));
+          }
         }
       }
 

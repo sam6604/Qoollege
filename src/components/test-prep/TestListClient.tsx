@@ -328,9 +328,25 @@ export default function TestListClient({
     const [timeRemaining, setTimeRemaining] = useState<number | null>(() =>
       calculateTimeRemaining(test)
     );
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const refreshCalledRef = useRef(false);
+    const testIdRef = useRef(test.id);
 
     useEffect(() => {
+      // Clean up any existing interval
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+
+      // Reset refresh flag if test ID changes
+      if (testIdRef.current !== test.id) {
+        testIdRef.current = test.id;
+        refreshCalledRef.current = false;
+      }
+
       if (test.user_status !== "in_progress" || !test.started_at) {
+        setTimeRemaining(null);
         return;
       }
 
@@ -339,17 +355,23 @@ export default function TestListClient({
         const remaining = calculateTimeRemaining(test);
         setTimeRemaining(remaining);
 
-        // If time is up, refresh to update status
-        if (remaining === 0) {
+        // If time is up, refresh to update status (only once per test)
+        if (remaining === 0 && !refreshCalledRef.current) {
+          refreshCalledRef.current = true;
           router.refresh();
         }
       };
 
       updateTimeRemaining();
-      const interval = setInterval(updateTimeRemaining, 1000);
+      intervalRef.current = setInterval(updateTimeRemaining, 1000);
 
-      return () => clearInterval(interval);
-    }, [test.id, test.started_at, test]);
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+      };
+    }, [test.id, test.started_at, test.user_status, test.total_duration, router]);
 
     if (timeRemaining === null || timeRemaining === 0) {
       return null;

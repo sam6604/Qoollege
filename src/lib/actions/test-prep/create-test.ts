@@ -6,6 +6,7 @@ import * as schema from "@/db/schema";
 import { eq, count, and, sql, inArray } from "drizzle-orm";
 import { headers } from "next/headers";
 import { randomUUID } from "crypto";
+import { isSubscriptionActive } from "@/lib/utils/subscription";
 
 export type TestType = "SAT" | "ACT" | "PSAT";
 export type Subject = "ebrw" | "math";
@@ -118,7 +119,7 @@ export async function createTest(
 
     const user = userData[0];
     // Check subscription status via Stripe (not isActive field)
-    const isActive = user.stripeSubscriptionStatus === "active";
+    const isActive = isSubscriptionActive(user.stripeSubscriptionStatus);
 
     // Check for ongoing timed tests
     const ongoingTimedTests = await db
@@ -201,10 +202,7 @@ export async function createTest(
         totalDuration += questionsCount * 60;
       }
     }
-
-    // TESTING: Hardcode duration to 1 minute for timer expiry testing
-    // TODO: Remove this before production deployment
-    totalDuration = 60; // 1 minute for testing
+   
 
     // Use the first subject's question count for backward compatibility
     const questionsPerSubject = calculateQuestionCount(
@@ -243,7 +241,7 @@ export async function createTest(
 
     const test = newTest[0];
 
-    return {
+      return {
       id: test.id,
       created_by: test.createdBy,
       test_type: test.testType,

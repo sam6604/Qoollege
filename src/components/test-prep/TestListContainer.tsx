@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getMyTests, createTest, submitTest } from "./api";
+import toast from "react-hot-toast";
 import type {
   TestWithUserData,
   TestsWithUserDataPublic,
@@ -322,9 +323,25 @@ export default function TestListContainer() {
     const [timeRemaining, setTimeRemaining] = useState<number | null>(() =>
       calculateTimeRemaining(test)
     );
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const refreshCalledRef = useRef(false);
+    const testIdRef = useRef(test.id);
 
     useEffect(() => {
+      // Clean up any existing interval
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+
+      // Reset refresh flag if test ID changes
+      if (testIdRef.current !== test.id) {
+        testIdRef.current = test.id;
+        refreshCalledRef.current = false;
+      }
+
       if (test.user_status !== "in_progress" || !test.started_at) {
+        setTimeRemaining(null);
         return;
       }
 
@@ -333,17 +350,23 @@ export default function TestListContainer() {
         const remaining = calculateTimeRemaining(test);
         setTimeRemaining(remaining);
 
-        // If time is up, refetch to update status
-        if (remaining === 0) {
+        // If time is up, refetch to update status (only once per test)
+        if (remaining === 0 && !refreshCalledRef.current) {
+          refreshCalledRef.current = true;
           refetch();
         }
       };
 
       updateTimeRemaining();
-      const interval = setInterval(updateTimeRemaining, 1000);
+      intervalRef.current = setInterval(updateTimeRemaining, 1000);
 
-      return () => clearInterval(interval);
-    }, [test.id, test.started_at, test]);
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+      };
+    }, [test.id, test.started_at, test.user_status, test.total_duration, refetch]);
 
     if (timeRemaining === null || timeRemaining === 0) {
       return null;

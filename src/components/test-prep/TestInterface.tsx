@@ -192,6 +192,7 @@ export default function TestInterface({
         setCurrentQ(questionData);
       } catch (error) {
         console.error("Failed to load question:", error);
+        toast.error("Failed to load question. Please refresh and try again.");
         setCurrentQ(null);
       } finally {
         setLoadingQ(false);
@@ -235,6 +236,8 @@ export default function TestInterface({
       return res;
     } catch (error) {
       console.error("Error submitting test:", error);
+      const errorMessage = error instanceof Error ? error.message : "Failed to submit test. Please try again.";
+      toast.error(errorMessage);
       throw error;
     } finally {
       // Don't reset isSubmitting on error - we want to prevent retries
