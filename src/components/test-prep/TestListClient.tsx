@@ -48,6 +48,8 @@ export default function TestListClient({
   const [testMode, setTestMode] = useState<"timed" | "practice">("timed");
   const [isCreating, setIsCreating] = useState(false);
   const submittedIdsRef = useRef<Set<string>>(new Set());
+  // Track expired tests locally for immediate UI updates
+  const [expiredTestIds, setExpiredTestIds] = useState<Set<string>>(new Set());
 
   const isFree = !isPaid;
   const freeTestLimit = 3;
@@ -175,60 +177,113 @@ export default function TestListClient({
     }
   };
 
-  const isTestExpired = (t: TestWithUserData) => {
-    // Only consider a test expired if:
-    // 1. Status is explicitly "expired" 
-    // 2. AND it has a started_at timestamp
-    // 3. AND time has actually exceeded the duration
-    // 4. AND the test wasn't just created (within last 2 minutes - safety buffer)
-    if (t.user_status !== "expired") return false;
-    if (!t.started_at) return false;
+  // Check if a test has actually expired (time has run out)
+  const hasTimeExpired = (t: TestWithUserData): boolean => {
+    // Only check for timed tests (not practice mode)
+    if (t.is_practice_mode) return false;
     
-    // Verify that time has actually expired by calculating elapsed time
+    // Must have started and have a duration
+    if (!t.started_at || !t.total_duration || t.total_duration === 0) return false;
+    
     try {
       const startedAt = parseBackendTimestamp(t.started_at);
       const now = new Date();
       const elapsedSeconds = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
       
-      // Safety check: Don't auto-submit tests that were created very recently
-      // This prevents false positives from timing calculation issues
-      if (elapsedSeconds < 120) { // Less than 2 minutes
-        return false;
+      // Safety check: Only apply if test duration is longer than 2 minutes
+      // For shorter tests (like 1 minute for testing), allow immediate expiry detection
+      if (t.total_duration > 120 && elapsedSeconds < 120) {
+        return false; // Don't consider long tests expired if less than 2 minutes have passed
       }
       
-      // Only consider expired if time has actually exceeded duration
+      // Check if time has actually exceeded duration
       return elapsedSeconds >= t.total_duration;
     } catch {
-      // If we can't parse the timestamp, don't auto-submit
+      // If we can't parse the timestamp, don't consider expired
       return false;
     }
   };
 
-  // Auto-submit any expired in-progress tests (one-time per test id)
+  const isTestExpired = (t: TestWithUserData) => {
+    // Check if status is explicitly "expired" OR if time has run out for "in_progress" tests
+    if (t.user_status === "expired") {
+      return hasTimeExpired(t);
+    }
+    
+    // Also check if an "in_progress" test has actually expired
+    if (t.user_status === "in_progress") {
+      return hasTimeExpired(t);
+    }
+    
+    return false;
+  };
+
+  // Auto-submit any expired in-progress tests and poll for updates
   // IMPORTANT: Only auto-submit if test is truly expired (time has run out)
   useEffect(() => {
     if (!allTests || allTests.length === 0) return;
-    const expired = allTests.filter((t: TestWithUserData) => isTestExpired(t));
-    if (expired.length === 0) return;
-
+    
     let cancelled = false;
-    (async () => {
+    
+    const checkAndSubmitExpiredTests = async () => {
+      if (cancelled) return;
+      
+      // Find tests that are expired (either marked as expired or time has run out)
+      const expired = allTests.filter((t: TestWithUserData) => {
+        // Only auto-submit timed tests (not practice mode)
+        if (t.is_practice_mode) return false;
+        // Skip if already submitted
+        if (submittedIdsRef.current.has(t.id)) return false;
+        return isTestExpired(t);
+      });
+      
+      // Update UI immediately for expired tests (before server submission)
+      if (expired.length > 0) {
+        setExpiredTestIds((prev) => {
+          const newSet = new Set(prev);
+          expired.forEach((t: TestWithUserData) => newSet.add(t.id));
+          return newSet;
+        });
+      }
+      
+      if (expired.length === 0) return;
+
       for (const t of expired) {
         if (submittedIdsRef.current.has(t.id)) continue;
         submittedIdsRef.current.add(t.id);
+        
+        // Show toast notification
+        toast.loading(`Auto-submitting expired test...`, { id: `submit-${t.id}` });
+        
         const { error } = await tryCatch(submitTest(t.id));
         if (error) {
-          // keep it marked to avoid infinite retry loops during this session
+          toast.error(`Failed to auto-submit test`, { id: `submit-${t.id}` });
+          console.error(`Failed to auto-submit test ${t.id}:`, error);
+          // Keep it marked to avoid infinite retry loops during this session
+        } else {
+          toast.success(`Test auto-submitted successfully`, { id: `submit-${t.id}` });
         }
+        
         if (!cancelled) {
           // Refresh page to reflect completed status from server
           router.refresh();
         }
       }
-    })();
+    };
+    
+    // Check immediately
+    checkAndSubmitExpiredTests();
+    
+    // Poll every 2 seconds to check for newly expired tests (more frequent for better UX)
+    const interval = setInterval(() => {
+      if (!cancelled) {
+        checkAndSubmitExpiredTests();
+      }
+    }, 2000); // Check every 2 seconds
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, [allTests, router]);
 
@@ -631,8 +686,11 @@ export default function TestListClient({
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tests.map((t: TestWithUserData) => {
-                const effectiveStatus = isTestExpired(t)
-                  ? "completed"
+                // Check if test has expired (either marked as expired or time has run out)
+                // Use local state for immediate UI updates, fallback to calculation
+                const hasExpired = expiredTestIds.has(t.id) || isTestExpired(t);
+                const effectiveStatus = hasExpired
+                  ? "completed" // Show as completed when expired
                   : t.user_status;
                 const isPractice = t.is_practice_mode === true;
                 const practiceStatus = t.practice_status || effectiveStatus;
@@ -712,7 +770,7 @@ export default function TestListClient({
                         ) : (
                           // Timed test buttons
                           <>
-                            {effectiveStatus === "in_progress" && (
+                            {effectiveStatus === "in_progress" && !hasExpired && (
                               <Link href={`/test-prep/${t.id}/test`}>
                                 <Button size="sm">Resume</Button>
                               </Link>

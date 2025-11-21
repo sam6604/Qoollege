@@ -78,7 +78,7 @@ export async function getTestSession(testId: string) {
       }
 
       // 4. Get or create user test session data
-      let userTestData = await db
+      const userTestData = await db
         .select()
         .from(schema.userTests)
         .where(
@@ -89,7 +89,7 @@ export async function getTestSession(testId: string) {
         )
         .limit(1);
 
-      let userTest = userTestData[0];
+      const userTest = userTestData[0];
 
       // 4.1. Early status check for immediate redirect cases
       if (userTest?.status === "COMPLETED" || userTest?.status === "EXPIRED") {

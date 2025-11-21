@@ -131,6 +131,7 @@ export default function TestInterface({
   const [showWarning, setShowWarning] = useState(false);
   const [isMarkingUnpublished, setIsMarkingUnpublished] = useState(false);
   const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Close sidebar when test interface loads for maximum focus during tests
   // Runs ONLY ONCE on mount, then sidebar is freely toggle-able
@@ -225,20 +226,47 @@ export default function TestInterface({
 
   // Submit test handler
   const handleSubmitTest = useCallback(async () => {
-    const res = await submitTest(testId);
-    router.push(`/test-prep/${testId}/results`);
-    return res;
-  }, [router, testId]);
+    if (isSubmitting) return; // Prevent duplicate submissions
+    
+    setIsSubmitting(true);
+    try {
+      const res = await submitTest(testId);
+      router.push(`/test-prep/${testId}/results`);
+      return res;
+    } catch (error) {
+      console.error("Error submitting test:", error);
+      throw error;
+    } finally {
+      // Don't reset isSubmitting on error - we want to prevent retries
+    }
+  }, [router, testId, isSubmitting]);
 
-  // Timer handler
+  // Timer handler - auto-submit when time runs out
   const handleTimerExpire = useCallback(() => {
-    // When timer expires, submit test and redirect to results
-    handleSubmitTest().catch((error) => {
-      console.error("Failed to submit test on timer expiry:", error);
-      // Even if submission fails, redirect to results page
-      router.replace(`/test-prep/${testId}/results`);
+    // Safety check: Don't submit if already submitting (prevents race conditions)
+    if (isSubmitting) {
+      return;
+    }
+    
+    // Show notification that time is up
+    toast.error("Time's up! Submitting your test automatically...", {
+      duration: 3000,
     });
-  }, [handleSubmitTest, router, testId]);
+    
+    // When timer expires, submit test and redirect to results
+    handleSubmitTest()
+      .then(() => {
+        toast.success("Test submitted successfully!");
+      })
+      .catch((error) => {
+        console.error("Failed to submit test on timer expiry:", error);
+        toast.error("Failed to submit test. Redirecting to results...");
+        // Even if submission fails, redirect to results page
+        setTimeout(() => {
+          router.replace(`/test-prep/${testId}/results`);
+        }, 1000);
+      });
+  }, [handleSubmitTest, router, testId, isSubmitting]);
 
   // Mark question as unpublished (development only)
   const handleMarkUnpublished = async () => {
@@ -277,13 +305,20 @@ export default function TestInterface({
   const timeLeft = useTestTimer(baseRemaining, handleTimerExpire);
   const lowTime = timeLeft != null && timeLeft <= 5 * 60; // 5 minutes
   const criticalTime = timeLeft != null && timeLeft <= 2 * 60; // 2 minutes
+  const timeExpired = timeLeft === 0; // Time has run out
 
-  // Redirect immediately if time has run out
+  // Redirect if time has run out and test hasn't been submitted yet
   useEffect(() => {
-    if (timeLeft === 0 && session?.test_info.current_status === "in_progress") {
-      router.replace(`/test-prep/${testId}/results`);
+    if (timeLeft === 0 && session?.test_info.current_status === "in_progress" && !isSubmitting) {
+      // The handleTimerExpire callback will handle submission
+      // This effect is just a safety net for redirect
+      const timer = setTimeout(() => {
+        router.replace(`/test-prep/${testId}/results`);
+      }, 2000); // Give time for submission to complete
+      
+      return () => clearTimeout(timer);
     }
-  }, [timeLeft, session?.test_info.current_status, router, testId]);
+  }, [timeLeft, session?.test_info.current_status, router, testId, isSubmitting]);
 
   // Answer submission state
   const [saving, setSaving] = useState(false);
@@ -318,6 +353,7 @@ export default function TestInterface({
     async (idx: number) => {
       if (!currentQ) return;
       if (!currentQ.can_modify_response) return;
+      if (timeExpired || isSubmitting) return; // Prevent changes when time is up
 
       const q = currentQ.question_data;
       const qid = q.question_id;
@@ -370,7 +406,7 @@ export default function TestInterface({
         }
       }
     },
-    [currentQ, responses, saveAnswer]
+    [currentQ, responses, saveAnswer, timeExpired, isSubmitting]
   );
 
   // Navigation functions
@@ -659,6 +695,16 @@ export default function TestInterface({
           </Alert>
         )}
 
+        {/* Time Expired Message */}
+        {timeExpired && (
+          <Alert className="border-red-200 bg-red-50 text-red-800">
+            <AlertTriangle className="h-4 w-4" />
+            <AlertDescription>
+              <strong>Time's up!</strong> Your test is being submitted automatically. Please wait...
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Card>
           <CardContent className="pt-6 print:hidden">
             {loadingQ || !currentQ ? (
@@ -862,13 +908,13 @@ export default function TestInterface({
                   <Button
                     variant="outline"
                     onClick={goPrev}
-                    disabled={currentQuestionIndex === 0}
+                    disabled={currentQuestionIndex === 0 || timeExpired || isSubmitting}
                   >
                     <ChevronLeft className="h-4 w-4 mr-1" /> Previous
                   </Button>
                   <Button
                     onClick={goNext}
-                    disabled={currentQuestionIndex >= allQuestionIds.length - 1}
+                    disabled={currentQuestionIndex >= allQuestionIds.length - 1 || timeExpired || isSubmitting}
                   >
                     Next <ChevronRight className="h-4 w-4 ml-1" />
                   </Button>
@@ -879,13 +925,14 @@ export default function TestInterface({
                       "ml-auto mr-2",
                       isCurrentFlagged && "bg-yellow-50 border-yellow-300"
                     )}
+                    disabled={timeExpired || isSubmitting}
                   >
                     <Flag className="h-4 w-4 mr-1" />
                     {isCurrentFlagged ? "Unflag" : "Flag"}
                   </Button>
                   <Button
                     onClick={() => setConfirmSubmitOpen(true)}
-                    disabled={saving}
+                    disabled={saving || timeExpired || isSubmitting}
                   >
                     Submit Test
                   </Button>

@@ -37,6 +37,7 @@ import {
   completePracticeSession,
   markQuestionUnpublished,
 } from "@/lib/actions/test-prep";
+import { getUserInfo } from "@/lib/actions/user/get-user-info";
 import { cn } from "@/lib/utils";
 
 // Build-time constant - Next.js will replace this at build time and eliminate dead code in production
@@ -63,6 +64,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   const [revealedExplanation, setRevealedExplanation] = useState<string | null>(null);
   const [isMarkingUnpublished, setIsMarkingUnpublished] = useState(false);
   const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
+  const [isPaidUser, setIsPaidUser] = useState<boolean | null>(null);
   
   // Track if initial question has been loaded to prevent double-loading in Strict Mode
   const initialLoadDone = useRef(false);
@@ -105,6 +107,10 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     setCurrentQuestion(result?.question);
     setProgress(result?.progress);
     setIsLastQuestion(result?.isLastQuestion || false);
+    // Track subscription status for limit messages
+    if (result?.isPaidUser !== undefined) {
+      setIsPaidUser(result.isPaidUser);
+    }
     setLoading(false);
   }, [practiceSessionId, router]);
   
@@ -157,6 +163,17 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     setLoading(false);
   }, [practiceSessionId, router, loadNextQuestion]);
   
+  // Fetch user subscription status on mount
+  useEffect(() => {
+    const fetchUserStatus = async () => {
+      const result = await getUserInfo();
+      if (result && "success" in result && result.success && "data" in result) {
+        setIsPaidUser(result.data.stripeSubscriptionStatus === "active");
+      }
+    };
+    fetchUserStatus();
+  }, []);
+
   // Load current question on mount/refresh (prevents Strict Mode double-loading)
   useEffect(() => {
     if (!initialLoadDone.current) {
@@ -658,7 +675,11 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                     <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300">
                       <CheckCircle className="h-5 w-5 flex-shrink-0" />
                       <span className="text-sm font-medium">
-                        All questions completed! Click "Finish Practice" to review.
+                        {isPaidUser === false
+                          ? "You've reached the maximum question limit for the free plan! Please submit for a complete session review!"
+                          : isPaidUser === true
+                          ? "You've reached the maximum question limit! Please submit for a complete session review, and feel free to start a new session again."
+                          : "All questions completed! Click \"Finish Practice\" to review."}
                       </span>
                     </div>
                   )}

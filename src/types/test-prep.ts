@@ -220,6 +220,8 @@ export interface TestWithUserData {
   updated_at: string;
   user_status: UserTestStatus;
   started_at: string;
+  is_practice_mode?: boolean; // Indicates if this is a practice test
+  practice_status?: "not_started" | "in_progress" | "completed"; // Practice-specific status
 }
 
 // ===== Practice Mode Types (Auto-inferred from Drizzle) =====

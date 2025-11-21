@@ -202,6 +202,10 @@ export async function createTest(
       }
     }
 
+    // TESTING: Hardcode duration to 1 minute for timer expiry testing
+    // TODO: Remove this before production deployment
+    totalDuration = 60; // 1 minute for testing
+
     // Use the first subject's question count for backward compatibility
     const questionsPerSubject = calculateQuestionCount(
       isActive,
