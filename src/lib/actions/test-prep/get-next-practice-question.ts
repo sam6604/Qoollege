@@ -6,12 +6,22 @@ import * as schema from "@/db/schema";
 import { eq, and, notInArray, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
+import { isPaidUser } from "@/lib/utils/subscription";
 
 export async function getNextPracticeQuestion(practiceSessionId: string) {
   return tryCatch((async () => {
     const headersList = await headers();
     const session = await auth.api.getSession({ headers: headersList });
     if (!session) throw new Error("Unauthorized");
+    
+    // Get user data to check subscription status
+    const [userData] = await db
+      .select()
+      .from(schema.user)
+      .where(eq(schema.user.id, session.user.id))
+      .limit(1);
+    
+    const isPaid = isPaidUser(userData?.stripeSubscriptionStatus);
     
     // Get practice config
     const [practice] = await db
@@ -37,7 +47,8 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
     if (servedQuestions.length >= maxQuestions) {
       return { 
         done: true, 
-        reason: "max_reached" as const
+        reason: "max_reached" as const,
+        isPaidUser: isPaid
       };
     }
     
@@ -92,7 +103,8 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
     if (!newQuestion) {
       return { 
         done: true, 
-        reason: "no_questions_available" as const
+        reason: "no_questions_available" as const,
+        isPaidUser: isPaid
       };
     }
     
@@ -147,6 +159,8 @@ export async function getNextPracticeQuestion(practiceSessionId: string) {
         incorrect: stats.questionsIncorrect,
         skipped: stats.questionsSkipped,
       },
+      isLastQuestion: servedQuestions.length + 1 >= maxQuestions,
+      isPaidUser: isPaid,
     };
   })());
 }

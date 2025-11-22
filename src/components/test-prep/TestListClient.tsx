@@ -26,8 +26,9 @@ import { tryCatch } from "@/lib/try-catch";
 import { format } from "date-fns";
 import { parseBackendTimestamp } from "@/lib/utils";
 import InstructionsContent from "./InstructionsContent";
-import { Keyboard, Crown, Sparkles, Calendar, Clock } from "lucide-react";
+import { Keyboard, Crown, Sparkles, Calendar, Clock, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
+import { UpgradePopup } from "../ui/upgrade-popup";
 
 interface TestListClientProps {
   initialData: TestsWithUserDataPublic;
@@ -47,6 +48,8 @@ export default function TestListClient({
   const [testMode, setTestMode] = useState<"timed" | "practice">("timed");
   const [isCreating, setIsCreating] = useState(false);
   const submittedIdsRef = useRef<Set<string>>(new Set());
+  // Track expired tests locally for immediate UI updates
+  const [expiredTestIds, setExpiredTestIds] = useState<Set<string>>(new Set());
 
   const isFree = !isPaid;
   const freeTestLimit = 3;
@@ -107,19 +110,39 @@ export default function TestListClient({
     );
   };
 
+  const handleStartTestClick = () => {
+    setIsStartDialogOpen(true);
+  };
+
   const handleStartTest = async () => {
     if (subjects.length === 0) return;
+
     setIsCreating(true);
     
     if (testMode === "practice") {
       const { data, error } = await tryCatch(createPracticeSession(subjects));
       setIsCreating(false);
-      if (error || !data) {
-        toast.error(
-          "Something went wrong while creating practice session. Please try again or contact support."
-        );
+      
+      if (error) {
+        // Check if error is about ongoing test
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes("ongoing")) {
+          toast.error(errorMessage + " Go to Test Prep to resume your test.", {
+            duration: 6000,
+          });
+        } else {
+          toast.error(
+            errorMessage || "Something went wrong while creating practice session. Please try again or contact support."
+          );
+        }
         return;
       }
+      
+      if (!data) {
+        toast.error("Something went wrong while creating practice session. Please try again or contact support.");
+        return;
+      }
+      
       setIsStartDialogOpen(false);
       router.push(`/test-prep/practice/${data.practiceSessionId}`);
     } else {
@@ -127,45 +150,140 @@ export default function TestListClient({
         createTest({ subjects, test_type: "SAT" })
       );
       setIsCreating(false);
-      if (error || !created) {
-        toast.error(
-          "Something went wrong while creating test. Please try again or contact support."
-        );
+      
+      if (error) {
+        // Check if error is about ongoing test
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes("ongoing")) {
+          toast.error(errorMessage + " Go to Test Prep to resume your test.", {
+            duration: 6000,
+          });
+        } else {
+          toast.error(
+            errorMessage || "Something went wrong while creating test. Please try again or contact support."
+          );
+        }
         return;
       }
+      
+      if (!created) {
+        toast.error("Something went wrong while creating test. Please try again or contact support.");
+        return;
+      }
+      
       setIsStartDialogOpen(false);
-      router.push(`/test-prep/${created.id}/test`);
+      // Use full page navigation to ensure server loads fresh data
+      window.location.href = `/test-prep/${created.id}/test`;
+    }
+  };
+
+  // Check if a test has actually expired (time has run out)
+  const hasTimeExpired = (t: TestWithUserData): boolean => {
+    // Only check for timed tests (not practice mode)
+    if (t.is_practice_mode) return false;
+    
+    // Must have started and have a duration
+    if (!t.started_at || !t.total_duration || t.total_duration === 0) return false;
+    
+    try {
+      const startedAt = parseBackendTimestamp(t.started_at);
+      const now = new Date();
+      const elapsedSeconds = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
+      
+      // Safety check: Only apply if test duration is longer than 2 minutes
+      // For shorter tests (like 1 minute for testing), allow immediate expiry detection
+      if (t.total_duration > 120 && elapsedSeconds < 120) {
+        return false; // Don't consider long tests expired if less than 2 minutes have passed
+      }
+      
+      // Check if time has actually exceeded duration
+      return elapsedSeconds >= t.total_duration;
+    } catch {
+      // If we can't parse the timestamp, don't consider expired
+      return false;
     }
   };
 
   const isTestExpired = (t: TestWithUserData) => {
-    return t.user_status === "expired";
+    // Check if status is explicitly "expired" OR if time has run out for "in_progress" tests
+    if (t.user_status === "expired") {
+      return hasTimeExpired(t);
+    }
+    
+    // Also check if an "in_progress" test has actually expired
+    if (t.user_status === "in_progress") {
+      return hasTimeExpired(t);
+    }
+    
+    return false;
   };
 
-  // Auto-submit any expired in-progress tests (one-time per test id)
+  // Auto-submit any expired in-progress tests and poll for updates
+  // IMPORTANT: Only auto-submit if test is truly expired (time has run out)
   useEffect(() => {
     if (!allTests || allTests.length === 0) return;
-    const expired = allTests.filter((t: TestWithUserData) => isTestExpired(t));
-    if (expired.length === 0) return;
-
+    
     let cancelled = false;
-    (async () => {
+    
+    const checkAndSubmitExpiredTests = async () => {
+      if (cancelled) return;
+      
+      // Find tests that are expired (either marked as expired or time has run out)
+      const expired = allTests.filter((t: TestWithUserData) => {
+        // Only auto-submit timed tests (not practice mode)
+        if (t.is_practice_mode) return false;
+        // Skip if already submitted
+        if (submittedIdsRef.current.has(t.id)) return false;
+        return isTestExpired(t);
+      });
+      
+      // Update UI immediately for expired tests (before server submission)
+      if (expired.length > 0) {
+        setExpiredTestIds((prev) => {
+          const newSet = new Set(prev);
+          expired.forEach((t: TestWithUserData) => newSet.add(t.id));
+          return newSet;
+        });
+      }
+      
+      if (expired.length === 0) return;
+
       for (const t of expired) {
         if (submittedIdsRef.current.has(t.id)) continue;
         submittedIdsRef.current.add(t.id);
+        
+        // Show toast notification
+        toast.loading(`Auto-submitting expired test...`, { id: `submit-${t.id}` });
+        
         const { error } = await tryCatch(submitTest(t.id));
         if (error) {
-          // keep it marked to avoid infinite retry loops during this session
+          toast.error(`Failed to auto-submit test`, { id: `submit-${t.id}` });
+          console.error(`Failed to auto-submit test ${t.id}:`, error);
+          // Keep it marked to avoid infinite retry loops during this session
+        } else {
+          toast.success(`Test auto-submitted successfully`, { id: `submit-${t.id}` });
         }
+        
         if (!cancelled) {
           // Refresh page to reflect completed status from server
           router.refresh();
         }
       }
-    })();
+    };
+    
+    // Check immediately
+    checkAndSubmitExpiredTests();
+    
+    // Poll every 2 seconds to check for newly expired tests (more frequent for better UX)
+    const interval = setInterval(() => {
+      if (!cancelled) {
+        checkAndSubmitExpiredTests();
+      }
+    }, 2000); // Check every 2 seconds
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, [allTests, router]);
 
@@ -210,9 +328,25 @@ export default function TestListClient({
     const [timeRemaining, setTimeRemaining] = useState<number | null>(() =>
       calculateTimeRemaining(test)
     );
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const refreshCalledRef = useRef(false);
+    const testIdRef = useRef(test.id);
 
     useEffect(() => {
+      // Clean up any existing interval
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+
+      // Reset refresh flag if test ID changes
+      if (testIdRef.current !== test.id) {
+        testIdRef.current = test.id;
+        refreshCalledRef.current = false;
+      }
+
       if (test.user_status !== "in_progress" || !test.started_at) {
+        setTimeRemaining(null);
         return;
       }
 
@@ -221,17 +355,23 @@ export default function TestListClient({
         const remaining = calculateTimeRemaining(test);
         setTimeRemaining(remaining);
 
-        // If time is up, refresh to update status
-        if (remaining === 0) {
+        // If time is up, refresh to update status (only once per test)
+        if (remaining === 0 && !refreshCalledRef.current) {
+          refreshCalledRef.current = true;
           router.refresh();
         }
       };
 
       updateTimeRemaining();
-      const interval = setInterval(updateTimeRemaining, 1000);
+      intervalRef.current = setInterval(updateTimeRemaining, 1000);
 
-      return () => clearInterval(interval);
-    }, [test.id, test.started_at, test]);
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+      };
+    }, [test.id, test.started_at, test.user_status, test.total_duration, router]);
 
     if (timeRemaining === null || timeRemaining === 0) {
       return null;
@@ -319,10 +459,7 @@ export default function TestListClient({
                 <Label htmlFor="math">Math</Label>
               </div>
             </div>
-            <div className="text-xs text-muted-foreground bg-muted p-2 rounded-md border border-border">
-              More practice modes coming soon: timed sections, difficulty goals,
-              and targeted drills.
-            </div>
+           
           </div>
 
           
@@ -381,8 +518,8 @@ export default function TestListClient({
               onClick={handleStartTest}
               disabled={subjects.length === 0 || isCreating}
             >
-              {isCreating 
-                ? "Starting..." 
+              {isCreating
+                ? "Creating..." 
                 : testMode === "practice" 
                   ? "Start Practice" 
                   : "Start Test"}
@@ -429,56 +566,62 @@ export default function TestListClient({
           }`}
         >
           <CardContent className="p-4">
-            <div className="flex items-start gap-3">
-              <div
-                className={`flex-shrink-0 p-2 rounded-lg ${
-                  hasReachedFreeLimit
-                    ? "bg-amber-100 dark:bg-amber-900/50"
-                    : "bg-blue-100 dark:bg-blue-900/50"
-                }`}
-              >
-                <Sparkles
-                  className={`h-5 w-5 ${
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-3 flex-1">
+                <div
+                  className={`flex-shrink-0 p-2 rounded-lg ${
                     hasReachedFreeLimit
-                      ? "text-amber-600 dark:text-amber-400"
-                      : "text-blue-600 dark:text-blue-400"
-                  }`}
-                />
-              </div>
-              <div className="flex-1">
-                <h3
-                  className={`font-semibold mb-1 ${
-                    hasReachedFreeLimit
-                      ? "text-amber-900 dark:text-amber-100"
-                      : "text-blue-900 dark:text-blue-100"
+                      ? "bg-amber-100 dark:bg-amber-900/50"
+                      : "bg-blue-100 dark:bg-blue-900/50"
                   }`}
                 >
-                  {hasReachedFreeLimit
-                    ? "Ready to unlock more?"
-                    : "Free Trial Active"}
-                </h3>
-                <p
-                  className={`text-sm mb-3 ${
-                    hasReachedFreeLimit
-                      ? "text-amber-700 dark:text-amber-300"
-                      : "text-blue-700 dark:text-blue-300"
-                  }`}
-                >
-                  {hasReachedFreeLimit
-                    ? "You've completed your 3 free mini tests! Upgrade to access unlimited full-length tests and advanced insights."
-                    : `You have ${freeTestsRemaining} free mini test${freeTestsRemaining !== 1 ? "s" : ""} remaining. Experience our SAT prep platform!`}
-                </p>
-                {hasReachedFreeLimit && (
-                  <Button
-                    size="sm"
-                    onClick={() => setIsUpgradeOpen(true)}
-                    className="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0"
+                  <Sparkles
+                    className={`h-5 w-5 ${
+                      hasReachedFreeLimit
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-blue-600 dark:text-blue-400"
+                    }`}
+                  />
+                </div>
+                <div className="flex-1">
+                  <h3
+                    className={`font-semibold mb-1 ${
+                      hasReachedFreeLimit
+                        ? "text-amber-900 dark:text-amber-100"
+                        : "text-blue-900 dark:text-blue-100"
+                    }`}
                   >
-                    <Crown className="h-4 w-4 mr-2" />
-                    Upgrade Now
-                  </Button>
-                )}
+                    {hasReachedFreeLimit
+                      ? "Ready to unlock more?"
+                      : "Free Trial Active"}
+                  </h3>
+                  <p
+                    className={`text-sm ${
+                      hasReachedFreeLimit
+                        ? "text-amber-700 dark:text-amber-300"
+                        : "text-blue-700 dark:text-blue-300"
+                    }`}
+                  >
+                    {hasReachedFreeLimit
+                      ? "You've completed your 3 free mini tests! Upgrade to access unlimited full-length tests and advanced insights."
+                      : `You have ${freeTestsRemaining} free mini test${freeTestsRemaining !== 1 ? "s" : ""} remaining. Experience our SAT prep platform!`}
+                  </p>
+                </div>
               </div>
+              {!isLinked && (
+                <Button
+                  size="sm"
+                  onClick={() => setIsUpgradeOpen(true)}
+                  className={
+                    hasReachedFreeLimit
+                      ? "bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white border-0 flex-shrink-0"
+                      : "bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-100 border border-slate-700 flex-shrink-0"
+                  }
+                >
+                  <Crown className="h-4 w-4 mr-2" />
+                  {hasReachedFreeLimit ? "Upgrade Now" : "Upgrade"}
+                </Button>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -493,20 +636,12 @@ export default function TestListClient({
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold">Test Prep</h1>
           {!isLinked && (
-            <>
-              {hasReachedFreeLimit ? (
-                <div className="flex items-center gap-2">
-                  <Button disabled>Start New Test</Button>
-                  <Button onClick={() => setIsUpgradeOpen(true)}>
-                    Upgrade
-                  </Button>
-                </div>
-              ) : (
-                <Button onClick={() => setIsStartDialogOpen(true)}>
-                  Start New Test
-                </Button>
-              )}
-            </>
+            <Button 
+              onClick={handleStartTestClick}
+              disabled={hasReachedFreeLimit}
+            >
+              Start New Test
+            </Button>
           )}
         </div>
         {StartTestDialog}
@@ -528,20 +663,12 @@ export default function TestListClient({
                   : "Create your first mini test to get started. Explore the experience with your free tests."}
             </p>
             {!isLinked && (
-              <>
-                {hasReachedFreeLimit ? (
-                  <div className="flex items-center justify-center gap-2">
-                    <Button disabled>Start New Test</Button>
-                    <Button onClick={() => setIsUpgradeOpen(true)}>
-                      Upgrade
-                    </Button>
-                  </div>
-                ) : (
-                  <Button onClick={() => setIsStartDialogOpen(true)}>
-                    Start New Test
-                  </Button>
-                )}
-              </>
+              <Button 
+                onClick={handleStartTestClick}
+                disabled={hasReachedFreeLimit}
+              >
+                Start New Test
+              </Button>
             )}
           </CardContent>
         </Card>
@@ -555,25 +682,20 @@ export default function TestListClient({
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-semibold">Test Prep</h1>
         {!isLinked && (
-          <>
-            {hasReachedFreeLimit ? (
-              <div className="flex items-center gap-2">
-                <Button disabled>Start New Test</Button>
-                <Button onClick={() => setIsUpgradeOpen(true)}>Upgrade</Button>
-              </div>
-            ) : (
-              <Button onClick={() => setIsStartDialogOpen(true)}>
-                Start New Test
-              </Button>
-            )}
-          </>
+          <Button 
+            onClick={() => setIsStartDialogOpen(true)}
+            disabled={hasReachedFreeLimit}
+          >
+            Start New Test
+          </Button>
         )}
       </div>
       {StartTestDialog}
-      {/* <UpgradePopup
+      <UpgradePopup
         isOpen={isUpgradeOpen}
         onClose={() => setIsUpgradeOpen(false)}
-      /> */}
+      />
+
 
       {PlanBanner}
       {/* Tests grouped by month */}
@@ -586,8 +708,11 @@ export default function TestListClient({
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tests.map((t: TestWithUserData) => {
-                const effectiveStatus = isTestExpired(t)
-                  ? "completed"
+                // Check if test has expired (either marked as expired or time has run out)
+                // Use local state for immediate UI updates, fallback to calculation
+                const hasExpired = expiredTestIds.has(t.id) || isTestExpired(t);
+                const effectiveStatus = hasExpired
+                  ? "completed" // Show as completed when expired
                   : t.user_status;
                 const isPractice = t.is_practice_mode === true;
                 const practiceStatus = t.practice_status || effectiveStatus;
@@ -667,9 +792,14 @@ export default function TestListClient({
                         ) : (
                           // Timed test buttons
                           <>
-                            {effectiveStatus === "in_progress" && (
+                            {effectiveStatus === "in_progress" && !hasExpired && (
                               <Link href={`/test-prep/${t.id}/test`}>
                                 <Button size="sm">Resume</Button>
+                              </Link>
+                            )}
+                            {effectiveStatus === "not_started" && (
+                              <Link href={`/test-prep/${t.id}/test`}>
+                                <Button size="sm">Start</Button>
                               </Link>
                             )}
                             {effectiveStatus === "completed" && (
@@ -685,11 +815,6 @@ export default function TestListClient({
                                   </Button>
                                 </Link>
                               </>
-                            )}
-                            {effectiveStatus === "not_started" && (
-                              <Link href={`/test-prep/${t.id}/test`}>
-                                <Button size="sm">Start</Button>
-                              </Link>
                             )}
                           </>
                         )}

@@ -17,6 +17,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { getMyTests, createTest, submitTest } from "./api";
+import toast from "react-hot-toast";
 import type {
   TestWithUserData,
   TestsWithUserDataPublic,
@@ -85,6 +86,8 @@ export default function TestListContainer() {
   const [subjects, setSubjects] = useState<Subject[]>(["ebrw", "math"]);
   const [isCreating, setIsCreating] = useState(false);
   const submittedIdsRef = useRef<Set<string>>(new Set());
+  // Track expired tests locally for immediate UI updates
+  const [expiredTestIds, setExpiredTestIds] = useState<Set<string>>(new Set());
 
   const isPaid = session?.user?.isActive;
   const isFree = !isPaid;
@@ -173,34 +176,109 @@ export default function TestListContainer() {
     router.push(`/test-prep/${created.id}/test`);
   };
 
-  const isTestExpired = (t: TestWithUserData) => {
-    return t.user_status == "expired";
+  // Check if a test has actually expired (time has run out)
+  const hasTimeExpired = (t: TestWithUserData): boolean => {
+    // Only check for timed tests (not practice mode)
+    if (t.is_practice_mode) return false;
+    
+    // Must have started and have a duration
+    if (!t.started_at || !t.total_duration || t.total_duration === 0) {
+      return false;
+    }
+    
+    try {
+      const startedAt = parseBackendTimestamp(t.started_at);
+      const now = new Date();
+      const elapsedSeconds = Math.floor((now.getTime() - startedAt.getTime()) / 1000);
+      
+      // Safety check: Only apply if test duration is longer than 2 minutes
+      // For shorter tests (like 1 minute for testing), allow immediate expiry detection
+      if (t.total_duration > 120 && elapsedSeconds < 120) {
+        return false; // Don't consider long tests expired if less than 2 minutes have passed
+      }
+      
+      // Check if time has actually exceeded duration
+      return elapsedSeconds >= t.total_duration;
+    } catch (error) {
+      // If we can't parse the timestamp, don't consider expired
+      console.error(`[hasTimeExpired] Test ${t.id}: Error parsing timestamp:`, error);
+      return false;
+    }
   };
 
-  // Auto-submit any expired in-progress tests (one-time per test id)
+  const isTestExpired = (t: TestWithUserData) => {
+    // Check if status is explicitly "expired" OR if time has run out for "in_progress" tests
+    if (t.user_status === "expired") {
+      return hasTimeExpired(t);
+    }
+    
+    // Also check if an "in_progress" test has actually expired
+    if (t.user_status === "in_progress") {
+      return hasTimeExpired(t);
+    }
+    
+    return false;
+  };
+
+  // Auto-submit any expired in-progress tests and poll for updates
   useEffect(() => {
     if (!allTests || allTests.length === 0) return;
-    const expired = allTests.filter((t: TestWithUserData) => isTestExpired(t));
-    if (expired.length === 0) return;
-
+    
     let cancelled = false;
-    (async () => {
+    
+    const checkAndSubmitExpiredTests = async () => {
+      if (cancelled) return;
+      
+      // Find tests that are expired (either marked as expired or time has run out)
+      const expired = allTests.filter((t: TestWithUserData) => {
+        // Only auto-submit timed tests (not practice mode)
+        if (t.is_practice_mode) return false;
+        // Skip if already submitted
+        if (submittedIdsRef.current.has(t.id)) return false;
+        return isTestExpired(t);
+      });
+      
+      // Update UI immediately for expired tests (before server submission)
+      if (expired.length > 0) {
+        setExpiredTestIds((prev) => {
+          const newSet = new Set(prev);
+          expired.forEach((t: TestWithUserData) => newSet.add(t.id));
+          return newSet;
+        });
+      }
+      
+      if (expired.length === 0) return;
+
       for (const t of expired) {
         if (submittedIdsRef.current.has(t.id)) continue;
         submittedIdsRef.current.add(t.id);
+        
         const { error } = await tryCatch(submitTest(t.id));
         if (error) {
           // keep it marked to avoid infinite retry loops during this session
+          console.error(`Failed to auto-submit test ${t.id}:`, error);
         }
+        
         if (!cancelled) {
           // Refresh list to reflect completed status from server
           refetch();
         }
       }
-    })();
+    };
+    
+    // Check immediately
+    checkAndSubmitExpiredTests();
+    
+    // Poll every 5 seconds to check for newly expired tests
+    const interval = setInterval(() => {
+      if (!cancelled) {
+        checkAndSubmitExpiredTests();
+      }
+    }, 5000); // Check every 5 seconds
 
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, [allTests, refetch]);
 
@@ -245,9 +323,25 @@ export default function TestListContainer() {
     const [timeRemaining, setTimeRemaining] = useState<number | null>(() =>
       calculateTimeRemaining(test)
     );
+    const intervalRef = useRef<NodeJS.Timeout | null>(null);
+    const refreshCalledRef = useRef(false);
+    const testIdRef = useRef(test.id);
 
     useEffect(() => {
+      // Clean up any existing interval
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+
+      // Reset refresh flag if test ID changes
+      if (testIdRef.current !== test.id) {
+        testIdRef.current = test.id;
+        refreshCalledRef.current = false;
+      }
+
       if (test.user_status !== "in_progress" || !test.started_at) {
+        setTimeRemaining(null);
         return;
       }
 
@@ -256,17 +350,23 @@ export default function TestListContainer() {
         const remaining = calculateTimeRemaining(test);
         setTimeRemaining(remaining);
 
-        // If time is up, refetch to update status
-        if (remaining === 0) {
+        // If time is up, refetch to update status (only once per test)
+        if (remaining === 0 && !refreshCalledRef.current) {
+          refreshCalledRef.current = true;
           refetch();
         }
       };
 
       updateTimeRemaining();
-      const interval = setInterval(updateTimeRemaining, 1000);
+      intervalRef.current = setInterval(updateTimeRemaining, 1000);
 
-      return () => clearInterval(interval);
-    }, [test.id, test.started_at, test]);
+      return () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+          intervalRef.current = null;
+        }
+      };
+    }, [test.id, test.started_at, test.user_status, test.total_duration, refetch]);
 
     if (timeRemaining === null || timeRemaining === 0) {
       return null;
@@ -652,8 +752,11 @@ export default function TestListContainer() {
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {tests.map((t: TestWithUserData) => {
-                const effectiveStatus = isTestExpired(t)
-                  ? "completed"
+                // Check if test has expired (either marked as expired or time has run out)
+                // Use local state for immediate UI updates, fallback to calculation
+                const hasExpired = expiredTestIds.has(t.id) || isTestExpired(t);
+                const effectiveStatus = hasExpired
+                  ? "completed" // Show as completed when expired
                   : t.user_status;
                 return (
                   <Card key={t.id}>
@@ -696,11 +799,11 @@ export default function TestListContainer() {
                         <span>{Math.floor(t.total_duration / 60)} minutes</span>
                       </div>
 
-                      {effectiveStatus === "in_progress" && (
+                      {effectiveStatus === "in_progress" && !hasExpired && (
                         <CountdownTimer test={t} />
                       )}
                       <div className="flex gap-2 pt-2">
-                        {effectiveStatus === "in_progress" && (
+                        {effectiveStatus === "in_progress" && !hasExpired && (
                           <Link href={`/test-prep/${t.id}/test`}>
                             <Button size="sm">Resume</Button>
                           </Link>

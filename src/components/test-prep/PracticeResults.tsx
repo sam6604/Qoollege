@@ -1,23 +1,57 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { LaTeXRenderer } from "@/components/latex-renderer";
-import { CheckCircle2, XCircle, AlertCircle } from "lucide-react";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { CheckCircle2, XCircle, AlertCircle, Crown, Sparkles, Keyboard } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
+import { createPracticeSession } from "@/lib/actions/test-prep";
+import { createTest } from "@/lib/actions/test-prep/create-test";
+import { getUserTests } from "@/lib/actions/test-prep/get-user-tests";
+import { tryCatch } from "@/lib/try-catch";
+import type { Subject } from "@/types/test-prep";
+import toast from "react-hot-toast";
+import InstructionsContent from "./InstructionsContent";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface PracticeResultsProps {
   reviewData: any;
+  isPaid?: boolean;
 }
 
-export default function PracticeResults({ reviewData }: PracticeResultsProps) {
+export default function PracticeResults({ reviewData, isPaid = false }: PracticeResultsProps) {
   const router = useRouter();
   const [showExplanations, setShowExplanations] = useState<Record<string, boolean>>({});
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [isStartDialogOpen, setIsStartDialogOpen] = useState(false);
+  const [selectedSubjects, setSelectedSubjects] = useState<Subject[]>(["ebrw", "math"]);
+  const [testMode, setTestMode] = useState<"timed" | "practice">("practice");
+  const [isCreating, setIsCreating] = useState(false);
+  const [testCount, setTestCount] = useState<number | null>(null);
+  const [isLoadingTestCount, setIsLoadingTestCount] = useState(false);
+
+  const freeTestLimit = 3;
+  const isFree = !isPaid;
+  const hasReachedFreeLimit = isFree && testCount !== null && testCount >= freeTestLimit;
   
   const { 
     totalServed,
@@ -48,6 +82,21 @@ export default function PracticeResults({ reviewData }: PracticeResultsProps) {
     
     return { correct, incorrect, skipped };
   }, [questions]);
+
+  // Set default tab based on which category has questions (prioritize incorrect, then correct, then skipped)
+  const defaultTab = useMemo(() => {
+    if (categorizedQuestions.incorrect.length > 0) return "incorrect";
+    if (categorizedQuestions.correct.length > 0) return "correct";
+    if (categorizedQuestions.skipped.length > 0) return "skipped";
+    return "correct";
+  }, [categorizedQuestions]);
+
+  const [activeTab, setActiveTab] = useState<string>(defaultTab);
+  
+  // Update active tab when defaultTab changes
+  useEffect(() => {
+    setActiveTab(defaultTab);
+  }, [defaultTab]);
   
   const toggleExplanation = (questionId: string) => {
     setShowExplanations(prev => ({
@@ -55,6 +104,128 @@ export default function PracticeResults({ reviewData }: PracticeResultsProps) {
       [questionId]: !prev[questionId]
     }));
   };
+
+  const toggleSubject = (subject: Subject) => {
+    setSelectedSubjects(prev => {
+      if (prev.includes(subject)) {
+        // Don't allow removing the last subject
+        if (prev.length === 1) return prev;
+        return prev.filter(s => s !== subject);
+      } else {
+        return [...prev, subject];
+      }
+    });
+  };
+
+  const handleStartTest = async () => {
+    if (selectedSubjects.length === 0) return;
+
+    setIsCreating(true);
+    
+    if (testMode === "practice") {
+      const { data, error } = await tryCatch(createPracticeSession(selectedSubjects));
+      setIsCreating(false);
+      
+      if (error) {
+        // Check if error is about ongoing test
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes("ongoing")) {
+          toast.error(errorMessage + " Go to Test Prep to resume your test.", {
+            duration: 6000,
+          });
+        } else {
+          toast.error(
+            errorMessage || "Something went wrong while creating practice session. Please try again or contact support."
+          );
+        }
+        return;
+      }
+      
+      if (!data) {
+        toast.error("Something went wrong while creating practice session. Please try again or contact support.");
+        return;
+      }
+      
+      setIsStartDialogOpen(false);
+      router.push(`/test-prep/practice/${data.practiceSessionId}`);
+    } else {
+      const { data: created, error } = await tryCatch(
+        createTest({ subjects: selectedSubjects, test_type: "SAT" })
+      );
+      setIsCreating(false);
+      
+      if (error) {
+        // Check if error is about ongoing test
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        if (errorMessage.includes("ongoing")) {
+          toast.error(errorMessage + " Go to Test Prep to resume your test.", {
+            duration: 6000,
+          });
+        } else {
+          toast.error(
+            errorMessage || "Something went wrong while creating test. Please try again or contact support."
+          );
+        }
+        return;
+      }
+      
+      if (!created) {
+        toast.error("Something went wrong while creating test. Please try again or contact support.");
+        return;
+      }
+      
+      setIsStartDialogOpen(false);
+      // Use full page navigation to ensure server loads fresh data
+      window.location.href = `/test-prep/${created.id}/test`;
+    }
+  };
+
+  // Fetch test count on mount for free users
+  useEffect(() => {
+    if (isFree && testCount === null) {
+      setIsLoadingTestCount(true);
+      getUserTests({ test_type: "SAT", skip: 0, limit: 10 })
+        .then((data: { count: number }) => {
+          setTestCount(data.count || 0);
+          setIsLoadingTestCount(false);
+        })
+        .catch(() => {
+          setIsLoadingTestCount(false);
+        });
+    }
+  }, [isFree, testCount]);
+
+  const handleStartPracticeClick = async () => {
+    // Check if limit is reached (for cases where testCount was already loaded)
+    if (hasReachedFreeLimit) {
+      setIsUpgradeOpen(true);
+      return;
+    }
+
+    // For free users, check test count if not loaded yet
+    if (isFree && testCount === null) {
+      setIsLoadingTestCount(true);
+      try {
+        const data = await getUserTests({ test_type: "SAT", skip: 0, limit: 10 });
+        const count = data.count || 0;
+        setTestCount(count);
+        setIsLoadingTestCount(false);
+        
+        // Check if limit is reached
+        if (count >= freeTestLimit) {
+          setIsUpgradeOpen(true);
+          return;
+        }
+      } catch (error) {
+        setIsLoadingTestCount(false);
+        // Continue anyway - server will validate
+      }
+    }
+
+    // No ongoing test, proceed with normal flow
+    setIsStartDialogOpen(true);
+  };
+
   
   const renderQuestion = (q: any, index: number) => {
     const content = q.content;
@@ -176,6 +347,39 @@ export default function PracticeResults({ reviewData }: PracticeResultsProps) {
   return (
     <div className="max-w-6xl mx-auto space-y-6">
       {/* Summary Card */}
+        {/* Upgrade Banner for Free Users */}
+        {!isPaid && (
+        <Card
+          className={`border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 dark:border-blue-800`}
+        >
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-3 flex-1">
+                <div className="flex-shrink-0 p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50">
+                  <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold mb-1 text-blue-900 dark:text-blue-100">
+                    Unlock More Practice
+                  </h3>
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                    Unlock extended practice sessions. Upgrade to accelerate your SAT prep.
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => setIsUpgradeOpen(true)}
+                className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-100 border border-slate-700 flex-shrink-0"
+              >
+                <Crown className="h-4 w-4 mr-2" />
+                Upgrade
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Practice Session Complete!</CardTitle>
@@ -225,74 +429,209 @@ export default function PracticeResults({ reviewData }: PracticeResultsProps) {
             <Button onClick={() => router.push("/test-prep")}>
               Back to Tests
             </Button>
-            <Button 
-              variant="outline" 
-              onClick={() => window.location.reload()}
-            >
-              Start New Practice
-            </Button>
+            <TooltipProvider delayDuration={100}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span>
+                    <Button 
+                      variant="outline" 
+                      onClick={handleStartPracticeClick}
+                      disabled={hasReachedFreeLimit || isLoadingTestCount}
+                    >
+                      Start New Practice
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                {hasReachedFreeLimit && (
+                  <TooltipContent>
+                    <p>Upgrade to continue</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
           </div>
         </CardContent>
       </Card>
+
       
       {/* Question Review */}
       <div className="space-y-6">
-        <Accordion type="multiple" className="w-full">
-          {/* Correct Questions */}
-          {categorizedQuestions.correct.length > 0 && (
-            <AccordionItem value="correct">
-              <AccordionTrigger className="text-xl font-semibold">
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 className="h-6 w-6 text-green-600" />
-                  Answered Correctly ({categorizedQuestions.correct.length})
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-4 pt-2">
-                  {categorizedQuestions.correct.map((q, i) => renderQuestion(q, i))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="correct" className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-green-600" />
+              Answered Correctly ({categorizedQuestions.correct.length})
+            </TabsTrigger>
+            <TabsTrigger value="incorrect" className="flex items-center gap-2">
+              <XCircle className="h-4 w-4 text-red-600" />
+              Answered Incorrectly ({categorizedQuestions.incorrect.length})
+            </TabsTrigger>
+            <TabsTrigger value="skipped" className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 text-yellow-600" />
+              Skipped ({categorizedQuestions.skipped.length})
+            </TabsTrigger>
+          </TabsList>
           
-          {/* Incorrect Questions */}
-          {categorizedQuestions.incorrect.length > 0 && (
-            <AccordionItem value="incorrect">
-              <AccordionTrigger className="text-xl font-semibold">
-                <div className="flex items-center gap-2">
-                  <XCircle className="h-6 w-6 text-red-600" />
-                  Answered Incorrectly ({categorizedQuestions.incorrect.length})
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-4 pt-2">
-                  {categorizedQuestions.incorrect.map((q, i) => renderQuestion(q, i))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
+          <TabsContent value="correct" className="space-y-4 mt-4">
+            {categorizedQuestions.correct.length > 0 ? (
+              categorizedQuestions.correct.map((q, i) => renderQuestion(q, i))
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                No questions answered correctly.
+              </div>
+            )}
+          </TabsContent>
           
-          {/* Skipped Questions */}
-          {categorizedQuestions.skipped.length > 0 && (
-            <AccordionItem value="skipped">
-              <AccordionTrigger className="text-xl font-semibold">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-6 w-6 text-yellow-600" />
-                  Skipped Questions ({categorizedQuestions.skipped.length})
-                </div>
-              </AccordionTrigger>
-              <AccordionContent>
-                <div className="space-y-4 pt-2">
-                  <p className="text-sm text-muted-foreground pb-2">
-                    These questions were skipped because you revealed the explanation or answer before attempting.
-                  </p>
-                  {categorizedQuestions.skipped.map((q, i) => renderQuestion(q, i))}
-                </div>
-              </AccordionContent>
-            </AccordionItem>
-          )}
-        </Accordion>
+          <TabsContent value="incorrect" className="space-y-4 mt-4">
+            {categorizedQuestions.incorrect.length > 0 ? (
+              categorizedQuestions.incorrect.map((q, i) => renderQuestion(q, i))
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                No questions answered incorrectly.
+              </div>
+            )}
+          </TabsContent>
+          
+          <TabsContent value="skipped" className="space-y-4 mt-4">
+            {categorizedQuestions.skipped.length > 0 ? (
+              <>
+                <p className="text-sm text-muted-foreground pb-2">
+                  These questions were skipped because you revealed the explanation or answer before attempting.
+                </p>
+                {categorizedQuestions.skipped.map((q, i) => renderQuestion(q, i))}
+              </>
+            ) : (
+              <div className="text-center py-8 text-muted-foreground">
+                No questions were skipped.
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
+
+      {/* Start Test Dialog */}
+      <Dialog open={isStartDialogOpen} onOpenChange={setIsStartDialogOpen}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg">
+              Ready to start your SAT practice?
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+              {/* Test Mode Selection */}
+              <div className="space-y-3">
+                <div className="text-sm font-medium">Test Mode</div>
+                <Tabs value={testMode} onValueChange={(val) => setTestMode(val as "timed" | "practice")} className="w-full">
+                  <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="timed" className="text-sm">
+                      Timed Test
+                    </TabsTrigger>
+                    <TabsTrigger value="practice" className="text-sm">
+                      Practice test (Untimed)
+                    </TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
+
+              {/* Subjects selection */}
+              <div className="space-y-3">
+                <div className="text-sm font-medium">Choose subjects</div>
+                <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="ebrw"
+                      checked={selectedSubjects.includes("ebrw")}
+                      onCheckedChange={() => toggleSubject("ebrw")}
+                    />
+                    <Label htmlFor="ebrw">EBRW</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="math"
+                      checked={selectedSubjects.includes("math")}
+                      onCheckedChange={() => toggleSubject("math")}
+                    />
+                    <Label htmlFor="math">Math</Label>
+                  </div>
+                </div>
+              </div>
+
+              {/* Instructions and shortcuts */}
+              <div className="space-y-3">
+                <InstructionsContent testMode={testMode} />
+                <div className="rounded-md border p-3">
+                  <div className="flex items-center gap-2 text-sm font-medium mb-2">
+                    <Keyboard className="h-4 w-4" /> Shortcuts
+                  </div>
+                  <ul className="text-sm space-y-2">
+                    {testMode === "timed" && (
+                      <li className="flex items-center justify-between">
+                        <span>Previous question</span>
+                        <kbd className="px-2 py-0.5 rounded border bg-muted">←</kbd>
+                      </li>
+                    )}
+                    <li className="flex items-center justify-between">
+                      <span>Next question</span>
+                      <kbd className="px-2 py-0.5 rounded border bg-muted">→</kbd>
+                    </li>
+                    <li className="flex items-center justify-between">
+                      <span>Select option</span>
+                      <span className="inline-flex gap-1">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                          <kbd
+                            key={i}
+                            className="px-2 py-0.5 rounded border bg-muted"
+                          >
+                            {i + 1}
+                          </kbd>
+                        ))}
+                      </span>
+                    </li>
+                    {testMode === "timed" && (
+                      <li className="flex items-center justify-between">
+                        <span>Flag / Unflag</span>
+                        <kbd className="px-2 py-0.5 rounded border bg-muted">F</kbd>
+                      </li>
+                    )}
+                  </ul>
+                  <div className="text-xs text-muted-foreground mt-2">
+                    {testMode === "timed" ? (
+                      <>Your answers save automatically. The timer will auto-submit when it ends.</>
+                    ) : (
+                      <>Your answers save automatically. Practice at your own pace.</>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex gap-2 pt-1">
+                <Button
+                  onClick={handleStartTest}
+                  disabled={selectedSubjects.length === 0 || isCreating}
+                >
+                  {isCreating
+                    ? "Creating..." 
+                    : testMode === "practice" 
+                      ? "Start Practice" 
+                      : "Start Test"}
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setIsStartDialogOpen(false)}
+                  disabled={isCreating}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+        </DialogContent>
+      </Dialog>
+
+      <UpgradePopup
+        isOpen={isUpgradeOpen}
+        onClose={() => setIsUpgradeOpen(false)}
+      />
     </div>
   );
 }

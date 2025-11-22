@@ -6,6 +6,7 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq, and, sql, inArray } from "drizzle-orm";
 import { tryCatch } from "@/lib/try-catch";
+import { isSubscriptionActive } from "@/lib/utils/subscription";
 import type {
   TestSessionResponse,
   Subject,
@@ -17,7 +18,7 @@ import type {
 // Helper function to calculate question count based on subscription status
 function calculateQuestionCount(user: any, subject: string): number {
   // Check if user has active Stripe subscription
-  const hasActiveSubscription = user.stripeSubscriptionStatus === "active";
+  const hasActiveSubscription = isSubscriptionActive(user.stripeSubscriptionStatus);
   
   if (hasActiveSubscription) {
     if (subject.toLowerCase() === "ebrw") {
@@ -77,7 +78,7 @@ export async function getTestSession(testId: string) {
         throw new Error("Test has been deleted");
       }
 
-      // 4. Get user test session data
+      // 4. Get or create user test session data
       const userTestData = await db
         .select()
         .from(schema.userTests)
@@ -120,7 +121,8 @@ export async function getTestSession(testId: string) {
         };
       }
 
-      // 5. Get test questions
+      // 5. Get test questions with race condition protection (no transactions - using unique constraint)
+      // First, check if questions already exist (fast path)
       let testQuestions = await db
         .select({
           questionId: schema.testQuestions.questionId,
@@ -160,79 +162,119 @@ export async function getTestSession(testId: string) {
           const subjects = config?.subjects || [];
           const subjectQuestionCounts = config?.subject_question_counts || {};
 
-          const generatedQuestions = [];
+          // Strategy: Generate all questions in memory first, then insert all at once
+          // This reduces the window for race conditions and avoids partial inserts
+          const allTestQuestions: Array<{
+            testId: string;
+            questionId: string;
+            createdAt: string;
+          }> = [];
 
-        for (const subjectStr of subjects) {
-          const subject = subjectStr.toLowerCase();
+          // Step 1: Generate all questions for all subjects (in memory)
+          for (const subjectStr of subjects) {
+            const subject = subjectStr.toLowerCase();
 
-          // Determine number of questions for this subject
-          let numQuestions: number;
-          if (subjectQuestionCounts && subjectQuestionCounts[subjectStr]) {
-            numQuestions = subjectQuestionCounts[subjectStr];
-          } else {
-            numQuestions = calculateQuestionCount(currentUser, subject);
-          }
+            // Determine number of questions for this subject
+            let numQuestions: number;
+            if (subjectQuestionCounts && subjectQuestionCounts[subjectStr]) {
+              numQuestions = subjectQuestionCounts[subjectStr];
+            } else {
+              numQuestions = calculateQuestionCount(currentUser, subject);
+            }
 
-          // Query available questions for this subject
-          const availableQuestions = await db
-            .select()
-            .from(schema.questions)
-            .where(
-              and(
-                eq(schema.questions.testType, test.testType),
-                eq(schema.questions.subject, subject.toUpperCase() as any),
-                eq(schema.questions.status, "PUBLISHED"),
-                sql`${schema.questions.deletedAt} IS NULL`
-              )
+            // Query available questions for this subject
+            const availableQuestions = await db
+              .select()
+              .from(schema.questions)
+              .where(
+                and(
+                  eq(schema.questions.testType, test.testType),
+                  eq(schema.questions.subject, subject.toUpperCase() as any),
+                  eq(schema.questions.status, "PUBLISHED"),
+                  sql`${schema.questions.deletedAt} IS NULL`
+                )
+              );
+
+            if (!availableQuestions.length) {
+              console.warn(`No questions available for subject: ${subject}`);
+              continue; // Skip if no questions available for this subject
+            }
+
+            // Randomly select questions
+            const shuffledQuestions = shuffleArray(availableQuestions);
+            const selectedQuestions = shuffledQuestions.slice(
+              0,
+              Math.min(numQuestions, availableQuestions.length)
             );
 
-          if (!availableQuestions.length) {
-            console.warn(`No questions available for subject: ${subject}`);
-            continue; // Skip if no questions available for this subject
+            // Add to our collection (not inserted yet)
+            const subjectTestQuestions = selectedQuestions.map((question) => ({
+              testId: testId,
+              questionId: question.id,
+              createdAt: new Date().toISOString(),
+            }));
+
+            allTestQuestions.push(...subjectTestQuestions);
           }
 
-          // Randomly select questions
-          const shuffledQuestions = shuffleArray(availableQuestions);
-          const selectedQuestions = shuffledQuestions.slice(
-            0,
-            Math.min(numQuestions, availableQuestions.length)
-          );
-
-          // Create TestQuestion entries for this subject
-          const subjectTestQuestions = selectedQuestions.map((question) => ({
-            testId: testId,
-            questionId: question.id,
-            createdAt: new Date().toISOString(),
-          }));
-
-          if (subjectTestQuestions.length > 0) {
-            // Insert test questions for this subject
-            await db.insert(schema.testQuestions).values(subjectTestQuestions);
-            generatedQuestions.push(...subjectTestQuestions);
+          if (allTestQuestions.length === 0) {
+            throw new Error(
+              "No questions could be generated. Please ensure questions are available for the selected subjects."
+            );
           }
-        }
 
-        if (!generatedQuestions.length) {
-          throw new Error(
-            "No questions could be generated. Please ensure questions are available for the selected subjects."
-          );
-        }
+          // Step 2: Try to insert all questions at once
+          // This reduces the race condition window significantly
+          try {
+            // Insert all questions in a single operation
+            await db.insert(schema.testQuestions).values(allTestQuestions);
+            
+            // Successfully inserted all questions - re-fetch with full data
+            testQuestions = await db
+              .select({
+                questionId: schema.testQuestions.questionId,
+                question: schema.questions,
+              })
+              .from(schema.testQuestions)
+              .innerJoin(
+                schema.questions,
+                eq(schema.testQuestions.questionId, schema.questions.id)
+              )
+              .where(eq(schema.testQuestions.testId, testId));
+          } catch (error: any) {
+            // If unique constraint violation, another request inserted questions
+            if (
+              error?.code === "23505" ||
+              error?.message?.includes("unique constraint") ||
+              error?.message?.includes("duplicate key")
+            ) {
+              // Another request completed generation - re-fetch all questions
+              const existingAfterConflict = await db
+                .select({
+                  questionId: schema.testQuestions.questionId,
+                  question: schema.questions,
+                })
+                .from(schema.testQuestions)
+                .innerJoin(
+                  schema.questions,
+                  eq(schema.testQuestions.questionId, schema.questions.id)
+                )
+                .where(eq(schema.testQuestions.testId, testId));
 
-        // Re-fetch the test questions after generation
-        const newTestQuestions = await db
-          .select({
-            questionId: schema.testQuestions.questionId,
-            question: schema.questions,
-          })
-          .from(schema.testQuestions)
-          .innerJoin(
-            schema.questions,
-            eq(schema.testQuestions.questionId, schema.questions.id)
-          )
-          .where(eq(schema.testQuestions.testId, testId));
-
-        // Update testQuestions variable for the rest of the function
-        testQuestions = newTestQuestions;
+              if (existingAfterConflict.length > 0) {
+                testQuestions = existingAfterConflict;
+              } else {
+                // Edge case: conflict occurred but no questions found
+                // This shouldn't happen, but handle gracefully
+                throw new Error(
+                  "Failed to generate questions due to a conflict. Please try again."
+                );
+              }
+            } else {
+              // Re-throw if it's not a duplicate key error
+              throw error;
+            }
+          }
         }
       }
 
@@ -345,53 +387,21 @@ export async function getTestSession(testId: string) {
             elapsed
           );
           timeRemainingSeconds = test.totalDuration;
+        } else if (elapsed >= test.totalDuration) {
+          timeRemainingSeconds = 0;
         } else {
           timeRemainingSeconds = Math.max(0, test.totalDuration - elapsed);
         }
+      } else if (userTest && userTest.status === "IN_PROGRESS" && test.totalDuration) {
+        // If test is IN_PROGRESS but no startedAt (shouldn't happen, but handle it)
+        // Give full time remaining
+        timeRemainingSeconds = test.totalDuration;
       }
 
       // 11. Determine current status
       let currentStatus: UserTestStatus = "not_started";
       if (userTest) {
         currentStatus = userTest.status as UserTestStatus;
-
-        // Check for expiry
-        if (userTest.status === "IN_PROGRESS" && timeRemainingSeconds === 0) {
-          // Calculate duration when test expires
-          let duration = 0;
-          if (userTest.startedAt) {
-            // Handle timezone: legacy timestamps without 'Z' are UTC
-            let startedAtStr = userTest.startedAt;
-            if (
-              typeof startedAtStr === "string" &&
-              !startedAtStr.endsWith("Z") &&
-              !startedAtStr.includes("+")
-            ) {
-              startedAtStr += "Z";
-            }
-            const startedTime = new Date(startedAtStr).getTime();
-            const currentTime = Date.now();
-            duration = Math.floor((currentTime - startedTime) / 1000);
-          }
-
-          // Update status to EXPIRED in database with duration
-          const now = new Date().toISOString();
-          await db
-            .update(schema.userTests)
-            .set({
-              status: "EXPIRED",
-              finishedAt: now,
-              duration: duration,
-              updatedAt: now,
-            })
-            .where(
-              and(
-                eq(schema.userTests.userId, currentUser.id),
-                eq(schema.userTests.testId, testId)
-              )
-            );
-          currentStatus = "expired";
-        }
       }
 
       // 12. Get test config subjects and convert to lowercase

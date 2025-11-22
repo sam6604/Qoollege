@@ -5,6 +5,9 @@ import { headers } from "next/headers";
 import PracticeInterface from "@/components/test-prep/PracticeInterface";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 export default async function PracticePage({
   params,
@@ -17,6 +20,17 @@ export default async function PracticePage({
 
   if (!session) {
     redirect("/auth/sign-in");
+  }
+
+  // Check if practice session is completed - redirect to results if so
+  const [practiceSession] = await db
+    .select({ completedAt: schema.practiceSessions.completedAt })
+    .from(schema.practiceSessions)
+    .where(eq(schema.practiceSessions.id, sessionId))
+    .limit(1);
+
+  if (practiceSession?.completedAt) {
+    redirect(`/test-prep/practice/${sessionId}/results`);
   }
 
   return (

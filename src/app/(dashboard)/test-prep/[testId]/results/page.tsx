@@ -3,13 +3,19 @@ import { getTestResults } from "@/lib/actions/test-prep";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorBoundary } from "@/components/ui/error-boundary";
+  import { headers } from "next/headers";
+import getUserServer from "@/utils/get-user-server";
 
 async function ResultsData({ testId }: { testId: string }) {
   try {
     const resultsData = await getTestResults(testId);
+    const headersList = await headers();
+    const userData = await getUserServer(headersList);
+    const isPaid = userData?.stripeSubscriptionStatus === "active" || false;
+    
     return (
       <ErrorBoundary resetKeys={[testId]}>
-        <ResultsContainer testId={testId} initialResultsData={resultsData} />
+        <ResultsContainer testId={testId} initialResultsData={resultsData} isPaid={isPaid} />
       </ErrorBoundary>
     );
   } catch (error) {

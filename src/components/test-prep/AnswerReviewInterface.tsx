@@ -212,7 +212,7 @@ export default function AnswerReviewInterface({
           )}
         </div>
         <div className="flex items-center gap-2">
-          <TooltipProvider>
+          <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <div className="text-xs text-muted-foreground">
@@ -237,7 +237,7 @@ export default function AnswerReviewInterface({
           <label htmlFor="pref-hints" className="text-sm cursor-pointer">
             Hints
           </label>
-          <TooltipProvider>
+          <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
@@ -262,7 +262,7 @@ export default function AnswerReviewInterface({
           <label htmlFor="pref-explanations" className="text-sm cursor-pointer">
             Explanations
           </label>
-          <TooltipProvider>
+          <TooltipProvider delayDuration={100}>
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button

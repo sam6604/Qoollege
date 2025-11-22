@@ -139,12 +139,22 @@ export async function getUserTests({
       }
 
       // Calculate total questions from config
-      let totalQuestions = config?.number_of_questions || 0;
+      let totalQuestions = 0;
       if (isPracticeMode) {
         // For practice mode, use maxQuestions from config
         totalQuestions = config?.maxQuestions || 0;
+      } else if (config?.subject_question_counts) {
+        // Use subject_question_counts for accurate totals (EBRW: 54, MATH: 44)
+        totalQuestions = Object.values(config.subject_question_counts).reduce(
+          (sum: number, count: any) => sum + (count || 0),
+          0
+        );
       } else if (Array.isArray(subjects) && subjects.length > 0) {
-        totalQuestions = totalQuestions * subjects.length;
+        // Fallback: multiply number_of_questions by subjects length
+        totalQuestions = (config?.number_of_questions || 0) * subjects.length;
+      } else {
+        // Fallback: use number_of_questions as is
+        totalQuestions = config?.number_of_questions || 0;
       }
 
       // Count answered questions for this test
@@ -178,34 +188,6 @@ export async function getUserTests({
 
       // Check for test expiry if in progress (only for timed tests)
       let effectiveStatus = test.userTestStatus || "NOT_STARTED";
-      if (!isPracticeMode && effectiveStatus === "IN_PROGRESS" && test.userTestStartedAt) {
-        const startedAt = new Date(test.userTestStartedAt);
-        const now = new Date();
-        const elapsedSeconds = Math.floor(
-          (now.getTime() - startedAt.getTime()) / 1000
-        );
-
-        if (elapsedSeconds >= (test.totalDuration || 0)) {
-          effectiveStatus = "EXPIRED";
-
-          // Auto-submit expired test (similar to Python backend)
-          await db
-            .update(schema.userTests)
-            .set({
-              status: "COMPLETED",
-              finishedAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            })
-            .where(
-              and(
-                eq(schema.userTests.userId, userId),
-                eq(schema.userTests.testId, test.id)
-              )
-            );
-
-          effectiveStatus = "COMPLETED";
-        }
-      }
 
       // For practice tests, use practice status
       if (isPracticeMode && practiceStatus) {

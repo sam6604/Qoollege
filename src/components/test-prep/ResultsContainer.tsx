@@ -21,18 +21,24 @@ import {
   Clock,
   Hourglass,
   ChevronLeft,
+  Crown,
+  Sparkles,
 } from "lucide-react";
+import { UpgradePopup } from "@/components/ui/upgrade-popup";
 
 export default function ResultsContainer({
   testId,
   initialResultsData,
+  isPaid = false,
 }: {
   testId: string;
   initialResultsData: TestSessionResponse;
+  isPaid?: boolean;
 }) {
   const router = useRouter();
   const [session] = useState(initialResultsData);
   const [ready, setReady] = useState(false);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
 
   useEffect(() => {
     if (
@@ -209,6 +215,39 @@ export default function ResultsContainer({
         </CardContent>
       </Card>
 
+      {/* Upgrade Banner for Free Users */}
+      {!isPaid && (
+        <Card
+          className={`border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/20 dark:to-indigo-950/20 dark:border-blue-800`}
+        >
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-start gap-3 flex-1">
+                <div className="flex-shrink-0 p-2 rounded-lg bg-blue-100 dark:bg-blue-900/50">
+                  <Sparkles className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold mb-1 text-blue-900 dark:text-blue-100">
+                    Ready for More?
+                  </h3>
+                  <p className="text-sm text-blue-700 dark:text-blue-300">
+                    You've completed your free mini test! Upgrade to access full-length SAT tests and detailed answer reviews.
+                  </p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => setIsUpgradeOpen(true)}
+                className="bg-slate-900 hover:bg-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-100 border border-slate-700 flex-shrink-0"
+              >
+                <Crown className="h-4 w-4 mr-2" />
+                Upgrade
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Subject breakdown */}
       {subjectEntries.length > 0 && (
         <Card>
@@ -238,6 +277,11 @@ export default function ResultsContainer({
       )}
 
       {/* Removed footer actions as requested */}
+
+      <UpgradePopup
+        isOpen={isUpgradeOpen}
+        onClose={() => setIsUpgradeOpen(false)}
+      />
     </div>
   );
 }
