@@ -34,6 +34,7 @@ import {
   Medal,
   GraduationCap,
   University,
+  Tags,
 } from "lucide-react";
 import {
   Popover,
@@ -674,7 +675,7 @@ export default function AdminUniversityTable<TData, TValue>({
             >
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
-                  <Filter className="h-3.5 w-3.5" />
+                  <Tags className="h-3.5 w-3.5" />
                   Internal Tags
                   {internalTagOptions.filter((opt) => opt.checked).length >
                     0 && (
