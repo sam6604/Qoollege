@@ -181,6 +181,7 @@ export default function AdminUniversityTable<TData, TValue>({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [stateFilterSearch, setStateFilterSearch] = useState("");
   const [assigneeFilterSearch, setAssigneeFilterSearch] = useState("");
+  const [internalTagsDisplayCount, setInternalTagsDisplayCount] = useState(5);
 
   const getFilteredStateOptions = () => {
     if (!stateFilterSearch) return stateOptions;
@@ -664,7 +665,12 @@ export default function AdminUniversityTable<TData, TValue>({
 
             <Popover
               open={internalTagFilterOpen}
-              onOpenChange={setInternalTagFilterOpen}
+              onOpenChange={(open) => {
+                setInternalTagFilterOpen(open);
+                if (!open) {
+                  setInternalTagsDisplayCount(20);
+                }
+              }}
             >
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="h-8 gap-1">
@@ -685,14 +691,15 @@ export default function AdminUniversityTable<TData, TValue>({
                     <Input
                       placeholder="Search tags..."
                       value={internalTagFilterSearch}
-                      onChange={(e) =>
-                        setInternalTagFilterSearch(e.target.value)
-                      }
+                      onChange={(e) => {
+                        setInternalTagFilterSearch(e.target.value);
+                        setInternalTagsDisplayCount(20);
+                      }}
                       className="pl-8 h-9"
                     />
                   </div>
                 </div>
-                <div className="max-h-[250px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
+                <div className="max-h-[300px] overflow-auto scrollbar-thin scrollbar-thumb-muted scrollbar-track-transparent">
                   {getFilteredInternalTagOptions().length === 0 ? (
                     <div className="p-3 text-sm text-muted-foreground">
                       {internalTagFilterSearch
@@ -700,31 +707,53 @@ export default function AdminUniversityTable<TData, TValue>({
                         : "No internal tags available yet"}
                     </div>
                   ) : (
-                    <div className="p-2 space-y-2">
-                      {getFilteredInternalTagOptions().map((option) => (
-                        <div
-                          key={option.value}
-                          className="flex items-center space-x-2"
-                        >
-                          <Checkbox
-                            id={`internal-tag-${option.value}`}
-                            checked={option.checked}
-                            onCheckedChange={(checked) =>
-                              handleInternalTagFilterChange(
-                                option.value,
-                                checked as boolean
-                              )
+                    <>
+                      <div className="p-2 space-y-2">
+                        {getFilteredInternalTagOptions()
+                          .slice(0, internalTagsDisplayCount)
+                          .map((option) => (
+                            <div
+                              key={option.value}
+                              className="flex items-center space-x-2"
+                            >
+                              <Checkbox
+                                id={`internal-tag-${option.value}`}
+                                checked={option.checked}
+                                onCheckedChange={(checked) =>
+                                  handleInternalTagFilterChange(
+                                    option.value,
+                                    checked as boolean
+                                  )
+                                }
+                              />
+                              <label
+                                htmlFor={`internal-tag-${option.value}`}
+                                className="text-sm cursor-pointer flex-1"
+                              >
+                                {option.label}
+                              </label>
+                            </div>
+                          ))}
+                      </div>
+                      {getFilteredInternalTagOptions().length >
+                        internalTagsDisplayCount && (
+                        <div className="p-2 border-t bg-muted/30">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="w-full text-xs h-8"
+                            onClick={() =>
+                              setInternalTagsDisplayCount((prev) => prev + 20)
                             }
-                          />
-                          <label
-                            htmlFor={`internal-tag-${option.value}`}
-                            className="text-sm cursor-pointer flex-1"
                           >
-                            {option.label}
-                          </label>
+                            Load More (
+                            {getFilteredInternalTagOptions().length -
+                              internalTagsDisplayCount}{" "}
+                            more)
+                          </Button>
                         </div>
-                      ))}
-                    </div>
+                      )}
+                    </>
                   )}
                 </div>
                 {internalTagOptions.filter((opt) => opt.checked).length > 0 && (

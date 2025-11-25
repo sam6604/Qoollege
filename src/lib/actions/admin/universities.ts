@@ -167,25 +167,29 @@ export async function getUniversityGroups(): Promise<string[]> {
 
 /**
  * Get all unique internal tags from universities
+ * Uses PostgreSQL's JSONB functions to efficiently extract unique tags
+ * Note: jsonb_array_elements_text() doesn't have a direct Drizzle query builder equivalent,
+ * so we use Drizzle's sql template literal for this PostgreSQL-specific operation
  */
 export async function getInternalTags(): Promise<string[]> {
   try {
+    // Use Drizzle's query builder with sql`` for PostgreSQL-specific JSONB operations
     const result = await db
-      .select({ internalTags: universities.internalTags })
+      .selectDistinct({
+        tag: sql<string>`jsonb_array_elements_text(${universities.internalTags})`.as(
+          "tag"
+        ),
+      })
       .from(universities)
       .where(
-        sql`${universities.internalTags} IS NOT NULL AND jsonb_array_length(${universities.internalTags}) > 0`
-      );
+        and(
+          sql`${universities.internalTags} IS NOT NULL`,
+          sql`jsonb_array_length(${universities.internalTags}) > 0`
+        )
+      )
+      .orderBy(sql`tag`);
 
-    // Extract all unique tags from the JSONB arrays
-    const allTags = new Set<string>();
-    result.forEach((row) => {
-      if (row.internalTags && Array.isArray(row.internalTags)) {
-        row.internalTags.forEach((tag: string) => allTags.add(tag));
-      }
-    });
-
-    return Array.from(allTags).sort();
+    return result.map((r) => r.tag);
   } catch (error) {
     console.error("Error fetching internal tags:", error);
     return [];
