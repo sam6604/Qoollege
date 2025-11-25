@@ -332,6 +332,8 @@ export default function ProgramsTab({
           id: e.id,
           title: e.title,
         })),
+        public_tags: updatedUniversity.public_tags ?? undefined,
+        internal_tags: updatedUniversity.internal_tags ?? undefined,
       };
       await updateUniversity(updatedUniversity.id, payload);
 
@@ -506,14 +508,14 @@ export default function ProgramsTab({
   const handleCipCodeChange = (v: string) => {
     const formatted = formatCipCodeInput(v);
     setCipCodeInput(formatted);
-    
+
     if (formatted === "") {
       handleInputChange("cip_code", null);
       setCipCodeError(null);
     } else {
       const isValid = validateCipCode(formatted);
       if (isValid) {
-        handleInputChange('cip_code', parseFloat(formatted));
+        handleInputChange("cip_code", parseFloat(formatted));
         setCipCodeError(null);
       } else {
         // Only show error if format is complete but invalid
@@ -744,7 +746,6 @@ export default function ProgramsTab({
                             <p className="text-xs">Delete program</p>
                           </TooltipContent>
                         </Tooltip>
-                        
                       </div>
                     </div>
                   ))}
@@ -876,7 +877,12 @@ export default function ProgramsTab({
                   </Button>
                   <Button
                     onClick={addOrUpdateProgram}
-                    disabled={isSaving || !newProgram.title || !isFormDirty || !!cipCodeError}
+                    disabled={
+                      isSaving ||
+                      !newProgram.title ||
+                      !isFormDirty ||
+                      !!cipCodeError
+                    }
                   >
                     {isSaving
                       ? "Saving..."
@@ -891,7 +897,7 @@ export default function ProgramsTab({
         </div>
 
         {/* Save button for the entire tab */}
-        <div className="flex justify-end">
+        <div className="flex justify-start">
           <Button
             onClick={handleSaveAll}
             disabled={!hasChanges || isSaving || parentIsSaving}
@@ -965,9 +971,7 @@ function InputGroup({
         onChange={(e) => onChange(e.target.value)}
         placeholder={`Enter ${label.toLowerCase()}`}
       />
-      {error && (
-        <p className="text-xs text-red-500 mt-1">{error}</p>
-      )}
+      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
       {!error && hasError && required && (
         <p className="text-xs text-red-500 mt-1">This field is required</p>
       )}

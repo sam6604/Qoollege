@@ -561,6 +561,7 @@ export default function DetailsTab({
                   Public Search Tags
                 </Label>
                 <TagsInput
+                  defaultValue={university.public_tags ?? []}
                   onTagsChange={(tags) => {
                     updateUniversityData("public_tags", tags as any);
                   }}
@@ -576,6 +577,7 @@ export default function DetailsTab({
                   Internal Admin Tags
                 </Label>
                 <TagsInput
+                  defaultValue={university.internal_tags ?? []}
                   onTagsChange={(tags) => {
                     updateUniversityData("internal_tags", tags as any);
                   }}
@@ -589,7 +591,7 @@ export default function DetailsTab({
           </CardContent>
         </Card>
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-start">
         <Button
           onClick={onSave}
           disabled={
@@ -600,7 +602,6 @@ export default function DetailsTab({
             !!errors.contact_phone
           }
         >
-          {/* || !university.contact_email || !university.contact_phone */}
           {isSaving ? "Saving..." : "Save & Continue"}
         </Button>
       </div>

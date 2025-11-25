@@ -93,12 +93,12 @@ export function TagsInput(props: TagsInputProps) {
           placeholder={tags.length === 0 ? placeholder : ""}
         />
       </div>
-      {tags.length > 0 && (
+      {/* {tags.length > 0 && (
         <p className="text-xs text-muted-foreground mt-1.5">
           {tags.length} tag{tags.length !== 1 ? "s" : ""} • Press Backspace to
           remove last tag
         </p>
-      )}
+      )} */}
     </div>
   );
 }

@@ -11,7 +11,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { University, UniversityFieldSource, CostPerCreditSchema, CostPerCredit, AcademicInfo, AdmissionAndGraduationRatesSchema } from "@/types/admin-universtiy";
+import {
+  University,
+  UniversityFieldSource,
+  CostPerCreditSchema,
+  CostPerCredit,
+  AcademicInfo,
+  AdmissionAndGraduationRatesSchema,
+} from "@/types/admin-universtiy";
 import { parseISO, format } from "date-fns";
 import { ExternalLink } from "lucide-react";
 import SourcesPopover from "@/components/admin/universities/sources-popover";
@@ -95,7 +102,10 @@ export default function AcademicsTab({
   hasChanges,
   isSaving,
 }: AcademicsTabProps) {
-  const [admissionAndGraduationRatesErrors, setAdmissionAndGraduationRatesErrors] = useState<Partial<Record<keyof AcademicInfo, string>>>({});
+  const [
+    admissionAndGraduationRatesErrors,
+    setAdmissionAndGraduationRatesErrors,
+  ] = useState<Partial<Record<keyof AcademicInfo, string>>>({});
 
   // Get the normalized value for the select
   const currentOwnership = university.ownership;
@@ -135,10 +145,7 @@ export default function AcademicsTab({
         graduation_rate: undefined,
       }));
     }
-  }
-    , [university.admission_rate, university.graduation_rate]);
-
-
+  }, [university.admission_rate, university.graduation_rate]);
 
   // Helper function to format Date objects to ISO strings
   const formatDate = (date: Date): string => {
@@ -361,7 +368,7 @@ export default function AcademicsTab({
                 </div>
 
                 {/* Data Validation Note - Visible until end of September 2025 */}
-                {new Date() < new Date('2025-10-01') && (
+                {new Date() < new Date("2025-10-01") && (
                   <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
                     <div className="flex items-start gap-2">
                       <div className="flex-shrink-0 w-4 h-4 bg-blue-500 rounded-full flex items-center justify-center mt-0.5">
@@ -372,12 +379,21 @@ export default function AcademicsTab({
                           Important: Rate Format Change
                         </h4>
                         <p className="text-xs text-blue-700 mb-2">
-                          <strong>Admission Rate</strong> and <strong>Graduation Rate</strong> fields now accept percentage values (0-100) instead of decimals (0-1).
+                          <strong>Admission Rate</strong> and{" "}
+                          <strong>Graduation Rate</strong> fields now accept
+                          percentage values (0-100) instead of decimals (0-1).
                         </p>
                         <ul className="text-xs text-blue-600 space-y-1">
-                          <li>• Enter <strong>85</strong> for 85% (not 0.85)</li>
-                          <li>• Enter <strong>72.5</strong> for 72.5% (not 0.725)</li>
-                          <li>• Database migration has converted existing decimal values</li>
+                          <li>
+                            • Enter <strong>85</strong> for 85% (not 0.85)
+                          </li>
+                          <li>
+                            • Enter <strong>72.5</strong> for 72.5% (not 0.725)
+                          </li>
+                          <li>
+                            • Database migration has converted existing decimal
+                            values
+                          </li>
                         </ul>
                       </div>
                     </div>
@@ -386,13 +402,19 @@ export default function AcademicsTab({
 
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="admission-rate">
-                    <span className={new Date() < new Date('2025-10-01') ? "bg-yellow-100 px-2 py-1 rounded" : ""}>
+                    <span
+                      className={
+                        new Date() < new Date("2025-10-01")
+                          ? "bg-yellow-100 px-2 py-1 rounded"
+                          : ""
+                      }
+                    >
                       Admission Rate (%)
                     </span>
                   </Label>
                   <Input
                     id="admission-rate"
-                    className={`text-xs h-8 ${new Date() < new Date('2025-10-01') ? 'ring-2 ring-yellow-300 ring-opacity-50' : ''}`}
+                    className={`text-xs h-8 ${new Date() < new Date("2025-10-01") ? "ring-2 ring-yellow-300 ring-opacity-50" : ""}`}
                     type="number"
                     min="0"
                     max="100"
@@ -404,7 +426,10 @@ export default function AcademicsTab({
                           ? null
                           : Number.parseFloat(e.target.value);
                       updateUniversityData("admission_rate", value);
-                      setAdmissionAndGraduationRatesErrors((prev) => ({ ...prev, admission_rate: undefined }));
+                      setAdmissionAndGraduationRatesErrors((prev) => ({
+                        ...prev,
+                        admission_rate: undefined,
+                      }));
                     }}
                     placeholder="Enter admission rate"
                   />
@@ -412,19 +437,28 @@ export default function AcademicsTab({
                     <span className="text-xs text-red-500">
                       {admissionAndGraduationRatesErrors.admission_rate || ""}
                     </span>
-                    <SourcesPopover field="Admission Rate" sources={boundGetSources("academics.admission_rate")} />
+                    <SourcesPopover
+                      field="Admission Rate"
+                      sources={boundGetSources("academics.admission_rate")}
+                    />
                   </div>
                 </div>
 
                 <div className="grid gap-2">
                   <Label className="text-xs" htmlFor="graduation-rate">
-                    <span className={new Date() < new Date('2025-10-01') ? "bg-yellow-100 px-2 py-1 rounded" : ""}>
+                    <span
+                      className={
+                        new Date() < new Date("2025-10-01")
+                          ? "bg-yellow-100 px-2 py-1 rounded"
+                          : ""
+                      }
+                    >
                       Graduation Rate (%)
                     </span>
                   </Label>
                   <Input
                     id="graduation-rate"
-                    className={`text-xs h-8 ${new Date() < new Date('2025-10-01') ? 'ring-2 ring-yellow-300 ring-opacity-50' : ''}`}
+                    className={`text-xs h-8 ${new Date() < new Date("2025-10-01") ? "ring-2 ring-yellow-300 ring-opacity-50" : ""}`}
                     type="number"
                     min="0"
                     max="100"
@@ -436,7 +470,10 @@ export default function AcademicsTab({
                           ? null
                           : Number.parseFloat(e.target.value);
                       updateUniversityData("graduation_rate", value);
-                      setAdmissionAndGraduationRatesErrors((prev) => ({ ...prev, graduation_rate: undefined }));
+                      setAdmissionAndGraduationRatesErrors((prev) => ({
+                        ...prev,
+                        graduation_rate: undefined,
+                      }));
                     }}
                     placeholder="Enter graduation rate"
                   />
@@ -444,7 +481,10 @@ export default function AcademicsTab({
                     <span className="text-xs text-red-500">
                       {admissionAndGraduationRatesErrors.graduation_rate || ""}
                     </span>
-                    <SourcesPopover field="Graduation Rate" sources={boundGetSources("academics.graduation_rate")} />
+                    <SourcesPopover
+                      field="Graduation Rate"
+                      sources={boundGetSources("academics.graduation_rate")}
+                    />
                   </div>
                 </div>
               </div>
@@ -511,9 +551,7 @@ export default function AcademicsTab({
         </Card>
       </div>
 
-
-
-      <div className="flex justify-end">
+      <div className="flex justify-start">
         <Button onClick={onSave} disabled={!hasChanges || isSaving}>
           {isSaving ? "Saving..." : "Save & Continue"}
         </Button>
