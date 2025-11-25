@@ -166,6 +166,33 @@ export async function getUniversityGroups(): Promise<string[]> {
 }
 
 /**
+ * Get all unique internal tags from universities
+ */
+export async function getInternalTags(): Promise<string[]> {
+  try {
+    const result = await db
+      .select({ internalTags: universities.internalTags })
+      .from(universities)
+      .where(
+        sql`${universities.internalTags} IS NOT NULL AND jsonb_array_length(${universities.internalTags}) > 0`
+      );
+
+    // Extract all unique tags from the JSONB arrays
+    const allTags = new Set<string>();
+    result.forEach((row) => {
+      if (row.internalTags && Array.isArray(row.internalTags)) {
+        row.internalTags.forEach((tag: string) => allTags.add(tag));
+      }
+    });
+
+    return Array.from(allTags).sort();
+  } catch (error) {
+    console.error("Error fetching internal tags:", error);
+    return [];
+  }
+}
+
+/**
  * Get all states with university counts
  */
 export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
@@ -273,6 +300,7 @@ export async function getUniversitiesGrid({
   hasPrograms,
   hasAthletics,
   universityGroup,
+  internalTags,
   sortBy = "name",
   skip = 0,
   limit = 10,
@@ -284,6 +312,7 @@ export async function getUniversitiesGrid({
   hasPrograms?: boolean;
   hasAthletics?: boolean;
   universityGroup?: string;
+  internalTags?: string;
   sortBy?: "name" | "schoolSize" | "admissionRate";
   skip?: number;
   limit?: number;
@@ -359,6 +388,20 @@ export async function getUniversitiesGrid({
     // University group filter
     if (universityGroup) {
       conditions.push(eq(universities.universityGroup, universityGroup.trim()));
+    }
+
+    // Internal tags filter - filter by selected tags
+    if (internalTags && internalTags.trim()) {
+      const tagsList = internalTags.split(",").map((t) => t.trim());
+
+      // For each selected tag, add a condition that checks if it exists in the internal_tags array
+      tagsList.forEach((tag) => {
+        const tagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.internalTags}) AS internal_tag
+          WHERE internal_tag = ${tag}
+        )`;
+        conditions.push(tagCondition);
+      });
     }
 
     // Build query
@@ -1395,6 +1438,7 @@ export async function assignUniversitiesByFilter(
     hasPrograms?: boolean;
     hasAthletics?: boolean;
     universityGroup?: string;
+    internalTags?: string;
   },
   userId: string
 ): Promise<{ success: boolean; error?: string; count?: number }> {
@@ -1462,6 +1506,19 @@ export async function assignUniversitiesByFilter(
       conditions.push(
         eq(universities.universityGroup, filters.universityGroup.trim())
       );
+    }
+
+    // Internal tags filter
+    if (filters.internalTags && filters.internalTags.trim()) {
+      const tagsList = filters.internalTags.split(",").map((t) => t.trim());
+
+      tagsList.forEach((tag) => {
+        const tagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.internalTags}) AS internal_tag
+          WHERE internal_tag = ${tag}
+        )`;
+        conditions.push(tagCondition);
+      });
     }
 
     // Build base query for update
