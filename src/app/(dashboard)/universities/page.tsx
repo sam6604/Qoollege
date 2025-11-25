@@ -12,6 +12,7 @@ import Link from "next/link";
 import { getFilteredUniversities } from "@/lib/actions/university/university-service";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import SurveyTrigger from "@/components/posthog/survey-trigger";
 
 // Error display component
 function ErrorMessage({ message }: { message: string }) {
@@ -160,6 +161,8 @@ export default async function UniversitiesPage({
           }
         />
       </Suspense>
+          {/* used to display the survey trigger */}
+          <SurveyTrigger />
     </div>
   );
 }

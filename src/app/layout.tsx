@@ -9,6 +9,7 @@ import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import { Suspense } from "react";
+import SurveyTrigger from "@/components/posthog/survey-trigger";
 
 const figtree = Inter({
   subsets: ["latin"],
@@ -32,11 +33,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <CSPostHogProvider>
+      <CSPostHogProvider> 
+      {/* used to wrap the app with the posthog provider */}
         <body className={figtree.className}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
 
           <Suspense fallback={null}>
+            {/* used to identify the user with posthog */}
             <PostHogIdentifySession />
           </Suspense>
           <Toaster />
