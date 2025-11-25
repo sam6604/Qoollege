@@ -192,6 +192,7 @@ export default function SurveyTrigger() {
         //  CHECK USER-SPECIFIC LOGIN TIMESTAMP
         // ----------------------------------------
         const loginDataStr = localStorage.getItem(LOGIN_AT_KEY);
+        console.log(" [Survey] Login data string:", loginDataStr);
         if (!loginDataStr) {
           console.log(" [Survey] No login timestamp found, user not eligible yet");
           return; // Timestamp should be set during login via PostHogIdentifySession

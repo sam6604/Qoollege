@@ -137,12 +137,30 @@ export function PostHogIdentifySession() {
         isNewLogin = true;
       }
       
-      // Skip identification if we've already identified this user (unless forced)
       if (!force && lastIdentifiedUserId === user.id) {
         console.log(" [PostHog] User already identified:", user.id);
+      
+        // CRITICAL FIX: ensure login timestamp exists
+        const existing = localStorage.getItem(LOGIN_AT_KEY);
+        if (!existing) {
+          const loginAt = new Date().toISOString();
+          localStorage.setItem(
+            LOGIN_AT_KEY,
+            JSON.stringify({
+              userId: user.id,
+              loginAt,
+            })
+          );
+          console.log(" [PostHog] Timestamp restored for previously-identified user:", {
+            userId: user.id,
+            loginAt,
+          });
+        }
+      
         hasIdentifiedRef.current = true;
         return;
       }
+      
 
       // Identify user with PostHog
       const { error } = await tryCatch(
