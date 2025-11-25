@@ -143,6 +143,8 @@ function transformUniversityData(uni: TransformInput): UniversityDTO {
     programs: uni.programs || [],
     athletics: uni.athletics || [],
     extracurriculars: uni.extracurriculars || [],
+    public_tags: uni.publicTags || null,
+    internal_tags: uni.internalTags || null,
   };
 }
 
@@ -556,6 +558,7 @@ export async function updateUniversity(
   universityId: string,
   universityData: UniversityUpdatePayload
 ) {
+  console.log("updateUniversity called with:", universityId, universityData);
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -683,6 +686,8 @@ export async function updateUniversity(
           schoolSize: universityData.school_size,
           universityGroup: universityData.university_group,
           isRigor: universityData.is_rigor ?? undefined,
+          publicTags: universityData.public_tags || [],
+          internalTags: universityData.internal_tags || [],
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
         } as Partial<UniversityInsert>)

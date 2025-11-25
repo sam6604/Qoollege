@@ -67,6 +67,8 @@ export type UniversityUpdatePayload = {
   programs: ProgramUpdateInput[];
   athletics?: AthleticUpdateInput[];
   extracurriculars?: ExtracurricularUpdateInput[];
+  internal_tags?: string[];
+  public_tags?: string[];
 };
 
 // Transformed DTO returned to clients from universities actions
@@ -141,15 +143,11 @@ export type UniversityDTO = {
       perc75: number | null;
     };
   };
-  programs: Array<
-    ProgramUpdateInput & { id: string }
-  >;
-  athletics: Array<
-    AthleticUpdateInput & { id: string }
-  >;
-  extracurriculars: Array<
-    ExtracurricularUpdateInput & { id: string }
-  >;
+  programs: Array<ProgramUpdateInput & { id: string }>;
+  athletics: Array<AthleticUpdateInput & { id: string }>;
+  extracurriculars: Array<ExtracurricularUpdateInput & { id: string }>;
+  public_tags: string[] | null;
+  internal_tags: string[] | null;
 };
 
 export type StateWithCounts = {
@@ -158,5 +156,3 @@ export type StateWithCounts = {
   published?: number;
   ready?: number;
 };
-
-

@@ -27,8 +27,11 @@ import {
 } from "@/components/ui/select";
 import dynamic from "next/dynamic";
 
-const CreatableSelect = dynamic(() => import("react-select/creatable"), { ssr: false });
+const CreatableSelect = dynamic(() => import("react-select/creatable"), {
+  ssr: false,
+});
 import { getUniversityGroups } from "@/lib/actions/admin/universities";
+import { TagsInput } from "@/components/ui/tags-input";
 interface DetailsTabProps {
   university: University;
   universitySourceData: UniversityFieldSource[];
@@ -62,12 +65,10 @@ export default function DetailsTab({
 
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [groups, setGroups] = useState<Group[]>([]);
-  const [isGroupsLoading, setIsGroupsLoading] = useState(true);
 
   // Fetch university groups using server action
   useEffect(() => {
     const fetchGroups = async () => {
-      setIsGroupsLoading(true);
       try {
         const groupNames = await getUniversityGroups();
         const groupsData = groupNames.map((name: string) => ({
@@ -78,7 +79,6 @@ export default function DetailsTab({
       } catch (error) {
         console.error("Error fetching university groups:", error);
       } finally {
-        setIsGroupsLoading(false);
       }
     };
 
@@ -544,6 +544,47 @@ export default function DetailsTab({
                   fallbackText="Invalid banner image URL"
                 />
               )}
+            </div>
+
+            <div className="space-y-3 mt-6">
+              <h3 className="text-md font-medium">Tags</h3>
+              <p className="text-xs text-muted-foreground">
+                Type a tag and press{" "}
+                <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
+                  Enter
+                </kbd>{" "}
+                to add it. Press Backspace to remove the last tag.
+              </p>
+
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="public-tags">
+                  Public Search Tags
+                </Label>
+                <TagsInput
+                  onTagsChange={(tags) => {
+                    updateUniversityData("public_tags", tags as any);
+                  }}
+                  placeholder="Add tags for student search..."
+                />
+                <p className="text-xs text-muted-foreground">
+                  These tags will be visible to students and used in search
+                </p>
+              </div>
+
+              <div className="grid gap-2">
+                <Label className="text-xs" htmlFor="internal-tags">
+                  Internal Admin Tags
+                </Label>
+                <TagsInput
+                  onTagsChange={(tags) => {
+                    updateUniversityData("internal_tags", tags as any);
+                  }}
+                  placeholder="Add internal organization tags..."
+                />
+                <p className="text-xs text-muted-foreground">
+                  These tags are for internal organization only
+                </p>
+              </div>
             </div>
           </CardContent>
         </Card>

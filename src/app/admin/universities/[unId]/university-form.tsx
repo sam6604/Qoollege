@@ -136,6 +136,8 @@ export default function UniversityForm({
       universityData.cost_per_credit_out_of_state || null,
     university_group: universityData.university_group,
     is_rigor: universityData.is_rigor || false,
+    public_tags: universityData.public_tags || [],
+    internal_tags: universityData.internal_tags || [],
   });
 
   // Track the original state to detect changes
@@ -206,15 +208,6 @@ export default function UniversityForm({
         if (success) {
           // Update the last saved state to the current state
           setLastSavedUniversity({ ...university });
-
-          // Find the current tab index and move to the next tab
-          const currentTabIndex = tabs.findIndex(
-            (tab) => tab.value === activeTab
-          );
-          if (currentTabIndex < tabs.length - 1) {
-            // Move to the next tab if not on the last tab
-            setActiveTab(tabs[currentTabIndex + 1].value);
-          }
         }
         return;
       }
@@ -351,7 +344,9 @@ export default function UniversityForm({
                         hasChanges("school_size") ||
                         hasChanges("campus_setting") ||
                         hasChanges("university_group") ||
-                        hasChanges("is_rigor")
+                        hasChanges("is_rigor") ||
+                        hasChanges("public_tags") ||
+                        hasChanges("internal_tags")
                       }
                       isSaving={isSaving}
                     />
