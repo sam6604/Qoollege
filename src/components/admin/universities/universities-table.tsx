@@ -181,7 +181,7 @@ export default function AdminUniversityTable<TData, TValue>({
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [stateFilterSearch, setStateFilterSearch] = useState("");
   const [assigneeFilterSearch, setAssigneeFilterSearch] = useState("");
-  const [internalTagsDisplayCount, setInternalTagsDisplayCount] = useState(10);
+  const [internalTagsDisplayCount, setInternalTagsDisplayCount] = useState(7);
 
   const getFilteredStateOptions = () => {
     if (!stateFilterSearch) return stateOptions;
@@ -668,7 +668,7 @@ export default function AdminUniversityTable<TData, TValue>({
               onOpenChange={(open) => {
                 setInternalTagFilterOpen(open);
                 if (!open) {
-                  setInternalTagsDisplayCount(10);
+                  setInternalTagsDisplayCount(7);
                 }
               }}
             >
@@ -693,7 +693,7 @@ export default function AdminUniversityTable<TData, TValue>({
                       value={internalTagFilterSearch}
                       onChange={(e) => {
                         setInternalTagFilterSearch(e.target.value);
-                        setInternalTagsDisplayCount(10);
+                        setInternalTagsDisplayCount(7);
                       }}
                       className="pl-8 h-9"
                     />
@@ -743,7 +743,7 @@ export default function AdminUniversityTable<TData, TValue>({
                             size="sm"
                             className="w-full text-xs h-8"
                             onClick={() =>
-                              setInternalTagsDisplayCount((prev) => prev + 10)
+                              setInternalTagsDisplayCount((prev) => prev + 7)
                             }
                           >
                             Load More (
