@@ -310,9 +310,33 @@ export async function getUniversitiesGrid({
       conditions.push(eq(universities.status, "PUBLISHED"));
     }
 
-    // Name search
+    // Name search - includes name, public tags, and internal tags
+    // Split search into parts for multi-word support (same as user-facing search)
     if (universityName) {
-      conditions.push(ilike(universities.name, `%${universityName}%`));
+      const searchTerm = universityName.toLowerCase().trim();
+      const searchParts = searchTerm.split(/\s+/);
+
+      // For each word, add a condition
+      searchParts.forEach((part) => {
+        const nameCondition = ilike(universities.name, `%${part}%`);
+
+        // Check if the search term exists in public_tags JSONB array
+        const publicTagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.publicTags}) AS tag
+          WHERE LOWER(tag) LIKE LOWER(${`%${part}%`})
+        )`;
+
+        // Check if the search term exists in internal_tags JSONB array
+        const internalTagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.internalTags}) AS tag
+          WHERE LOWER(tag) LIKE LOWER(${`%${part}%`})
+        )`;
+
+        // Match if name OR public tags OR internal tags contain the search term
+        conditions.push(
+          or(nameCondition, publicTagCondition, internalTagCondition)
+        );
+      });
     }
 
     // Status filter
@@ -558,7 +582,6 @@ export async function updateUniversity(
   universityId: string,
   universityData: UniversityUpdatePayload
 ) {
-  console.log("updateUniversity called with:", universityId, universityData);
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
