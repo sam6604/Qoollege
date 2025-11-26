@@ -5,6 +5,7 @@ import getUserServer from "@/utils/get-user-server";
 import { LinkedAccountProvider } from "@/contexts/linked-account-context";
 import { LinkedSidebarWrapper } from "@/components/linked-accounts/linked-sidebar-wrapper";
 import { handlePostSignup } from "@/lib/actions/post-signup";
+import SurveyTrigger from "@/components/posthog/survey-trigger";
 
 // Force dynamic rendering for all dashboard pages
 export const dynamic = "force-dynamic";
@@ -145,6 +146,8 @@ export default async function RootLayout({
           currentUserId={userData.id}
           currentUser={currentUser}
         />
+        {/* Client component to trigger the survey */}
+        <SurveyTrigger />
         <SidebarInset>
           <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
         </SidebarInset>

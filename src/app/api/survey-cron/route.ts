@@ -25,13 +25,14 @@
 
 //   try {
 //     // Define criteria for users who should receive the survey
-//     // Example: Users who signed up 7 days ago and haven't received a survey
-//     const daysAgo = 2;
-//     const cutoffDate = new Date();
-//     cutoffDate.setDate(cutoffDate.getDate() - daysAgo);
+//      // Calculate cutoff for 48 hours ago
+//      const cutoffDate = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(); // 48 hours ago
+//      // DB timestamp is stored without timezone, so JS treats it as local time.
+//      // converting to ISO ensures it's interpreted as UTC for accurate comparisons.
+//      // This is important because PostHog uses UTC for its timing calculations.
 
 //     // Query users who:
-//     // 1. Signed up at least 7 days ago
+//     // 1. Signed up at least 2 days ago
 //     // 2. Have verified email
 //     // 3. Are active
 //     // 4. Haven't received a survey email yet (if you track this)
@@ -41,16 +42,14 @@
 //         email: schema.user.email,
 //         name: schema.user.name,
 //         firstName: schema.user.firstName,
-//         createdAt: schema.user.createdAt,
+//         surveyStartAt: schema.user.surveyStartAt,
 //       })
 //       .from(schema.user)
 //       .where(
 //         and(
 //           eq(schema.user.emailVerified, true),
 //           eq(schema.user.isActive, true),
-//           sql`${schema.user.createdAt} <= ${cutoffDate.toISOString()}`,
-//           // Add condition to exclude users who already received survey
-//           // This would require a survey_email_log table
+//           gte(schema.user.surveyStartAt, cutoffDate)
 //         )
 //       )
 //       .limit(100); // Process in batches
