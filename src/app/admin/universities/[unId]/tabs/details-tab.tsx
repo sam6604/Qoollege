@@ -26,6 +26,20 @@ import {
   SelectContent,
 } from "@/components/ui/select";
 import dynamic from "next/dynamic";
+import { RefreshCw } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import { refetchUniversityDetails } from "@/lib/actions/admin/university-details";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 const CreatableSelect = dynamic(() => import("react-select/creatable"), {
   ssr: false,
@@ -65,6 +79,9 @@ export default function DetailsTab({
 
   const [isCreatingGroup, setIsCreatingGroup] = useState(false);
   const [groups, setGroups] = useState<Group[]>([]);
+  const [isRefetching, setIsRefetching] = useState(false);
+  const [showRefetchDialog, setShowRefetchDialog] = useState(false);
+  const router = useRouter();
 
   // Fetch university groups using server action
   useEffect(() => {
@@ -134,8 +151,56 @@ export default function DetailsTab({
     ...group,
   }));
 
+  const handleRefetchClick = () => {
+    setShowRefetchDialog(true);
+  };
+
+  const handleRefetchConfirm = async () => {
+    setShowRefetchDialog(false);
+    setIsRefetching(true);
+
+    const location = `${university.city || ""}, ${university.state || ""}`.trim();
+    
+    try {
+      const result = await refetchUniversityDetails(
+        university.id,
+        university.name,
+        location
+      );
+
+      if (result.success) {
+        toast.success(
+          `Successfully refetched university details!\n${result.updatedFields.length} field(s) updated`,
+          { duration: 5000 }
+        );
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to refetch university details");
+      }
+    } catch (error) {
+      console.error("Error refetching university details:", error);
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsRefetching(false);
+    }
+  };
+
   return (
-    <div className="space-y-6 w-full">
+    <>
+      <div className="space-y-6 w-full">
+        {/* Refetch Button */}
+        <div className="flex justify-end">
+          <Button
+            onClick={handleRefetchClick}
+            disabled={isRefetching}
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
+          >
+            <RefreshCw className={`h-3 w-3 ${isRefetching ? "animate-spin" : ""}`} />
+            {isRefetching ? "Refetching..." : "Refetch Details"}
+          </Button>
+        </div>
       <div className="flex w-full gap-5">
         <Card className="w-[50%]">
           <CardContent className="pt-4">
@@ -606,6 +671,34 @@ export default function DetailsTab({
         </Button>
       </div>
     </div>
+
+    {/* Refetch Confirmation Dialog */}
+    <AlertDialog open={showRefetchDialog} onOpenChange={setShowRefetchDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Refetch University Details with AI?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will update university details, academics, and admissions information for{" "}
+            <strong>{university.name}</strong> using AI with Google Search.
+            <br />
+            <br />
+            Existing data will be updated with the latest information found online.
+            This action may overwrite current values.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isRefetching}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleRefetchConfirm}
+            disabled={isRefetching}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            {isRefetching ? "Refetching..." : "Continue"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }
 

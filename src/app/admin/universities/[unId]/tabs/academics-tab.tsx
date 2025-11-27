@@ -164,7 +164,8 @@ export default function AcademicsTab({
   const institutionUrl = ensureUrlProtocol(university.institution_url || "");
 
   return (
-    <div className="space-y-6 w-full">
+    <>
+      <div className="space-y-6 w-full">
       <div className="flex w-full gap-5">
         <Card className="w-full">
           <CardContent className="pt-4">
@@ -557,5 +558,6 @@ export default function AcademicsTab({
         </Button>
       </div>
     </div>
+    </>
   );
 }

@@ -27,6 +27,12 @@ import {
   TooltipTrigger,
   TooltipProvider,
 } from "@/components/ui/tooltip";
+import { toast } from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import SourcesPopover from "@/components/admin/universities/sources-popover";
+import { RefreshCw } from "lucide-react";
+import { refetchUniversityAthletics } from "@/lib/actions/admin/athletics";
+import { refetchUniversityExtracurriculars } from "@/lib/actions/admin/extracurriculars";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -37,9 +43,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { toast } from "react-hot-toast";
-import { useRouter } from "next/navigation";
-import SourcesPopover from "@/components/admin/universities/sources-popover";
 import { getSources } from "../university-form";
 import AthleticsTab from "@/app/(dashboard)/preferences/tabs/athletics-tab";
 import {
@@ -159,6 +162,10 @@ export default function CampusLifeTab({
   const [athleticsSearchQuery, setAthleticsSearchQuery] = useState("");
   const [extracurricularsSearchQuery, setExtracurricularsSearchQuery] =
     useState("");
+  const [isRefetchingAthletics, setIsRefetchingAthletics] = useState(false);
+  const [isRefetchingExtracurriculars, setIsRefetchingExtracurriculars] = useState(false);
+  const [showAthleticsRefetchDialog, setShowAthleticsRefetchDialog] = useState(false);
+  const [showExtracurricularsRefetchDialog, setShowExtracurricularsRefetchDialog] = useState(false);
 
   // Filter athletics based on search query
   const filteredAthletics = localAthletics.filter(
@@ -544,6 +551,84 @@ export default function CampusLifeTab({
     setNewExtracurricular((prev) => ({ ...prev, [field]: value }));
   };
 
+  // Handle athletics refetch
+  const handleAthleticsRefetchClick = () => {
+    if (localAthletics.length > 0) {
+      setShowAthleticsRefetchDialog(true);
+    } else {
+      handleAthleticsRefetchConfirm();
+    }
+  };
+
+  const handleAthleticsRefetchConfirm = async () => {
+    setShowAthleticsRefetchDialog(false);
+    setIsRefetchingAthletics(true);
+
+    const location = `${university.city || ""}, ${university.state || ""}`.trim();
+    
+    try {
+      const result = await refetchUniversityAthletics(
+        university.id,
+        university.name,
+        location
+      );
+
+      if (result.success) {
+        toast.success(
+          `Successfully refetched athletics!\n${result.totalInserted} athletic program(s) inserted`,
+          { duration: 5000 }
+        );
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to refetch athletics");
+      }
+    } catch (error) {
+      console.error("Error refetching athletics:", error);
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsRefetchingAthletics(false);
+    }
+  };
+
+  // Handle extracurriculars refetch
+  const handleExtracurricularsRefetchClick = () => {
+    if (localExtracurriculars.length > 0) {
+      setShowExtracurricularsRefetchDialog(true);
+    } else {
+      handleExtracurricularsRefetchConfirm();
+    }
+  };
+
+  const handleExtracurricularsRefetchConfirm = async () => {
+    setShowExtracurricularsRefetchDialog(false);
+    setIsRefetchingExtracurriculars(true);
+
+    const location = `${university.city || ""}, ${university.state || ""}`.trim();
+    
+    try {
+      const result = await refetchUniversityExtracurriculars(
+        university.id,
+        university.name,
+        location
+      );
+
+      if (result.success) {
+        toast.success(
+          `Successfully refetched extracurriculars!\n${result.totalInserted} extracurricular(s) inserted`,
+          { duration: 5000 }
+        );
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to refetch extracurriculars");
+      }
+    } catch (error) {
+      console.error("Error refetching extracurriculars:", error);
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsRefetchingExtracurriculars(false);
+    }
+  };
+
   // Save all changes (used by the Save & Continue button)
   const handleSaveAll = async () => {
     setIsSaving(true);
@@ -582,6 +667,19 @@ export default function CampusLifeTab({
           </TabsList>
 
           <TabsContent value="athletics" className="space-y-4 pt-4">
+            {/* Refetch Athletics Button */}
+            <div className="flex justify-end">
+              <Button
+                onClick={handleAthleticsRefetchClick}
+                disabled={isRefetchingAthletics}
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
+              >
+                <RefreshCw className={`h-3 w-3 ${isRefetchingAthletics ? "animate-spin" : ""}`} />
+                {isRefetchingAthletics ? "Refetching..." : "Refetch Athletics"}
+              </Button>
+            </div>
             <div className="flex w-full gap-5">
               <div className="w-[30%] space-y-4">
                 <div className="space-y-3">
@@ -954,6 +1052,19 @@ export default function CampusLifeTab({
           </TabsContent>
 
           <TabsContent value="extracurriculars" className="space-y-4 pt-4">
+            {/* Refetch Extracurriculars Button */}
+            <div className="flex justify-end">
+              <Button
+                onClick={handleExtracurricularsRefetchClick}
+                disabled={isRefetchingExtracurriculars}
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
+              >
+                <RefreshCw className={`h-3 w-3 ${isRefetchingExtracurriculars ? "animate-spin" : ""}`} />
+                {isRefetchingExtracurriculars ? "Refetching..." : "Refetch Extracurriculars"}
+              </Button>
+            </div>
             <div className="flex w-full gap-5">
               <div className="w-[30%] space-y-4">
                 <div className="space-y-3">
@@ -1157,6 +1268,60 @@ export default function CampusLifeTab({
                 disabled={isSaving}
               >
                 {isSaving ? "Deleting..." : "Delete"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Athletics Refetch Confirmation Dialog */}
+        <AlertDialog open={showAthleticsRefetchDialog} onOpenChange={setShowAthleticsRefetchDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Refetch Athletics with AI?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will delete all {localAthletics.length} existing athletic program{localAthletics.length !== 1 ? "s" : ""} for{" "}
+                <strong>{university.name}</strong> and fetch fresh data using AI with Google Search.
+                <br />
+                <br />
+                This action cannot be undone. The AI will search for all current athletic programs
+                offered by the university and populate them automatically.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isRefetchingAthletics}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleAthleticsRefetchConfirm}
+                disabled={isRefetchingAthletics}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isRefetchingAthletics ? "Refetching..." : "Continue"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Extracurriculars Refetch Confirmation Dialog */}
+        <AlertDialog open={showExtracurricularsRefetchDialog} onOpenChange={setShowExtracurricularsRefetchDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Refetch Extracurriculars with AI?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will delete all {localExtracurriculars.length} existing extracurricular{localExtracurriculars.length !== 1 ? "s" : ""} for{" "}
+                <strong>{university.name}</strong> and fetch fresh data using AI with Google Search.
+                <br />
+                <br />
+                This action cannot be undone. The AI will search for all current extracurricular activities
+                offered by the university and populate them automatically.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isRefetchingExtracurriculars}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleExtracurricularsRefetchConfirm}
+                disabled={isRefetchingExtracurriculars}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                {isRefetchingExtracurriculars ? "Refetching..." : "Continue"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
