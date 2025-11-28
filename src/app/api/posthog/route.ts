@@ -1,3 +1,6 @@
+import { db } from "@/db/db";
+import * as schema from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -26,6 +29,20 @@ export async function POST(req: NextRequest) {
     if (eventName === "survey sent") {
       console.log("Survey sent at:", props.$sent_at);
       console.log("User ID:", props.$user_id);
+
+      await db.update(schema.user)
+        .set({
+          metadata: {
+            surveys: [
+              {
+                surveyId: props.$survey_id,
+                mailSent: false,
+                firstSurveySentAt: props.$sent_at,
+              }
+            ]
+          },
+        })
+        .where(eq(schema.user.id, props.$user_id));
 
     }
 

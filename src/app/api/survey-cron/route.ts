@@ -4,6 +4,7 @@ import * as schema from "@/db/schema";
 import { sendSurveyEmail } from "@/lib/actions/send-survey-email";
 import { eq, and, gte, sql, isNull, or, lte } from "drizzle-orm";
 import { env } from "@/env";
+import { metadataType } from "@/types/user";
 
 
 export async function GET(request: NextRequest) {
@@ -17,13 +18,8 @@ export async function GET(request: NextRequest) {
 
   try {
     // Define criteria for users who should receive the survey
-     // Calculate cutoff for 48 hours ago
-    //  const cutoffDate = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString(); // 48 hours ago
-    const cutoffDate = new Date(Date.now() - 1 * 60 * 1000).toISOString(); //for testing we will keep it 1 minutes
-     // DB timestamp is stored without timezone, so JS treats it as local time.
-     // converting to ISO ensures it's interpreted as UTC for accurate comparisons.
-     // This is important because PostHog uses UTC for its timing calculations.
-
+    //  delay for 48 hours from firstSurveySentAt timestamp     
+    
     // Query users who:
     // 1. Signed up at least 2 days ago
     // 2. Have verified email
@@ -35,14 +31,15 @@ export async function GET(request: NextRequest) {
         email: schema.user.email,
         name: schema.user.name,
         firstName: schema.user.firstName,
-        surveyEmailSent: schema.user.surveyEmailSent,
+        metadata: schema.user.metadata,
       })
       .from(schema.user)
       .where(
         and(
           eq(schema.user.emailVerified, true),
           eq(schema.user.isActive, true),
-          eq(schema.user.surveyEmailSent, false),
+          // json cannot be directly accessed with Drizzle, so we need to use SQL to access the first survey's mailSent field
+          sql`(${schema.user.metadata}->'surveys'->0->>'mailSent')::boolean = false`,
         )
       )
       .limit(100); // Process in batches
@@ -50,25 +47,72 @@ export async function GET(request: NextRequest) {
     let successCount = 0;
     let errorCount = 0;
     const errors: string[] = [];
-
+ 
     // Send survey emails
     for (const user of eligibleUsers) {
+      // try {
+      //   await sendSurveyEmail({
+      //     email: user.email,
+      //     firstName: user.firstName || undefined,
+      //     name: user.name || undefined,
+      //   });
+      //   await db.update(schema.user).set({ metadata: { surveys: [{ mailSent: true }] } }).where(eq(schema.user.id, user.id));
+      //   console.log(`Sent survey email to ${user.email} via cron job`);
+
+      //   successCount++;
+      // } 
+      const metadata = user.metadata as metadataType;
+
       try {
+        const firstSurvey = metadata.surveys[0];
+        const firstSurveySentAt = firstSurvey?.firstSurveySentAt
+          ? new Date(firstSurvey.firstSurveySentAt)
+          : null;
+        console.log("First survey sent at timestamp:", firstSurveySentAt);
+        const now = new Date();
+        console.log("Current timestamp:", now);
+        // const delay = 48 * 60 * 60 * 1000; // 48 hours in milliseconds
+        // FOR TESTING WE WILL USE 2 MINUTE INSTEAD OF 48 HOURS
+        const delay = 2 * 60 * 1000; // 2 minutes in milliseconds
+      
+        // Skip if 48 hours haven't passed since the first popover survey
+        // Only send if firstSurveySentAt exists AND 48 hours have passed
+        if (!firstSurveySentAt || now.getTime() < firstSurveySentAt.getTime() + delay) {
+          continue; // user not eligible yet
+        }
+        console.log("User is eligible to send survey email");
+      
+        // Send the survey email
         await sendSurveyEmail({
           email: user.email,
           firstName: user.firstName || undefined,
           name: user.name || undefined,
         });
-        await db.update(schema.user).set({ surveyEmailSent: true }).where(eq(schema.user.id, user.id));
+      
+        // Update metadata for this survey
+        const updatedSurveys = [
+          {
+            ...firstSurvey,
+            mailSent: true,
+            // Keep existing firstSurveySentAt if present
+            firstSurveySentAt: firstSurvey.firstSurveySentAt,
+          }
+        ];
+      
+        await db
+          .update(schema.user)
+          .set({ metadata: { surveys: updatedSurveys } })
+          .where(eq(schema.user.id, user.id));
+      
         console.log(`Sent survey email to ${user.email} via cron job`);
-
         successCount++;
       } catch (error) {
         errorCount++;
         errors.push(`Failed for ${user.email}: ${String(error)}`);
         console.error(`Failed to send survey email to ${user.email}:`, error);
-        console.log(`Failed to send survey email to ${user.email} via cron job`);
       }
+      
+      
     }
 
     return NextResponse.json({
