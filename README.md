@@ -1,4 +1,5 @@
 # Qoollege Frontend
+1.0.0
 
 ## Recent Changes
 
