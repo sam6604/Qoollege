@@ -5,17 +5,9 @@ import { sendSurveyEmail } from "@/lib/actions/send-survey-email";
 import { eq, and, gte, sql, isNull, or, lte } from "drizzle-orm";
 import { env } from "@/env";
 
-// Optional: Add a table to track sent survey emails
-// You might want to create a migration for this:
-// CREATE TABLE survey_email_log (
-//   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-//   user_id UUID NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-//   sent_at TIMESTAMP NOT NULL DEFAULT NOW(),
-//   survey_id VARCHAR NOT NULL
-// );
 
 export async function GET(request: NextRequest) {
-  // Verify the request is from Vercel Cron (optional but recommended)
+  // Verify the request is from Vercel Cron
   const authHeader = request.headers.get("authorization");
 //   if (authHeader !== `Bearer ${env.CRON_SECRET}`) {
 //     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -43,7 +35,6 @@ export async function GET(request: NextRequest) {
         email: schema.user.email,
         name: schema.user.name,
         firstName: schema.user.firstName,
-        surveyStartAt: schema.user.surveyStartAt,
         surveyEmailSent: schema.user.surveyEmailSent,
       })
       .from(schema.user)
@@ -51,7 +42,6 @@ export async function GET(request: NextRequest) {
         and(
           eq(schema.user.emailVerified, true),
           eq(schema.user.isActive, true),
-          lte(schema.user.surveyStartAt, cutoffDate),
           eq(schema.user.surveyEmailSent, false),
         )
       )

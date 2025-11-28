@@ -6,7 +6,6 @@ import { useSearchParams, useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { tryCatch } from "@/lib/try-catch";
 import { authClient } from "@/lib/auth-client";
-import { initializeSurveyStart } from "@/lib/actions/user/initialize-survey-start";
 
 const POSTHOG_IDENTIFIED_KEY = "posthog_identified_user_id";
 
@@ -43,31 +42,17 @@ export function PostHogIdentifySession() {
         localStorage.removeItem(POSTHOG_IDENTIFIED_KEY);
       }
 
-      // // Skip identification if we've already identified this user (unless forced)
+      // Skip identification if we've already identified this user (unless forced)
       // if (!force && lastIdentifiedUserId === user.id) {
       //   hasIdentifiedRef.current = true;
       //   return;
       // }
-      // Initialize surveyStartAt if null (immutable - only set once)
-      console.log("[PostHog] Initializing surveyStartAt for user if its null:", user.id);
-      const surveyResult = await initializeSurveyStart();
-      const surveyStartAt = surveyResult.surveyStartAt || undefined;
-      
-      if ("error" in surveyResult && surveyResult.error) {
-        console.warn("[PostHog] Failed to initialize surveyStartAt:", {
-          userId: user.id,
-          error: surveyResult.error,
-        });
-      } else if (surveyResult.surveyStartAt) {
-        console.log("[PostHog] surveyStartAt initialized/retrieved:", {
-          userId: user.id,
-          surveyStartAt: surveyResult.surveyStartAt,
-        });
-      } else {
-        console.warn("[PostHog] surveyStartAt is null after initialization attempt:", {
-          userId: user.id,
-        });
-      }
+
+      console.log("Identifying user with PostHog:", user.id);
+      console.log("Name:", user.name);
+      console.log("Email:", user.email);
+      console.log("First Name:", (user as any).firstName);
+      console.log("Last Name:", (user as any).lastName);
       const { error } = await tryCatch(
         Promise.resolve(
           posthog.identify(user.id, {
@@ -85,7 +70,6 @@ export function PostHogIdentifySession() {
         console.log(" [PostHog] User identified/updated:", {
           userId: user.id,
           email: user.email,
-          surveyStartAt: surveyStartAt,
         });
         
         // Store the user ID in localStorage to track that we've identified them

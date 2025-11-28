@@ -90,10 +90,6 @@ export const auth = betterAuth({
         required: false,
         input: false,
       },
-      surveyStartAt: {
-        type: "string",
-        required: false,
-      },
     },
 
   },

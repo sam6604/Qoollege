@@ -9,7 +9,6 @@ import { PostHogIdentifySession } from "@/lib/posthog-identify";
 import Script from "next/script";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import { Suspense } from "react";
-import SurveyTrigger from "@/components/posthog/survey-trigger";
 
 const figtree = Inter({
   subsets: ["latin"],
