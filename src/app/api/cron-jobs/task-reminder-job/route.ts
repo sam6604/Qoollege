@@ -1,16 +1,19 @@
 import { db } from "@/db/db";
 import { tasks, user } from "@/db/schema";
+import TaskReminderEmail from "@/emails/task-reminder";
+import { sendEmail } from "@/lib/email";
 import { notifyFewDaysToOverDue } from "@/lib/services/notifications/task-notifications";
-import { and, lt, eq, isNull, not, gt } from "drizzle-orm";
+import { and, lt, gt, not, isNull, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 export async function GET() {
   const now = new Date().toISOString();
-
   const threeDaysFromNow = new Date(
     Date.now() + 3 * 24 * 60 * 60 * 1000
   ).toISOString();
 
-  const overDueTasks = await db
+  const assignedToUser = alias(user, "user2");
+  const almostDueTasks = await db
     .select({
       taskId: tasks.id,
       title: tasks.title,
@@ -18,10 +21,14 @@ export async function GET() {
       assignedById: tasks.assignedBy,
       assignedByFirstName: user.firstName,
       assignedByLastName: user.lastName,
+      assignedToFirstName: assignedToUser.firstName,
+      assignedToLastName: assignedToUser.lastName,
+      assignedToEmail: assignedToUser.email,
       dueDate: tasks.dueDate,
     })
     .from(tasks)
     .leftJoin(user, eq(tasks.assignedBy, user.id))
+    .leftJoin(assignedToUser, eq(tasks.assignedTo, assignedToUser.id))
     .where(
       and(
         lt(tasks.dueDate, threeDaysFromNow),
@@ -31,9 +38,10 @@ export async function GET() {
       )
     );
 
-  for (const task of overDueTasks) {
+  for (const task of almostDueTasks) {
     const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
-    const response = await notifyFewDaysToOverDue({
+
+    await notifyFewDaysToOverDue({
       userId: task.assignedTo ?? "",
       taskId: task.taskId,
       taskTitle: task.title,
@@ -41,7 +49,20 @@ export async function GET() {
       assignedByName,
       dueDate: task.dueDate ?? "",
     });
+
+    sendEmail({
+      to: task.assignedToEmail ?? "",
+      subject: `Reminder: Task "${task.title}" is due soon`,
+      template: TaskReminderEmail({
+        username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+        taskTitle: task.title,
+        taskLink: `${process.env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+        dueDate: task.dueDate ?? "",
+      }),
+    });
   }
 
-  return new Response(`Processed ${overDueTasks.length} almost overdue tasks.`);
+  return new Response(
+    `Processed ${almostDueTasks.length} almost overdue tasks.`
+  );
 }

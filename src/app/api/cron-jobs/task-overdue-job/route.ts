@@ -1,10 +1,21 @@
+import { NotificationEntityType } from "@/constants/notification-entity-type";
 import { db } from "@/db/db";
-import { tasks, user } from "@/db/schema";
+import {
+  notificationEntityType,
+  notifications,
+  tasks,
+  user,
+} from "@/db/schema";
+import OverdueTaskEmail from "@/emails/over-due-task";
+import { sendEmail } from "@/lib/email";
 import { notifyTaskOverDue } from "@/lib/services/notifications/task-notifications";
 import { and, lt, eq, isNull, not } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 
 export async function GET() {
   const now = new Date().toISOString();
+
+  const assignedToUser = alias(user, "user2");
 
   const overDueTasks = await db
     .select({
@@ -14,21 +25,40 @@ export async function GET() {
       assignedById: tasks.assignedBy,
       assignedByFirstName: user.firstName,
       assignedByLastName: user.lastName,
+      assignedToFirstName: assignedToUser.firstName,
+      assignedToLastName: assignedToUser.lastName,
+      assignedToEmail: assignedToUser.email,
       dueDate: tasks.dueDate,
     })
     .from(tasks)
     .leftJoin(user, eq(tasks.assignedBy, user.id))
+    .leftJoin(assignedToUser, eq(tasks.assignedTo, assignedToUser.id))
     .where(
       and(
         lt(tasks.dueDate, now),
-        eq(tasks.status, "pending"),
+        not(eq(tasks.status, "completed")),
         not(isNull(tasks.dueDate))
       )
     );
-
   for (const task of overDueTasks) {
+    const isNotified = await db
+      .select()
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.entityType, NotificationEntityType.TASK_OVERDUE),
+          eq(notifications.entityId, task.taskId)
+        )
+      )
+      .limit(1);
+
+    // if (isNotified.length > 0) {
+    //   continue; // skip this task, don't exit the loop
+    // }
+
     const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
-    const response = await notifyTaskOverDue({
+
+    await notifyTaskOverDue({
       userId: task.assignedTo ?? "",
       taskId: task.taskId,
       taskTitle: task.title,
@@ -36,10 +66,16 @@ export async function GET() {
       assignedByName,
       dueDate: task.dueDate ?? "",
     });
-
-    console.log(
-      `Task overdue notification for user ${task.assignedTo}: Task "${task.title}" is overdue. Assigned by ${assignedByName}`
-    );
+    sendEmail({
+      to: task.assignedToEmail ?? "",
+      subject: `Reminder: Task "${task.title}" is overdue`,
+      template: OverdueTaskEmail({
+        username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+        taskTitle: task.title,
+        taskLink: `${process.env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+        dueDate: task.dueDate ?? "",
+      }),
+    });
   }
 
   return new Response(`Processed ${overDueTasks.length} overdue tasks.`);
