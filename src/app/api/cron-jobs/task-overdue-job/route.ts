@@ -11,8 +11,21 @@ import { sendEmail } from "@/lib/email";
 import { notifyTaskOverDue } from "@/lib/services/notifications/task-notifications";
 import { and, lt, eq, isNull, not } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { headers } from "next/headers";
 
 export async function GET() {
+  const headersList = await headers();
+  const authHeader = headersList.get("authorization");
+  const cronSecret = process.env.CRON_SECRET;
+
+  if (!cronSecret) {
+    return new Response("Cron secret not configured", { status: 500 });
+  }
+
+  if (authHeader !== `Bearer ${cronSecret}`) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
   const now = new Date().toISOString();
 
   const assignedToUser = alias(user, "user2");

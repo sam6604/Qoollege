@@ -5,8 +5,22 @@ import { sendEmail } from "@/lib/email";
 import { notifyFewDaysToOverDue } from "@/lib/services/notifications/task-notifications";
 import { and, lt, gt, not, isNull, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { headers } from "next/headers";
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Authorization check - verify cron secret
+  const headersList = await headers();
+  const authHeader = headersList.get("authorization");
+  const cronSecret = process.env.CRON_SECRET;
+
+  if (!cronSecret) {
+    return new Response("Cron secret not configured", { status: 500 });
+  }
+
+  if (authHeader !== `Bearer ${cronSecret}`) {
+    return new Response("Unauthorized", { status: 401 });
+  }
+
   const now = new Date().toISOString();
   const threeDaysFromNow = new Date(
     Date.now() + 3 * 24 * 60 * 60 * 1000
