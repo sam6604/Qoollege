@@ -16,7 +16,7 @@ export function generateNotificationUrl(params: {
       url = `/taskboard?id=${entityId}`;
       break;
     case NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION:
-      url = `/admin/universities/${entityId}`;
+      url = `/admin/universities/${entityId}?notification-redirect=true`;
       break;
     default:
       url = "/";

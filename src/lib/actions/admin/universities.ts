@@ -2103,7 +2103,7 @@ export async function submitComment(
                 commenterName: commenterName,
                 universityName: university.name,
                 commentText: commentText.trim(),
-                commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
+                commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}?notification-redirect=true`,
               }),
             });
           } catch (error) {

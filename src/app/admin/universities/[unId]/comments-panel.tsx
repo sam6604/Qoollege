@@ -77,9 +77,10 @@ export function CommentsPanel({
 
   const [optimisticComments, setOptimisticComments] =
     useState<Comment[]>(comments);
+
   const [newComment, setNewComment] = useState("");
   const [isOpen, setIsOpen] = useState(
-    searchParams.get("notification_id") ? true : false
+    searchParams.get("notification-redirect") ? true : false
   );
   const [staffUsers, setStaffUsers] = useState<MentionUser[]>([]);
   const [mentions, setMentions] = useState<Mention[]>([]);
