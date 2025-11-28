@@ -25,6 +25,7 @@ import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { generateNotificationUrl } from "@/lib/generate-notification-url";
+import { Skeleton } from "@/components/ui/skeleton";
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -44,18 +45,22 @@ export function NotificationsPopover({
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isFetching, setIsFetching] = useState(false);
 
   const fetchNotifications = useCallback(async () => {
+    setIsFetching(true);
     try {
       const [notifs, count] = await Promise.all([
         getUserNotifications(20, 0, false),
         getUnreadNotificationCount(),
       ]);
-
       setNotifications(notifs);
-      setUnreadCount(count);
+      // Only count notifications that are actually displayed and unread
+      setUnreadCount(notifs.filter((n) => !n.isRead).length);
     } catch (error) {
       console.error("Failed to fetch notifications:", error);
+    } finally {
+      setIsFetching(false);
     }
   }, []);
 
@@ -156,7 +161,13 @@ export function NotificationsPopover({
           )}
         </div>
 
-        {notifications.length === 0 ? (
+        {isFetching ? (
+          <div className="p-4">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-12 w-full mb-3 rounded" />
+            ))}
+          </div>
+        ) : notifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center">
             <Bell className="h-12 w-12 text-gray-300 mb-3" />
             <p className="text-gray-500 font-medium">No notifications yet</p>
@@ -197,20 +208,6 @@ export function NotificationsPopover({
                         <NotificationContent notification={notification} />
                       </div>
                     )}
-
-                    <div className="flex items-center gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          handleDelete(notification.id);
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4 text-gray-400 hover:text-red-500" />
-                      </Button>
-                    </div>
                   </div>
                 );
               })}

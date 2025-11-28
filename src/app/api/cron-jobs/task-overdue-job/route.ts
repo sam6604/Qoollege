@@ -52,9 +52,9 @@ export async function GET() {
       )
       .limit(1);
 
-    // if (isNotified.length > 0) {
-    //   continue; // skip this task, don't exit the loop
-    // }
+    if (isNotified.length > 0) {
+      continue; // skip this task, don't exit the loop
+    }
 
     const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
