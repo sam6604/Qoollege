@@ -8,7 +8,6 @@ import { alias } from "drizzle-orm/pg-core";
 import { headers } from "next/headers";
 
 export async function GET(request: Request) {
-  // Authorization check - verify cron secret
   const headersList = await headers();
   const authHeader = headersList.get("authorization");
   const cronSecret = process.env.CRON_SECRET;
