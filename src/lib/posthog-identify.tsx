@@ -39,6 +39,7 @@ export function PostHogIdentifySession() {
           previousUserId: lastIdentifiedUserId,
           newUserId: user.id,
         });
+        posthog.reset();
         localStorage.removeItem(POSTHOG_IDENTIFIED_KEY);
       }
 

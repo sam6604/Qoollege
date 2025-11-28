@@ -670,6 +670,7 @@ export const user = pgTable(
     totalSpent: doublePrecision("total_spent"),
     isAffiliate: boolean("is_affiliate").default(false),
     surveyStartAt: timestamp("survey_start_at", { mode: "string" }),
+    surveyEmailSent: boolean("survey_email_sent").default(false),
   },
   (table) => [
     uniqueIndex("ix_user_email").using(

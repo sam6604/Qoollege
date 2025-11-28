@@ -58,42 +58,42 @@ export default function SurveyTrigger() {
       // MANUAL 48-HOUR CHECK (PRODUCTION MODE)
       // -------------------------
       // COMMENTED OUT FOR TEST MODE
-      if (!TEST_DELAY_MS) {
-        const now = new Date();
-        const start = new Date(surveyStartAt + "Z");
-        // DB timestamp is stored without timezone, so JS treats it as local time.
-        // Adding "Z" or converting to ISO ensures it's interpreted as UTC for accurate comparisons.
-        // This is important because PostHog uses UTC for its timing calculations.
-        const hoursPassed = (now.getTime() - start.getTime()) / (1000 * 60 * 60);
+      // if (!TEST_DELAY_MS) {
+      //   const now = new Date();
+      //   const start = new Date(surveyStartAt + "Z");
+      //   // DB timestamp is stored without timezone, so JS treats it as local time.
+      //   // Adding "Z" or converting to ISO ensures it's interpreted as UTC for accurate comparisons.
+      //   // This is important because PostHog uses UTC for its timing calculations.
+      //   const hoursPassed = (now.getTime() - start.getTime()) / (1000 * 60 * 60);
 
-        if (hoursPassed < HOURS_DELAY) {
-          console.log(
-            `[Survey] Not eligible yet. ${(HOURS_DELAY - hoursPassed).toFixed(2)} hours remaining.`
-          );
-          return;
-        }
-      }
+      //   if (hoursPassed < HOURS_DELAY) {
+      //     console.log(
+      //       `[Survey] Not eligible yet. ${(HOURS_DELAY - hoursPassed).toFixed(2)} hours remaining.`
+      //     );
+      //     return;
+      //   }
+      // }
 
 
       // ================================
       // FOR TESTING PRODUCTION MODE IN MINUTES
       // ================================
-      // const TEST_MINUTES_DELAY = 1; // for testing 1 minutes
-      // const now = new Date();
-      // const start = new Date(surveyStartAt + "Z");
-      // // DB timestamp is stored without timezone, so JS treats it as local time.
-      // // Adding "Z" or converting to ISO ensures it's interpreted as UTC for accurate comparisons.
-      // // This is important because PostHog uses UTC for its timing calculations.
+      const TEST_MINUTES_DELAY = 1; // for testing 1 minutes
+      const now = new Date();
+      const start = new Date(surveyStartAt + "Z");
+      // DB timestamp is stored without timezone, so JS treats it as local time.
+      // Adding "Z" or converting to ISO ensures it's interpreted as UTC for accurate comparisons.
+      // This is important because PostHog uses UTC for its timing calculations.
 
 
-      // const minutesPassed = (now.getTime() - start.getTime()) / (1000 * 60); // ms → minutes
+      const minutesPassed = (now.getTime() - start.getTime()) / (1000 * 60); // ms → minutes
 
-      // if (minutesPassed < TEST_MINUTES_DELAY) {
-      //   console.log(
-      //     `[Survey] Not eligible yet. ${(TEST_MINUTES_DELAY - minutesPassed).toFixed(2)} minutes remaining.`
-      //   );
-      //   return;
-      // }
+      if (minutesPassed < TEST_MINUTES_DELAY) {
+        console.log(
+          `[Survey] Not eligible yet. ${(TEST_MINUTES_DELAY - minutesPassed).toFixed(2)} minutes remaining.`
+        );
+        return;
+      }
       // -------------------------
       // FUNCTION TO TRIGGER SURVEY
       // -------------------------
@@ -112,7 +112,7 @@ export default function SurveyTrigger() {
 
         posthog.displaySurvey(surveyId, {
           displayType: DisplaySurveyType.Popover,
-          ignoreConditions: true, // bypass PostHog internal timing
+          ignoreConditions: false, // to bypass PostHog internal timing set it to true
           ignoreDelay: true,
           // Since we are in TEST MODE, setting "ignoreConditions: true" bypasses PostHog’s default rules:
           // 1 It ignores all display conditions you configured (like `$survey_responded`, `$survey_dismissed`, or any timing logic).  
