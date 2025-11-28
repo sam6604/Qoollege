@@ -12,11 +12,12 @@ import { notifyTaskOverDue } from "@/lib/services/notifications/task-notificatio
 import { and, lt, eq, isNull, not } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { headers } from "next/headers";
+import { env } from "@/env";
 
 export async function GET() {
   const headersList = await headers();
   const authHeader = headersList.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = env.CRON_SECRET;
 
   if (!cronSecret) {
     return new Response("Cron secret not configured", { status: 500 });
@@ -85,7 +86,7 @@ export async function GET() {
       template: OverdueTaskEmail({
         username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
         taskTitle: task.title,
-        taskLink: `${process.env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+        taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
         dueDate: task.dueDate ?? "",
       }),
     });
