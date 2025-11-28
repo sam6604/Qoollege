@@ -45,7 +45,7 @@ export default async function NotificationsPage({
   searchParams: Promise<{ page?: string }>;
 }) {
   const params = await searchParams;
-  
+
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <div className="mb-6">
@@ -56,7 +56,7 @@ export default async function NotificationsPage({
       </div>
 
       <Suspense
-        key={params.page || '1'}
+        key={params.page || "1"}
         fallback={
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
