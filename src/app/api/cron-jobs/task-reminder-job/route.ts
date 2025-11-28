@@ -53,27 +53,45 @@ export async function GET(request: Request) {
     );
 
   for (const task of almostDueTasks) {
-    const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
+    try {
+      const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
-    await notifyFewDaysToOverDue({
-      userId: task.assignedTo ?? "",
-      taskId: task.taskId,
-      taskTitle: task.title,
-      assignedById: task.assignedById,
-      assignedByName,
-      dueDate: task.dueDate ?? "",
-    });
-
-    sendEmail({
-      to: task.assignedToEmail ?? "",
-      subject: `Reminder: Task "${task.title}" is due soon`,
-      template: TaskReminderEmail({
-        username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+      // Create notification
+      await notifyFewDaysToOverDue({
+        userId: task.assignedTo ?? "",
+        taskId: task.taskId,
         taskTitle: task.title,
-        taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+        assignedById: task.assignedById,
+        assignedByName,
         dueDate: task.dueDate ?? "",
-      }),
-    });
+      });
+
+      // Send email with error handling
+      try {
+        await sendEmail({
+          to: task.assignedToEmail ?? "",
+          subject: `Reminder: Task "${task.title}" is due soon`,
+          template: TaskReminderEmail({
+            username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+            taskTitle: task.title,
+            taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+            dueDate: task.dueDate ?? "",
+          }),
+        });
+      } catch (emailError) {
+        console.error(
+          `Failed to send reminder email for task ${task.taskId}:`,
+          emailError
+        );
+        // Email failure shouldn't prevent notification from being created
+      }
+    } catch (error) {
+      console.error(
+        `Failed to process reminder for task ${task.taskId}:`,
+        error
+      );
+      // Continue processing other tasks
+    }
   }
 
   return new Response(

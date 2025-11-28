@@ -55,41 +55,58 @@ export async function GET() {
       )
     );
   for (const task of overDueTasks) {
-    const isNotified = await db
-      .select()
-      .from(notifications)
-      .where(
-        and(
-          eq(notifications.entityType, NotificationEntityType.TASK_OVERDUE),
-          eq(notifications.entityId, task.taskId)
+    try {
+      const isNotified = await db
+        .select()
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.entityType, NotificationEntityType.TASK_OVERDUE),
+            eq(notifications.entityId, task.taskId),
+            eq(notifications.userId, task.assignedTo ?? "")
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    if (isNotified.length > 0) {
-      continue; // skip this task, don't exit the loop
-    }
+      if (isNotified.length > 0) {
+        continue; // skip this task, already notified
+      }
 
-    const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
+      const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
-    await notifyTaskOverDue({
-      userId: task.assignedTo ?? "",
-      taskId: task.taskId,
-      taskTitle: task.title,
-      assignedById: task.assignedById,
-      assignedByName,
-      dueDate: task.dueDate ?? "",
-    });
-    sendEmail({
-      to: task.assignedToEmail ?? "",
-      subject: `Reminder: Task "${task.title}" is overdue`,
-      template: OverdueTaskEmail({
-        username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+      // Create notification (atomic operation)
+      await notifyTaskOverDue({
+        userId: task.assignedTo ?? "",
+        taskId: task.taskId,
         taskTitle: task.title,
-        taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+        assignedById: task.assignedById,
+        assignedByName,
         dueDate: task.dueDate ?? "",
-      }),
-    });
+      });
+
+      // Send email with error handling
+      try {
+        await sendEmail({
+          to: task.assignedToEmail ?? "",
+          subject: `Reminder: Task "${task.title}" is overdue`,
+          template: OverdueTaskEmail({
+            username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+            taskTitle: task.title,
+            taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+            dueDate: task.dueDate ?? "",
+          }),
+        });
+      } catch (emailError) {
+        console.error(
+          `Failed to send overdue email for task ${task.taskId}:`,
+          emailError
+        );
+        // Email failure shouldn't prevent notification from being created
+      }
+    } catch (error) {
+      console.error(`Failed to process overdue task ${task.taskId}:`, error);
+      // Continue processing other tasks
+    }
   }
 
   return new Response(`Processed ${overDueTasks.length} overdue tasks.`);
