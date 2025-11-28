@@ -47,6 +47,8 @@ import type {
   StateWithCounts,
 } from "@/types/admin/universities";
 import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
+import { notifyCommentMention } from "@/lib/services/notifications/comment-notifications";
+import { NotificationEntityType } from "@/constants/notification-entity-type";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -2174,6 +2176,26 @@ export async function submitComment(
     revalidatePath(`/admin/universities/${universityId}`);
     revalidatePath(`/admin/universities/${universityId}/history`);
 
+    const recipientUserIds = new Set<string>();
+    if (mentions && mentions.length > 0) {
+      mentions.forEach((m) => recipientUserIds.add(m.userId));
+    }
+    if (university.assignedTo && university.assignedTo !== userData.id) {
+      recipientUserIds.add(university.assignedTo);
+    }
+
+    notifyCommentMention({
+      mentionedUserIds: Array.from(recipientUserIds),
+      commentId,
+      authorId: userData.id,
+      authorName:
+        userData.firstName && userData.lastName
+          ? `${userData.firstName} ${userData.lastName}`
+          : userData.email,
+      entityId: universityId,
+      entityName: university.name,
+      entityType: NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION,
+    });
     return {
       success: true,
       commentId,

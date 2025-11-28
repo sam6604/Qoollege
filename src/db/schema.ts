@@ -46,6 +46,23 @@ export const userteststatus = pgEnum("userteststatus", [
   "EXPIRED",
 ]);
 
+export const notificationEntityType = pgEnum("notification_entity_type", [
+  "ADMIN_COLLEGE_COMMENT_REPLY",
+  "ADMIN_COLLEGE_COMMENT_MENTION",
+  "UNIVERSITY_ASSIGNED",
+  "UNIVERSITY_UNASSIGNED",
+  "TASK_ASSIGNED",
+  "TASK_UPDATED",
+  "TASK_COMPLETED",
+  "TASK_OVERDUE",
+  "TASK_DUE_SOON",
+  "STAFF_INVITATION",
+  "UNIVERSITY_APPROVED",
+  "UNIVERSITY_REJECTED",
+  "TEST_SHARED",
+  "SYSTEM_ANNOUNCEMENT",
+]);
+
 export const chatMessage = pgTable(
   "chat_message",
   {
@@ -1304,4 +1321,37 @@ export const practiceSessions = pgTable(
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
   },
   (table) => [index("idx_practice_user_id").on(table.userId)]
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid()
+      .primaryKey()
+      .notNull()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    entityType: notificationEntityType("entity_type").notNull(),
+    entityId: uuid("entity_id"), // ID of the entity (comment, task, university, etc.)
+    actorId: uuid("actor_id").references(() => user.id, {
+      onDelete: "set null",
+    }), // User who triggered the notification
+    title: varchar({ length: 255 }).notNull(),
+    message: varchar({ length: 500 }),
+    metadata: jsonb(), // Flexible field for entity-specific data
+    isRead: boolean("is_read").default(false).notNull(),
+    readAt: timestamp("read_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("idx_notifications_user_id").on(table.userId),
+    index("idx_notifications_entity_type").on(table.entityType),
+    index("idx_notifications_is_read").on(table.isRead),
+    index("idx_notifications_user_read").on(table.userId, table.isRead),
+    index("idx_notifications_created_at").on(table.createdAt.desc()),
+  ]
 );

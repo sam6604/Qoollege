@@ -14,10 +14,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageSquare, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UniversityFilterResult } from "@/types/university";
-import {
-  submitComment,
-  getStaffUsers,
-} from "@/lib/actions/admin/universities";
+import { submitComment, getStaffUsers } from "@/lib/actions/admin/universities";
 import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -29,6 +26,8 @@ import {
   MentionTextarea,
   type MentionUser,
 } from "@/components/ui/mention-textarea";
+import { markNotificationAsRead } from "@/lib/services/notification-service";
+import { useSearchParams } from "next/navigation";
 
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
@@ -59,13 +58,6 @@ interface Comment {
   }>;
 }
 
-interface StaffUser {
-  id: string;
-  email: string;
-  firstName: string | null;
-  lastName: string | null;
-}
-
 interface CommentsPanelProps {
   university: UniversityFilterResult;
   comments?: Comment[];
@@ -81,10 +73,14 @@ export function CommentsPanel({
     firstName: string;
     lastName: string;
   } | null>(null);
+  const searchParams = useSearchParams();
+
   const [optimisticComments, setOptimisticComments] =
     useState<Comment[]>(comments);
   const [newComment, setNewComment] = useState("");
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(
+    searchParams.get("notification_id") ? true : false
+  );
   const [staffUsers, setStaffUsers] = useState<MentionUser[]>([]);
   const [mentions, setMentions] = useState<Mention[]>([]);
 
