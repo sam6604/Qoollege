@@ -1,0 +1,352 @@
+"use client";
+
+import { useState, useMemo } from "react";
+import {
+  markNotificationAsRead,
+  markAllNotificationsAsRead,
+  deleteNotification,
+  type NotificationResponse,
+} from "@/lib/services/notification-service";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Bell, Check, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { generateNotificationUrl } from "@/lib/generate-notification-url";
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
+import utc from "dayjs/plugin/utc";
+import timezone from "dayjs/plugin/timezone";
+
+dayjs.extend(relativeTime);
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+interface NotificationsPageClientProps {
+  initialNotifications: NotificationResponse[];
+}
+
+export function NotificationsPageClient({
+  initialNotifications,
+}: NotificationsPageClientProps) {
+  const [notifications, setNotifications] =
+    useState<NotificationResponse[]>(initialNotifications);
+
+  const handleMarkAsRead = async (notificationId: string) => {
+    try {
+      const success = await markNotificationAsRead(notificationId);
+      if (success) {
+        setNotifications((prev) =>
+          prev.map((n) =>
+            n.id === notificationId ? { ...n, isRead: true } : n
+          )
+        );
+      }
+    } catch (error) {
+      console.error("Failed to mark notification as read:", error);
+    }
+  };
+
+  const handleMarkAllAsRead = async () => {
+    try {
+      await markAllNotificationsAsRead();
+      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    } catch (error) {
+      console.error("Failed to mark all as read:", error);
+    }
+  };
+
+  const handleDelete = async (notificationId: string) => {
+    try {
+      const success = await deleteNotification(notificationId);
+      if (success) {
+        setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      }
+    } catch (error) {
+      console.error("Failed to delete notification:", error);
+    }
+  };
+
+  const unreadNotifications = useMemo(
+    () => notifications.filter((n) => !n.isRead),
+    [notifications]
+  );
+
+  const unreadCount = unreadNotifications.length;
+
+  return (
+    <div className="space-y-4">
+      <Tabs defaultValue="all" className="w-full">
+        {/* Actions Bar */}
+        <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
+          <TabsList>
+            <TabsTrigger value="all">All ({notifications.length})</TabsTrigger>
+            <TabsTrigger value="unread">Unread ({unreadCount})</TabsTrigger>
+          </TabsList>
+
+          {unreadCount > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleMarkAllAsRead}
+              className="gap-2"
+            >
+              <Check className="h-4 w-4" />
+              Mark all as read
+            </Button>
+          )}
+        </div>
+
+        {/* All Notifications Tab */}
+        <TabsContent value="all" className="mt-0">
+          {notifications.length === 0 ? (
+            <EmptyState message="We'll notify you when something happens" />
+          ) : (
+            <NotificationsList
+              notifications={notifications}
+              onMarkAsRead={handleMarkAsRead}
+              onDelete={handleDelete}
+            />
+          )}
+        </TabsContent>
+
+        {/* Unread Notifications Tab */}
+        <TabsContent value="unread" className="mt-0">
+          {unreadNotifications.length === 0 ? (
+            <EmptyState message="You're all caught up!" />
+          ) : (
+            <NotificationsList
+              notifications={unreadNotifications}
+              onMarkAsRead={handleMarkAsRead}
+              onDelete={handleDelete}
+            />
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+function NotificationsList({
+  notifications,
+  onMarkAsRead,
+  onDelete,
+}: {
+  notifications: NotificationResponse[];
+  onMarkAsRead: (id: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <div className="space-y-2">
+      {notifications.map((notification) => (
+        <NotificationCard
+          key={notification.id}
+          notification={notification}
+          onMarkAsRead={onMarkAsRead}
+          onDelete={onDelete}
+        />
+      ))}
+    </div>
+  );
+}
+
+function EmptyState({ message }: { message: string }) {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <Bell className="h-16 w-16 text-gray-300 mb-4" />
+      <h3 className="text-lg font-medium text-gray-900 mb-1">
+        No notifications
+      </h3>
+      <p className="text-sm text-gray-500">{message}</p>
+    </div>
+  );
+}
+
+function NotificationCard({
+  notification,
+  onMarkAsRead,
+  onDelete,
+}: {
+  notification: NotificationResponse;
+  onMarkAsRead: (id: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const actionUrl = generateNotificationUrl({
+    entityType: notification.entityType,
+    entityId: notification.entityId ?? "",
+  });
+
+  const handleClick = () => {
+    if (!notification.isRead) {
+      onMarkAsRead(notification.id);
+    }
+  };
+
+  const content = (
+    <div className="flex items-start gap-4 flex-1 min-w-0">
+      {/* Avatar */}
+      {/* Unread indicator */}
+      {!notification.isRead && (
+        <div className="mt-4 w-2 h-2 bg-blue-500 rounded-full" />
+      )}
+
+      <div className="flex-shrink-0">
+        <Avatar className="h-12 w-12">
+          {notification.actor?.image ? (
+            <AvatarImage
+              src={notification.actor.image}
+              alt={notification.actor.name || "User"}
+            />
+          ) : (
+            <AvatarFallback className="text-lg">
+              {notification.actor?.name
+                ? notification.actor.name[0].toUpperCase()
+                : "🔔"}
+            </AvatarFallback>
+          )}
+        </Avatar>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 min-w-0 py-1">
+        <div className="flex items-start justify-between gap-2 mb-1">
+          <h4 className="text-sm font-semibold text-gray-900 leading-tight">
+            {notification.title}
+          </h4>
+          <span className="text-xs text-gray-500 flex-shrink-0">
+            {dayjs.utc(notification.createdAt).local().fromNow()}
+          </span>
+        </div>
+
+        {notification.message && (
+          <p className="text-sm text-gray-600 leading-snug mb-2">
+            {notification.message}
+          </p>
+        )}
+
+        <div className="flex items-center gap-2">
+          <NotificationBadge entityType={notification.entityType} />
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div
+      className={cn(
+        "group relative rounded-lg border bg-white p-4 transition-all hover:shadow-md",
+        !notification.isRead && "border-blue-200 bg-blue-50/30"
+      )}
+    >
+      <div className="flex items-start gap-3 pl-4">
+        {actionUrl ? (
+          <Link
+            href={actionUrl}
+            className="flex-1 min-w-0"
+            onClick={handleClick}
+          >
+            {content}
+          </Link>
+        ) : (
+          <div className="flex-1 min-w-0">{content}</div>
+        )}
+
+        {/* Actions */}
+        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+          {!notification.isRead && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8"
+              onClick={(e) => {
+                e.preventDefault();
+                onMarkAsRead(notification.id);
+              }}
+              title="Mark as read"
+            >
+              <Check className="h-4 w-4 text-gray-500" />
+            </Button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function NotificationBadge({ entityType }: { entityType: string }) {
+  const badges: Record<string, { label: string; color: string }> = {
+    ADMIN_COLLEGE_COMMENT_MENTION: {
+      label: "Mention",
+      color: "bg-purple-100 text-purple-700",
+    },
+    ADMIN_COLLEGE_COMMENT_REPLY: {
+      label: "Reply",
+      color: "bg-purple-100 text-purple-700",
+    },
+    UNIVERSITY_ASSIGNED: {
+      label: "University",
+      color: "bg-blue-100 text-blue-700",
+    },
+    UNIVERSITY_UNASSIGNED: {
+      label: "University",
+      color: "bg-blue-100 text-blue-700",
+    },
+    TASK_ASSIGNED: {
+      label: "Task",
+      color: "bg-green-100 text-green-700",
+    },
+    TASK_UPDATED: {
+      label: "Task",
+      color: "bg-green-100 text-green-700",
+    },
+    TASK_COMPLETED: {
+      label: "Task",
+      color: "bg-green-100 text-green-700",
+    },
+    TASK_OVERDUE: {
+      label: "Overdue",
+      color: "bg-red-100 text-red-700",
+    },
+    TASK_DUE_SOON: {
+      label: "Due Soon",
+      color: "bg-orange-100 text-orange-700",
+    },
+    STAFF_INVITATION: {
+      label: "Invitation",
+      color: "bg-indigo-100 text-indigo-700",
+    },
+    UNIVERSITY_APPROVED: {
+      label: "Approved",
+      color: "bg-emerald-100 text-emerald-700",
+    },
+    UNIVERSITY_REJECTED: {
+      label: "Rejected",
+      color: "bg-red-100 text-red-700",
+    },
+    TEST_SHARED: {
+      label: "Test",
+      color: "bg-cyan-100 text-cyan-700",
+    },
+    SYSTEM_ANNOUNCEMENT: {
+      label: "Announcement",
+      color: "bg-gray-100 text-gray-700",
+    },
+  };
+
+  const badge = badges[entityType] || {
+    label: "Notification",
+    color: "bg-gray-100 text-gray-700",
+  };
+
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
+        badge.color
+      )}
+    >
+      {badge.label}
+    </span>
+  );
+}
