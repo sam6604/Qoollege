@@ -10,6 +10,217 @@ import StatsContent from "@/components/test-prep/StatsContent";
 import type { AllStatsData, PracticeStatsData } from "@/types/test-stats";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 
+// ===== Shared Calculation Functions =====
+
+function calculateImprovementTrend<T>(
+  values: T[],
+  valueExtractor: (item: T) => number | null
+): "improving" | "declining" | "stable" {
+  const validValues = values
+    .map(valueExtractor)
+    .filter((v): v is number => v !== null && v !== undefined);
+
+  if (validValues.length < 3) {
+    return "stable";
+  }
+
+  const recentAvg =
+    (validValues[validValues.length - 1] + validValues[validValues.length - 2]) /
+    2;
+  const olderAvg = (validValues[0] + validValues[1]) / 2;
+
+  if (recentAvg > olderAvg * 1.05) {
+    return "improving";
+  } else if (recentAvg < olderAvg * 0.95) {
+    return "declining";
+  }
+  return "stable";
+}
+
+interface TrendDataPoint {
+  date: string;
+  accuracy_percentage: number;
+  questions_answered: number;
+  average_time_per_question?: number;
+}
+
+function calculateTrendsMetrics(
+  trendsData: TrendDataPoint[]
+): {
+  overall_improvement: number;
+  consistency_score: number;
+} {
+  let overallImprovement = 0;
+  if (trendsData.length >= 2) {
+    const firstAccuracy = trendsData[0].accuracy_percentage;
+    const lastAccuracy = trendsData[trendsData.length - 1].accuracy_percentage;
+    overallImprovement = lastAccuracy - firstAccuracy;
+  }
+
+  let consistencyScore = 100;
+  if (trendsData.length > 1) {
+    const accuracies = trendsData.map((t) => t.accuracy_percentage);
+    const avgAccuracy =
+      accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
+    const variance =
+      accuracies.reduce(
+        (sum, acc) => sum + Math.pow(acc - avgAccuracy, 2),
+        0
+      ) / accuracies.length;
+    consistencyScore = Math.max(0, 100 - variance);
+  }
+
+  return {
+    overall_improvement: Math.round(overallImprovement * 100) / 100,
+    consistency_score: Math.round(consistencyScore * 100) / 100,
+  };
+}
+
+interface SubjectResponse {
+  isCorrect: boolean | null;
+  isSkipped?: boolean;
+  subject: string;
+  category?: string | null;
+}
+
+function calculateSubjectMastery(
+  responses: SubjectResponse[]
+): {
+  subjects: Array<{
+    subject: string;
+    accuracy_percentage: number;
+    questions_attempted: number;
+    questions_correct: number;
+    questions_skipped?: number;
+    mastery_level: "beginner" | "intermediate" | "advanced";
+    confidence_score: number;
+    areas_for_improvement: string[];
+  }>;
+  strongest_subject: string | null;
+  weakest_subject: string | null;
+  overall_mastery_level: "beginner" | "intermediate" | "advanced";
+} {
+  const subjectData: Record<
+    string,
+    { correct: number; total: number; skipped: number; categories: Set<string> }
+  > = {};
+
+  for (const response of responses) {
+    const subjectStr = response.subject.toLowerCase();
+    if (!subjectData[subjectStr]) {
+      subjectData[subjectStr] = {
+        correct: 0,
+        total: 0,
+        skipped: 0,
+        categories: new Set(),
+      };
+    }
+
+    if (response.isSkipped) {
+      subjectData[subjectStr].skipped += 1;
+    } else if (response.isCorrect !== null) {
+      subjectData[subjectStr].total += 1;
+      if (response.isCorrect === true) {
+        subjectData[subjectStr].correct += 1;
+      }
+    }
+    if (response.category) {
+      subjectData[subjectStr].categories.add(response.category);
+    }
+  }
+
+  const subjects = Object.entries(subjectData).map(([subjectName, data]) => {
+    const accuracy = data.total > 0 ? (data.correct / data.total) * 100 : 0;
+
+    let masteryLevel: "beginner" | "intermediate" | "advanced" = "beginner";
+    let confidence = 0;
+
+    if (accuracy >= 80) {
+      masteryLevel = "advanced";
+      confidence = Math.min(95, 70 + (accuracy - 80) * 1.25);
+    } else if (accuracy >= 60) {
+      masteryLevel = "intermediate";
+      confidence = Math.min(75, 50 + (accuracy - 60) * 1.25);
+    } else {
+      confidence = Math.max(25, accuracy * 0.8);
+    }
+
+    const areasForImprovement: string[] = [];
+    if (accuracy < 70) {
+      areasForImprovement.push(...Array.from(data.categories).slice(0, 3));
+    }
+
+    return {
+      subject: subjectName,
+      accuracy_percentage: Math.round(accuracy * 100) / 100,
+      questions_attempted: data.total,
+      questions_correct: data.correct,
+      ...(data.skipped > 0 && { questions_skipped: data.skipped }),
+      mastery_level: masteryLevel,
+      confidence_score: Math.round(confidence * 100) / 100,
+      areas_for_improvement: areasForImprovement,
+    };
+  });
+
+  const strongest =
+    subjects.length > 0
+      ? subjects.reduce((max, s) =>
+          s.accuracy_percentage > max.accuracy_percentage ? s : max
+        ).subject
+      : null;
+  const weakest =
+    subjects.length > 0
+      ? subjects.reduce((min, s) =>
+          s.accuracy_percentage < min.accuracy_percentage ? s : min
+        ).subject
+      : null;
+
+  const avgAccuracy =
+    subjects.length > 0
+      ? subjects.reduce((sum, s) => sum + s.accuracy_percentage, 0) /
+        subjects.length
+      : 0;
+
+  let overallMasteryLevel: "beginner" | "intermediate" | "advanced" =
+    "beginner";
+  if (avgAccuracy >= 75) {
+    overallMasteryLevel = "advanced";
+  } else if (avgAccuracy >= 55) {
+    overallMasteryLevel = "intermediate";
+  }
+
+  return {
+    subjects,
+    strongest_subject: strongest,
+    weakest_subject: weakest,
+    overall_mastery_level: overallMasteryLevel,
+  };
+}
+
+function calculateHistoryStats<T extends { improvement_from_previous: number | null }>(
+  items: T[]
+): {
+  most_recent: T | null;
+  average_improvement: number | null;
+} {
+  const mostRecent = items.length > 0 ? items[0] : null;
+
+  const improvements = items
+    .filter((item) => item.improvement_from_previous !== null)
+    .map((item) => item.improvement_from_previous!);
+  const averageImprovement =
+    improvements.length > 0
+      ? Math.round(
+          (improvements.reduce((a, b) => a + b, 0) / improvements.length) * 100
+        ) / 100
+      : null;
+
+  return {
+    most_recent: mostRecent,
+    average_improvement: averageImprovement,
+  };
+}
+
 function StatsLoadingSkeleton() {
   return (
     <div className="mx-auto space-y-6 pt-6">
@@ -96,17 +307,10 @@ async function getAllStatsData(
     durations.length > 0 ? durations.reduce((a, b) => a + b, 0) / 3600 : 0;
 
   // Calculate improvement trend
-  let improvementTrend: "improving" | "declining" | "stable" = "stable";
-  if (scores.length >= 3) {
-    const recentAvg =
-      (scores[scores.length - 1] + scores[scores.length - 2]) / 2;
-    const olderAvg = (scores[0] + scores[1]) / 2;
-    if (recentAvg > olderAvg * 1.05) {
-      improvementTrend = "improving";
-    } else if (recentAvg < olderAvg * 0.95) {
-      improvementTrend = "declining";
-    }
-  }
+  const improvementTrend = calculateImprovementTrend(
+    completedTests,
+    (t) => t.finalScore
+  );
 
   const overview = {
     total_tests_taken: totalTests,
@@ -143,18 +347,36 @@ async function getAllStatsData(
         new Date(a.finishedAt!).getTime() - new Date(b.finishedAt!).getTime()
     );
 
+  // Batch query all responses for trends tests
+  const trendsTestIds = trendsTests.map((t) => t.testId);
+  const allTrendsResponses =
+    trendsTestIds.length > 0
+      ? await db
+          .select()
+          .from(schema.testResponses)
+          .where(
+            and(
+              eq(schema.testResponses.userId, userId),
+              inArray(schema.testResponses.testId, trendsTestIds)
+            )
+          )
+      : [];
+
+  // Group responses by testId
+  const responsesByTestId = allTrendsResponses.reduce(
+    (acc, response) => {
+      if (!acc[response.testId]) {
+        acc[response.testId] = [];
+      }
+      acc[response.testId].push(response);
+      return acc;
+    },
+    {} as Record<string, typeof allTrendsResponses>
+  );
+
   const trendsData = [];
   for (const test of trendsTests) {
-    // Get responses for this test
-    const responses = await db
-      .select()
-      .from(schema.testResponses)
-      .where(
-        and(
-          eq(schema.testResponses.userId, userId),
-          eq(schema.testResponses.testId, test.testId)
-        )
-      );
+    const responses = responsesByTestId[test.testId] || [];
 
     if (responses.length > 0) {
       const correctCount = responses.filter((r) => r.isCorrect === true).length;
@@ -175,29 +397,14 @@ async function getAllStatsData(
     }
   }
 
-  let overallImprovement = 0;
-  if (trendsData.length >= 2) {
-    const firstAccuracy = trendsData[0].accuracy_percentage;
-    const lastAccuracy = trendsData[trendsData.length - 1].accuracy_percentage;
-    overallImprovement = lastAccuracy - firstAccuracy;
-  }
-
-  let consistencyScore = 100;
-  if (trendsData.length > 1) {
-    const accuracies = trendsData.map((t) => t.accuracy_percentage);
-    const avgAccuracy =
-      accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
-    const variance =
-      accuracies.reduce((sum, acc) => sum + Math.pow(acc - avgAccuracy, 2), 0) /
-      accuracies.length;
-    consistencyScore = Math.max(0, 100 - variance);
-  }
+  const { overall_improvement, consistency_score } =
+    calculateTrendsMetrics(trendsData);
 
   const trends = {
     period,
     trends: trendsData,
-    overall_improvement: Math.round(overallImprovement * 100) / 100,
-    consistency_score: Math.round(consistencyScore * 100) / 100,
+    overall_improvement,
+    consistency_score,
   };
 
   // 4. Calculate Subject Mastery
@@ -215,95 +422,17 @@ async function getAllStatsData(
     .where(
       and(
         eq(schema.testResponses.userId, userId),
-        sql`${schema.testResponses.isCorrect} IS NOT NULL`
+        isNotNull(schema.testResponses.isCorrect)
       )
     );
 
-  const subjectData: Record<
-    string,
-    { correct: number; total: number; categories: Set<string> }
-  > = {};
-
-  for (const response of allResponses) {
-    const subjectStr = response.subject.toLowerCase();
-    if (!subjectData[subjectStr]) {
-      subjectData[subjectStr] = { correct: 0, total: 0, categories: new Set() };
-    }
-
-    subjectData[subjectStr].total += 1;
-    if (response.isCorrect) {
-      subjectData[subjectStr].correct += 1;
-    }
-    if (response.category) {
-      subjectData[subjectStr].categories.add(response.category);
-    }
-  }
-
-  const subjects = Object.entries(subjectData).map(([subjectName, data]) => {
-    const accuracy = data.total > 0 ? (data.correct / data.total) * 100 : 0;
-
-    let masteryLevel: "beginner" | "intermediate" | "advanced" = "beginner";
-    let confidence = 0;
-
-    if (accuracy >= 80) {
-      masteryLevel = "advanced";
-      confidence = Math.min(95, 70 + (accuracy - 80) * 1.25);
-    } else if (accuracy >= 60) {
-      masteryLevel = "intermediate";
-      confidence = Math.min(75, 50 + (accuracy - 60) * 1.25);
-    } else {
-      confidence = Math.max(25, accuracy * 0.8);
-    }
-
-    const areasForImprovement: string[] = [];
-    if (accuracy < 70) {
-      areasForImprovement.push(...Array.from(data.categories).slice(0, 3));
-    }
-
-    return {
-      subject: subjectName,
-      accuracy_percentage: Math.round(accuracy * 100) / 100,
-      questions_attempted: data.total,
-      questions_correct: data.correct,
-      mastery_level: masteryLevel,
-      confidence_score: Math.round(confidence * 100) / 100,
-      areas_for_improvement: areasForImprovement,
-    };
-  });
-
-  const strongest =
-    subjects.length > 0
-      ? subjects.reduce((max, s) =>
-          s.accuracy_percentage > max.accuracy_percentage ? s : max
-        ).subject
-      : null;
-  const weakest =
-    subjects.length > 0
-      ? subjects.reduce((min, s) =>
-          s.accuracy_percentage < min.accuracy_percentage ? s : min
-        ).subject
-      : null;
-
-  const avgAccuracy =
-    subjects.length > 0
-      ? subjects.reduce((sum, s) => sum + s.accuracy_percentage, 0) /
-        subjects.length
-      : 0;
-
-  let overallMasteryLevel: "beginner" | "intermediate" | "advanced" =
-    "beginner";
-  if (avgAccuracy >= 75) {
-    overallMasteryLevel = "advanced";
-  } else if (avgAccuracy >= 55) {
-    overallMasteryLevel = "intermediate";
-  }
-
-  const mastery = {
-    subjects,
-    strongest_subject: strongest,
-    weakest_subject: weakest,
-    overall_mastery_level: overallMasteryLevel,
-  };
+  const mastery = calculateSubjectMastery(
+    allResponses.map((r) => ({
+      isCorrect: r.isCorrect,
+      subject: r.subject,
+      category: r.category,
+    }))
+  );
 
   // 5. Calculate Performance History
   const historyTests = completedTests
@@ -314,27 +443,47 @@ async function getAllStatsData(
     )
     .slice(0, historyLimit);
 
+  // Batch query all responses for history tests
+  const historyTestIds = historyTests.map((t) => t.testId);
+  const allHistoryResponses =
+    historyTestIds.length > 0
+      ? await db
+          .select({
+            testId: schema.testResponses.testId,
+            isCorrect: schema.testResponses.isCorrect,
+            subject: schema.questions.subject,
+          })
+          .from(schema.testResponses)
+          .innerJoin(
+            schema.questions,
+            eq(schema.testResponses.questionId, schema.questions.id)
+          )
+          .where(
+            and(
+              eq(schema.testResponses.userId, userId),
+              inArray(schema.testResponses.testId, historyTestIds)
+            )
+          )
+      : [];
+
+  // Group responses by testId
+  const historyResponsesByTestId = allHistoryResponses.reduce(
+    (acc, response) => {
+      if (!acc[response.testId]) {
+        acc[response.testId] = [];
+      }
+      acc[response.testId].push(response);
+      return acc;
+    },
+    {} as Record<string, typeof allHistoryResponses>
+  );
+
   const tests = [];
   let previousScore: number | null = null;
 
   for (const test of historyTests.reverse()) {
-    // Get subject breakdown for this test
-    const testResponses = await db
-      .select({
-        isCorrect: schema.testResponses.isCorrect,
-        subject: schema.questions.subject,
-      })
-      .from(schema.testResponses)
-      .innerJoin(
-        schema.questions,
-        eq(schema.testResponses.questionId, schema.questions.id)
-      )
-      .where(
-        and(
-          eq(schema.testResponses.userId, userId),
-          eq(schema.testResponses.testId, test.testId)
-        )
-      );
+    // Get subject breakdown for this test from batched data
+    const testResponses = historyResponsesByTestId[test.testId] || [];
 
     const subjectBreakdown: Record<string, { correct: number; total: number }> =
       {};
@@ -365,7 +514,7 @@ async function getAllStatsData(
       .where(
         and(
           eq(schema.userTests.status, "COMPLETED"),
-          sql`${schema.userTests.finalScore} IS NOT NULL`
+          isNotNull(schema.userTests.finalScore)
         )
       );
 
@@ -395,23 +544,13 @@ async function getAllStatsData(
     tests.length > 0
       ? tests.reduce((max, t) => (t.final_score > max.final_score ? t : max))
       : null;
-  const mostRecent = tests.length > 0 ? tests[0] : null;
-
-  const improvements = tests
-    .filter((t) => t.improvement_from_previous !== null)
-    .map((t) => t.improvement_from_previous!);
-  const averageImprovement =
-    improvements.length > 0
-      ? Math.round(
-          (improvements.reduce((a, b) => a + b, 0) / improvements.length) * 100
-        ) / 100
-      : null;
+  const { most_recent, average_improvement } = calculateHistoryStats(tests);
 
   const history = {
     tests,
     best_performance: bestPerformance,
-    most_recent: mostRecent,
-    average_improvement: averageImprovement,
+    most_recent,
+    average_improvement,
   };
 
   return {
@@ -485,18 +624,10 @@ async function getAllPracticeStatsData(
   );
 
   // Calculate improvement trend
-  let improvementTrend: "improving" | "declining" | "stable" = "stable";
-  if (accuracies.length >= 3) {
-    const recentAvg =
-      (accuracies[accuracies.length - 1] + accuracies[accuracies.length - 2]) /
-      2;
-    const olderAvg = (accuracies[0] + accuracies[1]) / 2;
-    if (recentAvg > olderAvg * 1.05) {
-      improvementTrend = "improving";
-    } else if (recentAvg < olderAvg * 0.95) {
-      improvementTrend = "declining";
-    }
-  }
+  const improvementTrend = calculateImprovementTrend(
+    completedSessions,
+    (s) => (s.questionsAttempted > 0 ? (s.questionsCorrect / s.questionsAttempted) * 100 : null)
+  );
 
   const overview = {
     total_sessions_taken: totalSessions,
@@ -551,31 +682,14 @@ async function getAllPracticeStatsData(
     }
   }
 
-  let overallImprovement = 0;
-  if (trendsData.length >= 2) {
-    const firstAccuracy = trendsData[0].accuracy_percentage;
-    const lastAccuracy = trendsData[trendsData.length - 1].accuracy_percentage;
-    overallImprovement = lastAccuracy - firstAccuracy;
-  }
-
-  let consistencyScore = 100;
-  if (trendsData.length > 1) {
-    const accuracies = trendsData.map((t) => t.accuracy_percentage);
-    const avgAccuracy =
-      accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
-    const variance =
-      accuracies.reduce(
-        (sum, acc) => sum + Math.pow(acc - avgAccuracy, 2),
-        0
-      ) / accuracies.length;
-    consistencyScore = Math.max(0, 100 - variance);
-  }
+  const { overall_improvement, consistency_score } =
+    calculateTrendsMetrics(trendsData);
 
   const trends = {
     period,
     trends: trendsData,
-    overall_improvement: Math.round(overallImprovement * 100) / 100,
-    consistency_score: Math.round(consistencyScore * 100) / 100,
+    overall_improvement,
+    consistency_score,
   };
 
   // 4. Calculate Subject Mastery
@@ -605,102 +719,14 @@ async function getAllPracticeStatsData(
           )
       : [];
 
-  const subjectData: Record<
-    string,
-    { correct: number; total: number; skipped: number; categories: Set<string> }
-  > = {};
-
-  for (const response of allPracticeResponses) {
-    const subjectStr = response.subject.toLowerCase();
-    if (!subjectData[subjectStr]) {
-      subjectData[subjectStr] = {
-        correct: 0,
-        total: 0,
-        skipped: 0,
-        categories: new Set(),
-      };
-    }
-
-    if (response.isSkipped) {
-      subjectData[subjectStr].skipped += 1;
-    } else if (response.isCorrect !== null) {
-      // Only count non-skipped questions that have been answered
-      subjectData[subjectStr].total += 1;
-      if (response.isCorrect === true) {
-        subjectData[subjectStr].correct += 1;
-      }
-    }
-    if (response.category) {
-      subjectData[subjectStr].categories.add(response.category);
-    }
-  }
-
-  const subjects = Object.entries(subjectData).map(([subjectName, data]) => {
-    const accuracy = data.total > 0 ? (data.correct / data.total) * 100 : 0;
-
-    let masteryLevel: "beginner" | "intermediate" | "advanced" = "beginner";
-    let confidence = 0;
-
-    if (accuracy >= 80) {
-      masteryLevel = "advanced";
-      confidence = Math.min(95, 70 + (accuracy - 80) * 1.25);
-    } else if (accuracy >= 60) {
-      masteryLevel = "intermediate";
-      confidence = Math.min(75, 50 + (accuracy - 60) * 1.25);
-    } else {
-      confidence = Math.max(25, accuracy * 0.8);
-    }
-
-    const areasForImprovement: string[] = [];
-    if (accuracy < 70) {
-      areasForImprovement.push(...Array.from(data.categories).slice(0, 3));
-    }
-
-    return {
-      subject: subjectName,
-      accuracy_percentage: Math.round(accuracy * 100) / 100,
-      questions_attempted: data.total,
-      questions_correct: data.correct,
-      questions_skipped: data.skipped,
-      mastery_level: masteryLevel,
-      confidence_score: Math.round(confidence * 100) / 100,
-      areas_for_improvement: areasForImprovement,
-    };
-  });
-
-  const strongest =
-    subjects.length > 0
-      ? subjects.reduce((max, s) =>
-          s.accuracy_percentage > max.accuracy_percentage ? s : max
-        ).subject
-      : null;
-  const weakest =
-    subjects.length > 0
-      ? subjects.reduce((min, s) =>
-          s.accuracy_percentage < min.accuracy_percentage ? s : min
-        ).subject
-      : null;
-
-  const avgAccuracy =
-    subjects.length > 0
-      ? subjects.reduce((sum, s) => sum + s.accuracy_percentage, 0) /
-        subjects.length
-      : 0;
-
-  let overallMasteryLevel: "beginner" | "intermediate" | "advanced" =
-    "beginner";
-  if (avgAccuracy >= 75) {
-    overallMasteryLevel = "advanced";
-  } else if (avgAccuracy >= 55) {
-    overallMasteryLevel = "intermediate";
-  }
-
-  const mastery = {
-    subjects,
-    strongest_subject: strongest,
-    weakest_subject: weakest,
-    overall_mastery_level: overallMasteryLevel,
-  };
+  const mastery = calculateSubjectMastery(
+    allPracticeResponses.map((r) => ({
+      isCorrect: r.isCorrect,
+      isSkipped: r.isSkipped,
+      subject: r.subject,
+      category: r.category,
+    }))
+  );
 
   // 5. Calculate Performance History
   const historySessions = completedSessions
@@ -712,6 +738,45 @@ async function getAllPracticeStatsData(
     )
     .slice(0, historyLimit);
 
+  // Batch query all question details for history sessions
+  const historySessionIds = historySessions.map((s) => s.id);
+  const allHistoryQuestionDetails =
+    historySessionIds.length > 0
+      ? await db
+          .select({
+            practiceSessionId: schema.practiceQuestionDetails.practiceSessionId,
+            isCorrect: schema.practiceQuestionDetails.isCorrect,
+            isSkipped: schema.practiceQuestionDetails.isSkipped,
+            subject: schema.questions.subject,
+          })
+          .from(schema.practiceQuestionDetails)
+          .innerJoin(
+            schema.questions,
+            eq(
+              schema.practiceQuestionDetails.questionId,
+              schema.questions.id
+            )
+          )
+          .where(
+            inArray(
+              schema.practiceQuestionDetails.practiceSessionId,
+              historySessionIds
+            )
+          )
+      : [];
+
+  // Group question details by practiceSessionId
+  const questionDetailsBySessionId = allHistoryQuestionDetails.reduce(
+    (acc, detail) => {
+      if (!acc[detail.practiceSessionId]) {
+        acc[detail.practiceSessionId] = [];
+      }
+      acc[detail.practiceSessionId].push(detail);
+      return acc;
+    },
+    {} as Record<string, typeof allHistoryQuestionDetails>
+  );
+
   const sessions = [];
   let previousAccuracy: number | null = null;
 
@@ -719,27 +784,9 @@ async function getAllPracticeStatsData(
     const sessionAccuracy =
       (session.questionsCorrect / session.questionsAttempted) * 100;
 
-    // Get subject breakdown for this session
-    const sessionQuestionDetails = await db
-      .select({
-        isCorrect: schema.practiceQuestionDetails.isCorrect,
-        isSkipped: schema.practiceQuestionDetails.isSkipped,
-        subject: schema.questions.subject,
-      })
-      .from(schema.practiceQuestionDetails)
-      .innerJoin(
-        schema.questions,
-        eq(
-          schema.practiceQuestionDetails.questionId,
-          schema.questions.id
-        )
-      )
-      .where(
-        eq(
-          schema.practiceQuestionDetails.practiceSessionId,
-          session.id
-        )
-      );
+    // Get subject breakdown for this session from batched data
+    const sessionQuestionDetails =
+      questionDetailsBySessionId[session.id] || [];
 
     const subjectBreakdown: Record<
       string,
@@ -792,23 +839,13 @@ async function getAllPracticeStatsData(
           s.accuracy_percentage > max.accuracy_percentage ? s : max
         )
       : null;
-  const mostRecent = sessions.length > 0 ? sessions[0] : null;
-
-  const improvements = sessions
-    .filter((s) => s.improvement_from_previous !== null)
-    .map((s) => s.improvement_from_previous!);
-  const averageImprovement =
-    improvements.length > 0
-      ? Math.round(
-          (improvements.reduce((a, b) => a + b, 0) / improvements.length) * 100
-        ) / 100
-      : null;
+  const { most_recent, average_improvement } = calculateHistoryStats(sessions);
 
   const history = {
     sessions,
     best_performance: bestPerformance,
-    most_recent: mostRecent,
-    average_improvement: averageImprovement,
+    most_recent,
+    average_improvement,
   };
 
   return {
@@ -826,7 +863,13 @@ async function StatsData({
 }) {
   try {
     const params = await searchParams;
-    const mode = params.mode || "timed"; // Default to timed for backward compatibility
+    // Validate mode parameter to prevent invalid values
+    const validModes = ["timed", "untimed"] as const;
+    const mode = validModes.includes(
+      params.mode as typeof validModes[number]
+    )
+      ? (params.mode as typeof validModes[number])
+      : "timed";
 
     // Authenticate user
     const headersList = await headers();
