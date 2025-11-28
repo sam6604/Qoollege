@@ -1,19 +1,51 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NotificationsPageClient } from "./notifications-page-client";
-import { getUserNotifications } from "@/lib/services/notification-service";
+import {
+  getUserNotifications,
+  getUnreadNotificationCount,
+} from "@/lib/services/notification-service";
 
 export const metadata = {
   title: "Notifications | Qoollege",
   description: "View and manage your notifications",
 };
 
-async function NotificationsData() {
-  const notifications = await getUserNotifications(50, 0, false);
-  return <NotificationsPageClient initialNotifications={notifications} />;
+const NOTIFICATIONS_PER_PAGE = 5;
+
+async function NotificationsData({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const params = await searchParams;
+  const page = Number(params.page) || 1;
+  const offset = (page - 1) * NOTIFICATIONS_PER_PAGE;
+
+  const [notifications, totalUnread] = await Promise.all([
+    getUserNotifications(NOTIFICATIONS_PER_PAGE, offset, false),
+    getUnreadNotificationCount(),
+  ]);
+
+  const hasMore = notifications.length === NOTIFICATIONS_PER_PAGE;
+
+  return (
+    <NotificationsPageClient
+      initialNotifications={notifications}
+      initialPage={page}
+      hasMore={hasMore}
+      totalUnread={totalUnread}
+    />
+  );
 }
 
-export default function NotificationsPage() {
+export default async function NotificationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const params = await searchParams;
+  
   return (
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <div className="mb-6">
@@ -24,6 +56,7 @@ export default function NotificationsPage() {
       </div>
 
       <Suspense
+        key={params.page || '1'}
         fallback={
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
@@ -32,7 +65,7 @@ export default function NotificationsPage() {
           </div>
         }
       >
-        <NotificationsData />
+        <NotificationsData searchParams={Promise.resolve(params)} />
       </Suspense>
     </div>
   );

@@ -9,7 +9,7 @@ import {
 } from "@/lib/services/notification-service";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bell, Check, Trash2 } from "lucide-react";
+import { Bell, Check, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -18,6 +18,7 @@ import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import utc from "dayjs/plugin/utc";
 import timezone from "dayjs/plugin/timezone";
+import { useRouter, useSearchParams } from "next/navigation";
 
 dayjs.extend(relativeTime);
 dayjs.extend(utc);
@@ -25,13 +26,22 @@ dayjs.extend(timezone);
 
 interface NotificationsPageClientProps {
   initialNotifications: NotificationResponse[];
+  initialPage: number;
+  hasMore: boolean;
+  totalUnread: number;
 }
 
 export function NotificationsPageClient({
   initialNotifications,
+  initialPage,
+  hasMore,
+  totalUnread,
 }: NotificationsPageClientProps) {
   const [notifications, setNotifications] =
     useState<NotificationResponse[]>(initialNotifications);
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const currentPage = initialPage;
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
@@ -75,14 +85,20 @@ export function NotificationsPageClient({
 
   const unreadCount = unreadNotifications.length;
 
+  const handlePageChange = (newPage: number) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("page", newPage.toString());
+    router.push(`/notifications?${params.toString()}`);
+  };
+
   return (
     <div className="space-y-4">
       <Tabs defaultValue="all" className="w-full">
         {/* Actions Bar */}
         <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
           <TabsList>
-            <TabsTrigger value="all">All ({notifications.length})</TabsTrigger>
-            <TabsTrigger value="unread">Unread ({unreadCount})</TabsTrigger>
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="unread">Unread ({totalUnread})</TabsTrigger>
           </TabsList>
 
           {unreadCount > 0 && (
@@ -99,15 +115,48 @@ export function NotificationsPageClient({
         </div>
 
         {/* All Notifications Tab */}
-        <TabsContent value="all" className="mt-0">
+        <TabsContent value="all" className="mt-0 space-y-4">
           {notifications.length === 0 ? (
             <EmptyState message="We'll notify you when something happens" />
           ) : (
-            <NotificationsList
-              notifications={notifications}
-              onMarkAsRead={handleMarkAsRead}
-              onDelete={handleDelete}
-            />
+            <>
+              <NotificationsList
+                notifications={notifications}
+                onMarkAsRead={handleMarkAsRead}
+                onDelete={handleDelete}
+              />
+
+              {/* Pagination Controls */}
+              {(currentPage > 1 || hasMore) && (
+                <div className="flex items-center justify-between pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="gap-2"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+
+                  <span className="text-sm text-gray-600">
+                    Page {currentPage}
+                  </span>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={!hasMore}
+                    className="gap-2"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </TabsContent>
 

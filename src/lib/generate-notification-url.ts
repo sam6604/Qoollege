@@ -10,7 +10,7 @@ export function generateNotificationUrl(params: {
 
   switch (entityType) {
     case NotificationEntityType.TASK_OVERDUE:
-      url = `/tasksboard?id=${entityId}`;
+      url = `/taskboard?id=${entityId}`;
       break;
     case NotificationEntityType.TASK_DUE_SOON:
       url = `/taskboard?id=${entityId}`;
