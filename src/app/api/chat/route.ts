@@ -906,8 +906,11 @@ export async function POST(request: NextRequest) {
               }
 
               // Verify the task type exists
-              console.log("Attempting to create task with taskTypeId:", taskTypeId);
-              
+              console.log(
+                "Attempting to create task with taskTypeId:",
+                taskTypeId
+              );
+
               const { data: taskTypeData, error: taskTypeError } =
                 await tryCatch(
                   db
@@ -935,17 +938,22 @@ export async function POST(request: NextRequest) {
 
               if (!taskTypeData || taskTypeData.length === 0) {
                 console.error("Task type not found. Provided ID:", taskTypeId);
-                
+
                 // Get all available task types to help debug
                 const { data: allTaskTypes } = await tryCatch(
-                  db.select({ id: schema.taskTypes.id, name: schema.taskTypes.name }).from(schema.taskTypes).limit(10)
+                  db
+                    .select({
+                      id: schema.taskTypes.id,
+                      name: schema.taskTypes.name,
+                    })
+                    .from(schema.taskTypes)
+                    .limit(10)
                 );
-                
+
                 console.log("Available task types (first 10):", allTaskTypes);
-                
+
                 return {
-                  error:
-                    `Invalid task type ID. The ID "${taskTypeId}" does not exist in the database. Please call getTaskTypes first to get the current list of valid task type IDs, then use the exact ID from that response. Do not modify or reuse old IDs.`,
+                  error: `Invalid task type ID. The ID "${taskTypeId}" does not exist in the database. Please call getTaskTypes first to get the current list of valid task type IDs, then use the exact ID from that response. Do not modify or reuse old IDs.`,
                   requiresTaskTypes: true,
                 };
               }
