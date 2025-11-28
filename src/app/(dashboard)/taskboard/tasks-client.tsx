@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { TaskCard } from "./task-card";
 import { Button } from "@/components/ui/button";
 import { Plus, Sparkles } from "lucide-react";
@@ -44,6 +44,7 @@ export function TasksClient({
   onUpgradeClick,
 }: TasksClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [tasks, setTasks] = useState<SimpleTask[]>(tasksData);
   const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
@@ -56,10 +57,18 @@ export function TasksClient({
     y: number;
   } | null>(null);
 
-  // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
-  // The DndContext component generates different aria-describedby IDs on server vs client
   useEffect(() => {
+    // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
+    // The DndContext component generates different aria-describedby IDs on server vs client
     setIsMounted(true);
+    const taskId = searchParams.get("id");
+    if (taskId) {
+      const task = tasksData.find((task) => task.id == taskId);
+      if (task) {
+        setSelectedTask(task);
+        setIsCreateTaskOpen(true);
+      }
+    }
   }, []);
 
   useEffect(() => {
