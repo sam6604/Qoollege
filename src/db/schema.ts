@@ -669,10 +669,8 @@ export const user = pgTable(
     oneTimePurchases: varchar("one_time_purchases"),
     totalSpent: doublePrecision("total_spent"),
     isAffiliate: boolean("is_affiliate").default(false),
-    metadata: jsonb("metadata").default({
-      surveys: []
-    }),
-    
+    metadata: jsonb("metadata"),
+
   },
   (table) => [
     uniqueIndex("ix_user_email").using(

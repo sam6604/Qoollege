@@ -39,27 +39,45 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Invalid sent_at timestamp" }, { status: 400 });
     }
 
+    // Check if user exists
+    const user = await db.query.user.findFirst({
+      where: eq(schema.user.id, props.$user_id)
+    });
+
+    if (!user) {
+      console.warn("[PostHog Webhook] User not found:", props.$user_id);
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
     
     // Adjust for exact event string PostHog sends
     if (eventName === "survey sent") {
       console.log("Survey sent at:", props.$sent_at);
       console.log("User ID:", props.$user_id);
-    
-      await db.update(schema.user)
-        .set({
-          metadata: {
-            surveys: [
-              {
-                surveyId: props.$survey_id,
-                mailSent: false,
-                firstSurveySentAt: props.$sent_at,
-              }
-            ]
-          },
-        })
-        .where(eq(schema.user.id, props.$user_id));
 
+      // Merge surveys instead of overwriting
+      const existingSurveys = (user.metadata as metadataType)?.surveys ?? [];
+      const surveyExists = existingSurveys.find(s => s.surveyId === props.$survey_id);
+
+      if (!surveyExists) {
+        existingSurveys.push({
+          surveyId: props.$survey_id,
+          mailSent: false,
+          firstSurveySentAt: props.$sent_at,
+        });
+      }
+
+      const firstSurvey = (user.metadata as metadataType)?.surveys?.find(s => s.surveyId === props.$survey_id);
+      if (firstSurvey) {
+        console.log("First survey:", firstSurvey.surveyId);
+      } else {
+        console.log("No surveys yet for this user");
+      }
+
+      await db.update(schema.user)
+        .set({ metadata: { surveys: existingSurveys } })
+        .where(eq(schema.user.id, props.$user_id));
     }
+
     
 
     if (eventName === "survey completed") {
