@@ -37,9 +37,9 @@ export interface UserForAdmin {
 }
 
 export interface metadataType  {
-    surveys: {
-      surveyId: string;
-      mailSent: boolean;
-      firstSurveySentAt: string | null;
-    }[];
-  };
+  surveys: {
+    surveyId: string;
+    mailSent: boolean;
+    firstSurveySentAt: string | null;
+  }[];
+};

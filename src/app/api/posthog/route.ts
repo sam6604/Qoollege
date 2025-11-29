@@ -1,5 +1,6 @@
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
+import { metadataType } from "@/types/user";
 import { eq } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -25,11 +26,25 @@ export async function POST(req: NextRequest) {
     // console.log("Distinct ID:", distinctId);
     // console.log("Properties:", props);
 
+    // validate the properties
+    if (!props.$user_id || typeof props.$user_id !== "string") {
+      return NextResponse.json({ error: "Invalid user_id" }, { status: 400 });
+    }
+    
+    if (!props.$survey_id || typeof props.$survey_id !== "string") {
+      return NextResponse.json({ error: "Invalid survey_id" }, { status: 400 });
+    }
+    
+    if (!props.$sent_at || isNaN(Date.parse(props.$sent_at))) {
+      return NextResponse.json({ error: "Invalid sent_at timestamp" }, { status: 400 });
+    }
+
+    
     // Adjust for exact event string PostHog sends
     if (eventName === "survey sent") {
       console.log("Survey sent at:", props.$sent_at);
       console.log("User ID:", props.$user_id);
-
+    
       await db.update(schema.user)
         .set({
           metadata: {
@@ -45,6 +60,7 @@ export async function POST(req: NextRequest) {
         .where(eq(schema.user.id, props.$user_id));
 
     }
+    
 
     if (eventName === "survey completed") {
       console.log("Survey completed:", props.$survey_response);

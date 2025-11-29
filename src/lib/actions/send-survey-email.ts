@@ -4,7 +4,6 @@ import { sendEmail } from "@/lib/email";
 import { SurveyEmail } from "@/emails/survey-email";
 import { env } from "@/env";
 
-const SURVEY_ID = "019aa278-fc85-0000-244d-3a789455cad8";
 
 // this function is used to send the survey email to the user
 export async function sendSurveyEmail({
@@ -20,7 +19,7 @@ export async function sendSurveyEmail({
     // Construct PostHog hosted survey URL
     // Format: https://app.posthog.com/surveys/{surveyId} or {POSTHOG_HOST}/surveys/{surveyId}
     const posthogHost = env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.posthog.com";
-    const surveyUrl = `${posthogHost.replace(/\/$/, "")}/external_surveys/${SURVEY_ID}`;
+    const surveyUrl = `${posthogHost.replace(/\/$/, "")}/external_surveys/${env.POSTHOG_SURVEY_ID}`;
     
 
     const userFirstname =
