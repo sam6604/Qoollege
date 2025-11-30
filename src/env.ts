@@ -18,6 +18,7 @@ export const env = createEnv({
     STRIPE_WEBHOOK_SECRET: z.string().min(1),
     POSTHOG_WEBHOOK_SECRET: z.string().min(1),
     POSTHOG_SURVEY_ID: z.string().min(1),
+    CRON_SECRET: z.string().min(1),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -63,6 +64,7 @@ export const env = createEnv({
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     POSTHOG_WEBHOOK_SECRET: process.env.POSTHOG_WEBHOOK_SECRET,
     POSTHOG_SURVEY_ID: process.env.POSTHOG_SURVEY_ID,
+    CRON_SECRET: process.env.CRON_SECRET,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_PORTAL_URL: process.env.NEXT_PUBLIC_PORTAL_URL,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:

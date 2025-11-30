@@ -4,13 +4,14 @@ import * as schema from "@/db/schema";
 import { sendSurveyEmail } from "@/lib/actions/send-survey-email";
 import { eq, and, sql } from "drizzle-orm";
 import { metadataType } from "@/types/user";
+import { hasPendingSurvey } from "@/lib/utils/survey-query-helper";
 
 export async function GET(request: NextRequest) {
   // Verify the request is from Vercel Cron (TODO: enable real auth later)
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  // const authHeader = request.headers.get("authorization");
+  // if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // }
 
   try {
     // Fetch eligible users
@@ -31,17 +32,8 @@ export async function GET(request: NextRequest) {
         and(
           eq(schema.user.emailVerified, true),
           eq(schema.user.isActive, true),
-          // Use EXISTS to find pending survey dynamically
-          sql`
-          EXISTS (
-            SELECT 1 
-            FROM jsonb_array_elements(${schema.user.metadata}->'surveys') elem 
-            WHERE (elem->>'surveyId') IS NOT NULL 
-              AND (elem->>'surveyId') <> '' 
-              AND (elem->>'firstSurveySentAt') IS NOT NULL 
-              AND (elem->>'mailSent')::boolean = false
-          )
-        `
+          // Use the helper function to check for pending surveys
+          hasPendingSurvey(schema.user.metadata)
         )
       )
       .limit(100); // batch processing limit
