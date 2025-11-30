@@ -7,11 +7,11 @@ import { metadataType } from "@/types/user";
 import { hasPendingSurvey } from "@/lib/utils/survey-query-helper";
 
 export async function GET(request: NextRequest) {
-  // Verify the request is from Vercel Cron (TODO: enable real auth later)
-  // const authHeader = request.headers.get("authorization");
-  // if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-  //   return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  // }
+  // Verify the request is from Vercel Cron 
+  const authHeader = request.headers.get("authorization");
+  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
   try {
     // Fetch eligible users
