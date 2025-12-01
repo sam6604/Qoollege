@@ -79,7 +79,7 @@ export async function GET(request: Request) {
 
       const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
-      await notifyFewDaysToOverDue({
+      const notificationResult = await notifyFewDaysToOverDue({
         userId: task.assignedTo ?? "",
         taskId: task.taskId,
         taskTitle: task.title,
@@ -88,22 +88,24 @@ export async function GET(request: Request) {
         dueDate: task.dueDate ?? "",
       });
 
-      try {
-        await sendEmail({
-          to: task.assignedToEmail ?? "",
-          subject: `Reminder: Task "${task.title}" is due soon`,
-          template: TaskReminderEmail({
-            username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
-            taskTitle: task.title,
-            taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
-            dueDate: task.dueDate ?? "",
-          }),
-        });
-      } catch (emailError) {
-        console.error(
-          `Failed to send reminder email for task ${task.taskId}:`,
-          emailError
-        );
+      if (notificationResult) {
+        try {
+          await sendEmail({
+            to: task.assignedToEmail ?? "",
+            subject: `Reminder: Task "${task.title}" is due soon`,
+            template: TaskReminderEmail({
+              username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+              taskTitle: task.title,
+              taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+              dueDate: task.dueDate ?? "",
+            }),
+          });
+        } catch (emailError) {
+          console.error(
+            `Failed to send reminder email for task ${task.taskId}:`,
+            emailError
+          );
+        }
       }
     } catch (error) {
       console.error(

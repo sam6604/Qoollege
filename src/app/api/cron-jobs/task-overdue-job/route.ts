@@ -74,8 +74,7 @@ export async function GET() {
 
       const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
-      // Create notification (atomic operation)
-      await notifyTaskOverDue({
+      const notificationResult = await notifyTaskOverDue({
         userId: task.assignedTo ?? "",
         taskId: task.taskId,
         taskTitle: task.title,
@@ -84,24 +83,24 @@ export async function GET() {
         dueDate: task.dueDate ?? "",
       });
 
-      // Send email with error handling
-      try {
-        await sendEmail({
-          to: task.assignedToEmail ?? "",
-          subject: `Reminder: Task "${task.title}" is overdue`,
-          template: OverdueTaskEmail({
-            username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
-            taskTitle: task.title,
-            taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
-            dueDate: task.dueDate ?? "",
-          }),
-        });
-      } catch (emailError) {
-        console.error(
-          `Failed to send overdue email for task ${task.taskId}:`,
-          emailError
-        );
-        // Email failure shouldn't prevent notification from being created
+      if (notificationResult) {
+        try {
+          await sendEmail({
+            to: task.assignedToEmail ?? "",
+            subject: `Reminder: Task "${task.title}" is overdue`,
+            template: OverdueTaskEmail({
+              username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
+              taskTitle: task.title,
+              taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+              dueDate: task.dueDate ?? "",
+            }),
+          });
+        } catch (emailError) {
+          console.error(
+            `Failed to send overdue email for task ${task.taskId}:`,
+            emailError
+          );
+        }
       }
     } catch (error) {
       console.error(`Failed to process overdue task ${task.taskId}:`, error);
