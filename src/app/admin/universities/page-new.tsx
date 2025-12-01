@@ -6,6 +6,7 @@ import {
   getStatesWithCounts,
   getUniversityGroups,
   getStaffUsers,
+  getInternalTags,
 } from "@/lib/actions/admin/universities";
 
 export default async function UniversitiesPage() {
@@ -18,10 +19,11 @@ export default async function UniversitiesPage() {
   }
 
   // Fetch initial data server-side
-  const [statesData, groupsData, staffUsers] = await Promise.all([
+  const [statesData, groupsData, staffUsers, internalTags] = await Promise.all([
     getStatesWithCounts(),
     getUniversityGroups(),
     getStaffUsers(),
+    getInternalTags(),
   ]);
 
   // Transform states data
@@ -47,12 +49,20 @@ export default async function UniversitiesPage() {
     checked: user.id === userData.id,
   }));
 
+  // Transform internal tags data
+  const internalTagOptions = internalTags.map((tag: string) => ({
+    value: tag,
+    label: tag,
+    checked: false,
+  }));
+
   return (
     <div className="container mx-auto">
       <UniversitiesGridClient
         initialStateOptions={stateOptions}
         initialGroupOptions={groupOptions}
         initialAssigneeOptions={assigneeOptions as any}
+        initialInternalTagOptions={internalTagOptions}
         currentUserId={userData.id}
       />
     </div>
