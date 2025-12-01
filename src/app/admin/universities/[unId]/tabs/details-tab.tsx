@@ -563,7 +563,7 @@ export default function DetailsTab({
                 <TagsInput
                   defaultValue={university.public_tags ?? []}
                   onTagsChange={(tags) => {
-                    updateUniversityData("public_tags", tags as string[]);
+                    updateUniversityData("public_tags", tags);
                   }}
                   placeholder="Add tags for student search..."
                 />
@@ -579,7 +579,7 @@ export default function DetailsTab({
                 <TagsInput
                   defaultValue={university.internal_tags ?? []}
                   onTagsChange={(tags) => {
-                    updateUniversityData("internal_tags", tags as string[]);
+                    updateUniversityData("internal_tags", tags);
                   }}
                   placeholder="Add internal organization tags..."
                 />
