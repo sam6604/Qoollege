@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
-import type { AllStatsData, TrendsPeriod } from "@/types/test-stats";
+import { useRouter, useSearchParams } from "next/navigation";
+import type {
+  AllStatsData,
+  PracticeStatsData,
+  StatsMode,
+  TrendsPeriod,
+} from "@/types/test-stats";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -28,6 +34,7 @@ import {
   BarChart3,
   Trophy,
   Activity,
+  BookOpen,
 } from "lucide-react";
 import { format } from "date-fns";
 import { parseBackendTimestamp } from "@/lib/utils";
@@ -101,20 +108,41 @@ function DeltaBadge({ delta }: { delta: number | null | undefined }) {
 
 export default function StatsContent({
   initialData,
+  mode = "timed",
 }: {
-  initialData: AllStatsData;
+  initialData: AllStatsData | PracticeStatsData;
+  mode: StatsMode;
 }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [data, setData] = useState(initialData);
 
-  // Update data when initialData changes (e.g., switching students)
+  // Update data when initialData changes (e.g., switching students or modes)
   useEffect(() => {
     setData(initialData);
   }, [initialData]);
+
+  const handleModeChange = (newMode: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("mode", newMode);
+    router.push(`?${params.toString()}`);
+  };
 
   const overview = data.overview;
   const trends = data.trends;
   const mastery = data.mastery;
   const history = data.history;
+
+  const isTimedMode = mode === "timed";
+  const isUntimedMode = mode === "untimed";
+
+  // Type guards to access mode-specific properties
+  const timedOverview = isTimedMode
+    ? (overview as AllStatsData["overview"])
+    : null;
+  const untimedOverview = isUntimedMode
+    ? (overview as PracticeStatsData["overview"])
+    : null;
 
   const accuracySeries = useMemo(() => {
     return (trends?.trends ?? []).map((t) => ({
@@ -127,6 +155,61 @@ export default function StatsContent({
 
   const questionsSeries = accuracySeries;
 
+  // Check if we have any data to display
+  const hasData =
+    (isTimedMode &&
+      timedOverview &&
+      (timedOverview.total_tests_taken > 0 ||
+        (history as AllStatsData["history"]).tests.length > 0)) ||
+    (isUntimedMode &&
+      untimedOverview &&
+      (untimedOverview.total_sessions_taken > 0 ||
+        (history as PracticeStatsData["history"]).sessions.length > 0));
+
+  if (!hasData) {
+    return (
+      <div className="mx-auto space-y-6 pt-6">
+        <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">
+              SAT Performance Dashboard
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Your test activity, trends, and mastery overview.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Select value={mode} onValueChange={handleModeChange}>
+              <SelectTrigger className="w-[180px]">
+                <SelectValue>
+                  {isTimedMode ? "Timed Tests" : "Practice Sessions"}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="timed">Timed Tests</SelectItem>
+                <SelectItem value="untimed">Practice Sessions</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="text-center space-y-2 py-8">
+              <div className="text-lg font-semibold text-muted-foreground">
+                No {isTimedMode ? "Tests" : "Practice Sessions"} Yet
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {isTimedMode
+                  ? "Complete a timed test to see your performance statistics here."
+                  : "Complete a practice session to see your performance statistics here."}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto space-y-6 pt-6">
       <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
@@ -138,34 +221,86 @@ export default function StatsContent({
             Your test activity, trends, and mastery overview.
           </p>
         </div>
+        <div className="flex items-center gap-2">
+          <Select value={mode} onValueChange={handleModeChange}>
+            <SelectTrigger className="w-[180px]">
+              <SelectValue>
+                {isTimedMode ? "Timed Tests" : "Practice Sessions"}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="timed">Timed Tests</SelectItem>
+              <SelectItem value="untimed">Practice Sessions</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
       {/* Overview cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Tests Taken"
-          value={overview.total_tests_taken}
-          icon={<Activity className="h-4 w-4 text-muted-foreground" />}
-          subtitle={`${overview.total_tests_completed} completed`}
-        />
-        <StatCard
-          title="Average Score"
-          value={overview.average_score}
-          icon={<BarChart3 className="h-4 w-4 text-muted-foreground" />}
-          subtitle={`Completion: ${overview.completion_rate}%`}
-        />
-        <StatCard
-          title="Total Time Spent"
-          value={`${overview.total_time_spent_hours.toFixed(2)} hrs`}
-          icon={<Clock className="h-4 w-4 text-muted-foreground" />}
-          subtitle={`Best: ${overview.best_score ?? "N/A"}`}
-        />
-        <StatCard
-          title="Recent Score"
-          value={overview.recent_score ?? "N/A"}
-          icon={<Trophy className="h-4 w-4 text-muted-foreground" />}
-          subtitle={`Trend: ${String(overview.improvement_trend)}`}
-        />
+        {isTimedMode && timedOverview ? (
+          <>
+            <StatCard
+              title="Tests Taken"
+              value={timedOverview.total_tests_taken}
+              icon={<Activity className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`${timedOverview.total_tests_completed} completed`}
+            />
+            <StatCard
+              title="Average Score"
+              value={timedOverview.average_score}
+              icon={<BarChart3 className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`Completion: ${timedOverview.completion_rate}%`}
+            />
+            <StatCard
+              title="Total Time Spent"
+              value={`${timedOverview.total_time_spent_hours.toFixed(2)} hrs`}
+              icon={<Clock className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`Best: ${timedOverview.best_score ?? "N/A"}`}
+            />
+            <StatCard
+              title="Recent Score"
+              value={timedOverview.recent_score ?? "N/A"}
+              icon={<Trophy className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`Trend: ${String(timedOverview.improvement_trend)}`}
+            />
+          </>
+        ) : isUntimedMode && untimedOverview ? (
+          <>
+            <StatCard
+              title="Sessions Taken"
+              value={untimedOverview.total_sessions_taken}
+              icon={<Activity className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`${untimedOverview.total_sessions_completed} completed`}
+            />
+            <StatCard
+              title="Average Accuracy"
+              value={`${untimedOverview.average_accuracy.toFixed(1)}%`}
+              icon={<BarChart3 className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`Completion: ${untimedOverview.completion_rate}%`}
+            />
+            <StatCard
+              title="Questions Answered"
+              value={untimedOverview.total_questions_answered}
+              icon={<BookOpen className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`Skipped: ${untimedOverview.total_questions_skipped}`}
+            />
+            <StatCard
+              title="Recent Accuracy"
+              value={
+                untimedOverview.recent_accuracy !== null
+                  ? `${untimedOverview.recent_accuracy.toFixed(1)}%`
+                  : "N/A"
+              }
+              icon={<Trophy className="h-4 w-4 text-muted-foreground" />}
+              subtitle={`Best: ${
+                untimedOverview.best_accuracy !== null
+                  ? `${untimedOverview.best_accuracy.toFixed(1)}%`
+                  : "N/A"
+              }`}
+            />
+          </>
+        ) : null}
       </div>
 
       {/* Trends */}
@@ -194,7 +329,7 @@ export default function StatsContent({
                   <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} />
                   <Tooltip
                     formatter={(val: number) => `${val}%`}
-                    labelFormatter={(l) => `Date: ${l}`}
+                    labelFormatter={(l: string) => `Date: ${l}`}
                   />
                   <Line
                     type="monotone"
@@ -212,7 +347,7 @@ export default function StatsContent({
                   <CartesianGrid strokeDasharray="3 3" />
                   <XAxis dataKey="dateLabel" tick={{ fontSize: 12 }} />
                   <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                  <Tooltip labelFormatter={(l) => `Date: ${l}`} />
+                  <Tooltip labelFormatter={(l: string) => `Date: ${l}`} />
                   <Bar
                     dataKey="questions"
                     fill="#10b981"
@@ -291,6 +426,9 @@ export default function StatsContent({
                         {s.questions_attempted}
                       </span>{" "}
                       · Correct: {s.questions_correct}
+                      {isUntimedMode && s.questions_skipped !== undefined && (
+                        <> · Skipped: {s.questions_skipped}</>
+                      )}
                     </div>
                     <div className="text-sm text-muted-foreground">
                       Confidence:{" "}
@@ -327,9 +465,15 @@ export default function StatsContent({
       {/* Performance History */}
       <Card>
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <CardTitle>Recent Test History</CardTitle>
+          <CardTitle>
+            {isTimedMode ? "Recent Test History" : "Recent Session History"}
+          </CardTitle>
           <div className="text-sm text-muted-foreground">
-            Showing last {history.tests.length} tests
+            Showing last{" "}
+            {isTimedMode
+              ? (history as AllStatsData["history"]).tests.length
+              : (history as PracticeStatsData["history"]).sessions.length}{" "}
+            {isTimedMode ? "tests" : "sessions"}
           </div>
         </CardHeader>
         <CardContent>
@@ -340,15 +484,47 @@ export default function StatsContent({
                   <CardTitle className="text-base">Best Performance</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {history.best_performance ? (
+                  {isTimedMode ? (
+                    (history as AllStatsData["history"]).best_performance ? (
+                      <div className="text-sm">
+                        <div className="font-medium">
+                          Score:{" "}
+                          {
+                            (history as AllStatsData["history"])
+                              .best_performance!.final_score
+                          }
+                        </div>
+                        <div className="text-muted-foreground">
+                          {format(
+                            parseBackendTimestamp(
+                              (history as AllStatsData["history"])
+                                .best_performance!.test_date
+                            ),
+                            "MMM d, yyyy p"
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground">
+                        No data
+                      </div>
+                    )
+                  ) : (history as PracticeStatsData["history"])
+                      .best_performance ? (
                     <div className="text-sm">
                       <div className="font-medium">
-                        Score: {history.best_performance.final_score}
+                        Accuracy:{" "}
+                        {
+                          (history as PracticeStatsData["history"])
+                            .best_performance!.accuracy_percentage
+                        }
+                        %
                       </div>
                       <div className="text-muted-foreground">
                         {format(
                           parseBackendTimestamp(
-                            history.best_performance.test_date
+                            (history as PracticeStatsData["history"])
+                              .best_performance!.session_date
                           ),
                           "MMM d, yyyy p"
                         )}
@@ -364,14 +540,47 @@ export default function StatsContent({
                   <CardTitle className="text-base">Most Recent</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {history.most_recent ? (
+                  {isTimedMode ? (
+                    (history as AllStatsData["history"]).most_recent ? (
+                      <div className="text-sm">
+                        <div className="font-medium">
+                          Score:{" "}
+                          {
+                            (history as AllStatsData["history"]).most_recent!
+                              .final_score
+                          }
+                        </div>
+                        <div className="text-muted-foreground">
+                          {format(
+                            parseBackendTimestamp(
+                              (history as AllStatsData["history"]).most_recent!
+                                .test_date
+                            ),
+                            "MMM d, yyyy p"
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-sm text-muted-foreground">
+                        No data
+                      </div>
+                    )
+                  ) : (history as PracticeStatsData["history"]).most_recent ? (
                     <div className="text-sm">
                       <div className="font-medium">
-                        Score: {history.most_recent.final_score}
+                        Accuracy:{" "}
+                        {
+                          (history as PracticeStatsData["history"]).most_recent!
+                            .accuracy_percentage
+                        }
+                        %
                       </div>
                       <div className="text-muted-foreground">
                         {format(
-                          parseBackendTimestamp(history.most_recent.test_date),
+                          parseBackendTimestamp(
+                            (history as PracticeStatsData["history"]).most_recent!
+                              .session_date
+                          ),
                           "MMM d, yyyy p"
                         )}
                       </div>
@@ -383,53 +592,132 @@ export default function StatsContent({
               </Card>
             </div>
 
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Score</TableHead>
-                  <TableHead>Improvement</TableHead>
-                  <TableHead>Percentile</TableHead>
-                  <TableHead>Subjects</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {(history.tests ?? []).map((t) => (
-                  <TableRow key={t.test_id}>
-                    <TableCell className="whitespace-nowrap">
-                      {format(
-                        parseBackendTimestamp(t.test_date),
-                        "MMM d, yyyy p"
-                      )}
-                    </TableCell>
-                    <TableCell>{t.final_score}</TableCell>
-                    <TableCell>
-                      <DeltaBadge delta={t.improvement_from_previous} />
-                    </TableCell>
-                    <TableCell>{t.percentile_rank ?? "-"}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {Object.entries(t.subject_breakdown || {}).length ? (
-                          Object.entries(t.subject_breakdown).map(([k, v]) => (
-                            <Badge
-                              key={k}
-                              variant="outline"
-                              className="capitalize"
-                            >
-                              {k}: {v}
-                            </Badge>
-                          ))
-                        ) : (
-                          <span className="text-xs text-muted-foreground">
-                            —
-                          </span>
-                        )}
-                      </div>
-                    </TableCell>
+            {isTimedMode ? (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Score</TableHead>
+                    <TableHead>Improvement</TableHead>
+                    <TableHead>Percentile</TableHead>
+                    <TableHead>Subjects</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {((history as AllStatsData["history"]).tests ?? []).map(
+                    (t) => (
+                      <TableRow key={t.test_id}>
+                        <TableCell className="whitespace-nowrap">
+                          {format(
+                            parseBackendTimestamp(t.test_date),
+                            "MMM d, yyyy p"
+                          )}
+                        </TableCell>
+                        <TableCell>{t.final_score}</TableCell>
+                        <TableCell>
+                          <DeltaBadge delta={t.improvement_from_previous} />
+                        </TableCell>
+                        <TableCell>{t.percentile_rank ?? "-"}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {Object.entries(t.subject_breakdown || {}).length ? (
+                              Object.entries(t.subject_breakdown).map(
+                                ([k, v]) => (
+                                  <Badge
+                                    key={k}
+                                    variant="outline"
+                                    className="capitalize"
+                                  >
+                                    {k}: {v}%
+                                  </Badge>
+                                )
+                              )
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  )}
+                </TableBody>
+              </Table>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Accuracy</TableHead>
+                    <TableHead>Improvement</TableHead>
+                    <TableHead>Questions</TableHead>
+                    <TableHead>Subjects</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {((history as PracticeStatsData["history"]).sessions ?? []).map(
+                    (s) => (
+                      <TableRow key={s.session_id}>
+                        <TableCell className="whitespace-nowrap">
+                          {format(
+                            parseBackendTimestamp(s.session_date),
+                            "MMM d, yyyy p"
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {s.accuracy_percentage.toFixed(1)}%
+                        </TableCell>
+                        <TableCell>
+                          <DeltaBadge
+                            delta={
+                              s.improvement_from_previous !== null
+                                ? Math.round(s.improvement_from_previous * 10) /
+                                  10
+                                : null
+                            }
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <div className="text-sm">
+                            <div>
+                              Attempted: {s.questions_attempted} · Correct:{" "}
+                              {s.questions_correct}
+                            </div>
+                            {s.questions_skipped > 0 && (
+                              <div className="text-muted-foreground">
+                                Skipped: {s.questions_skipped}
+                              </div>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {Object.entries(s.subject_breakdown || {}).length ? (
+                              Object.entries(s.subject_breakdown).map(
+                                ([k, v]) => (
+                                  <Badge
+                                    key={k}
+                                    variant="outline"
+                                    className="capitalize"
+                                  >
+                                    {k}: {v}%
+                                  </Badge>
+                                )
+                              )
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                —
+                              </span>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  )}
+                </TableBody>
+              </Table>
+            )}
           </div>
         </CardContent>
       </Card>

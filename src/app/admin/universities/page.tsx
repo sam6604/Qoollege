@@ -6,6 +6,7 @@ import {
   getStatesWithCounts,
   getUniversityGroups,
   getStaffWithUniversityCounts,
+  getInternalTags,
 } from "@/lib/actions/admin/universities";
 
 export default async function UniversitiesPage() {
@@ -20,12 +21,14 @@ export default async function UniversitiesPage() {
   // By default, users will see only universities assigned to themselves
   // This is achieved by setting the current user's assignee option as checked
 
-  // Fetch initial data server-side
-  const [statesData, groupsData, staffUsersWithCounts] = await Promise.all([
-    getStatesWithCounts(),
-    getUniversityGroups(),
-    getStaffWithUniversityCounts(),
-  ]);
+  // Fetch initial data server-side.
+  const [statesData, groupsData, staffUsersWithCounts, internalTagsData] =
+    await Promise.all([
+      getStatesWithCounts(),
+      getUniversityGroups(),
+      getStaffWithUniversityCounts(),
+      getInternalTags(),
+    ]);
 
   // Transform states data
   const stateOptions = ((statesData as any[]) || []).map((state: any) => ({
@@ -45,6 +48,15 @@ export default async function UniversitiesPage() {
     })
   );
 
+  // Transform internal tags data
+  const internalTagOptions = ((internalTagsData as string[]) || []).map(
+    (tag: string) => ({
+      value: tag,
+      label: tag,
+      checked: false,
+    })
+  );
+
   // Transform staff users for assignee options
   // Format: UserName (count) - same as Questions module
   // Only includes users who have been assigned at least one university
@@ -54,7 +66,8 @@ export default async function UniversitiesPage() {
   );
 
   const assigneeOptions = staffUsersList.map((user) => {
-    const userName = `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Unnamed User";
+    const userName =
+      `${user.firstName || ""} ${user.lastName || ""}`.trim() || "Unnamed User";
     return {
       value: user.id,
       label: userName,
@@ -70,6 +83,7 @@ export default async function UniversitiesPage() {
         initialStateOptions={stateOptions}
         initialGroupOptions={groupOptions}
         initialAssigneeOptions={assigneeOptions}
+        initialInternalTagOptions={internalTagOptions}
         currentUserId={userData.id}
       />
     </div>
