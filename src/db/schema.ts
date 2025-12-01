@@ -23,11 +23,7 @@ export const subscriptionStatus = pgEnum("subscription_status", ["active", "canc
 export const genderAllowed = pgEnum("gender_allowed", ["MALE", "FEMALE", "UNISEX"]);
 
 
-export const subscriptionStatus = pgEnum("subscription_status", [
-  "active",
-  "canceled",
-  "inactive",
-]);
+
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [

@@ -51,7 +51,7 @@ export const auth = betterAuth({
       state: {
         type: "string",
         required: false,
-        defaultValue: "",
+        defaultValue: "basic-info",
         input: true,
       },
       isActive: {

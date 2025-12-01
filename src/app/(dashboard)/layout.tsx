@@ -50,7 +50,7 @@ export default async function RootLayout({
           .map((role: { role: string }) => role.role)
           .filter(Boolean)
       : [userData.roles].filter(Boolean)
-    : [];
+    : []; 
 
   // Fallback: Handle users who signed up but didn't get a role assigned
   // This can happen with OAuth signups if the callback didn't execute properly
