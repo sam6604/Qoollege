@@ -1,3 +1,4 @@
+// which helps us to track specific user actions and events
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -33,16 +34,25 @@ export function PostHogIdentifySession() {
       
       // If a different user is logged in, clear the stored ID
       if (lastIdentifiedUserId && lastIdentifiedUserId !== user.id) {
+        console.log(" [PostHog] User switch detected:", {
+          previousUserId: lastIdentifiedUserId,
+          newUserId: user.id,
+        });
+        posthog.reset();
         localStorage.removeItem(POSTHOG_IDENTIFIED_KEY);
       }
-      
-      // Skip identification if we've already identified this user (unless forced)
-      if (!force && lastIdentifiedUserId === user.id) {
-        hasIdentifiedRef.current = true;
-        return;
-      }
 
-      // Identify user with PostHog
+      // Skip identification if we've already identified this user (unless forced)
+      // if (!force && lastIdentifiedUserId === user.id) {
+      //   hasIdentifiedRef.current = true;
+      //   return;
+      // }
+
+      console.log("Identifying user with PostHog:", user.id);
+      console.log("Name:", user.name);
+      console.log("Email:", user.email);
+      console.log("First Name:", (user as any).firstName);
+      console.log("Last Name:", (user as any).lastName);
       const { error } = await tryCatch(
         Promise.resolve(
           posthog.identify(user.id, {
@@ -55,8 +65,13 @@ export function PostHogIdentifySession() {
       );
 
       if (error) {
-        console.error("Failed to identify user with PostHog:", error);
+        console.error("[PostHog] Failed to identify user:", error);
       } else {
+        console.log(" [PostHog] User identified/updated:", {
+          userId: user.id,
+          email: user.email,
+        });
+        
         // Store the user ID in localStorage to track that we've identified them
         localStorage.setItem(POSTHOG_IDENTIFIED_KEY, user.id);
         hasIdentifiedRef.current = true;

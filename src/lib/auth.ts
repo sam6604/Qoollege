@@ -91,6 +91,7 @@ export const auth = betterAuth({
         input: false,
       },
     },
+
   },
   emailAndPassword: {
     enabled: true,
