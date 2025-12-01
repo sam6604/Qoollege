@@ -2,7 +2,7 @@
 
 import { db } from "@/db/db";
 import { notifications, user } from "@/db/schema";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, count, desc, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import getUserServer from "@/utils/get-user-server";
 import { NotificationEntityType } from "@/constants/notification-entity-type";
@@ -295,7 +295,7 @@ export async function getUnreadNotificationCount(): Promise<number> {
     }
 
     const [result] = await db
-      .select({ count: sql<number>`count(*)::int` })
+      .select({ count: count() })
       .from(notifications)
       .where(
         and(
