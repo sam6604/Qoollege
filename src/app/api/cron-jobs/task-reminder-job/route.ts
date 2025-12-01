@@ -3,11 +3,12 @@ import { tasks, user, notifications } from "@/db/schema";
 import TaskReminderEmail from "@/emails/task-reminder";
 import { sendEmail } from "@/lib/email";
 import { notifyFewDaysToOverDue } from "@/lib/services/notifications/task-notifications";
-import { and, lt, gt, not, isNull, eq } from "drizzle-orm";
+import { and, lt, gt, not, isNull, eq, gte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { headers } from "next/headers";
 import { env } from "@/env";
 import { NotificationEntityType } from "@/constants/notification-entity-type";
+import { NOTIFICATION_CONFIG } from "@/config/notification-config";
 
 export async function GET(request: Request) {
   const headersList = await headers();
@@ -24,7 +25,8 @@ export async function GET(request: Request) {
 
   const now = new Date().toISOString();
   const threeDaysFromNow = new Date(
-    Date.now() + 3 * 24 * 60 * 60 * 1000
+    Date.now() +
+      NOTIFICATION_CONFIG.CRON.REMINDER_DAYS_BEFORE_DUE * 24 * 60 * 60 * 1000
   ).toISOString();
 
   const assignedToUser = alias(user, "user2");
@@ -55,9 +57,15 @@ export async function GET(request: Request) {
 
   for (const task of almostDueTasks) {
     try {
-      // Check how many reminders we've already sent for this task to this user
+      const todayUTC = new Date();
+      todayUTC.setUTCHours(0, 0, 0, 0);
+      const todayUTCString = todayUTC.toISOString();
+
       const existingNotifications = await db
-        .select()
+        .select({
+          id: notifications.id,
+          createdAt: notifications.createdAt,
+        })
         .from(notifications)
         .where(
           and(
@@ -67,27 +75,23 @@ export async function GET(request: Request) {
           )
         );
 
-      // Allow up to 3 reminders (one per day for 3 days)
-      if (existingNotifications.length >= 3) {
-        continue; // skip this task, already sent 3 reminders
+      if (
+        existingNotifications.length >=
+        NOTIFICATION_CONFIG.CRON.MAX_REMINDER_NOTIFICATIONS
+      ) {
+        continue;
       }
 
-      // Check if we've already sent a reminder today (prevent duplicate reminders on same day)
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
       const hasReminderToday = existingNotifications.some((notif) => {
-        const notifDate = new Date(notif.createdAt);
-        notifDate.setHours(0, 0, 0, 0);
-        return notifDate.getTime() === today.getTime();
+        return notif.createdAt >= todayUTCString;
       });
 
       if (hasReminderToday) {
-        continue; // skip this task, already sent reminder today
+        continue;
       }
 
       const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
-      // Create notification
       await notifyFewDaysToOverDue({
         userId: task.assignedTo ?? "",
         taskId: task.taskId,
@@ -97,7 +101,6 @@ export async function GET(request: Request) {
         dueDate: task.dueDate ?? "",
       });
 
-      // Send email with error handling
       try {
         await sendEmail({
           to: task.assignedToEmail ?? "",
@@ -114,14 +117,12 @@ export async function GET(request: Request) {
           `Failed to send reminder email for task ${task.taskId}:`,
           emailError
         );
-        // Email failure shouldn't prevent notification from being created
       }
     } catch (error) {
       console.error(
         `Failed to process reminder for task ${task.taskId}:`,
         error
       );
-      // Continue processing other tasks
     }
   }
 

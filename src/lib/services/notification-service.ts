@@ -6,6 +6,34 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import getUserServer from "@/utils/get-user-server";
 import { NotificationEntityType } from "@/constants/notification-entity-type";
+import { NOTIFICATION_CONFIG } from "@/config/notification-config";
+
+function isValidEntityType(value: unknown): value is NotificationEntityType {
+  return (
+    typeof value === "string" &&
+    Object.values(NotificationEntityType).includes(
+      value as NotificationEntityType
+    )
+  );
+}
+
+function isValidMetadata(
+  value: unknown
+): value is Record<string, unknown> | null {
+  return value === null || (typeof value === "object" && !Array.isArray(value));
+}
+
+interface OperationError {
+  success: false;
+  error: string;
+}
+
+interface OperationSuccess<T> {
+  success: true;
+  data: T;
+}
+
+type OperationResult<T> = OperationSuccess<T> | OperationError;
 
 export interface CreateNotificationParams {
   userId: string;
@@ -39,12 +67,29 @@ export interface NotificationResponse {
 /**
  * Create a new notification
  * @param params - Notification parameters
- * @returns Created notification
+ * @returns Created notification or null on failure
  */
 export async function createNotification(
   params: CreateNotificationParams
 ): Promise<NotificationResponse | null> {
   try {
+    if (params.title.length > NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH) {
+      console.error(
+        `Title exceeds maximum length of ${NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH}`
+      );
+      return null;
+    }
+
+    if (
+      params.message &&
+      params.message.length > NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH
+    ) {
+      console.error(
+        `Message exceeds maximum length of ${NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH}`
+      );
+      return null;
+    }
+
     const [notification] = await db
       .insert(notifications)
       .values({
@@ -58,12 +103,29 @@ export async function createNotification(
       })
       .returning();
 
-    if (!notification) return null;
+    if (!notification) {
+      console.error("Failed to create notification: No data returned");
+      return null;
+    }
+
+    if (!isValidEntityType(notification.entityType)) {
+      console.error(
+        `Invalid entity type from database: ${notification.entityType}`,
+        "Expected:",
+        Object.values(NotificationEntityType)
+      );
+      return null;
+    }
+
+    if (!isValidMetadata(notification.metadata)) {
+      console.error("Invalid metadata from database:", notification.metadata);
+      return null;
+    }
 
     return {
       ...notification,
-      entityType: notification.entityType as NotificationEntityType,
-      metadata: notification.metadata as Record<string, unknown> | null,
+      entityType: notification.entityType,
+      metadata: notification.metadata,
     };
   } catch (error) {
     console.error("Failed to create notification:", error);
@@ -82,6 +144,26 @@ export async function createBulkNotifications(
   params: Omit<CreateNotificationParams, "userId">
 ): Promise<number> {
   try {
+    if (userIds.length > NOTIFICATION_CONFIG.VALIDATION.MAX_BULK_USERS) {
+      console.error(
+        `Bulk operation exceeds maximum of ${NOTIFICATION_CONFIG.VALIDATION.MAX_BULK_USERS} users`
+      );
+      return 0;
+    }
+
+    if (params.title.length > NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH) {
+      console.error(`Title exceeds maximum length`);
+      return 0;
+    }
+
+    if (
+      params.message &&
+      params.message.length > NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH
+    ) {
+      console.error(`Message exceeds maximum length`);
+      return 0;
+    }
+
     const notificationsToCreate = userIds.map((userId) => ({
       userId,
       entityType: params.entityType,
@@ -106,13 +188,13 @@ export async function createBulkNotifications(
 
 /**
  * Get notifications for the current user
- * @param limit - Number of notifications to fetch (default: 20)
- * @param offset - Offset for pagination (default: 0)
- * @param unreadOnly - Fetch only unread notifications (default: false)
+ * @param limit - Number of notifications to fetch
+ * @param offset - Offset for pagination
+ * @param unreadOnly - Fetch only unread notifications
  * @returns Array of notifications with actor information
  */
 export async function getUserNotifications(
-  limit: number = 20,
+  limit: number = NOTIFICATION_CONFIG.PAGINATION.DEFAULT_LIMIT,
   offset: number = 0,
   unreadOnly: boolean = false
 ): Promise<NotificationResponse[]> {
@@ -122,6 +204,8 @@ export async function getUserNotifications(
     if (!currentUser) {
       return [];
     }
+
+    const safeLimit = Math.min(limit, NOTIFICATION_CONFIG.PAGINATION.MAX_LIMIT);
 
     const conditions = [eq(notifications.userId, currentUser.id)];
     if (unreadOnly) {
@@ -148,29 +232,43 @@ export async function getUserNotifications(
       .leftJoin(user, eq(notifications.actorId, user.id))
       .where(and(...conditions))
       .orderBy(desc(notifications.createdAt))
-      .limit(limit)
+      .limit(safeLimit)
       .offset(offset);
 
-    return results.map((row) => ({
-      id: row.id,
-      userId: row.userId,
-      entityType: row.entityType as NotificationEntityType,
-      entityId: row.entityId,
-      actorId: row.actorId,
-      title: row.title,
-      message: row.message,
-      metadata: row.metadata as Record<string, unknown> | null,
-      isRead: row.isRead,
-      readAt: row.readAt,
-      createdAt: row.createdAt,
-      actor: row.actorId
-        ? {
-            id: row.actorId,
-            name: row.actorName,
-            image: row.actorImage,
-          }
-        : null,
-    }));
+    return results
+      .filter((row) => {
+        if (!isValidEntityType(row.entityType)) {
+          console.warn(
+            `Skipping notification ${row.id} with invalid entity type`
+          );
+          return false;
+        }
+        if (!isValidMetadata(row.metadata)) {
+          console.warn(`Skipping notification ${row.id} with invalid metadata`);
+          return false;
+        }
+        return true;
+      })
+      .map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        entityType: row.entityType as NotificationEntityType,
+        entityId: row.entityId,
+        actorId: row.actorId,
+        title: row.title,
+        message: row.message,
+        metadata: row.metadata as Record<string, unknown> | null,
+        isRead: row.isRead,
+        readAt: row.readAt,
+        createdAt: row.createdAt,
+        actor: row.actorId
+          ? {
+              id: row.actorId,
+              name: row.actorName,
+              image: row.actorImage,
+            }
+          : null,
+      }));
   } catch (error) {
     console.error("Failed to fetch notifications:", error);
     return [];
