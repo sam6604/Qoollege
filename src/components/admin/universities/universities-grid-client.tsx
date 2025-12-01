@@ -60,7 +60,7 @@ interface AssigneeOption {
   checked: boolean;
 }
 
-interface StateOption {
+export interface StateOption {
   value: string;
   label: string;
   checked: boolean;
@@ -1084,7 +1084,12 @@ export default function UniversitiesGridClient({
           stateOptions={stateOptions}
           onSuccess={() => {
             router.refresh();
-            fetchUniversities();
+            fetchUniversities(
+              pagination.pageIndex,
+              pagination.pageSize,
+              debouncedSearchQuery,
+              sortBy
+            );
           }}
         />
       )}
