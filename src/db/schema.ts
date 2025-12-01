@@ -18,6 +18,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
+export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
+
+export const genderAllowed = pgEnum("gender_allowed", ["MALE", "FEMALE", "UNISEX"]);
+
+
 export const subscriptionStatus = pgEnum("subscription_status", [
   "active",
   "canceled",
@@ -867,6 +872,7 @@ export const universities = pgTable(
     website: varchar(),
     contactPhone: varchar("contact_phone"),
     contactEmail: varchar("contact_email"),
+    genderAllowed: genderAllowed("gender_allowed").notNull().default("UNISEX"),
     logoUrl: varchar("logo_url"),
     bannerImageUrl: varchar("banner_image_url"),
     latitude: doublePrecision(),
