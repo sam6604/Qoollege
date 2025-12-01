@@ -66,7 +66,7 @@ export async function GET(request: Request) {
           and(
             eq(notifications.entityType, NotificationEntityType.TASK_DUE_SOON),
             eq(notifications.entityId, task.taskId),
-            eq(notifications.userId, task.assignedTo ?? "")
+            eq(notifications.userId, task.assignedTo!)
           )
         );
 
@@ -91,7 +91,7 @@ export async function GET(request: Request) {
       if (notificationResult) {
         try {
           await sendEmail({
-            to: task.assignedToEmail ?? "",
+            to: task.assignedToEmail!,
             subject: `Reminder: Task "${task.title}" is due soon`,
             template: TaskReminderEmail({
               username: `${task.assignedToFirstName} ${task.assignedToLastName}`,

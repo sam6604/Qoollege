@@ -63,7 +63,7 @@ export async function GET() {
           and(
             eq(notifications.entityType, NotificationEntityType.TASK_OVERDUE),
             eq(notifications.entityId, task.taskId),
-            eq(notifications.userId, task.assignedTo ?? "")
+            eq(notifications.userId, task.assignedTo!)
           )
         )
         .limit(1);
@@ -86,7 +86,7 @@ export async function GET() {
       if (notificationResult) {
         try {
           await sendEmail({
-            to: task.assignedToEmail ?? "",
+            to: task.assignedToEmail!,
             subject: `Reminder: Task "${task.title}" is overdue`,
             template: OverdueTaskEmail({
               username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
