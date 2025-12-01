@@ -4,13 +4,18 @@ import { db } from "@/db/db";
 import { universities } from "@/db/schema";
 import { eq, sql, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import getUserServer from "@/utils/get-user-server";
+import getUserServer, {
+  getAdminUserServer,
+} from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { generateObject } from "ai";
 import { z } from "zod";
 import {
+  GeminiCircuitBreakerError,
   GeminiRateLimitError,
   getGoogleGenerativeAIClient,
+  noteGeminiFailure,
+  noteGeminiSuccess,
 } from "@/lib/ai/google";
 import { refetchUniversityDetails } from "./university-details";
 import { refetchUniversityPrograms } from "./programs";
@@ -183,6 +188,8 @@ If it's a duplicate, set isDuplicate to true, provide the EXACT matched universi
       },
     });
 
+    noteGeminiSuccess();
+
     if (!result.object) {
       console.error("Invalid AI response structure for duplicate check:", result);
       return {
@@ -255,8 +262,18 @@ If it's a duplicate, set isDuplicate to true, provide the EXACT matched universi
       reasoning: result.object.reasoning || null,
     };
   } catch (error) {
-    if (error instanceof GeminiRateLimitError) {
-      console.warn("Gemini rate limit hit during duplicate check:", error.message);
+    noteGeminiFailure();
+
+    if (error instanceof GeminiCircuitBreakerError) {
+      console.warn(
+        "Gemini circuit breaker open during duplicate check:",
+        error.message
+      );
+    } else if (error instanceof GeminiRateLimitError) {
+      console.warn(
+        "Gemini rate limit hit during duplicate check:",
+        error.message
+      );
     } else {
       console.error("Error checking duplicate with AI:", error);
     }
@@ -402,27 +419,9 @@ export async function createUniversity(
   request: CreateUniversityRequest
 ): Promise<CreateUniversityResponse> {
   const headersList = await headers();
-  const userData = await getUserServer(headersList);
+  const userData = await getAdminUserServer(headersList);
 
   if (!userData) {
-    return {
-      success: false,
-      error: "Unauthorized",
-    };
-  }
-
-  const normalizedRoles = Array.isArray(userData.roles)
-    ? userData.roles
-        .map((role: { role: string | null }) =>
-          typeof role.role === "string" ? role.role.trim().toUpperCase() : null
-        )
-        .filter((role): role is string => Boolean(role))
-    : [];
-
-  const hasAdminAccess =
-    normalizedRoles.includes("STAFF") || normalizedRoles.includes("SUPERUSER");
-
-  if (!hasAdminAccess) {
     return {
       success: false,
       error: "Not authorized to create universities",

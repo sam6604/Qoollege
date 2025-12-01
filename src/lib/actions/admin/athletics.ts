@@ -134,6 +134,8 @@ export async function refetchUniversityAthletics(
     };
   }
 
+  const safeUniversityId = parsedUniversityId.data;
+
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -162,7 +164,7 @@ export async function refetchUniversityAthletics(
     const [university] = await db
       .select({ website: universities.website })
       .from(universities)
-      .where(eq(universities.id, universityId))
+      .where(eq(universities.id, safeUniversityId))
       .limit(1);
     
     const universityWebsite = university?.website ? `\n\nUniversity website: ${university.website}\nIMPORTANT: Visit this official website directly to find athletic programs.` : "";
@@ -285,14 +287,52 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log(`AI found ${aiAthletics.length} athletics`);
 
-    // Fetch existing athletics to track deletions
-    const existingAthletics = await db
-      .select()
-      .from(athletics)
-      .where(eq(athletics.universityId, universityId));
+    // Fetch existing athletics and replace with new data inside a transaction
+    let existingAthletics: Array<{
+      id: string;
+      title: string | null;
+    }> = [];
 
-    // Delete all existing athletics for this university
-    await db.delete(athletics).where(eq(athletics.universityId, universityId));
+    const insertedAthletics: Array<{
+      id: string;
+      title: string | null;
+      gender: string | null;
+      division: string | null;
+    }> = [];
+
+    await db.transaction(async (tx) => {
+      existingAthletics = await tx
+        .select({
+          id: athletics.id,
+          title: athletics.title,
+        })
+        .from(athletics)
+        .where(eq(athletics.universityId, safeUniversityId));
+
+      await tx.delete(athletics).where(eq(athletics.universityId, safeUniversityId));
+
+      for (const aiAthletic of aiAthletics) {
+        const athleticId = crypto.randomUUID();
+
+        const [insertedAthletic] = await tx
+          .insert(athletics)
+          .values({
+            id: athleticId,
+            universityId: safeUniversityId,
+            title: aiAthletic.title,
+            gender: aiAthletic.gender,
+            division: aiAthletic.division,
+          })
+          .returning({
+            id: athletics.id,
+            title: athletics.title,
+            gender: athletics.gender,
+            division: athletics.division,
+          });
+
+        insertedAthletics.push(insertedAthletic);
+      }
+    });
 
     // Track deletions in history
     const historyEntries: Array<{
@@ -304,7 +344,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       entityId: string;
       metadata: Record<string, any>;
     }> = existingAthletics.map((athletic) => ({
-      universityId,
+      universityId: safeUniversityId,
       userId: userData.id,
       changeType: "ATHLETICS_DELETE" as const,
       entityType: "ATHLETICS" as const,
@@ -318,38 +358,21 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       },
     }));
 
-    // Insert new athletics
-    const insertedAthletics = [];
-    for (const aiAthletic of aiAthletics) {
-      const athleticId = crypto.randomUUID();
-      
-      const [insertedAthletic] = await db
-        .insert(athletics)
-        .values({
-          id: athleticId,
-          universityId: universityId,
-          title: aiAthletic.title,
-          gender: aiAthletic.gender,
-          division: aiAthletic.division,
-        })
-        .returning();
-
-      insertedAthletics.push(insertedAthletic);
-
-      // Track addition in history
+    // Track additions in history
+    for (const inserted of insertedAthletics) {
       historyEntries.push({
-        universityId,
+        universityId: safeUniversityId,
         userId: userData.id,
         changeType: "ATHLETICS_ADD" as const,
         entityType: "ATHLETICS" as const,
         fieldChanges: {
-          title: { old: null, new: aiAthletic.title },
-          gender: { old: null, new: aiAthletic.gender },
-          division: { old: null, new: aiAthletic.division },
+          title: { old: null, new: inserted.title },
+          gender: { old: null, new: inserted.gender },
+          division: { old: null, new: inserted.division },
         },
-        entityId: athleticId,
-        metadata: { 
-          title: aiAthletic.title,
+        entityId: inserted.id,
+        metadata: {
+          title: inserted.title,
           source: "AI_REFETCH",
         },
       });
@@ -361,7 +384,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     }
 
     // Revalidate paths
-    revalidatePath(`/admin/universities/${universityId}`);
+    revalidatePath(`/admin/universities/${safeUniversityId}`);
     revalidatePath("/admin/universities");
 
     return {
