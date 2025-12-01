@@ -335,8 +335,19 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
         const searchParts = searchTerm.split(/\s+/);
 
         // For each word, add a condition (matching Python's logic)
+        // include public tags search - match if name OR tags contain the search term
         searchParts.forEach((part) => {
-          conditions.push(ilike(universities.name, `%${part}%`));
+          const nameCondition = ilike(universities.name, `%${part}%`);
+
+          // Check if the search term exists in the public_tags JSONB array
+          // Using JSONB operator to check if any tag contains the search term (case-insensitive)
+          const tagCondition = sql`EXISTS (
+            SELECT 1 FROM jsonb_array_elements_text(${universities.publicTags}) AS tag
+            WHERE LOWER(tag) LIKE LOWER(${`%${part}%`})
+          )`;
+
+          // Match if either name OR tags contain the search term
+          conditions.push(or(nameCondition, tagCondition));
         });
       }
 
