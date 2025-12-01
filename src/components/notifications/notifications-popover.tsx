@@ -32,12 +32,12 @@ dayjs.extend(timezone);
 
 interface NotificationsPopoverProps {
   initialUnreadCount?: number;
-  pollingInterval?: number; // milliseconds, default 30000 (30 seconds)
+  pollingInterval?: number; // milliseconds, default 60000 (60 seconds with exponential backoff)
 }
 
 export function NotificationsPopover({
   initialUnreadCount = 0,
-  pollingInterval = 30000,
+  pollingInterval = 60000, // Increased from 30s to 60s
 }: NotificationsPopoverProps) {
   const [notifications, setNotifications] = useState<NotificationResponse[]>(
     []
@@ -46,6 +46,7 @@ export function NotificationsPopover({
   const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(false);
+  const [currentInterval, setCurrentInterval] = useState(pollingInterval);
 
   const fetchNotifications = useCallback(async () => {
     setIsFetching(true);
@@ -56,13 +57,24 @@ export function NotificationsPopover({
       ]);
       setNotifications(notifs);
       // Only count notifications that are actually displayed and unread
-      setUnreadCount(notifs.filter((n) => !n.isRead).length);
+      const newUnreadCount = notifs.filter((n) => !n.isRead).length;
+      const hadNewNotifications = newUnreadCount > unreadCount;
+
+      setUnreadCount(newUnreadCount);
+
+      // Reset to base interval if new notifications arrived, otherwise increase
+      if (hadNewNotifications) {
+        setCurrentInterval(pollingInterval);
+      } else {
+        // Exponential backoff: increase interval up to 5 minutes
+        setCurrentInterval((prev) => Math.min(prev * 1.5, 300000));
+      }
     } catch (error) {
       console.error("Failed to fetch notifications:", error);
     } finally {
       setIsFetching(false);
     }
-  }, []);
+  }, [pollingInterval, unreadCount]);
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
@@ -123,14 +135,24 @@ export function NotificationsPopover({
     }
   }, [isOpen, fetchNotifications]);
 
-  // Poll for new notifications
+  // Poll for new notifications with exponential backoff
   useEffect(() => {
     const interval = setInterval(() => {
-      getUnreadNotificationCount().then(setUnreadCount).catch(console.error);
-    }, pollingInterval);
+      getUnreadNotificationCount()
+        .then((count) => {
+          const hadNewNotifications = count > unreadCount;
+          setUnreadCount(count);
+
+          // Reset interval if new notifications arrived
+          if (hadNewNotifications) {
+            setCurrentInterval(pollingInterval);
+          }
+        })
+        .catch(console.error);
+    }, currentInterval);
 
     return () => clearInterval(interval);
-  }, [pollingInterval]);
+  }, [currentInterval, pollingInterval, unreadCount]);
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>

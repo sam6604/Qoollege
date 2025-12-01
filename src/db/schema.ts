@@ -18,9 +18,11 @@ import {
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
-export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
-
-
+export const subscriptionStatus = pgEnum("subscription_status", [
+  "active",
+  "canceled",
+  "inactive",
+]);
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
@@ -621,6 +623,12 @@ export const tasks = pgTable(
     index("ix_tasks_type_id").using(
       "btree",
       table.typeId.asc().nullsLast().op("uuid_ops")
+    ),
+    // Composite index for cron job queries (due_date + status)
+    index("idx_tasks_due_status").using(
+      "btree",
+      table.dueDate.asc().nullsLast().op("timestamp_ops"),
+      table.status.asc().nullsLast().op("text_ops")
     ),
     foreignKey({
       columns: [table.assignedBy],
