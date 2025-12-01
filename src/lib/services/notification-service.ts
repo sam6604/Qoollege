@@ -58,7 +58,13 @@ export async function createNotification(
       })
       .returning();
 
-    return notification as NotificationResponse;
+    if (!notification) return null;
+
+    return {
+      ...notification,
+      entityType: notification.entityType as NotificationEntityType,
+      metadata: notification.metadata as Record<string, unknown> | null,
+    };
   } catch (error) {
     console.error("Failed to create notification:", error);
     return null;

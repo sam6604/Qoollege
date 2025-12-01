@@ -1,5 +1,5 @@
 import { db } from "@/db/db";
-import { tasks, user } from "@/db/schema";
+import { tasks, user, notifications } from "@/db/schema";
 import TaskReminderEmail from "@/emails/task-reminder";
 import { sendEmail } from "@/lib/email";
 import { notifyFewDaysToOverDue } from "@/lib/services/notifications/task-notifications";
@@ -7,6 +7,7 @@ import { and, lt, gt, not, isNull, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { headers } from "next/headers";
 import { env } from "@/env";
+import { NotificationEntityType } from "@/constants/notification-entity-type";
 
 export async function GET(request: Request) {
   const headersList = await headers();
@@ -54,6 +55,36 @@ export async function GET(request: Request) {
 
   for (const task of almostDueTasks) {
     try {
+      // Check how many reminders we've already sent for this task to this user
+      const existingNotifications = await db
+        .select()
+        .from(notifications)
+        .where(
+          and(
+            eq(notifications.entityType, NotificationEntityType.TASK_DUE_SOON),
+            eq(notifications.entityId, task.taskId),
+            eq(notifications.userId, task.assignedTo ?? "")
+          )
+        );
+
+      // Allow up to 3 reminders (one per day for 3 days)
+      if (existingNotifications.length >= 3) {
+        continue; // skip this task, already sent 3 reminders
+      }
+
+      // Check if we've already sent a reminder today (prevent duplicate reminders on same day)
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const hasReminderToday = existingNotifications.some((notif) => {
+        const notifDate = new Date(notif.createdAt);
+        notifDate.setHours(0, 0, 0, 0);
+        return notifDate.getTime() === today.getTime();
+      });
+
+      if (hasReminderToday) {
+        continue; // skip this task, already sent reminder today
+      }
+
       const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
       // Create notification
