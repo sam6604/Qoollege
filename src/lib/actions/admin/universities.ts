@@ -394,18 +394,19 @@ export async function getUniversitiesGrid({
       conditions.push(eq(universities.universityGroup, universityGroup.trim()));
     }
 
-    // Internal tags filter - filter by selected tags
+    // Internal tags filter - use PostgreSQL's ?& operator for better performance
+    // The ?& operator checks if JSONB array contains ALL specified elements
     if (internalTags && internalTags.trim()) {
       const tagsList = internalTags.split(",").map((t) => t.trim());
 
-      // For each selected tag, add a condition that checks if it exists in the internal_tags array
-      tagsList.forEach((tag) => {
-        const tagCondition = sql`EXISTS (
-          SELECT 1 FROM jsonb_array_elements_text(${universities.internalTags}) AS internal_tag
-          WHERE internal_tag = ${tag}
-        )`;
-        conditions.push(tagCondition);
-      });
+      // Use ?& operator: much faster than multiple EXISTS queries
+      // Requires GIN index on internal_tags for optimal performance
+      conditions.push(
+        sql`${universities.internalTags} ?& ARRAY[${sql.join(
+          tagsList.map((tag) => sql`${tag}`),
+          sql`, `
+        )}]`
+      );
     }
 
     // Build query
