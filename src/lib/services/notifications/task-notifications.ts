@@ -28,10 +28,10 @@ export async function notifyTaskOverDue(params: {
 
   const title = `Task overdue: ${taskTitle}`;
   const message = selfAssigned
-    ? `You’ve got a self-assigned task "${taskTitle}" that was due on ${formattedDueDate}.`
+    ? `You've got a self-assigned task "${taskTitle}" that was due on ${formattedDueDate}.`
     : `${assignedByName} assigned you "${taskTitle}", which was due on ${formattedDueDate}.`;
 
-  return await createNotification({
+  const result = await createNotification({
     userId,
     entityType: NotificationEntityType.TASK_OVERDUE,
     entityId: taskId,
@@ -44,6 +44,8 @@ export async function notifyTaskOverDue(params: {
       dueDate,
     },
   });
+
+  return result.success ? result.data : null;
 }
 
 export async function notifyFewDaysToOverDue(params: {
@@ -66,10 +68,10 @@ export async function notifyFewDaysToOverDue(params: {
 
   const title = `Task due soon: ${taskTitle}`;
   const message = selfAssigned
-    ? `You’ve got a self-assigned task "${taskTitle}" due on ${formattedDueDate}.`
+    ? `You've got a self-assigned task "${taskTitle}" due on ${formattedDueDate}.`
     : `${assignedByName} assigned you "${taskTitle}", which is due on ${formattedDueDate}.`;
 
-  return await createNotification({
+  const result = await createNotification({
     userId,
     entityType: NotificationEntityType.TASK_DUE_SOON,
     entityId: taskId,
@@ -82,4 +84,6 @@ export async function notifyFewDaysToOverDue(params: {
       dueDate,
     },
   });
+
+  return result.success ? result.data : null;
 }

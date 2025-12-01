@@ -23,17 +23,8 @@ function isValidMetadata(
   return value === null || (typeof value === "object" && !Array.isArray(value));
 }
 
-interface OperationError {
-  success: false;
-  error: string;
-}
-
-interface OperationSuccess<T> {
-  success: true;
-  data: T;
-}
-
-type OperationResult<T> = OperationSuccess<T> | OperationError;
+// Standardized result pattern for all operations
+type Result<T> = { success: true; data: T } | { success: false; error: string };
 
 export interface CreateNotificationParams {
   userId: string;
@@ -67,27 +58,27 @@ export interface NotificationResponse {
 /**
  * Create a new notification
  * @param params - Notification parameters
- * @returns Created notification or null on failure
+ * @returns Result with created notification or error
  */
 export async function createNotification(
   params: CreateNotificationParams
-): Promise<NotificationResponse | null> {
+): Promise<Result<NotificationResponse>> {
   try {
     if (params.title.length > NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH) {
-      console.error(
-        `Title exceeds maximum length of ${NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH}`
-      );
-      return null;
+      return {
+        success: false,
+        error: `Title exceeds maximum length of ${NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH}`,
+      };
     }
 
     if (
       params.message &&
       params.message.length > NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH
     ) {
-      console.error(
-        `Message exceeds maximum length of ${NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH}`
-      );
-      return null;
+      return {
+        success: false,
+        error: `Message exceeds maximum length of ${NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH}`,
+      };
     }
 
     const [notification] = await db
@@ -104,39 +95,48 @@ export async function createNotification(
       .returning();
 
     if (!notification) {
-      console.error("Failed to create notification: No data returned");
-      return null;
+      return {
+        success: false,
+        error: "Failed to create notification: No data returned",
+      };
     }
 
     if (!isValidEntityType(notification.entityType)) {
-      console.error(
-        `Invalid entity type from database: ${notification.entityType}`,
-        "Expected:",
-        Object.values(NotificationEntityType)
-      );
-      return null;
+      return {
+        success: false,
+        error: `Invalid entity type from database: ${notification.entityType}`,
+      };
     }
 
     if (!isValidMetadata(notification.metadata)) {
-      console.error("Invalid metadata from database:", notification.metadata);
-      return null;
+      return {
+        success: false,
+        error: "Invalid metadata from database",
+      };
     }
 
     return {
-      ...notification,
-      entityType: notification.entityType,
-      metadata: notification.metadata,
+      success: true,
+      data: {
+        ...notification,
+        entityType: notification.entityType,
+        metadata: notification.metadata,
+      },
     };
   } catch (error) {
     if (
       error instanceof Error &&
       error.message.includes("unique_notification_per_entity_user")
     ) {
-      console.warn("Duplicate notification prevented by unique constraint");
-      return null;
+      return {
+        success: false,
+        error: "Duplicate notification prevented by unique constraint",
+      };
     }
-    console.error("Failed to create notification:", error);
-    return null;
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error occurred",
+    };
   }
 }
 
@@ -144,31 +144,35 @@ export async function createNotification(
  * Create notifications for multiple users
  * @param userIds - Array of user IDs
  * @param params - Base notification parameters (without userId)
- * @returns Number of notifications created
+ * @returns Result with number of notifications created
  */
 export async function createBulkNotifications(
   userIds: string[],
   params: Omit<CreateNotificationParams, "userId">
-): Promise<number> {
+): Promise<Result<number>> {
   try {
     if (userIds.length > NOTIFICATION_CONFIG.VALIDATION.MAX_BULK_USERS) {
-      console.error(
-        `Bulk operation exceeds maximum of ${NOTIFICATION_CONFIG.VALIDATION.MAX_BULK_USERS} users`
-      );
-      return 0;
+      return {
+        success: false,
+        error: `Bulk operation exceeds maximum of ${NOTIFICATION_CONFIG.VALIDATION.MAX_BULK_USERS} users`,
+      };
     }
 
     if (params.title.length > NOTIFICATION_CONFIG.VALIDATION.MAX_TITLE_LENGTH) {
-      console.error(`Title exceeds maximum length`);
-      return 0;
+      return {
+        success: false,
+        error: "Title exceeds maximum length",
+      };
     }
 
     if (
       params.message &&
       params.message.length > NOTIFICATION_CONFIG.VALIDATION.MAX_MESSAGE_LENGTH
     ) {
-      console.error(`Message exceeds maximum length`);
-      return 0;
+      return {
+        success: false,
+        error: "Message exceeds maximum length",
+      };
     }
 
     const notificationsToCreate = userIds.map((userId) => ({
@@ -186,10 +190,18 @@ export async function createBulkNotifications(
       .values(notificationsToCreate)
       .returning();
 
-    return created.length;
+    return {
+      success: true,
+      data: created.length,
+    };
   } catch (error) {
-    console.error("Failed to create bulk notifications:", error);
-    return 0;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to create bulk notifications",
+    };
   }
 }
 
@@ -198,18 +210,21 @@ export async function createBulkNotifications(
  * @param limit - Number of notifications to fetch
  * @param offset - Offset for pagination
  * @param unreadOnly - Fetch only unread notifications
- * @returns Array of notifications with actor information
+ * @returns Result with array of notifications with actor information
  */
 export async function getUserNotifications(
   limit: number = NOTIFICATION_CONFIG.PAGINATION.DEFAULT_LIMIT,
   offset: number = 0,
   unreadOnly: boolean = false
-): Promise<NotificationResponse[]> {
+): Promise<Result<NotificationResponse[]>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     if (!currentUser) {
-      return [];
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
     }
 
     const safeLimit = Math.min(limit, NOTIFICATION_CONFIG.PAGINATION.MAX_LIMIT);
@@ -242,7 +257,7 @@ export async function getUserNotifications(
       .limit(safeLimit)
       .offset(offset);
 
-    return results
+    const validResults = results
       .filter((row) => {
         if (!isValidEntityType(row.entityType)) {
           console.warn(
@@ -259,11 +274,13 @@ export async function getUserNotifications(
       .map((row) => ({
         id: row.id,
         userId: row.userId,
+        // Safe cast - validated by filter above
         entityType: row.entityType as NotificationEntityType,
         entityId: row.entityId,
         actorId: row.actorId,
         title: row.title,
         message: row.message,
+        // Safe cast - validated by filter above
         metadata: row.metadata as Record<string, unknown> | null,
         isRead: row.isRead,
         readAt: row.readAt,
@@ -276,22 +293,35 @@ export async function getUserNotifications(
             }
           : null,
       }));
+
+    return {
+      success: true,
+      data: validResults,
+    };
   } catch (error) {
-    console.error("Failed to fetch notifications:", error);
-    return [];
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to fetch notifications",
+    };
   }
 }
 
 /**
  * Get unread notification count for the current user
- * @returns Number of unread notifications
+ * @returns Result with number of unread notifications
  */
-export async function getUnreadNotificationCount(): Promise<number> {
+export async function getUnreadNotificationCount(): Promise<Result<number>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     if (!currentUser) {
-      return 0;
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
     }
 
     const [result] = await db
@@ -304,26 +334,35 @@ export async function getUnreadNotificationCount(): Promise<number> {
         )
       );
 
-    return result?.count ?? 0;
+    return {
+      success: true,
+      data: result?.count ?? 0,
+    };
   } catch (error) {
-    console.error("Failed to fetch unread count:", error);
-    return 0;
+    return {
+      success: false,
+      error:
+        error instanceof Error ? error.message : "Failed to fetch unread count",
+    };
   }
 }
 
 /**
  * Mark a notification as read
  * @param notificationId - Notification ID
- * @returns Success status
+ * @returns Result with success status
  */
 export async function markNotificationAsRead(
   notificationId: string
-): Promise<boolean> {
+): Promise<Result<boolean>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     if (!currentUser) {
-      return false;
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
     }
 
     const [updated] = await db
@@ -340,23 +379,41 @@ export async function markNotificationAsRead(
       )
       .returning();
 
-    return !!updated;
+    if (!updated) {
+      return {
+        success: false,
+        error: "Notification not found or already updated",
+      };
+    }
+
+    return {
+      success: true,
+      data: true,
+    };
   } catch (error) {
-    console.error("Failed to mark notification as read:", error);
-    return false;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to mark notification as read",
+    };
   }
 }
 
 /**
  * Mark all notifications as read for the current user
- * @returns Number of notifications marked as read
+ * @returns Result with number of notifications marked as read
  */
-export async function markAllNotificationsAsRead(): Promise<number> {
+export async function markAllNotificationsAsRead(): Promise<Result<number>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     if (!currentUser) {
-      return 0;
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
     }
 
     const updated = await db
@@ -373,26 +430,37 @@ export async function markAllNotificationsAsRead(): Promise<number> {
       )
       .returning();
 
-    return updated.length;
+    return {
+      success: true,
+      data: updated.length,
+    };
   } catch (error) {
-    console.error("Failed to mark all notifications as read:", error);
-    return 0;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to mark all notifications as read",
+    };
   }
 }
 
 /**
  * Delete a notification
  * @param notificationId - Notification ID
- * @returns Success status
+ * @returns Result with success status
  */
 export async function deleteNotification(
   notificationId: string
-): Promise<boolean> {
+): Promise<Result<boolean>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     if (!currentUser) {
-      return false;
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
     }
 
     const [deleted] = await db
@@ -405,23 +473,41 @@ export async function deleteNotification(
       )
       .returning();
 
-    return !!deleted;
+    if (!deleted) {
+      return {
+        success: false,
+        error: "Notification not found",
+      };
+    }
+
+    return {
+      success: true,
+      data: true,
+    };
   } catch (error) {
-    console.error("Failed to delete notification:", error);
-    return false;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to delete notification",
+    };
   }
 }
 
 /**
  * Delete all read notifications for the current user
- * @returns Number of notifications deleted
+ * @returns Result with number of notifications deleted
  */
-export async function deleteReadNotifications(): Promise<number> {
+export async function deleteReadNotifications(): Promise<Result<number>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
     if (!currentUser) {
-      return 0;
+      return {
+        success: false,
+        error: "User not authenticated",
+      };
     }
 
     const deleted = await db
@@ -434,9 +520,17 @@ export async function deleteReadNotifications(): Promise<number> {
       )
       .returning();
 
-    return deleted.length;
+    return {
+      success: true,
+      data: deleted.length,
+    };
   } catch (error) {
-    console.error("Failed to delete read notifications:", error);
-    return 0;
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Failed to delete read notifications",
+    };
   }
 }
