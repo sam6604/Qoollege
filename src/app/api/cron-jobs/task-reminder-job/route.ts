@@ -57,14 +57,9 @@ export async function GET(request: Request) {
 
   for (const task of almostDueTasks) {
     try {
-      const todayUTC = new Date();
-      todayUTC.setUTCHours(0, 0, 0, 0);
-      const todayUTCString = todayUTC.toISOString();
-
       const existingNotifications = await db
         .select({
           id: notifications.id,
-          createdAt: notifications.createdAt,
         })
         .from(notifications)
         .where(
@@ -79,14 +74,6 @@ export async function GET(request: Request) {
         existingNotifications.length >=
         NOTIFICATION_CONFIG.CRON.MAX_REMINDER_NOTIFICATIONS
       ) {
-        continue;
-      }
-
-      const hasReminderToday = existingNotifications.some((notif) => {
-        return notif.createdAt >= todayUTCString;
-      });
-
-      if (hasReminderToday) {
         continue;
       }
 

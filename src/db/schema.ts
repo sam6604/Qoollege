@@ -15,16 +15,21 @@ import {
   jsonb,
   primaryKey,
   pgEnum,
+  date,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+
+export const subscriptionStatus = pgEnum("subscription_status", [
+  "active",
+  "canceled",
+  "inactive",
+]);
 
 export const genderAllowed = pgEnum("gender_allowed", [
   "MALE",
   "FEMALE",
   "UNISEX",
 ]);
-
-
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
@@ -697,7 +702,6 @@ export const user = pgTable(
     totalSpent: doublePrecision("total_spent"),
     isAffiliate: boolean("is_affiliate").default(false),
     metadata: jsonb("metadata"),
-
   },
   (table) => [
     uniqueIndex("ix_user_email").using(
@@ -1367,6 +1371,9 @@ export const notifications = pgTable(
     createdAt: timestamp("created_at", { mode: "string" })
       .defaultNow()
       .notNull(),
+    createdAtDay: date("created_at_day").generatedAlwaysAs(
+      sql`DATE_TRUNC('day', created_at)::date`
+    ),
   },
   (table) => [
     index("idx_notifications_user_id").on(table.userId),
@@ -1374,5 +1381,11 @@ export const notifications = pgTable(
     index("idx_notifications_is_read").on(table.isRead),
     index("idx_notifications_user_read").on(table.userId, table.isRead),
     index("idx_notifications_created_at").on(table.createdAt.desc()),
+    unique("unique_notification_per_entity_user").on(
+      table.entityType,
+      table.entityId,
+      table.userId,
+      table.createdAtDay
+    ),
   ]
 );

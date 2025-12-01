@@ -128,6 +128,13 @@ export async function createNotification(
       metadata: notification.metadata,
     };
   } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message.includes("unique_notification_per_entity_user")
+    ) {
+      console.warn("Duplicate notification prevented by unique constraint");
+      return null;
+    }
     console.error("Failed to create notification:", error);
     return null;
   }
