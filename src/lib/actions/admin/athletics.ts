@@ -4,7 +4,9 @@ import { db } from "@/db/db";
 import { athletics, universities } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import getUserServer from "@/utils/get-user-server";
+import getUserServer, {
+  getAdminUserServer,
+} from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
 import { generateObject } from "ai";
@@ -137,21 +139,9 @@ export async function refetchUniversityAthletics(
   const safeUniversityId = parsedUniversityId.data;
 
   const headersList = await headers();
-  const userData = await getUserServer(headersList);
+  const userData = await getAdminUserServer(headersList);
 
   if (!userData) {
-    return {
-      success: false,
-      totalInserted: 0,
-      error: "Unauthorized",
-    };
-  }
-
-  const roles = Array.isArray(userData.roles)
-    ? userData.roles.map((role: { role: string }) => role.role)
-    : [];
-
-  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
     return {
       success: false,
       totalInserted: 0,

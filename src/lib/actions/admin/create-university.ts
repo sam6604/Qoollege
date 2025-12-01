@@ -23,6 +23,59 @@ import { refetchUniversityAthletics } from "./athletics";
 import { refetchUniversityExtracurriculars } from "./extracurriculars";
 import { refetchCostPerCreditPricing, refetchFlatFeePricing } from "./pricing";
 
+const US_STATE_CODES = [
+  "AL",
+  "AK",
+  "AZ",
+  "AR",
+  "CA",
+  "CO",
+  "CT",
+  "DE",
+  "FL",
+  "GA",
+  "HI",
+  "ID",
+  "IL",
+  "IN",
+  "IA",
+  "KS",
+  "KY",
+  "LA",
+  "ME",
+  "MD",
+  "MA",
+  "MI",
+  "MN",
+  "MS",
+  "MO",
+  "MT",
+  "NE",
+  "NV",
+  "NH",
+  "NJ",
+  "NM",
+  "NY",
+  "NC",
+  "ND",
+  "OH",
+  "OK",
+  "OR",
+  "PA",
+  "RI",
+  "SC",
+  "SD",
+  "TN",
+  "TX",
+  "UT",
+  "VT",
+  "VA",
+  "WA",
+  "WV",
+  "WI",
+  "WY",
+] as const;
+
 // Schema for AI duplicate detection response
 const DuplicateCheckSchema = z.object({
   isDuplicate: z.boolean(),
@@ -37,6 +90,23 @@ export interface CreateUniversityRequest {
   state: string; // State abbreviation (e.g., "CA", "NY")
   overwrite?: boolean; // If true, create even if duplicate detected
 }
+
+const CreateUniversityInputSchema = z.object({
+  collegeName: z
+    .string()
+    .min(3, "College name must be at least 3 characters")
+    .max(200, "College name must be at most 200 characters")
+    .trim(),
+  state: z
+    .string()
+    .trim()
+    .transform((value) => value.toUpperCase())
+    .refine(
+      (value) => US_STATE_CODES.includes(value as (typeof US_STATE_CODES)[number]),
+      "State must be a valid US state abbreviation"
+    ),
+  overwrite: z.boolean().optional().default(false),
+});
 
 export interface DuplicateCheckResult {
   isDuplicate: boolean;
@@ -105,6 +175,12 @@ function repairJSON(jsonString: string): string {
   }
   
   return cleaned;
+}
+
+function sanitizeCollegeName(name: string): string {
+  // Remove any HTML tags and collapse whitespace
+  const withoutTags = name.replace(/<[^>]*>/g, "");
+  return withoutTags.replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -428,32 +504,27 @@ export async function createUniversity(
     };
   }
 
-  const { collegeName, state, overwrite = false } = request;
-  const trimmedCollegeName = collegeName?.trim();
-  const trimmedState = state?.trim();
+  const parsedInput = CreateUniversityInputSchema.safeParse(request);
 
-  if (!trimmedCollegeName || trimmedCollegeName.length < 3) {
+  if (!parsedInput.success) {
+    const firstError = parsedInput.error.errors[0];
     return {
       success: false,
-      error: "College name must be at least 3 characters",
+      error: firstError?.message ?? "Invalid input",
     };
   }
 
-  if (!trimmedState || trimmedState.length === 0) {
-    return {
-      success: false,
-      error: "State is required",
-    };
-  }
+  const { collegeName, state, overwrite } = parsedInput.data;
+  const sanitizedCollegeName = sanitizeCollegeName(collegeName);
 
   try {
-    const stateUpper = trimmedState.toUpperCase();
+    const stateUpper = state;
     const existingUniversities = await getExistingUniversitiesForState(
-    stateUpper
+      stateUpper
     );
 
     // Exact-match duplicate check
-    const normalizedInputName = trimmedCollegeName.toLowerCase();
+    const normalizedInputName = sanitizedCollegeName.toLowerCase();
     const exactMatch = existingUniversities.find(
       (u) => u.name.toLowerCase() === normalizedInputName
     );
@@ -464,7 +535,7 @@ export async function createUniversity(
 
     // AI fuzzy duplicate check
     const duplicateCheck = await checkDuplicateWithAI(
-      trimmedCollegeName,
+      sanitizedCollegeName,
       stateUpper,
       existingUniversities
     );
@@ -479,14 +550,14 @@ export async function createUniversity(
 
     const universityId = await createMinimalUniversityRecord({
       userId: userData.id,
-      collegeName: trimmedCollegeName,
+      collegeName: sanitizedCollegeName,
       state: stateUpper,
     });
 
     const location = stateUpper;
     const summary = await fetchAndSummarizeUniversityData(
       universityId,
-      trimmedCollegeName,
+      sanitizedCollegeName,
       location
     );
 
@@ -496,7 +567,7 @@ export async function createUniversity(
     return {
       success: true,
       universityId,
-      universityName: trimmedCollegeName,
+      universityName: sanitizedCollegeName,
       summary,
     };
   } catch (error) {
