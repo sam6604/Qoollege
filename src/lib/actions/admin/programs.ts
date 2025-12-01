@@ -11,10 +11,12 @@ import { validateProgram } from "@/lib/utils/program-validation";
 import { getDefaultFlatFeePricing, getFlatFeePricingOverrides } from "./pricing";
 import { LEVEL_API_MAPPING, LEVEL_DESIGNATION_MAPPING } from "@/constants/degree-types";
 import { PricingType } from "@/types/pricing";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 
 // Schema for AI response validation with coercion for better error handling
 const ProgramSchema = z.object({
@@ -272,10 +274,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log("Fetching programs with AI for:", universityName, location);
 
-    // Initialize Google AI with API key
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     let aiPrograms;
     
@@ -327,6 +326,21 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       aiPrograms = result.object.programs;
       console.log(`Successfully parsed ${aiPrograms.length} programs`);
     } catch (parseError) {
+      if (parseError instanceof GeminiRateLimitError) {
+        console.warn(
+          "Gemini rate limit hit while refetching programs:",
+          parseError.message
+        );
+        return {
+          success: false,
+          totalInserted: 0,
+          validatedCount: 0,
+          invalidCount: 0,
+          error:
+            "AI service is temporarily rate limited. Please try refetching programs again in a minute.",
+        };
+      }
+
       console.error("[AI Parse Error]", parseError);
       
       // Log the raw text if available for debugging

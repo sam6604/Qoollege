@@ -10,7 +10,7 @@ import {
 import AdminUniversityTable from "@/components/admin/universities/universities-table";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import { Loader2, Users, ArrowUpDown } from "lucide-react";
+import { Loader2, Users, ArrowUpDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Select,
@@ -31,6 +31,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "react-hot-toast";
 import { AssignUserDialog } from "@/components/admin/universities/assign-user-dialog";
+import { AddUniversityDialog } from "@/components/admin/universities/add-university-dialog";
 import {
   getUniversitiesGrid,
   approveUniversities,
@@ -122,6 +123,7 @@ export default function UniversitiesGridClient({
   const [selectAll, setSelectAll] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [isAddUniversityDialogOpen, setIsAddUniversityDialogOpen] = useState(false);
   // Status filter state
   const [statusOptions, setStatusOptions] = useState<StatusOption[]>([
     { value: "draft", label: "Draft/In Progress", checked: false },
@@ -891,6 +893,14 @@ export default function UniversitiesGridClient({
             </Select>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              onClick={() => setIsAddUniversityDialogOpen(true)}
+              className="flex items-center gap-2"
+              variant="default"
+            >
+              <Plus className="h-4 w-4" />
+              Add University
+            </Button>
             {selectedCount > 0 && (
               <Button
                 onClick={() => setIsAssignDialogOpen(true)}
@@ -1065,6 +1075,17 @@ export default function UniversitiesGridClient({
           }}
           selectedCount={selectedCount}
           onAssignSuccess={handleAssignSuccess}
+        />
+      )}
+      {isAddUniversityDialogOpen && (
+        <AddUniversityDialog
+          isOpen={isAddUniversityDialogOpen}
+          onClose={() => setIsAddUniversityDialogOpen(false)}
+          stateOptions={stateOptions}
+          onSuccess={() => {
+            router.refresh();
+            fetchUniversities();
+          }}
         />
       )}
     </Card>

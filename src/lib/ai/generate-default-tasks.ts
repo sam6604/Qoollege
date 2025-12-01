@@ -1,22 +1,16 @@
 "use server";
 
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 
-// Validate API key at module load
-if (!env.GEMINI_API_KEY) {
-  throw new Error("GEMINI_API_KEY is not configured in environment variables");
-}
-
-const google = createGoogleGenerativeAI({
-  apiKey: env.GEMINI_API_KEY,
-});
-
+const google = getGoogleGenerativeAIClient();
 const model = google("gemini-2.0-flash-exp");
 
 // Constants
@@ -189,6 +183,14 @@ async function generateTasksWithRetry(
     });
     return result;
   } catch (error) {
+    if (error instanceof GeminiRateLimitError) {
+      console.warn(
+        `Gemini rate limit hit while generating tasks (attempt ${attempt}):`,
+        error.message
+      );
+      return null;
+    }
+
     if (attempt >= AI_RETRY_ATTEMPTS) {
       console.error(
         `AI generation failed after ${AI_RETRY_ATTEMPTS} attempts:`,
