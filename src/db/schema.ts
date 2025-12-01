@@ -23,6 +23,11 @@ export const subscriptionStatus = pgEnum("subscription_status", ["active", "canc
 export const genderAllowed = pgEnum("gender_allowed", ["MALE", "FEMALE", "UNISEX"]);
 
 
+export const subscriptionStatus = pgEnum("subscription_status", [
+  "active",
+  "canceled",
+  "inactive",
+]);
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
@@ -913,6 +918,8 @@ export const universities = pgTable(
     campusSetting: varchar("campus_setting"),
     isRigor: boolean("is_rigor").default(false).notNull(),
     universityGroup: varchar("university_group"),
+    publicTags: jsonb("public_tags").$type<string[]>(),
+    internalTags: jsonb("internal_tags").$type<string[]>(),
   },
   (table) => [
     index("ix_universities_name").using(
@@ -922,6 +929,12 @@ export const universities = pgTable(
     index("ix_universities_university_group").using(
       "btree",
       table.universityGroup.asc().nullsLast().op("text_ops")
+    ),
+    // GIN indexes for JSONB tag columns - optimizes tag filtering queries
+    index("idx_universities_public_tags_gin").using("gin", table.publicTags),
+    index("idx_universities_internal_tags_gin").using(
+      "gin",
+      table.internalTags
     ),
     foreignKey({
       columns: [table.approvedBy],

@@ -124,6 +124,8 @@ export default async function University({
       university?.academics?.cost_per_credit?.out_of_state || null,
     university_group: university?.university_group || null,
     is_rigor: university?.is_rigor || false,
+    public_tags: university?.public_tags || [],
+    internal_tags: university?.internal_tags || [],
   } as University;
 
   const universitySourceData: UniversityFieldSource[] = (

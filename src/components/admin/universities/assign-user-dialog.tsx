@@ -34,6 +34,7 @@ interface UniversityFilters {
   hasPrograms?: boolean;
   hasAthletics?: boolean;
   universityGroup?: string;
+  internalTags?: string;
 }
 
 interface AssignUserDialogProps {
@@ -90,7 +91,7 @@ export function AssignUserDialog({
     startTransition(async () => {
       try {
         let result;
-        
+
         if (selectAll && filters) {
           // Assign all universities matching filters
           result = await assignUniversitiesByFilter(filters, selectedUserId);
@@ -101,8 +102,13 @@ export function AssignUserDialog({
         }
 
         if (result.success) {
-          const count = selectAll && 'count' in result ? result.count : selectedUniversities.length;
-          toast.success(`${count} ${count === 1 ? 'college' : 'colleges'} assigned successfully`);
+          const count =
+            selectAll && "count" in result
+              ? result.count
+              : selectedUniversities.length;
+          toast.success(
+            `${count} ${count === 1 ? "college" : "colleges"} assigned successfully`
+          );
           onAssignSuccess();
           onClose();
         } else {
@@ -136,8 +142,12 @@ export function AssignUserDialog({
         <DialogHeader>
           <DialogTitle>Assign Colleges to User</DialogTitle>
           <DialogDescription>
-            Select a user to assign {selectedCount ?? selectedUniversities.length} selected{" "}
-            {(selectedCount ?? selectedUniversities.length) === 1 ? "college" : "colleges"} to.
+            Select a user to assign{" "}
+            {selectedCount ?? selectedUniversities.length} selected{" "}
+            {(selectedCount ?? selectedUniversities.length) === 1
+              ? "college"
+              : "colleges"}{" "}
+            to.
           </DialogDescription>
         </DialogHeader>
 

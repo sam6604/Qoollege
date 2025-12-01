@@ -551,7 +551,7 @@ export default function AdmissionsTab({
         </Card>
       </div>
 
-      <div className="flex justify-end">
+      <div className="flex justify-start">
         <Button
           onClick={onSave}
           disabled={

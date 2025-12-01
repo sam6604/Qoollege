@@ -143,6 +143,8 @@ function transformUniversityData(uni: TransformInput): UniversityDTO {
     programs: uni.programs || [],
     athletics: uni.athletics || [],
     extracurriculars: uni.extracurriculars || [],
+    public_tags: uni.publicTags || null,
+    internal_tags: uni.internalTags || null,
   };
 }
 
@@ -159,6 +161,37 @@ export async function getUniversityGroups(): Promise<string[]> {
     return result.map((r) => r.universityGroup).filter(Boolean) as string[];
   } catch (error) {
     console.error("Error fetching university groups:", error);
+    return [];
+  }
+}
+
+/**
+ * Get all unique internal tags from universities
+ * Uses PostgreSQL's JSONB functions to efficiently extract unique tags
+ * Note: jsonb_array_elements_text() doesn't have a direct Drizzle query builder equivalent,
+ * so we use Drizzle's sql template literal for this PostgreSQL-specific operation
+ */
+export async function getInternalTags(): Promise<string[]> {
+  try {
+    // Use Drizzle's query builder with sql`` for PostgreSQL-specific JSONB operations
+    const result = await db
+      .selectDistinct({
+        tag: sql<string>`jsonb_array_elements_text(${universities.internalTags})`.as(
+          "tag"
+        ),
+      })
+      .from(universities)
+      .where(
+        and(
+          sql`${universities.internalTags} IS NOT NULL`,
+          sql`jsonb_array_length(${universities.internalTags}) > 0`
+        )
+      )
+      .orderBy(sql`tag`);
+
+    return result.map((r) => r.tag);
+  } catch (error) {
+    console.error("Error fetching internal tags:", error);
     return [];
   }
 }
@@ -271,6 +304,7 @@ export async function getUniversitiesGrid({
   hasPrograms,
   hasAthletics,
   universityGroup,
+  internalTags,
   sortBy = "name",
   skip = 0,
   limit = 10,
@@ -282,6 +316,7 @@ export async function getUniversitiesGrid({
   hasPrograms?: boolean;
   hasAthletics?: boolean;
   universityGroup?: string;
+  internalTags?: string;
   sortBy?: "name" | "schoolSize" | "admissionRate";
   skip?: number;
   limit?: number;
@@ -308,9 +343,33 @@ export async function getUniversitiesGrid({
       conditions.push(eq(universities.status, "PUBLISHED"));
     }
 
-    // Name search
+    // Name search - includes name, public tags, and internal tags
+    // Split search into parts for multi-word support (same as user-facing search)
     if (universityName) {
-      conditions.push(ilike(universities.name, `%${universityName}%`));
+      const searchTerm = universityName.toLowerCase().trim();
+      const searchParts = searchTerm.split(/\s+/);
+
+      // For each word, add a condition
+      searchParts.forEach((part) => {
+        const nameCondition = ilike(universities.name, `%${part}%`);
+
+        // Check if the search term exists in public_tags JSONB array
+        const publicTagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.publicTags}) AS tag
+          WHERE LOWER(tag) LIKE LOWER(${`%${part}%`})
+        )`;
+
+        // Check if the search term exists in internal_tags JSONB array
+        const internalTagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.internalTags}) AS tag
+          WHERE LOWER(tag) LIKE LOWER(${`%${part}%`})
+        )`;
+
+        // Match if name OR public tags OR internal tags contain the search term
+        conditions.push(
+          or(nameCondition, publicTagCondition, internalTagCondition)
+        );
+      });
     }
 
     // Status filter
@@ -333,6 +392,21 @@ export async function getUniversitiesGrid({
     // University group filter
     if (universityGroup) {
       conditions.push(eq(universities.universityGroup, universityGroup.trim()));
+    }
+
+    // Internal tags filter - use PostgreSQL's ?& operator for better performance
+    // The ?& operator checks if JSONB array contains ALL specified elements
+    if (internalTags && internalTags.trim()) {
+      const tagsList = internalTags.split(",").map((t) => t.trim());
+
+      // Use ?& operator: much faster than multiple EXISTS queries
+      // Requires GIN index on internal_tags for optimal performance
+      conditions.push(
+        sql`${universities.internalTags} ?& ARRAY[${sql.join(
+          tagsList.map((tag) => sql`${tag}`),
+          sql`, `
+        )}]`
+      );
     }
 
     // Build query
@@ -683,6 +757,8 @@ export async function updateUniversity(
           schoolSize: universityData.school_size,
           universityGroup: universityData.university_group,
           isRigor: universityData.is_rigor ?? undefined,
+          publicTags: universityData.public_tags || [],
+          internalTags: universityData.internal_tags || [],
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
         } as Partial<UniversityInsert>)
@@ -1367,6 +1443,7 @@ export async function assignUniversitiesByFilter(
     hasPrograms?: boolean;
     hasAthletics?: boolean;
     universityGroup?: string;
+    internalTags?: string;
   },
   userId: string
 ): Promise<{ success: boolean; error?: string; count?: number }> {
@@ -1434,6 +1511,19 @@ export async function assignUniversitiesByFilter(
       conditions.push(
         eq(universities.universityGroup, filters.universityGroup.trim())
       );
+    }
+
+    // Internal tags filter
+    if (filters.internalTags && filters.internalTags.trim()) {
+      const tagsList = filters.internalTags.split(",").map((t) => t.trim());
+
+      tagsList.forEach((tag) => {
+        const tagCondition = sql`EXISTS (
+          SELECT 1 FROM jsonb_array_elements_text(${universities.internalTags}) AS internal_tag
+          WHERE internal_tag = ${tag}
+        )`;
+        conditions.push(tagCondition);
+      });
     }
 
     // Build base query for update

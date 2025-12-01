@@ -224,6 +224,8 @@ export default function CampusLifeTab({
           id: e.id,
           title: e.title,
         })),
+        public_tags: updatedUniversity.public_tags ?? undefined,
+        internal_tags: updatedUniversity.internal_tags ?? undefined,
       };
       await updateUniversity(updatedUniversity.id, payload);
 
@@ -1122,7 +1124,7 @@ export default function CampusLifeTab({
         </Tabs>
 
         {/* Save button for the entire tab */}
-        <div className="flex justify-end">
+        <div className="flex justify-start">
           <Button
             onClick={handleSaveAll}
             disabled={!hasChanges || isSaving || parentIsSaving}

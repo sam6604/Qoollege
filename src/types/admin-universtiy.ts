@@ -156,6 +156,10 @@ export interface University {
   cgpa_perc75: number | null;
   is_rigor: boolean;
 
+  // Tags
+  public_tags: string[] | null;
+  internal_tags: string[] | null;
+
   // academics: Academics[];
 
   // Programs
@@ -322,11 +326,11 @@ export interface UniversityFieldSource {
 }
 
 export interface CPCPricingRules {
-  id: string,
-  university_id: string,
-  designation: null,
-  cost_per_credit_in_state: number | null,
-  cost_per_credit_out_of_state: number | null
+  id: string;
+  university_id: string;
+  designation: null;
+  cost_per_credit_in_state: number | null;
+  cost_per_credit_out_of_state: number | null;
 }
 
 export interface PricingOverride {
@@ -383,9 +387,7 @@ export const CostPerCreditSchema = z.object({
     .nullable()
     .refine((val) => val === null || (val >= 100 && val <= 10000), {
       message: "In-state cost must be between 100 and 10000 or null",
-    })
-  ,
-
+    }),
   out_of_state: z
     .number()
     .min(100, "Out-of-state cost per credit must be at least 100")
@@ -394,7 +396,7 @@ export const CostPerCreditSchema = z.object({
     .refine((val) => val === null || (val >= 100 && val <= 10000), {
       message: "Out-of-state cost must be between 100 and 10000 or null",
     }),
-})
+});
 
 export const AdmissionAndGraduationRatesSchema = z.object({
   admission_rate: z
@@ -408,7 +410,7 @@ export const AdmissionAndGraduationRatesSchema = z.object({
     .min(0, "Graduation rate must be at least 0%")
     .max(100, "Graduation rate cannot exceed 100%")
     .nullable(),
-})
+});
 
 export const satScoresSchema = z
   .object({
