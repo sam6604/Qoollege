@@ -5,13 +5,12 @@ import {
   getUserNotifications,
   getUnreadNotificationCount,
 } from "@/lib/services/notification-service";
+import { NOTIFICATIONS_PER_PAGE } from "@/lib/constants/notifications";
 
 export const metadata = {
   title: "Notifications | Qoollege",
   description: "View and manage your notifications",
 };
-
-const NOTIFICATIONS_PER_PAGE = 5;
 
 async function NotificationsData({
   searchParams,
