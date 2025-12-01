@@ -45,8 +45,8 @@ export function NotificationsPageClient({
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
-      const success = await markNotificationAsRead(notificationId);
-      if (success) {
+      const response = await markNotificationAsRead(notificationId);
+      if (response.success) {
         setNotifications((prev) =>
           prev.map((n) =>
             n.id === notificationId ? { ...n, isRead: true } : n

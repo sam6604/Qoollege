@@ -51,23 +51,28 @@ export function NotificationsPopover({
   const fetchNotifications = useCallback(async () => {
     setIsFetching(true);
     try {
-      const [notifs, count] = await Promise.all([
+      const [notifsResult, countResult] = await Promise.all([
         getUserNotifications(20, 0, false),
         getUnreadNotificationCount(),
       ]);
-      setNotifications(notifs);
-      // Only count notifications that are actually displayed and unread
-      const newUnreadCount = notifs.filter((n) => !n.isRead).length;
-      const hadNewNotifications = newUnreadCount > unreadCount;
 
-      setUnreadCount(newUnreadCount);
+      if (notifsResult.success && countResult.success) {
+        setNotifications(notifsResult.data);
+        // Only count notifications that are actually displayed and unread
+        const newUnreadCount = notifsResult.data.filter(
+          (n) => !n.isRead
+        ).length;
+        const hadNewNotifications = newUnreadCount > unreadCount;
 
-      // Reset to base interval if new notifications arrived, otherwise increase
-      if (hadNewNotifications) {
-        setCurrentInterval(pollingInterval);
-      } else {
-        // Exponential backoff: increase interval up to 5 minutes
-        setCurrentInterval((prev) => Math.min(prev * 1.5, 300000));
+        setUnreadCount(newUnreadCount);
+
+        // Reset to base interval if new notifications arrived, otherwise increase
+        if (hadNewNotifications) {
+          setCurrentInterval(pollingInterval);
+        } else {
+          // Exponential backoff: increase interval up to 5 minutes
+          setCurrentInterval((prev) => Math.min(prev * 1.5, 300000));
+        }
       }
     } catch (error) {
       console.error("Failed to fetch notifications:", error);
@@ -78,8 +83,8 @@ export function NotificationsPopover({
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
-      const success = await markNotificationAsRead(notificationId);
-      if (success) {
+      const response = await markNotificationAsRead(notificationId);
+      if (response.success) {
         setNotifications((prev) =>
           prev.map((n) =>
             n.id === notificationId ? { ...n, isRead: true } : n
@@ -95,9 +100,11 @@ export function NotificationsPopover({
   const handleMarkAllAsRead = async () => {
     try {
       setIsLoading(true);
-      await markAllNotificationsAsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-      setUnreadCount(0);
+      const result = await markAllNotificationsAsRead();
+      if (result.success) {
+        setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+        setUnreadCount(0);
+      }
     } catch (error) {
       console.error("Failed to mark all as read:", error);
     } finally {
@@ -108,8 +115,8 @@ export function NotificationsPopover({
   const handleDelete = async (notificationId: string) => {
     try {
       const notification = notifications.find((n) => n.id === notificationId);
-      const success = await deleteNotification(notificationId);
-      if (success) {
+      const result = await deleteNotification(notificationId);
+      if (result.success) {
         setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
         if (notification && !notification.isRead) {
           setUnreadCount((prev) => Math.max(0, prev - 1));
@@ -139,13 +146,15 @@ export function NotificationsPopover({
   useEffect(() => {
     const interval = setInterval(() => {
       getUnreadNotificationCount()
-        .then((count) => {
-          const hadNewNotifications = count > unreadCount;
-          setUnreadCount(count);
+        .then((result) => {
+          if (result.success) {
+            const hadNewNotifications = result.data > unreadCount;
+            setUnreadCount(result.data);
 
-          // Reset interval if new notifications arrived
-          if (hadNewNotifications) {
-            setCurrentInterval(pollingInterval);
+            // Reset interval if new notifications arrived
+            if (hadNewNotifications) {
+              setCurrentInterval(pollingInterval);
+            }
           }
         })
         .catch(console.error);

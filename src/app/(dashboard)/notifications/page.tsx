@@ -21,10 +21,15 @@ async function NotificationsData({
   const page = Number(params.page) || 1;
   const offset = (page - 1) * NOTIFICATIONS_PER_PAGE;
 
-  const [notifications, totalUnread] = await Promise.all([
+  const [notificationsResult, totalUnreadResult] = await Promise.all([
     getUserNotifications(NOTIFICATIONS_PER_PAGE, offset, false),
     getUnreadNotificationCount(),
   ]);
+
+  const notifications = notificationsResult.success
+    ? notificationsResult.data
+    : [];
+  const totalUnread = totalUnreadResult.success ? totalUnreadResult.data : 0;
 
   const hasMore = notifications.length === NOTIFICATIONS_PER_PAGE;
 
