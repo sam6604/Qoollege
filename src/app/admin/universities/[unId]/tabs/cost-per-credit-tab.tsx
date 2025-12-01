@@ -8,11 +8,22 @@ import DegreeCostOverrideRow from "@/components/admin/universities/degree-cost-o
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import toast from "react-hot-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { PricingOverride } from "@/types/admin-universtiy";
 import { CostPerCreditSummary } from "@/components/admin/universities/cost-per-credit/CostPerCreditSummary";
-import { upsertDefaultCPCPricing } from "@/lib/actions/admin/pricing";
+import { upsertDefaultCPCPricing, refetchCostPerCreditPricing } from "@/lib/actions/admin/pricing";
+import { toast } from "react-hot-toast";
+import { useRouter } from "next/navigation";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface CostPerCreditTabProps {
   university: University;
@@ -48,6 +59,9 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
   const [overrideRows, setOverrideRows] = useState<OverrideRow[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isRefetching, setIsRefetching] = useState(false);
+  const [showRefetchDialog, setShowRefetchDialog] = useState(false);
+  const router = useRouter();
 
   const degreeTypes = useMemo(
     () => [
@@ -172,8 +186,49 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
     .filter((row) => row.degreeType)
     .map((row) => row.degreeType);
 
+  const handleRefetchClick = () => {
+    setShowRefetchDialog(true);
+  };
+
+  const handleRefetchConfirm = async () => {
+    setShowRefetchDialog(false);
+    setIsRefetching(true);
+
+    const location = `${university.city || ""}, ${university.state || ""}`.trim();
+    
+    try {
+      const result = await refetchCostPerCreditPricing(
+        university.id,
+        university.name,
+        location
+      );
+
+      if (result.success) {
+        if (result.inStateCost !== null) {
+          setInStateCostPerCredit(result.inStateCost);
+        }
+        if (result.outOfStateCost !== null) {
+          setOutStateCostPerCredit(result.outOfStateCost);
+        }
+        toast.success(
+          `Successfully refetched cost per credit pricing!`,
+          { duration: 5000 }
+        );
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to refetch cost per credit pricing");
+      }
+    } catch (error) {
+      console.error("Error refetching cost per credit pricing:", error);
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsRefetching(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <>
+      <div className="space-y-6">
       {/* Cost Per Credit Summary */}
       <CostPerCreditSummary
         university={university}
@@ -186,8 +241,20 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
       <Card className="w-full">
         <CardContent className="pt-6">
           <div className="space-y-6">
-            <div>
+            <div className="flex justify-between items-center">
               <h3 className="text-lg font-semibold mb-2">Cost Information</h3>
+              <Button
+                onClick={handleRefetchClick}
+                disabled={isRefetching}
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
+              >
+                <RefreshCw className={`h-3 w-3 ${isRefetching ? "animate-spin" : ""}`} />
+                {isRefetching ? "Refetching..." : "Refetch Pricing"}
+              </Button>
+            </div>
+            <div>
               {defaultPricing ? (
                 <p className="text-sm text-gray-600 mb-4">
                   Default Pricing (applies to all degree types)
@@ -335,6 +402,34 @@ const CostPerCreditTab: React.FC<CostPerCreditTabProps> = ({
         </CardContent>
       </Card>
     </div>
+
+    {/* Refetch Confirmation Dialog */}
+    <AlertDialog open={showRefetchDialog} onOpenChange={setShowRefetchDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Refetch Cost Per Credit Pricing with AI?</AlertDialogTitle>
+          <AlertDialogDescription>
+            This will update the default cost per credit pricing for{" "}
+            <strong>{university.name}</strong> using AI with Google Search.
+            <br />
+            <br />
+            Existing pricing will be updated with the latest information found online.
+            This action may overwrite current values.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isRefetching}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleRefetchConfirm}
+            disabled={isRefetching}
+            className="bg-blue-600 hover:bg-blue-700"
+          >
+            {isRefetching ? "Refetching..." : "Continue"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 };
 

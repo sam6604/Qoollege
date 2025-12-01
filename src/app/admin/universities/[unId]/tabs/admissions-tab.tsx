@@ -115,7 +115,8 @@ export default function AdmissionsTab({
   };
 
   return (
-    <div className="space-y-6 w-full">
+    <>
+      <div className="space-y-6 w-full">
       <Card>
         <CardContent className="pt-6">
           <div className="space-y-4">
@@ -565,5 +566,6 @@ export default function AdmissionsTab({
         </Button>
       </div>
     </div>
+    </>
   );
 }

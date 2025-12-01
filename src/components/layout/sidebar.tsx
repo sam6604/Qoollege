@@ -60,7 +60,7 @@ interface NavItemProps {
 const PREMIUM_FEATURES = [
   "/sat-coach",
   "/essay-genie",
-  "/linked-accounts",
+  // "/linked-accounts",
   "/preferences",
 ];
 

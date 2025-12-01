@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/survey-cron",
+      "schedule": "0 10 * * *"
+    },
+    {
       "path": "/api/cron-jobs/task-overdue-job",
       "schedule": "0 0 * * *"
     },

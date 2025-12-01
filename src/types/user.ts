@@ -35,3 +35,11 @@ export interface UserForAdmin {
   ollieConversationsCount?: number;
   essaySubmissionsCount?: number;
 }
+
+export interface metadataType  {
+  surveys: {
+    surveyId: string;
+    mailSent: boolean;
+    firstSurveySentAt: string | null;
+  }[];
+};

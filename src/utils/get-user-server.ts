@@ -3,6 +3,24 @@ import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
 
+type UserRoleRecord = {
+  role: string | null;
+};
+
+export function userHasAdminAccess(user: { roles?: UserRoleRecord[] | null }) {
+  const normalizedRoles = Array.isArray(user.roles)
+    ? user.roles
+        .map((role) =>
+          typeof role.role === "string" ? role.role.trim().toUpperCase() : null
+        )
+        .filter((role): role is string => Boolean(role))
+    : [];
+
+  return (
+    normalizedRoles.includes("STAFF") || normalizedRoles.includes("SUPERUSER")
+  );
+}
+
 export default async function getUserServer(headers: Headers) {
   try {
     const session = await auth.api.getSession({
@@ -39,4 +57,18 @@ export default async function getUserServer(headers: Headers) {
     console.error("Error in getUserServer:", error);
     return null;
   }
+}
+
+export async function getAdminUserServer(headers: Headers) {
+  const user = await getUserServer(headers);
+
+  if (!user) {
+    return null;
+  }
+
+  if (!userHasAdminAccess(user)) {
+    return null;
+  }
+
+  return user;
 }

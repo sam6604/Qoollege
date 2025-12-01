@@ -24,11 +24,7 @@ export const genderAllowed = pgEnum("gender_allowed", [
   "UNISEX",
 ]);
 
-export const subscriptionStatus = pgEnum("subscription_status", [
-  "active",
-  "canceled",
-  "inactive",
-]);
+
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
@@ -700,6 +696,8 @@ export const user = pgTable(
     oneTimePurchases: varchar("one_time_purchases"),
     totalSpent: doublePrecision("total_spent"),
     isAffiliate: boolean("is_affiliate").default(false),
+    metadata: jsonb("metadata"),
+
   },
   (table) => [
     uniqueIndex("ix_user_email").using(

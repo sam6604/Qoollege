@@ -1,4 +1,3 @@
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, tool, convertToCoreMessages, APICallError } from "ai";
 import { z } from "zod";
 import { tryCatch } from "@/lib/try-catch";
@@ -11,15 +10,16 @@ import * as schema from "@/db/schema";
 import { eq, desc, ilike, or } from "drizzle-orm";
 import { randomUUID } from "crypto";
 import platformDocs from "@/data/platform-docs.json";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 
 export const maxDuration = 60;
 
 // Removed old API endpoints - now using direct database access
 
-const google = createGoogleGenerativeAI({
-  apiKey: env.GEMINI_API_KEY,
-});
+const google = getGoogleGenerativeAIClient();
 const model = google.chat("gemini-2.5-flash");
 
 function errorHandler(error: unknown): string {
@@ -131,14 +131,6 @@ async function saveMessage(
 }
 
 export async function POST(request: NextRequest) {
-  if (!process.env.GEMINI_API_KEY) {
-    console.error("GEMINI_API_KEY is not set");
-    return new Response(
-      JSON.stringify({ error: "Server configuration error: Missing API key." }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
-    );
-  }
-
   // Get session using Better Auth
   const session = await auth.api.getSession({
     headers: request.headers,
@@ -1076,6 +1068,20 @@ export async function POST(request: NextRequest) {
       getErrorMessage: errorHandler,
     });
   } catch (e) {
+    if (e instanceof GeminiRateLimitError) {
+      console.warn("Gemini rate limit hit in /api/chat:", e.message);
+      return new Response(
+        JSON.stringify({
+          error:
+            "AI is currently handling too many requests. Please try again in a minute.",
+        }),
+        {
+          status: 429,
+          headers: { "Content-Type": "application/json" },
+        }
+      );
+    }
+
     console.error("Unhandled error in POST /api/chat:", e);
     return new Response(JSON.stringify({ error: errorHandler(e) }), {
       status: 500,
