@@ -29,11 +29,20 @@ export function TagsInput(props: TagsInputProps) {
   ) => {
     if (event.key === "Enter" && inputValue.trim() !== "") {
       event.preventDefault();
-      const newTag = inputValue.trim();
+      const rawTag = inputValue.trim();
+
+      // Sanitize and validate the tag
+      const sanitizedTag = sanitizeTag(rawTag);
+
+      if (!isValidTag(sanitizedTag)) {
+        // Invalid tag - silently reject (could also show error message)
+        setInputValue("");
+        return;
+      }
 
       // Prevent duplicate tags
-      if (!tags.includes(newTag)) {
-        addTag(newTag);
+      if (!tags.includes(sanitizedTag)) {
+        addTag(sanitizedTag);
       }
       setInputValue("");
     } else if (
@@ -45,6 +54,46 @@ export function TagsInput(props: TagsInputProps) {
       event.preventDefault();
       removeTag(tags.length - 1);
     }
+  };
+
+  /**
+   * Sanitize tag to prevent XSS attacks
+   * Removes HTML tags, script tags, and dangerous characters
+   */
+  const sanitizeTag = (tag: string): string => {
+    return tag
+      .replace(/<[^>]*>/g, "") // Remove HTML tags
+      .replace(/[<>"'`]/g, "") // Remove dangerous characters that could break HTML
+      .replace(/javascript:/gi, "") // Remove javascript: protocol
+      .replace(/on\w+=/gi, "") // Remove event handlers like onclick=
+      .trim();
+  };
+
+  /**
+   * Validate tag meets security and business requirements:
+   * - Length between 1-50 characters (prevents DoS and UI overflow)
+   * - Only alphanumeric, spaces, hyphens, underscores, and periods
+   * - No leading/trailing whitespace after sanitization
+   */
+  const isValidTag = (tag: string) => {
+    // Check length constraints
+    if (tag.length === 0 || tag.length > 50) {
+      return false;
+    }
+
+    // Only allow safe characters: letters, numbers, spaces, hyphens, underscores, periods
+    // This prevents SQL injection, XSS, and other injection attacks
+    const safePattern = /^[a-zA-Z0-9\s\-_.]+$/;
+    if (!safePattern.test(tag)) {
+      return false;
+    }
+
+    // Additional check: no control characters or other invisible characters
+    if (/[\u0000-\u001F\u007F-\u009F]/.test(tag)) {
+      return false;
+    }
+
+    return true;
   };
 
   const addTag = (tagName: string) => {

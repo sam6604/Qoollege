@@ -51,7 +51,7 @@ interface DetailsTabProps {
   universitySourceData: UniversityFieldSource[];
   updateUniversityData: (
     section: keyof University,
-    value: string | number | boolean | null
+    value: string | number | boolean | null | string[]
   ) => void;
   onSave: () => Promise<void>;
   hasChanges: boolean;
@@ -628,7 +628,7 @@ export default function DetailsTab({
                 <TagsInput
                   defaultValue={university.public_tags ?? []}
                   onTagsChange={(tags) => {
-                    updateUniversityData("public_tags", tags as any);
+                    updateUniversityData("public_tags", tags);
                   }}
                   placeholder="Add tags for student search..."
                 />
@@ -644,7 +644,7 @@ export default function DetailsTab({
                 <TagsInput
                   defaultValue={university.internal_tags ?? []}
                   onTagsChange={(tags) => {
-                    updateUniversityData("internal_tags", tags as any);
+                    updateUniversityData("internal_tags", tags);
                   }}
                   placeholder="Add internal organization tags..."
                 />

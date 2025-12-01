@@ -924,6 +924,12 @@ export const universities = pgTable(
       "btree",
       table.universityGroup.asc().nullsLast().op("text_ops")
     ),
+    // GIN indexes for JSONB tag columns - optimizes tag filtering queries
+    index("idx_universities_public_tags_gin").using("gin", table.publicTags),
+    index("idx_universities_internal_tags_gin").using(
+      "gin",
+      table.internalTags
+    ),
     foreignKey({
       columns: [table.approvedBy],
       foreignColumns: [user.id],

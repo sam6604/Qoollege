@@ -21,7 +21,7 @@ export default async function UniversitiesPage() {
   // By default, users will see only universities assigned to themselves
   // This is achieved by setting the current user's assignee option as checked
 
-  // Fetch initial data server-side
+  // Fetch initial data server-side.
   const [statesData, groupsData, staffUsersWithCounts, internalTagsData] =
     await Promise.all([
       getStatesWithCounts(),
