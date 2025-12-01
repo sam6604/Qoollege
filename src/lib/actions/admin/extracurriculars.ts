@@ -7,10 +7,12 @@ import { revalidatePath } from "next/cache";
 import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 
 // Helper function to repair malformed JSON from AI
 function repairJSON(jsonString: string): string {
@@ -179,9 +181,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log("Fetching extracurriculars with AI for:", universityName, location);
 
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     let aiExtracurriculars;
     
@@ -228,6 +228,19 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       aiExtracurriculars = result.object.extracurriculars;
       console.log(`Successfully parsed ${aiExtracurriculars.length} extracurriculars`);
     } catch (parseError) {
+      if (parseError instanceof GeminiRateLimitError) {
+        console.warn(
+          "Gemini rate limit hit while refetching extracurriculars:",
+          parseError.message
+        );
+        return {
+          success: false,
+          totalInserted: 0,
+          error:
+            "AI service is temporarily rate limited. Please try refetching extracurriculars again in a minute.",
+        };
+      }
+
       console.error("[AI Parse Error]", parseError);
       
       if (parseError && typeof parseError === 'object' && 'text' in parseError) {

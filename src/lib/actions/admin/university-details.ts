@@ -8,10 +8,12 @@ import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createHistoryEntry } from "./university-history";
 import { compareObjects } from "@/lib/utils/history-helpers";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 
 // Helper function to repair malformed JSON from AI (same as programs.ts)
 function repairJSON(jsonString: string): string {
@@ -272,10 +274,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log("Fetching university details with AI for:", universityName, location);
 
-    // Initialize Google AI with API key
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     let aiData;
     
@@ -322,6 +321,19 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
       aiData = result.object;
     } catch (parseError) {
+      if (parseError instanceof GeminiRateLimitError) {
+        console.warn(
+          "Gemini rate limit hit while refetching university details:",
+          parseError.message
+        );
+        return {
+          success: false,
+          updatedFields: [],
+          error:
+            "AI service is temporarily rate limited. Please try refetching details again in a minute.",
+        };
+      }
+
       console.error("[AI Parse Error]", parseError);
       
       if (parseError && typeof parseError === 'object' && 'text' in parseError) {

@@ -6,10 +6,12 @@ import { eq, sql, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 import { refetchUniversityDetails } from "./university-details";
 import { refetchUniversityPrograms } from "./programs";
 import { refetchUniversityAthletics } from "./athletics";
@@ -151,9 +153,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
 If it's a duplicate, set isDuplicate to true, provide the EXACT matched university ID and name from the list above, and set confidence to "high" or "medium".`;
 
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     const result = await generateObject({
       model: google("gemini-2.0-flash", {
@@ -255,7 +255,12 @@ If it's a duplicate, set isDuplicate to true, provide the EXACT matched universi
       reasoning: result.object.reasoning || null,
     };
   } catch (error) {
-    console.error("Error checking duplicate with AI:", error);
+    if (error instanceof GeminiRateLimitError) {
+      console.warn("Gemini rate limit hit during duplicate check:", error.message);
+    } else {
+      console.error("Error checking duplicate with AI:", error);
+    }
+
     // On error, allow creation (safer than blocking)
     return {
       isDuplicate: false,
@@ -270,6 +275,129 @@ If it's a duplicate, set isDuplicate to true, provide the EXACT matched universi
 /**
  * Create a new university with AI-powered data population
  */
+async function getExistingUniversitiesForState(state: string) {
+  return db
+    .select({
+      id: universities.id,
+      name: universities.name,
+      city: universities.city,
+    })
+    .from(universities)
+    .where(eq(universities.state, state));
+}
+
+function buildExactDuplicateResponse(exactMatch: {
+  id: string;
+  name: string;
+}): CreateUniversityResponse {
+  return {
+    success: false,
+    exists: true,
+    universityId: exactMatch.id,
+    universityName: exactMatch.name,
+    duplicateInfo: {
+      isDuplicate: true,
+      matchedUniversityId: exactMatch.id,
+      matchedUniversityName: exactMatch.name,
+      confidence: "high",
+      reasoning: "Exact name match found in database",
+    },
+    error: `A university with this exact name already exists: ${exactMatch.name}`,
+  };
+}
+
+function buildAIDuplicateResponse(
+  duplicateCheck: DuplicateCheckResult
+): CreateUniversityResponse {
+  return {
+    success: false,
+    exists: true,
+    universityId: duplicateCheck.matchedUniversityId || undefined,
+    universityName: duplicateCheck.matchedUniversityName || undefined,
+    duplicateInfo: duplicateCheck,
+    error: `A university with this name already exists: ${duplicateCheck.matchedUniversityName}`,
+  };
+}
+
+async function createMinimalUniversityRecord(options: {
+  userId: string;
+  collegeName: string;
+  state: string;
+}): Promise<string> {
+  const [maxSCardIdResult] = await db
+    .select({ maxId: sql<number>`MAX(${universities.sCardId})` })
+    .from(universities);
+
+  const nextSCardId = (maxSCardIdResult?.maxId || 0) + 1;
+  const universityId = crypto.randomUUID();
+  const now = new Date().toISOString();
+
+  await db.insert(universities).values({
+    id: universityId,
+    sCardId: nextSCardId,
+    name: options.collegeName.trim(),
+    state: options.state.toUpperCase(),
+    satOptional: false,
+    isRigor: false,
+    status: "DRAFT",
+    createdBy: options.userId,
+    createdAt: now,
+  });
+
+  console.log(
+    `Created university: ${options.collegeName} (${options.state}) with ID: ${universityId}`
+  );
+
+  return universityId;
+}
+
+async function fetchAndSummarizeUniversityData(
+  universityId: string,
+  collegeName: string,
+  location: string
+): Promise<NonNullable<CreateUniversityResponse["summary"]>> {
+  const detailsResult = await refetchUniversityDetails(
+    universityId,
+    collegeName,
+    location
+  );
+
+  const [
+    programsResult,
+    athleticsResult,
+    extracurricularsResult,
+    cpcResult,
+    flatFeeResult,
+  ] = await Promise.all([
+    refetchUniversityPrograms(universityId, collegeName, location),
+    refetchUniversityAthletics(universityId, collegeName, location),
+    refetchUniversityExtracurriculars(universityId, collegeName, location),
+    refetchCostPerCreditPricing(universityId, collegeName, location),
+    refetchFlatFeePricing(universityId, collegeName, location),
+  ]);
+
+  return {
+    details: {
+      updatedFields: detailsResult.updatedFields.length,
+    },
+    programs: {
+      totalInserted: programsResult.totalInserted,
+    },
+    athletics: {
+      totalInserted: athleticsResult.totalInserted,
+    },
+    extracurriculars: {
+      totalInserted: extracurricularsResult.totalInserted,
+    },
+    cpc: {
+      updated: cpcResult.success,
+    },
+    flatFee: {
+      updated: flatFeeResult.success,
+    },
+  };
+}
+
 export async function createUniversity(
   request: CreateUniversityRequest
 ): Promise<CreateUniversityResponse> {
@@ -283,11 +411,18 @@ export async function createUniversity(
     };
   }
 
-  const roles = Array.isArray(userData.roles)
-    ? userData.roles.map((role: { role: string }) => role.role)
+  const normalizedRoles = Array.isArray(userData.roles)
+    ? userData.roles
+        .map((role: { role: string | null }) =>
+          typeof role.role === "string" ? role.role.trim().toUpperCase() : null
+        )
+        .filter((role): role is string => Boolean(role))
     : [];
 
-  if (!roles.includes("STAFF") && !roles.includes("SUPERUSER")) {
+  const hasAdminAccess =
+    normalizedRoles.includes("STAFF") || normalizedRoles.includes("SUPERUSER");
+
+  if (!hasAdminAccess) {
     return {
       success: false,
       error: "Not authorized to create universities",
@@ -295,15 +430,17 @@ export async function createUniversity(
   }
 
   const { collegeName, state, overwrite = false } = request;
+  const trimmedCollegeName = collegeName?.trim();
+  const trimmedState = state?.trim();
 
-  if (!collegeName || collegeName.trim().length < 3) {
+  if (!trimmedCollegeName || trimmedCollegeName.length < 3) {
     return {
       success: false,
       error: "College name must be at least 3 characters",
     };
   }
 
-  if (!state || state.trim().length === 0) {
+  if (!trimmedState || trimmedState.length === 0) {
     return {
       success: false,
       error: "State is required",
@@ -311,135 +448,57 @@ export async function createUniversity(
   }
 
   try {
-    // Step 1: Check for duplicates
-    const existingUniversities = await db
-      .select({
-        id: universities.id,
-        name: universities.name,
-        city: universities.city,
-      })
-      .from(universities)
-      .where(eq(universities.state, state.toUpperCase()));
+    const stateUpper = trimmedState.toUpperCase();
+    const existingUniversities = await getExistingUniversitiesForState(
+    stateUpper
+    );
 
-    // First, do a simple exact match check (case-insensitive)
-    const normalizedInputName = collegeName.trim().toLowerCase();
+    // Exact-match duplicate check
+    const normalizedInputName = trimmedCollegeName.toLowerCase();
     const exactMatch = existingUniversities.find(
       (u) => u.name.toLowerCase() === normalizedInputName
     );
 
     if (exactMatch && !overwrite) {
-      return {
-        success: false,
-        exists: true,
-        universityId: exactMatch.id,
-        universityName: exactMatch.name,
-        duplicateInfo: {
-          isDuplicate: true,
-          matchedUniversityId: exactMatch.id,
-          matchedUniversityName: exactMatch.name,
-          confidence: "high",
-          reasoning: "Exact name match found in database",
-        },
-        error: `A university with this exact name already exists: ${exactMatch.name}`,
-      };
+      return buildExactDuplicateResponse(exactMatch);
     }
 
-    // Then, use AI for fuzzy matching (handles variations, abbreviations, etc.)
+    // AI fuzzy duplicate check
     const duplicateCheck = await checkDuplicateWithAI(
-      collegeName.trim(),
-      state.toUpperCase(),
+      trimmedCollegeName,
+      stateUpper,
       existingUniversities
     );
 
-    // If duplicate found with high/medium confidence, return early (unless overwrite is true)
     if (
       duplicateCheck.isDuplicate &&
       duplicateCheck.confidence !== "low" &&
       !overwrite
     ) {
-      return {
-        success: false,
-        exists: true,
-        universityId: duplicateCheck.matchedUniversityId || undefined,
-        universityName: duplicateCheck.matchedUniversityName || undefined,
-        duplicateInfo: duplicateCheck,
-        error: `A university with this name already exists: ${duplicateCheck.matchedUniversityName}`,
-      };
+      return buildAIDuplicateResponse(duplicateCheck);
     }
 
-    // Step 2: Generate unique sCardId
-    const [maxSCardIdResult] = await db
-      .select({ maxId: sql<number>`MAX(${universities.sCardId})` })
-      .from(universities);
-
-    const nextSCardId = (maxSCardIdResult?.maxId || 0) + 1;
-
-    // Step 3: Create minimal university record
-    const universityId = crypto.randomUUID();
-    const now = new Date().toISOString();
-
-    await db.insert(universities).values({
-      id: universityId,
-      sCardId: nextSCardId,
-      name: collegeName.trim(),
-      state: state.toUpperCase(),
-      satOptional: false,
-      isRigor: false,
-      status: "DRAFT",
-      createdBy: userData.id,
-      createdAt: now,
+    const universityId = await createMinimalUniversityRecord({
+      userId: userData.id,
+      collegeName: trimmedCollegeName,
+      state: stateUpper,
     });
 
-    console.log(`Created university: ${collegeName} (${state}) with ID: ${universityId}`);
-
-    // Step 4: Call refetch actions
-    const location = state.toUpperCase(); // Use state abbreviation for location
-
-    // Sequential: Details (includes Academics and Admissions)
-    const detailsResult = await refetchUniversityDetails(
+    const location = stateUpper;
+    const summary = await fetchAndSummarizeUniversityData(
       universityId,
-      collegeName.trim(),
+      trimmedCollegeName,
       location
     );
 
-    // Parallel: Programs, Athletics, Extracurriculars, Pricing
-    const [programsResult, athleticsResult, extracurricularsResult, cpcResult, flatFeeResult] =
-      await Promise.all([
-        refetchUniversityPrograms(universityId, collegeName.trim(), location),
-        refetchUniversityAthletics(universityId, collegeName.trim(), location),
-        refetchUniversityExtracurriculars(universityId, collegeName.trim(), location),
-        refetchCostPerCreditPricing(universityId, collegeName.trim(), location),
-        refetchFlatFeePricing(universityId, collegeName.trim(), location),
-      ]);
-
-    // Revalidate paths
     revalidatePath("/admin/universities");
     revalidatePath(`/admin/universities/${universityId}`);
 
     return {
       success: true,
       universityId,
-      universityName: collegeName.trim(),
-      summary: {
-        details: {
-          updatedFields: detailsResult.updatedFields.length,
-        },
-        programs: {
-          totalInserted: programsResult.totalInserted,
-        },
-        athletics: {
-          totalInserted: athleticsResult.totalInserted,
-        },
-        extracurriculars: {
-          totalInserted: extracurricularsResult.totalInserted,
-        },
-        cpc: {
-          updated: cpcResult.success,
-        },
-        flatFee: {
-          updated: flatFeeResult.success,
-        },
-      },
+      universityName: trimmedCollegeName,
+      summary,
     };
   } catch (error) {
     console.error("Error creating university:", error);

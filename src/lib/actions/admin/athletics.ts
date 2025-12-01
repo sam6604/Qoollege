@@ -7,10 +7,12 @@ import { revalidatePath } from "next/cache";
 import getUserServer from "@/utils/get-user-server";
 import { headers } from "next/headers";
 import { createBulkHistoryEntries } from "./university-history";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 
 // Helper function to repair malformed JSON from AI
 function repairJSON(jsonString: string): string {
@@ -118,6 +120,20 @@ export async function refetchUniversityAthletics(
   universityName: string,
   location: string
 ): Promise<RefetchAthleticsResult> {
+  const universityIdValidation = z
+    .string()
+    .uuid("Invalid university identifier");
+
+  const parsedUniversityId = universityIdValidation.safeParse(universityId);
+
+  if (!parsedUniversityId.success) {
+    return {
+      success: false,
+      totalInserted: 0,
+      error: "Invalid university identifier",
+    };
+  }
+
   const headersList = await headers();
   const userData = await getUserServer(headersList);
 
@@ -183,9 +199,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log("Fetching athletics with AI for:", universityName, location);
 
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     let aiAthletics;
     
@@ -232,6 +246,19 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       aiAthletics = result.object.athletics;
       console.log(`Successfully parsed ${aiAthletics.length} athletics`);
     } catch (parseError) {
+      if (parseError instanceof GeminiRateLimitError) {
+        console.warn(
+          "Gemini rate limit hit while refetching athletics:",
+          parseError.message
+        );
+        return {
+          success: false,
+          totalInserted: 0,
+          error:
+            "AI service is temporarily rate limited. Please try refetching athletics again in a minute.",
+        };
+      }
+
       console.error("[AI Parse Error]", parseError);
       
       if (parseError && typeof parseError === 'object' && 'text' in parseError) {

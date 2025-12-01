@@ -19,10 +19,12 @@ import type {
   PricingOverride,
 } from "@/types/admin-universtiy";
 import { getDisplayName } from "@/constants/degree-types";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { generateObject } from "ai";
 import { z } from "zod";
-import { env } from "@/env";
+import {
+  GeminiRateLimitError,
+  getGoogleGenerativeAIClient,
+} from "@/lib/ai/google";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -896,9 +898,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log("Fetching cost per credit pricing with AI for:", universityName, location);
 
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     let aiPricing;
     
@@ -945,6 +945,20 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
       aiPricing = result.object;
     } catch (parseError) {
+      if (parseError instanceof GeminiRateLimitError) {
+        console.warn(
+          "Gemini rate limit hit while refetching cost per credit pricing:",
+          parseError.message
+        );
+        return {
+          success: false,
+          inStateCost: null,
+          outOfStateCost: null,
+          error:
+            "AI service is temporarily rate limited. Please try refetching pricing again in a minute.",
+        };
+      }
+
       console.error("[AI Parse Error]", parseError);
       
       if (parseError && typeof parseError === 'object' && 'text' in parseError) {
@@ -1164,9 +1178,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log("Fetching flat fee pricing with AI for:", universityName, location);
 
-    const google = createGoogleGenerativeAI({
-      apiKey: env.GEMINI_API_KEY,
-    });
+    const google = getGoogleGenerativeAIClient();
 
     let aiPricing;
     
@@ -1213,6 +1225,20 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
       aiPricing = result.object;
     } catch (parseError) {
+      if (parseError instanceof GeminiRateLimitError) {
+        console.warn(
+          "Gemini rate limit hit while refetching flat fee pricing:",
+          parseError.message
+        );
+        return {
+          success: false,
+          inStateFee: null,
+          outOfStateFee: null,
+          error:
+            "AI service is temporarily rate limited. Please try refetching pricing again in a minute.",
+        };
+      }
+
       console.error("[AI Parse Error]", parseError);
       
       if (parseError && typeof parseError === 'object' && 'text' in parseError) {
