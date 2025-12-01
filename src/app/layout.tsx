@@ -32,11 +32,13 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <CSPostHogProvider>
+      <CSPostHogProvider> 
+      {/* used to wrap the app with the posthog provider */}
         <body className={figtree.className}>
           <NextTopLoader color="hsl(var(--primary))" initialPosition={0.2} />
 
           <Suspense fallback={null}>
+            {/* used to identify the user with posthog */}
             <PostHogIdentifySession />
           </Suspense>
           <Toaster />
