@@ -1381,6 +1381,11 @@ export const notifications = pgTable(
     index("idx_notifications_is_read").on(table.isRead),
     index("idx_notifications_user_read").on(table.userId, table.isRead),
     index("idx_notifications_created_at").on(table.createdAt.desc()),
+    index("idx_notifications_entity_user_type").on(
+      table.entityType,
+      table.entityId,
+      table.userId
+    ),
     unique("unique_notification_per_entity_user").on(
       table.entityType,
       table.entityId,
