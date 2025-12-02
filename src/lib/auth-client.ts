@@ -1,4 +1,4 @@
-import { customSessionClient } from "better-auth/client/plugins";
+import { customSessionClient, adminClient } from "better-auth/client/plugins";
 import type { auth } from "@/lib/auth"; // Import the auth instance as a type
 
 import { createAuthClient } from "better-auth/client";
@@ -11,5 +11,5 @@ export const authClient = createAuthClient({
       console.error("Auth client error:", error);
     },
   },
-  plugins: [customSessionClient<typeof auth>()],
+  plugins: [customSessionClient<typeof auth>(), adminClient()],
 });

@@ -12,6 +12,7 @@ import {
   Sparkles,
   FileText,
   TestTube,
+  ShieldCheck,
 } from "lucide-react";
 import { NavItem } from "@/types/settings";
 
@@ -84,5 +85,14 @@ export const counsellorItems: NavItem[] = [
     title: "Counsellor Assignment",
     href: "/admin/counsellor-assignment",
     icon: UserPlus,
+  },
+];
+
+// Admin management items (superuser only)
+export const adminManagementItems: NavItem[] = [
+  {
+    title: "Admin Management",
+    href: "/admin/admin-management",
+    icon: ShieldCheck,
   },
 ];

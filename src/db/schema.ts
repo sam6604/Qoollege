@@ -15,8 +15,12 @@ import {
   jsonb,
   primaryKey,
   pgEnum,
+  text,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+
+import { relations } from "drizzle-orm";
+
 
 export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
 
@@ -48,6 +52,152 @@ export const userteststatus = pgEnum("userteststatus", [
   "COMPLETED",
   "EXPIRED",
 ]);
+
+
+// Better-auth Tables
+
+export const user = pgTable(
+  "user",
+  {
+    // Better-auth core fields
+    id: uuid().primaryKey().notNull(),
+    name: varchar({ length: 255 }),
+    email: varchar({ length: 255 }).notNull().unique(),
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    image: varchar(),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { mode: "string" })
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date().toISOString()),
+
+    // Better-auth admin fields
+    role: varchar("role"),
+    banned: boolean("banned").default(false),
+    banReason: varchar("ban_reason"),
+    banExpires: timestamp("ban_expires"),
+
+    // Existing custom fields
+    isActive: boolean("is_active").default(true).notNull(),
+    firstName: varchar("first_name", { length: 150 }),
+    lastName: varchar("last_name", { length: 150 }),
+    googleId: varchar("google_id"),
+    hashedPassword: varchar("hashed_password"),
+    dateOfBirth: varchar("date_of_birth"),
+    gender: varchar({ length: 100 }),
+    phoneNumber: varchar("phone_number", { length: 100 }),
+    parentEmail: varchar("parent_email", { length: 255 }),
+    about: varchar(),
+    submittedAt: timestamp("submitted_at", { mode: "string" }),
+    state: varchar().notNull().default(""),
+    preference: varchar(),
+    stripeCustomerId: varchar("stripe_customer_id"),
+    stripeSubscriptionId: varchar("stripe_subscription_id"),
+    stripeSubscriptionStatus: subscriptionStatus("stripe_subscription_status"),
+    currentPeriodEnd: varchar("current_period_end"),
+    subscriptionType: varchar("subscription_type"),
+    phoneStatus: varchar("phone_status", { length: 50 }),
+    currentGrade: integer("current_grade"),
+    oneTimePurchases: varchar("one_time_purchases"),
+    totalSpent: doublePrecision("total_spent"),
+    isAffiliate: boolean("is_affiliate").default(false),
+    metadata: jsonb("metadata"),
+  },
+  (table) => [
+    uniqueIndex("ix_user_email").using(
+      "btree",
+      table.email.asc().nullsLast().op("text_ops")
+    ),
+    uniqueIndex("ix_user_google_id").using(
+      "btree",
+      table.googleId.asc().nullsLast().op("text_ops")
+    ),
+  ]
+);
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at").notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    impersonatedBy: text("impersonated_by"),
+  },
+  (table) => [index("session_userId_idx").on(table.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at"),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at"),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("account_userId_idx").on(table.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+      .defaultNow()
+      .$onUpdate(() => /* @__PURE__ */ new Date())
+      .notNull(),
+  },
+  (table) => [index("verification_identifier_idx").on(table.identifier)],
+);
+
+export const userRelations = relations(user, ({ many }) => ({
+  sessions: many(session),
+  accounts: many(account),
+}));
+
+export const sessionRelations = relations(session, ({ one }) => ({
+  user: one(user, {
+    fields: [session.userId],
+    references: [user.id],
+  }),
+}));
+
+export const accountRelations = relations(account, ({ one }) => ({
+  user: one(user, {
+    fields: [account.userId],
+    references: [user.id],
+  }),
+}));
+
+
+// Other Tables
 
 export const chatMessage = pgTable(
   "chat_message",
@@ -631,117 +781,7 @@ export const tasks = pgTable(
   ]
 );
 
-export const user = pgTable(
-  "user",
-  {
-    // Better-auth core fields
-    id: uuid().primaryKey().notNull(),
-    name: varchar({ length: 255 }),
-    email: varchar({ length: 255 }).notNull().unique(),
-    emailVerified: boolean("email_verified").default(false).notNull(),
-    image: varchar(),
-    createdAt: timestamp("created_at", { mode: "string" })
-      .defaultNow()
-      .notNull(),
-    updatedAt: timestamp("updated_at", { mode: "string" })
-      .defaultNow()
-      .notNull()
-      .$onUpdate(() => new Date().toISOString()),
 
-    // Existing custom fields
-    isActive: boolean("is_active").default(true).notNull(),
-    firstName: varchar("first_name", { length: 150 }),
-    lastName: varchar("last_name", { length: 150 }),
-    googleId: varchar("google_id"),
-    hashedPassword: varchar("hashed_password"),
-    dateOfBirth: varchar("date_of_birth"),
-    gender: varchar({ length: 100 }),
-    phoneNumber: varchar("phone_number", { length: 100 }),
-    parentEmail: varchar("parent_email", { length: 255 }),
-    about: varchar(),
-    submittedAt: timestamp("submitted_at", { mode: "string" }),
-    state: varchar().notNull().default(""),
-    preference: varchar(),
-    stripeCustomerId: varchar("stripe_customer_id"),
-    stripeSubscriptionId: varchar("stripe_subscription_id"),
-    stripeSubscriptionStatus: subscriptionStatus("stripe_subscription_status"),
-    currentPeriodEnd: varchar("current_period_end"),
-    subscriptionType: varchar("subscription_type"),
-    phoneStatus: varchar("phone_status", { length: 50 }),
-    currentGrade: integer("current_grade"),
-    oneTimePurchases: varchar("one_time_purchases"),
-    totalSpent: doublePrecision("total_spent"),
-    isAffiliate: boolean("is_affiliate").default(false),
-    metadata: jsonb("metadata"),
-
-  },
-  (table) => [
-    uniqueIndex("ix_user_email").using(
-      "btree",
-      table.email.asc().nullsLast().op("text_ops")
-    ),
-    uniqueIndex("ix_user_google_id").using(
-      "btree",
-      table.googleId.asc().nullsLast().op("text_ops")
-    ),
-  ]
-);
-
-// Better-auth session table
-export const session = pgTable("session", {
-  id: uuid().primaryKey().notNull(),
-  expiresAt: timestamp("expires_at", { mode: "string" }).notNull(),
-  token: varchar().notNull().unique(),
-  createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { mode: "string" })
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date().toISOString()),
-  ipAddress: varchar("ip_address"),
-  userAgent: varchar("user_agent"),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-});
-
-// Better-auth account table for OAuth
-export const account = pgTable("account", {
-  id: uuid().primaryKey().notNull(),
-  accountId: varchar("account_id").notNull(),
-  providerId: varchar("provider_id").notNull(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => user.id, { onDelete: "cascade" }),
-  accessToken: varchar("access_token"),
-  refreshToken: varchar("refresh_token"),
-  idToken: varchar("id_token"),
-  accessTokenExpiresAt: timestamp("access_token_expires_at", {
-    mode: "string",
-  }),
-  refreshTokenExpiresAt: timestamp("refresh_token_expires_at", {
-    mode: "string",
-  }),
-  scope: varchar(),
-  password: varchar(),
-  createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { mode: "string" })
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date().toISOString()),
-});
-
-// Better-auth verification table
-export const verification = pgTable("verification", {
-  id: uuid().primaryKey().notNull(),
-  identifier: varchar().notNull(),
-  value: varchar().notNull(),
-  expiresAt: timestamp("expires_at", { mode: "string" }).notNull(),
-  createdAt: timestamp("created_at", { mode: "string" }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { mode: "string" })
-    .defaultNow()
-    .notNull()
-    .$onUpdate(() => new Date().toISOString()),
-});
 
 export const userContextQnas = pgTable(
   "user_context_qnas",

@@ -19,6 +19,8 @@ export const env = createEnv({
     POSTHOG_WEBHOOK_SECRET: z.string().min(1),
     POSTHOG_SURVEY_ID: z.string().min(1),
     CRON_SECRET: z.string().min(1),
+    // Admin user IDs for better-auth admin plugin (comma-separated UUIDs)
+    ADMIN_USER_IDS: z.string().optional(),
     NODE_ENV: z
       .enum(["development", "test", "production"])
       .default("development"),
@@ -65,6 +67,7 @@ export const env = createEnv({
     POSTHOG_WEBHOOK_SECRET: process.env.POSTHOG_WEBHOOK_SECRET,
     POSTHOG_SURVEY_ID: process.env.POSTHOG_SURVEY_ID,
     CRON_SECRET: process.env.CRON_SECRET,
+    ADMIN_USER_IDS: process.env.ADMIN_USER_IDS,
     NODE_ENV: process.env.NODE_ENV,
     NEXT_PUBLIC_PORTAL_URL: process.env.NEXT_PUBLIC_PORTAL_URL,
     NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY:

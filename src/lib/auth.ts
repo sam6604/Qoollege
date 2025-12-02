@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { admin } from "better-auth/plugins";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { sendEmail } from "./email";
@@ -155,24 +156,13 @@ export const auth = betterAuth({
     //   },
     // },
   },
-  // plugins: [
-  //   customSession(async ({ user, session }) => {
-  //     const roles = await db.query.userRoles.findMany({
-  //       where: eq(schema.userRoles.userId, user.id),
-  //     });
-
-  //     const userData = await db
-  //       .select()
-  //       .from(schema.user)
-  //       .where(eq(schema.user.id, user.id))
-  //       .limit(1);
-
-  //     return {
-  //       ...session,
-  //       roles: roles ? roles.map((role) => role.role) : [],
-  //       isActive: userData[0].isActive,
-  //       stripeCustomerId: userData[0].stripeCustomerId,
-  //     };
-  //   }),
-  // ],
+  plugins: [
+    admin({
+      adminRoles: ["admin"],
+      defaultRole: "user",
+      // Allow specific user IDs to perform admin operations
+      // Set ADMIN_USER_IDS env var with comma-separated UUIDs
+      adminUserIds: env.ADMIN_USER_IDS?.split(",").map((id) => id.trim()).filter(Boolean) || [],
+    }),
+  ],
 });
