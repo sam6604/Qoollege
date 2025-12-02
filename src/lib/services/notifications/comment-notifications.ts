@@ -6,20 +6,20 @@ import {
 
 export async function notifyCommentMention(params: {
   mentionedUserIds: string[];
-  commentId: string;
   authorId: string;
   authorName: string;
-  entityId: string;
-  entityName: string;
+  universityId: string;
+  universityName: string;
+  entityId: string; // commentId
   entityType: NotificationEntityType;
 }) {
   const {
     mentionedUserIds,
-    commentId,
     authorId,
     authorName,
     entityId,
-    entityName,
+    universityId,
+    universityName,
     entityType,
   } = params;
 
@@ -28,12 +28,12 @@ export async function notifyCommentMention(params: {
     entityId,
     actorId: authorId,
     title: `${authorName} mentioned you in a comment`,
-    message: `You were mentioned in a comment on "${entityName}"`,
+    message: `You were mentioned in a comment on "${universityName}"`,
     metadata: {
-      entityId,
-      entityName,
+      universityId,
+      universityName,
       entityType,
-      commentId,
+      entityId,
     },
   });
 }

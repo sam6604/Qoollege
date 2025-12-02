@@ -2276,15 +2276,15 @@ export async function submitComment(
 
     notifyCommentMention({
       mentionedUserIds: Array.from(recipientUserIds),
-      commentId,
+      entityId: commentId,
+      entityType: NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION,
       authorId: userData.id,
       authorName:
         userData.firstName && userData.lastName
           ? `${userData.firstName} ${userData.lastName}`
           : userData.email,
-      entityId: universityId,
-      entityName: university.name,
-      entityType: NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION,
+      universityId: universityId,
+      universityName: university.name,
     });
     return {
       success: true,
