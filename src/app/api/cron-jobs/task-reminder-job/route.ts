@@ -91,6 +91,7 @@ export async function GET(request: Request) {
       if (notificationResult) {
         try {
           await sendEmail({
+            from: "Ollie <ollie@qoollege.com>",
             to: task.assignedToEmail!,
             subject: `Reminder: Task "${task.title}" is due soon`,
             template: TaskReminderEmail({

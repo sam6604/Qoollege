@@ -1,4 +1,4 @@
-import { Heading, Preview, Text, Link } from "@react-email/components";
+import { Heading, Preview, Text, Link, Img } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -24,14 +24,23 @@ export const OverdueTaskEmail = ({
     <EmailLayout preview={`Overdue Task: ${taskTitle}`}>
       <Preview>Task "{taskTitle}" is overdue</Preview>
 
-      <EmailHeader />
+      <div style={ollieContainer}>
+        <Img
+          src="https://www.qoollege.com/assets/lightbackground.png"
+          alt="Ollie"
+          width="80"
+          height="80"
+          style={ollieImage}
+        />
+      </div>
 
       <Heading style={commonStyles.h1}>Task Overdue</Heading>
 
       <Text style={commonStyles.text}>Hi {username},</Text>
 
       <Text style={commonStyles.text}>
-        The task <strong>"{taskTitle}"</strong> assigned to you is now
+        Ollie here! I wanted to let you know that the task{" "}
+        <strong>"{taskTitle}"</strong> assigned to you is now
         <strong> overdue</strong>. It was due on <strong>{dueDate}</strong>.
       </Text>
 
@@ -52,6 +61,11 @@ export const OverdueTaskEmail = ({
       <Text style={commonStyles.textSmall}>
         You're receiving this because this task is assigned to you and is now
         overdue.
+      </Text>
+
+      <Text style={noReplyStyle}>
+        This is an automated message from Ollie. Please do not reply to this
+        email.
       </Text>
 
       <EmailFooter />
@@ -90,4 +104,25 @@ const overdueDateStyle = {
   fontStyle: "italic" as const,
   color: "#7f1d1d",
   margin: 0,
+};
+
+const noReplyStyle = {
+  ...commonStyles.textSmall,
+  color: "#6b7280",
+  fontStyle: "italic" as const,
+  textAlign: "center" as const,
+  margin: "16px 40px 0 40px",
+  padding: "12px",
+  backgroundColor: "#f9fafb",
+  borderRadius: "4px",
+};
+
+const ollieContainer = {
+  textAlign: "center" as const,
+  margin: "0 auto 20px auto",
+};
+
+const ollieImage = {
+  margin: "0 auto",
+  objectFit: "contain" as const,
 };

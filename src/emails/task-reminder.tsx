@@ -1,4 +1,4 @@
-import { Heading, Preview, Text, Link } from "@react-email/components";
+import { Heading, Preview, Text, Link, Img } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -6,6 +6,7 @@ import {
   EmailFooter,
   commonStyles,
 } from "./components";
+import { object } from "better-auth";
 
 interface TaskReminderEmailProps {
   username: string;
@@ -26,15 +27,23 @@ export const TaskReminderEmail = ({
         Reminder: Task "{taskTitle}" is due on {dueDate}
       </Preview>
 
-      <EmailHeader />
-
+      <div style={ollieContainer}>
+        <Img
+          src="https://www.qoollege.com/assets/lightbackground.png"
+          alt="Ollie"
+          width="80"
+          height="80"
+          style={ollieImage}
+        />
+      </div>
       <Heading style={commonStyles.h1}>Task Reminder</Heading>
 
       <Text style={commonStyles.text}>Hi {username},</Text>
 
       <Text style={commonStyles.text}>
-        This is a friendly reminder for your task <strong>"{taskTitle}"</strong>
-        , which is due on <strong>{dueDate}</strong>.
+        Ollie here! Just sending you a friendly reminder about your task{" "}
+        <strong>"{taskTitle}"</strong>, which is due on{" "}
+        <strong>{dueDate}</strong>.
       </Text>
 
       <div style={taskBoxStyle}>
@@ -53,6 +62,11 @@ export const TaskReminderEmail = ({
 
       <Text style={commonStyles.textSmall}>
         You're receiving this because this task is assigned to you.
+      </Text>
+
+      <Text style={noReplyStyle}>
+        This is an automated message from Ollie. Please do not reply to this
+        email.
       </Text>
 
       <EmailFooter />
@@ -91,4 +105,25 @@ const taskDueDateStyle = {
   fontStyle: "italic" as const,
   color: "#78350f",
   margin: 0,
+};
+
+const noReplyStyle = {
+  ...commonStyles.textSmall,
+  color: "#6b7280",
+  fontStyle: "italic" as const,
+  textAlign: "center" as const,
+  margin: "16px 40px 0 40px",
+  padding: "12px",
+  backgroundColor: "#f9fafb",
+  borderRadius: "4px",
+};
+
+const ollieContainer = {
+  textAlign: "center" as const,
+  margin: "0 auto 20px auto",
+};
+
+const ollieImage = {
+  margin: "0 auto",
+  objectFit: "contain" as const,
 };
