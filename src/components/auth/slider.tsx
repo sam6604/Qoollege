@@ -40,7 +40,7 @@ export function AuthSlider({
       title: "AI-Powered Dashboard",
       description:
         "Get personalized college recommendations and track your application progress with our intelligent dashboard that learns from your preferences.",
-      image: "/assets/images/dashboard-2.png",
+      image: "/assets/new-screenshots/homepage.webp",
       color: "from-blue-500 to-purple-600",
       accent: "bg-blue-500",
       icon: BarChart3,
@@ -50,7 +50,7 @@ export function AuthSlider({
       title: "Meet Ollie, Your AI Assistant",
       description:
         "Chat with Ollie to get instant answers about colleges, applications, and your college journey. Available 24/7 for personalized guidance.",
-      image: "/assets/images/pc-ollie.png",
+      image: "/assets/new-screenshots/ollie.webp",
       color: "from-emerald-500 to-teal-600",
       accent: "bg-emerald-500",
       icon: Bot,
@@ -60,7 +60,7 @@ export function AuthSlider({
       title: "Personalized SAT Preparation",
       description:
         "Improve your SAT scores with AI-driven practice tests and personalized study plans tailored to your learning style and goals.",
-      image: "/assets/images/pc-sat.png",
+      image: "/assets/new-screenshots/test-prep.webp",
       color: "from-orange-500 to-red-600",
       accent: "bg-orange-500",
       icon: GraduationCap,
@@ -70,7 +70,7 @@ export function AuthSlider({
       title: "AI-Powered Essay Writing",
       description:
         "Get help crafting compelling college essays with our intelligent writing assistant that maintains your unique voice and style.",
-      image: "/assets/images/pc-essaygenie.png",
+      image: "/assets/new-screenshots/essay-genie-questions-answers.webp",
       color: "from-purple-500 to-pink-600",
       accent: "bg-purple-500",
       icon: PenTool,
@@ -80,7 +80,7 @@ export function AuthSlider({
       title: "Application Task Management",
       description:
         "Stay organized with deadlines, requirements, and application milestones all in one place with smart reminders and progress tracking.",
-      image: "/assets/images/pc-tb.png",
+      image: "/assets/new-screenshots/taskboard.webp",
       color: "from-indigo-500 to-blue-600",
       accent: "bg-indigo-500",
       icon: CheckSquare,
