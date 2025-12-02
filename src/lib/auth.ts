@@ -18,7 +18,7 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
-  secret: env.BETTER_AUTH_SECRET || "fallback-secret-for-development-only",
+  secret: env.BETTER_AUTH_SECRET ,
   baseURL: env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000",
   // Custom UUID generation
   advanced: {

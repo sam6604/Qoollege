@@ -5,15 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1764659807708,
-      "tag": "0000_flimsy_miracleman",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1764663805968,
-      "tag": "0001_shallow_sage",
+      "when": 1764683422857,
+      "tag": "0000_remarkable_vertigo",
       "breakpoints": true
     }
   ]

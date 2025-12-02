@@ -5,6 +5,11 @@ import { authClient } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, X, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
+import {
+  type ExtendedSession,
+  isImpersonatedSession,
+  getErrorMessage,
+} from "@/types/better-auth";
 
 export function ImpersonationBar() {
   const [isImpersonating, setIsImpersonating] = useState(false);
@@ -18,15 +23,17 @@ export function ImpersonationBar() {
         const session = await authClient.getSession();
         
         if (session.data?.session) {
-          // Check if the session has impersonatedBy field set
-          const sessionData = session.data.session as any;
-          if (sessionData.impersonatedBy) {
+          // Type-safe check for impersonation using the extended session type
+          const sessionData = session.data.session as ExtendedSession;
+          if (isImpersonatedSession(sessionData)) {
             setIsImpersonating(true);
             setImpersonatedUserEmail(session.data.user?.email || null);
           }
         }
-      } catch (error) {
+      } catch (error: unknown) {
         console.error("Failed to check impersonation status:", error);
+        // Silently fail for initial load - user may not be logged in
+        // We don't show toast here since it's a background check
       } finally {
         setIsLoading(false);
       }
@@ -48,8 +55,8 @@ export function ImpersonationBar() {
       toast.success("Stopped impersonating user");
       // Redirect to admin management page
       window.location.href = "/admin/admin-management";
-    } catch (error: any) {
-      toast.error(error.message || "Failed to stop impersonating");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Failed to stop impersonating");
     } finally {
       setIsStopping(false);
     }

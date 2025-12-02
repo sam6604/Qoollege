@@ -53,6 +53,7 @@ import {
   Loader2,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import { getErrorMessage } from "@/types/better-auth";
 
 interface User {
   id: string;
@@ -145,16 +146,25 @@ export default function AdminManagementClient() {
     }
 
     setIsCreating(true);
+    // Store values locally and clear state immediately for security
+    const email = newUserEmail;
+    const password = newUserPassword;
+    const firstName = newUserFirstName;
+    const lastName = newUserLastName;
+    
+    // Clear password from state immediately after capturing
+    setNewUserPassword("");
+    
     try {
-      const fullName = [newUserFirstName, newUserLastName].filter(Boolean).join(" ") || newUserEmail.split("@")[0];
+      const fullName = [firstName, lastName].filter(Boolean).join(" ") || email.split("@")[0];
       
       const result = await authClient.admin.createUser({
-        email: newUserEmail,
-        password: newUserPassword,
+        email,
+        password,
         name: fullName,
         data: {
-          firstName: newUserFirstName || null,
-          lastName: newUserLastName || null,
+          firstName: firstName || null,
+          lastName: lastName || null,
         },
       });
 
@@ -167,8 +177,8 @@ export default function AdminManagementClient() {
       setCreateUserOpen(false);
       resetCreateUserForm();
       fetchUsers(currentPage, searchQuery);
-    } catch (error: any) {
-      toast.error(error.message || "Failed to create user");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Failed to create user");
     } finally {
       setIsCreating(false);
     }
@@ -181,10 +191,17 @@ export default function AdminManagementClient() {
     }
 
     setIsSettingPassword(true);
+    // Store values locally and clear state immediately for security
+    const userId = selectedUser.id;
+    const password = newPassword;
+    
+    // Clear password from state immediately after capturing
+    setNewPassword("");
+    
     try {
       const result = await authClient.admin.setUserPassword({
-        userId: selectedUser.id,
-        newPassword: newPassword,
+        userId,
+        newPassword: password,
       });
 
       if (result.error) {
@@ -194,9 +211,8 @@ export default function AdminManagementClient() {
 
       toast.success("Password updated successfully");
       setSetPasswordOpen(false);
-      setNewPassword("");
-    } catch (error: any) {
-      toast.error(error.message || "Failed to set password");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Failed to set password");
     } finally {
       setIsSettingPassword(false);
     }
@@ -218,8 +234,8 @@ export default function AdminManagementClient() {
       toast.success(`Now impersonating ${displayName}`);
       // Reload the page to reflect the impersonation
       window.location.href = "/";
-    } catch (error: any) {
-      toast.error(error.message || "Failed to impersonate user");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Failed to impersonate user");
     } finally {
       setIsImpersonating(false);
     }
@@ -243,8 +259,8 @@ export default function AdminManagementClient() {
       setRemoveUserOpen(false);
       setSelectedUser(null);
       fetchUsers(currentPage, searchQuery);
-    } catch (error: any) {
-      toast.error(error.message || "Failed to remove user");
+    } catch (error: unknown) {
+      toast.error(getErrorMessage(error) || "Failed to remove user");
     } finally {
       setIsRemoving(false);
     }
