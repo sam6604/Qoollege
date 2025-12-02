@@ -9,7 +9,7 @@ import {
 import OverdueTaskEmail from "@/emails/over-due-task";
 import { sendEmail } from "@/lib/email";
 import { notifyTaskOverDue } from "@/lib/services/notifications/task-notifications";
-import { and, lt, eq, isNull, not } from "drizzle-orm";
+import { and, lt, eq, isNull, not, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { headers } from "next/headers";
 import { env } from "@/env";
@@ -54,28 +54,55 @@ export async function GET() {
         not(isNull(tasks.dueDate))
       )
     );
+
+  // Batch fetch existing notifications to avoid N+1 query problem
+  const taskIds = overDueTasks
+    .map((t) => t.taskId)
+    .filter((id): id is string => id !== null);
+
+  const existingNotificationsMap = new Map<string, Set<string>>();
+
+  if (taskIds.length > 0) {
+    const existingNotifications = await db
+      .select({
+        entityId: notifications.entityId,
+        userId: notifications.userId,
+      })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.entityType, NotificationEntityType.TASK_OVERDUE),
+          inArray(notifications.entityId, taskIds)
+        )
+      );
+
+    // Build a map for O(1) lookup: taskId -> Set of userIds
+    for (const notif of existingNotifications) {
+      if (!notif.entityId || !notif.userId) continue;
+      if (!existingNotificationsMap.has(notif.entityId)) {
+        existingNotificationsMap.set(notif.entityId, new Set());
+      }
+      existingNotificationsMap.get(notif.entityId)!.add(notif.userId);
+    }
+  }
+
   for (const task of overDueTasks) {
     try {
-      const isNotified = await db
-        .select()
-        .from(notifications)
-        .where(
-          and(
-            eq(notifications.entityType, NotificationEntityType.TASK_OVERDUE),
-            eq(notifications.entityId, task.taskId),
-            eq(notifications.userId, task.assignedTo!)
-          )
-        )
-        .limit(1);
+      // Skip if no assignedTo user
+      if (!task.assignedTo) {
+        continue;
+      }
 
-      if (isNotified.length > 0) {
+      // Check if already notified using the batched map
+      const notifiedUsers = existingNotificationsMap.get(task.taskId);
+      if (notifiedUsers?.has(task.assignedTo)) {
         continue; // skip this task, already notified
       }
 
       const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
       const notificationResult = await notifyTaskOverDue({
-        userId: task.assignedTo ?? "",
+        userId: task.assignedTo,
         taskId: task.taskId,
         taskTitle: task.title,
         assignedById: task.assignedById,
@@ -83,11 +110,12 @@ export async function GET() {
         dueDate: task.dueDate ?? "",
       });
 
-      if (notificationResult) {
+      // Only send email if notification was created and email exists
+      if (notificationResult && task.assignedToEmail) {
         try {
           await sendEmail({
             from: "Ollie <ollie@qoollege.com>",
-            to: task.assignedToEmail!,
+            to: task.assignedToEmail,
             subject: `Reminder: Task "${task.title}" is overdue`,
             template: OverdueTaskEmail({
               username: `${task.assignedToFirstName} ${task.assignedToLastName}`,

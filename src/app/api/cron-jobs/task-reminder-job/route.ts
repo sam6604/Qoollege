@@ -3,7 +3,7 @@ import { tasks, user, notifications } from "@/db/schema";
 import TaskReminderEmail from "@/emails/task-reminder";
 import { sendEmail } from "@/lib/email";
 import { notifyFewDaysToOverDue } from "@/lib/services/notifications/task-notifications";
-import { and, lt, gt, not, isNull, eq, gte, sql } from "drizzle-orm";
+import { and, lt, gt, not, isNull, eq, gte, sql, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { headers } from "next/headers";
 import { env } from "@/env";
@@ -55,23 +55,51 @@ export async function GET(request: Request) {
       )
     );
 
+  // Batch fetch existing notifications to avoid N+1 query problem
+  const taskIds = almostDueTasks
+    .map((t) => t.taskId)
+    .filter((id): id is string => id !== null);
+
+  const notificationCountMap = new Map<string, Map<string, number>>();
+
+  if (taskIds.length > 0) {
+    const existingNotifications = await db
+      .select({
+        entityId: notifications.entityId,
+        userId: notifications.userId,
+      })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.entityType, NotificationEntityType.TASK_DUE_SOON),
+          inArray(notifications.entityId, taskIds)
+        )
+      );
+
+    // Build a map for O(1) lookup: taskId -> userId -> count
+    for (const notif of existingNotifications) {
+      if (!notif.entityId || !notif.userId) continue;
+      if (!notificationCountMap.has(notif.entityId)) {
+        notificationCountMap.set(notif.entityId, new Map());
+      }
+      const userMap = notificationCountMap.get(notif.entityId)!;
+      userMap.set(notif.userId, (userMap.get(notif.userId) || 0) + 1);
+    }
+  }
+
   for (const task of almostDueTasks) {
     try {
-      const existingNotifications = await db
-        .select({
-          id: notifications.id,
-        })
-        .from(notifications)
-        .where(
-          and(
-            eq(notifications.entityType, NotificationEntityType.TASK_DUE_SOON),
-            eq(notifications.entityId, task.taskId),
-            eq(notifications.userId, task.assignedTo!)
-          )
-        );
+      // Skip if no assignedTo user
+      if (!task.assignedTo) {
+        continue;
+      }
+
+      // Check notification count using the batched map
+      const userNotificationCount =
+        notificationCountMap.get(task.taskId)?.get(task.assignedTo) || 0;
 
       if (
-        existingNotifications.length >=
+        userNotificationCount >=
         NOTIFICATION_CONFIG.CRON.MAX_REMINDER_NOTIFICATIONS
       ) {
         continue;
@@ -80,7 +108,7 @@ export async function GET(request: Request) {
       const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
 
       const notificationResult = await notifyFewDaysToOverDue({
-        userId: task.assignedTo ?? "",
+        userId: task.assignedTo,
         taskId: task.taskId,
         taskTitle: task.title,
         assignedById: task.assignedById,
@@ -88,11 +116,12 @@ export async function GET(request: Request) {
         dueDate: task.dueDate ?? "",
       });
 
-      if (notificationResult) {
+      // Only send email if notification was created and email exists
+      if (notificationResult && task.assignedToEmail) {
         try {
           await sendEmail({
             from: "Ollie <ollie@qoollege.com>",
-            to: task.assignedToEmail!,
+            to: task.assignedToEmail,
             subject: `Reminder: Task "${task.title}" is due soon`,
             template: TaskReminderEmail({
               username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
