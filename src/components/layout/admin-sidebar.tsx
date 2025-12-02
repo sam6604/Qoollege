@@ -18,6 +18,7 @@ import {
   adminNavigationItems,
   counsellorItems,
   testsItems,
+  adminManagementItems,
 } from "@/config/admin-nav";
 
 import { type LucideIcon } from "lucide-react";
@@ -145,7 +146,27 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
           </SidebarGroupContent>
         </SidebarGroup> */}
 
-
+        {/* Admin Management - Superuser only */}
+        {isSuperuser && (
+          <SidebarGroup>
+            <SidebarGroupLabel className="uppercase">
+              Admin Management
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {adminManagementItems.map((item) => (
+                  <NavItem
+                    key={item.href}
+                    href={item.href}
+                    icon={item.icon}
+                    title={item.title}
+                    isActive={false}
+                  />
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        )}
       </SidebarContent>
       {/* <SidebarFooter>
         <SidebarMenu>
