@@ -1,10 +1,13 @@
 import { NotificationEntityType } from "@/constants/notification-entity-type";
 
-export function generateNotificationUrl(params: {
+interface NotificationUrlParams {
   entityType: string;
-  entityId: string;
-}) {
-  const { entityType, entityId } = params;
+  entityId: string | null;
+  metadata?: Record<string, unknown> | null;
+}
+
+export function generateNotificationUrl(params: NotificationUrlParams) {
+  const { entityType, entityId, metadata } = params;
 
   let url = "";
 
@@ -16,7 +19,11 @@ export function generateNotificationUrl(params: {
       url = `/taskboard?id=${entityId}`;
       break;
     case NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION:
-      url = `/admin/universities/${entityId}?notification-redirect=true`;
+      // Use universityId from metadata for navigation
+      const universityId = metadata?.universityId as string | undefined;
+      url = universityId
+        ? `/admin/universities/${universityId}?notification-redirect=true`
+        : "/";
       break;
     default:
       url = "/";

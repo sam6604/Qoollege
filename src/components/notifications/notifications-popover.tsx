@@ -212,7 +212,8 @@ export function NotificationsPopover({
               {notifications.map((notification) => {
                 const actionUrl = generateNotificationUrl({
                   entityType: notification.entityType,
-                  entityId: notification.entityId ?? "",
+                  entityId: notification.entityId,
+                  metadata: notification.metadata,
                 });
 
                 return (

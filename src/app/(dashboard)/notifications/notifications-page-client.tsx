@@ -223,7 +223,8 @@ function NotificationCard({
 }) {
   const actionUrl = generateNotificationUrl({
     entityType: notification.entityType,
-    entityId: notification.entityId ?? "",
+    entityId: notification.entityId,
+    metadata: notification.metadata,
   });
 
   const handleClick = () => {
