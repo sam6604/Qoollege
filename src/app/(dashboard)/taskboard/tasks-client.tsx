@@ -61,6 +61,9 @@ export function TasksClient({
     // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
     // The DndContext component generates different aria-describedby IDs on server vs client
     setIsMounted(true);
+  }, []);
+
+  useEffect(() => {
     const taskId = searchParams.get("id");
     if (taskId) {
       const task = tasksData.find((task) => task.id == taskId);
@@ -69,7 +72,7 @@ export function TasksClient({
         setIsCreateTaskOpen(true);
       }
     }
-  }, []);
+  }, [searchParams, tasksData]);
 
   useEffect(() => {
     setTasks(tasksData);
