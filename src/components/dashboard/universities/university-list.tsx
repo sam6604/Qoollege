@@ -256,14 +256,14 @@ export default function UniversityListWithComparison({
       (min_act_score !== undefined && min_act_score !== 0) ||
       (max_act_score !== undefined && max_act_score !== 36) ||
       (min_admission_rate !== undefined && min_admission_rate !== 0) ||
-      (max_admission_rate !== undefined && max_admission_rate !== 1) ||
+      (max_admission_rate !== undefined && max_admission_rate !== 100) ||
       (min_sat_score !== undefined && min_sat_score !== 400) ||
       (max_sat_score !== undefined && max_sat_score !== 1600) ||
       (min_student_population !== undefined && min_student_population !== 0) ||
       (max_student_population !== undefined &&
         max_student_population !== 99999) ||
       (min_graduation_rate !== undefined && min_graduation_rate !== 0) ||
-      (max_graduation_rate !== undefined && max_graduation_rate !== 1) ||
+      (max_graduation_rate !== undefined && max_graduation_rate !== 100) ||
       (min_cgpa_score !== undefined && min_cgpa_score !== 0) ||
       (max_cgpa_score !== undefined && max_cgpa_score !== 4) ||
       ownership_type ||
