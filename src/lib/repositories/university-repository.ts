@@ -30,6 +30,7 @@ export class UniversityRepository {
       const hasStates = preferredStates.length > 0;
       const hasAthletics = criteria.athletics_list.length > 0;
       const hasExtracurriculars = criteria.extracurriculars_list.length > 0;
+      const hasUserGender = criteria.user_gender && (criteria.user_gender === "MALE" || criteria.user_gender === "FEMALE");
 
       // Build the SQL query with all the matching logic
       const results = await db.execute(sql`
@@ -71,6 +72,11 @@ export class UniversityRepository {
             WHEN ${criteria.cip_pattern} = '' THEN TRUE
             ELSE (CAST(p.cip_code AS TEXT) SIMILAR TO ${criteria.cip_pattern})
           END) AS major_match,
+          -- Gender match
+          (CASE
+            WHEN ${criteria.user_gender} IS NULL OR ${criteria.user_gender} = '' THEN TRUE
+            ELSE (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${criteria.user_gender})
+          END) AS gender_match,
           -- School size match
           (CASE
             WHEN ${criteria.campus_size_param} = '' THEN TRUE
@@ -123,6 +129,11 @@ export class UniversityRepository {
         JOIN programs p ON u.id = p.university_id
         WHERE p.cip_code IS NOT NULL
           AND u.status = 'PUBLISHED'
+          ${
+            hasUserGender
+              ? sql`AND (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${criteria.user_gender})`
+              : sql``
+          }
       `);
 
       // Add school_type_match as false to match Python behavior

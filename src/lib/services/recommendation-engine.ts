@@ -49,7 +49,8 @@ export class RecommendationEngine {
       act?: number;
     },
     extracurriculars?: string[],
-    recommendationId?: string
+    recommendationId?: string,
+    gender?: string | null
   ): Promise<RecommendationEngineResponse> {
     const startTime = Date.now();
     const performanceMetrics = {
@@ -100,7 +101,8 @@ export class RecommendationEngine {
         userId,
         preferences,
         validationResult.normalizedProfile,
-        extracurriculars || []
+        extracurriculars || [],
+        gender
       );
 
       // Step 1: Find matching universities
@@ -267,7 +269,8 @@ export class RecommendationEngine {
       act_score?: number | null;
       gpa_scale?: number;
     },
-    extracurriculars: string[]
+    extracurriculars: string[],
+    gender?: string | null
   ): RecommendationRequest {
     return {
       user_id: userId,
@@ -286,6 +289,7 @@ export class RecommendationEngine {
         extracurriculars: extracurriculars,
         school_type: preferences.geography?.schoolType || null,
       },
+      gender: gender || null,
     };
   }
 
@@ -321,6 +325,20 @@ export class RecommendationEngine {
       request.preferences.course_rigor?.toLowerCase() === "true";
     const courseRigorEnabled = !!request.preferences.course_rigor;
 
+    // Map user gender to database enum format
+    // User gender is stored as lowercase ("male", "female", "other")
+    // Database enum uses uppercase ("MALE", "FEMALE", "UNISEX")
+    let userGender: string | null = null;
+    if (request.gender) {
+      const normalizedGender = request.gender.toLowerCase().trim();
+      if (normalizedGender === "male") {
+        userGender = "MALE";
+      } else if (normalizedGender === "female") {
+        userGender = "FEMALE";
+      }
+      // "other" or any other value maps to null (no filtering)
+    }
+
     return {
       cip_pattern: cipPattern,
       campus_size_param: request.preferences.campus_size || "",
@@ -336,6 +354,7 @@ export class RecommendationEngine {
       athletics_list: athleticsList,
       extracurriculars_list: request.preferences.extracurriculars || [],
       school_type_param: request.preferences.school_type || "",
+      user_gender: userGender,
     };
   }
 
