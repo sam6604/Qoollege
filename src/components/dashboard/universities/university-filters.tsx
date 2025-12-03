@@ -426,7 +426,7 @@ export function UniversityFilters({
                   <RangeSlider
                     min={0}
                     max={100}
-                    step={0.1}
+                    step={1}
                     value={[
                       filters.min_admission_rate || 0,
                       filters.max_admission_rate || 100,
@@ -457,7 +457,7 @@ export function UniversityFilters({
                   <RangeSlider
                     min={0}
                     max={100}
-                    step={0.1}
+                    step={1}
                     value={[
                       filters.min_graduation_rate || 0,
                       filters.max_graduation_rate || 100,
