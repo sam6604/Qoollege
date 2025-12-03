@@ -305,6 +305,7 @@ export async function getUniversitiesGrid({
   hasAthletics,
   universityGroup,
   internalTags,
+  gender,
   sortBy = "name",
   skip = 0,
   limit = 10,
@@ -317,6 +318,7 @@ export async function getUniversitiesGrid({
   hasAthletics?: boolean;
   universityGroup?: string;
   internalTags?: string;
+  gender?: string;
   sortBy?: "name" | "schoolSize" | "admissionRate";
   skip?: number;
   limit?: number;
@@ -407,6 +409,12 @@ export async function getUniversitiesGrid({
           sql`, `
         )}]`
       );
+    }
+
+    // Gender filter
+    if (gender) {
+      const genders = gender.split(",").map((g) => g.trim());
+      conditions.push(inArray(universities.genderAllowed, genders));
     }
 
     // Build query
