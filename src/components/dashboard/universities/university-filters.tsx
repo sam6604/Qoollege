@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { useState, useEffect, useTransition } from "react";
+import { useState, useEffect, useTransition, useRef } from "react";
 import { Search, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -118,6 +118,10 @@ export function UniversityFilters({
   // Loading state for filter application
   const [isApplying, setIsApplying] = useState(false);
   const [isPending, startTransition] = useTransition();
+
+  // Debounce timer ref for auto-applying filters
+  const filterTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const isInitialMount = useRef(true);
   const [stateSearch, setStateSearch] = useState("");
   const [showStateDropdown, setShowStateDropdown] = useState(false);
 
@@ -142,6 +146,36 @@ export function UniversityFilters({
     });
     setIsApplying(false);
   }, [currentFilters]);
+
+  // Auto-apply filters with debounce (similar to search functionality)
+  useEffect(() => {
+    // Skip on initial mount
+    if (isInitialMount.current) {
+      isInitialMount.current = false;
+      return;
+    }
+
+    // Clear existing timeout
+    if (filterTimeoutRef.current) {
+      clearTimeout(filterTimeoutRef.current);
+    }
+
+    // Set new timeout for debouncing (800ms like search)
+    filterTimeoutRef.current = setTimeout(() => {
+      // Only apply if there are changes
+      if (hasChangesToApply()) {
+        applyFilters();
+      }
+    }, 800);
+
+    // Cleanup timeout on unmount or when filters change
+    return () => {
+      if (filterTimeoutRef.current) {
+        clearTimeout(filterTimeoutRef.current);
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters]); // Run whenever filters change
 
   // Check if filters have been modified from default (excluding search which is handled separately)
   const isFiltersModified = () => {
@@ -308,42 +342,25 @@ export function UniversityFilters({
             </h3>
           </div>
 
-          {/* Apply and Reset Filters buttons */}
-          <div className="flex gap-2">
+          {/* Reset Filters button */}
+          {isFiltersModified() && (
             <Button
-              className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
-              onClick={applyFilters}
-              disabled={isApplying || isPending || !hasChangesToApply()}
+              variant="outline"
+              size="default"
+              onClick={resetFilters}
+              className="rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
+              disabled={isApplying || isPending}
             >
               {isApplying || isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Applying...
+                  Resetting...
                 </>
               ) : (
-                "Apply Filters"
+                "Reset"
               )}
             </Button>
-
-            {isFiltersModified() && (
-              <Button
-                variant="outline"
-                size="default"
-                onClick={resetFilters}
-                className="flex-1 rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
-                disabled={isApplying || isPending}
-              >
-                {isApplying || isPending ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Resetting...
-                  </>
-                ) : (
-                  "Reset"
-                )}
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
