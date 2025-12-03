@@ -223,7 +223,7 @@ export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
       .where(sql`${universities.state} IS NOT NULL`)
       .groupBy(universities.state);
 
-    // Load US states mapping
+    // Load US states mapping (full list so filters & dropdowns always show all states)
     const statesMapping: Record<string, string> = {
       AL: "Alabama",
       AK: "Alaska",
@@ -277,16 +277,35 @@ export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
       WY: "Wyoming",
     };
 
-    return result.map((r) => ({
-      state: statesMapping[r.state!] || r.state,
-      abb: r.state,
-      ...(isSuperuser
-        ? {
-            published: Number(r.published) || 0,
-            ready: Number(r.ready) || 0,
-          }
-        : {}),
-    }));
+    // Build a quick lookup of counts from the query
+    const countsByState = new Map<
+      string,
+      { published: number; ready: number }
+    >();
+
+    for (const row of result) {
+      if (!row.state) continue;
+      countsByState.set(row.state, {
+        published: Number(row.published) || 0,
+        ready: Number(row.ready) || 0,
+      });
+    }
+
+    // Return all US states (even if they currently have zero universities)
+    return Object.entries(statesMapping).map(([abb, name]) => {
+      const counts = countsByState.get(abb);
+
+      return {
+        state: name,
+        abb,
+        ...(isSuperuser
+          ? {
+              published: counts?.published ?? 0,
+              ready: counts?.ready ?? 0,
+            }
+          : {}),
+      } as StateWithCounts;
+    });
   } catch (error) {
     console.error("Error fetching states:", error);
     return [];
