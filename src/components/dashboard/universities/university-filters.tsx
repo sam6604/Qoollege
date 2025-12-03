@@ -91,11 +91,11 @@ const defaultFilters: UniversityFilterParams = {
   min_act_score: 0,
   max_act_score: 36,
   min_admission_rate: 0,
-  max_admission_rate: 1,
+  max_admission_rate: 100,
   min_sat_score: 400,
   max_sat_score: 1600,
   min_graduation_rate: 0,
-  max_graduation_rate: 1,
+  max_graduation_rate: 100,
   min_cgpa_score: 0,
   max_cgpa_score: 4,
   ownership_type: "",
@@ -122,18 +122,21 @@ export function UniversityFilters({
   const [showStateDropdown, setShowStateDropdown] = useState(false);
 
   // Filter states based on search
-  const filteredStates = allStates.filter(state =>
-    state.label.toLowerCase().includes(stateSearch.toLowerCase()) ||
-    state.value.toLowerCase().includes(stateSearch.toLowerCase())
+  const filteredStates = allStates.filter(
+    (state) =>
+      state.label.toLowerCase().includes(stateSearch.toLowerCase()) ||
+      state.value.toLowerCase().includes(stateSearch.toLowerCase())
   );
 
   // Get selected state for display
-  const selectedState = allStates.find(state => state.value === filters.state);
+  const selectedState = allStates.find(
+    (state) => state.value === filters.state
+  );
 
   // Update local filters when currentFilters change (excluding search)
   useEffect(() => {
-    setFilters({ 
-      ...defaultFilters, 
+    setFilters({
+      ...defaultFilters,
       ...currentFilters,
       name_search: undefined, // Don't sync search from currentFilters
     });
@@ -163,15 +166,22 @@ export function UniversityFilters({
     return (
       (filters.min_act_score ?? 0) !== (currentFilters.min_act_score ?? 0) ||
       (filters.max_act_score ?? 36) !== (currentFilters.max_act_score ?? 36) ||
-      (filters.min_admission_rate ?? 0) !== (currentFilters.min_admission_rate ?? 0) ||
-      (filters.max_admission_rate ?? 1) !== (currentFilters.max_admission_rate ?? 1) ||
-      (filters.min_sat_score ?? 400) !== (currentFilters.min_sat_score ?? 400) ||
-      (filters.max_sat_score ?? 1600) !== (currentFilters.max_sat_score ?? 1600) ||
-      (filters.min_graduation_rate ?? 0) !== (currentFilters.min_graduation_rate ?? 0) ||
-      (filters.max_graduation_rate ?? 1) !== (currentFilters.max_graduation_rate ?? 1) ||
+      (filters.min_admission_rate ?? 0) !==
+        (currentFilters.min_admission_rate ?? 0) ||
+      (filters.max_admission_rate ?? 100) !==
+        (currentFilters.max_admission_rate ?? 100) ||
+      (filters.min_sat_score ?? 400) !==
+        (currentFilters.min_sat_score ?? 400) ||
+      (filters.max_sat_score ?? 1600) !==
+        (currentFilters.max_sat_score ?? 1600) ||
+      (filters.min_graduation_rate ?? 0) !==
+        (currentFilters.min_graduation_rate ?? 0) ||
+      (filters.max_graduation_rate ?? 100) !==
+        (currentFilters.max_graduation_rate ?? 100) ||
       (filters.min_cgpa_score ?? 0) !== (currentFilters.min_cgpa_score ?? 0) ||
       (filters.max_cgpa_score ?? 4) !== (currentFilters.max_cgpa_score ?? 4) ||
-      (filters.ownership_type || "") !== (currentFilters.ownership_type || "") ||
+      (filters.ownership_type || "") !==
+        (currentFilters.ownership_type || "") ||
       (filters.state || "") !== (currentFilters.state || "")
     );
   };
@@ -179,16 +189,26 @@ export function UniversityFilters({
   // Check if any filters are active (excluding pagination, default values, and search which is handled separately)
   const hasActiveFilters = () => {
     return !!(
-      (currentFilters.min_act_score !== undefined && currentFilters.min_act_score !== 0) ||
-      (currentFilters.max_act_score !== undefined && currentFilters.max_act_score !== 36) ||
-      (currentFilters.min_admission_rate !== undefined && currentFilters.min_admission_rate !== 0) ||
-      (currentFilters.max_admission_rate !== undefined && currentFilters.max_admission_rate !== 1) ||
-      (currentFilters.min_sat_score !== undefined && currentFilters.min_sat_score !== 400) ||
-      (currentFilters.max_sat_score !== undefined && currentFilters.max_sat_score !== 1600) ||
-      (currentFilters.min_graduation_rate !== undefined && currentFilters.min_graduation_rate !== 0) ||
-      (currentFilters.max_graduation_rate !== undefined && currentFilters.max_graduation_rate !== 1) ||
-      (currentFilters.min_cgpa_score !== undefined && currentFilters.min_cgpa_score !== 0) ||
-      (currentFilters.max_cgpa_score !== undefined && currentFilters.max_cgpa_score !== 4) ||
+      (currentFilters.min_act_score !== undefined &&
+        currentFilters.min_act_score !== 0) ||
+      (currentFilters.max_act_score !== undefined &&
+        currentFilters.max_act_score !== 36) ||
+      (currentFilters.min_admission_rate !== undefined &&
+        currentFilters.min_admission_rate !== 0) ||
+      (currentFilters.max_admission_rate !== undefined &&
+        currentFilters.max_admission_rate !== 100) ||
+      (currentFilters.min_sat_score !== undefined &&
+        currentFilters.min_sat_score !== 400) ||
+      (currentFilters.max_sat_score !== undefined &&
+        currentFilters.max_sat_score !== 1600) ||
+      (currentFilters.min_graduation_rate !== undefined &&
+        currentFilters.min_graduation_rate !== 0) ||
+      (currentFilters.max_graduation_rate !== undefined &&
+        currentFilters.max_graduation_rate !== 100) ||
+      (currentFilters.min_cgpa_score !== undefined &&
+        currentFilters.min_cgpa_score !== 0) ||
+      (currentFilters.max_cgpa_score !== undefined &&
+        currentFilters.max_cgpa_score !== 4) ||
       currentFilters.ownership_type ||
       currentFilters.state
     );
@@ -278,7 +298,7 @@ export function UniversityFilters({
           </div>
         </div>
       )}
-      
+
       {/* Sticky header with buttons at the top */}
       <div className="sticky top-0 bg-card/95 backdrop-blur-sm border-b border-border/50 p-4 z-10">
         <div className="flex flex-col gap-3">
@@ -288,15 +308,14 @@ export function UniversityFilters({
             </h3>
           </div>
 
-
           {/* Apply and Reset Filters buttons */}
           <div className="flex gap-2">
-            <Button 
-              className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50" 
+            <Button
+              className="flex-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
               onClick={applyFilters}
               disabled={isApplying || isPending || !hasChangesToApply()}
             >
-              {(isApplying || isPending) ? (
+              {isApplying || isPending ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Applying...
@@ -314,7 +333,7 @@ export function UniversityFilters({
                 className="flex-1 rounded-xl border-border/50 hover:bg-muted/50 transition-all duration-200"
                 disabled={isApplying || isPending}
               >
-                {(isApplying || isPending) ? (
+                {isApplying || isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     Resetting...
@@ -327,18 +346,18 @@ export function UniversityFilters({
           </div>
         </div>
       </div>
-      
+
       {/* Scrollable content */}
       <div className="flex-1 overflow-y-auto p-4">
         <div className="space-y-3">
-          <Accordion
-            type="multiple"
-            defaultValue={[]}
-            className="space-y-3"
-          >
-            <AccordionItem value="act" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+          <Accordion type="multiple" defaultValue={[]} className="space-y-3">
+            <AccordionItem
+              value="act"
+              className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
+            >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                ACT Score Range: {filters.min_act_score || 0} to {filters.max_act_score || 36}
+                ACT Score Range: {filters.min_act_score || 0} to{" "}
+                {filters.max_act_score || 36}
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
@@ -346,7 +365,10 @@ export function UniversityFilters({
                     min={0}
                     max={36}
                     step={1}
-                    value={[filters.min_act_score || 0, filters.max_act_score || 36]}
+                    value={[
+                      filters.min_act_score || 0,
+                      filters.max_act_score || 36,
+                    ]}
                     onValueChange={(values) => {
                       setFilters({
                         ...filters,
@@ -360,9 +382,13 @@ export function UniversityFilters({
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="sat" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionItem
+              value="sat"
+              className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
+            >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                SAT Score Range: {filters.min_sat_score || 400} to {filters.max_sat_score || 1600}
+                SAT Score Range: {filters.min_sat_score || 400} to{" "}
+                {filters.max_sat_score || 1600}
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
@@ -370,7 +396,10 @@ export function UniversityFilters({
                     min={400}
                     max={1600}
                     step={10}
-                    value={[filters.min_sat_score || 400, filters.max_sat_score || 1600]}
+                    value={[
+                      filters.min_sat_score || 400,
+                      filters.max_sat_score || 1600,
+                    ]}
                     onValueChange={(values) => {
                       setFilters({
                         ...filters,
@@ -389,15 +418,19 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                Admission Rate: {((filters.min_admission_rate || 0) * 100).toFixed(0)}% to {((filters.max_admission_rate || 1) * 100).toFixed(0)}%
+                Admission Rate: {(filters.min_admission_rate || 0).toFixed(0)}%
+                to {(filters.max_admission_rate || 100).toFixed(0)}%
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
                     min={0}
-                    max={1}
-                    step={0.01}
-                    value={[filters.min_admission_rate || 0, filters.max_admission_rate || 1]}
+                    max={100}
+                    step={0.1}
+                    value={[
+                      filters.min_admission_rate || 0,
+                      filters.max_admission_rate || 100,
+                    ]}
                     onValueChange={(values) => {
                       setFilters({
                         ...filters,
@@ -416,15 +449,19 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                Graduation Rate: {((filters.min_graduation_rate || 0) * 100).toFixed(0)}% to {((filters.max_graduation_rate || 1) * 100).toFixed(0)}%
+                Graduation Rate: {(filters.min_graduation_rate || 0).toFixed(0)}
+                % to {(filters.max_graduation_rate || 100).toFixed(0)}%
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
                     min={0}
-                    max={1}
-                    step={0.01}
-                    value={[filters.min_graduation_rate || 0, filters.max_graduation_rate || 1]}
+                    max={100}
+                    step={0.1}
+                    value={[
+                      filters.min_graduation_rate || 0,
+                      filters.max_graduation_rate || 100,
+                    ]}
                     onValueChange={(values) => {
                       setFilters({
                         ...filters,
@@ -438,9 +475,13 @@ export function UniversityFilters({
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="cgpa" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionItem
+              value="cgpa"
+              className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
+            >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                GPA Range: {(filters.min_cgpa_score || 0).toFixed(1)} to {(filters.max_cgpa_score || 4).toFixed(1)}
+                GPA Range: {(filters.min_cgpa_score || 0).toFixed(1)} to{" "}
+                {(filters.max_cgpa_score || 4).toFixed(1)}
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
@@ -448,7 +489,10 @@ export function UniversityFilters({
                     min={0}
                     max={4}
                     step={0.1}
-                    value={[filters.min_cgpa_score || 0, filters.max_cgpa_score || 4]}
+                    value={[
+                      filters.min_cgpa_score || 0,
+                      filters.max_cgpa_score || 4,
+                    ]}
                     onValueChange={(values) => {
                       setFilters({
                         ...filters,
@@ -462,7 +506,10 @@ export function UniversityFilters({
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="type" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionItem
+              value="type"
+              className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
+            >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
                 Type of School
               </AccordionTrigger>
@@ -471,11 +518,17 @@ export function UniversityFilters({
                   {[
                     { value: "public", label: "Public" },
                     { value: "private", label: "Private" },
-                    { value: "private-non-profit", label: "Private Non-Profit" },
+                    {
+                      value: "private-non-profit",
+                      label: "Private Non-Profit",
+                    },
                     { value: "for-profit", label: "For-Profit" },
                     { value: "proprietary", label: "Proprietary" },
                   ].map((type) => (
-                    <div key={type.value} className="flex items-center space-x-3 py-2 px-3 rounded-lg bg-muted/20 hover:bg-muted/40 transition-all duration-200">
+                    <div
+                      key={type.value}
+                      className="flex items-center space-x-3 py-2 px-3 rounded-lg bg-muted/20 hover:bg-muted/40 transition-all duration-200"
+                    >
                       <Checkbox
                         id={`type-${type.value}`}
                         checked={filters.ownership_type === type.value}
@@ -484,7 +537,10 @@ export function UniversityFilters({
                         }
                         className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                       />
-                      <Label htmlFor={`type-${type.value}`} className="text-sm font-medium cursor-pointer">
+                      <Label
+                        htmlFor={`type-${type.value}`}
+                        className="text-sm font-medium cursor-pointer"
+                      >
                         {type.label}
                       </Label>
                     </div>
@@ -493,7 +549,10 @@ export function UniversityFilters({
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="state" className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200">
+            <AccordionItem
+              value="state"
+              className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
+            >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
                 📍 State
               </AccordionTrigger>
@@ -502,7 +561,9 @@ export function UniversityFilters({
                   {/* Selected state display */}
                   {selectedState && (
                     <div className="flex items-center justify-between p-2 bg-primary/10 rounded-lg border">
-                      <span className="text-sm font-medium">{selectedState.label}</span>
+                      <span className="text-sm font-medium">
+                        {selectedState.label}
+                      </span>
                       <Button
                         type="button"
                         variant="ghost"
@@ -514,7 +575,7 @@ export function UniversityFilters({
                       </Button>
                     </div>
                   )}
-                  
+
                   {/* Search input */}
                   <div className="relative">
                     <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
@@ -538,7 +599,9 @@ export function UniversityFilters({
                             className="px-3 py-2 text-sm hover:bg-muted cursor-pointer border-b last:border-b-0"
                           >
                             <span className="font-medium">{state.label}</span>
-                            <span className="text-muted-foreground ml-2">({state.value})</span>
+                            <span className="text-muted-foreground ml-2">
+                              ({state.value})
+                            </span>
                           </div>
                         ))
                       ) : (

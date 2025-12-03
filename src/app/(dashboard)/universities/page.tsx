@@ -52,10 +52,10 @@ export default async function UniversitiesPage({
     ? Math.max(0, Math.min(36, Number(params.max_act_score) || 36))
     : undefined;
   const min_admission_rate = params.min_admission_rate
-    ? Math.max(0, Math.min(1, Number(params.min_admission_rate) || 0))
+    ? Math.max(0, Math.min(100, Number(params.min_admission_rate) || 0))
     : undefined;
   const max_admission_rate = params.max_admission_rate
-    ? Math.max(0, Math.min(1, Number(params.max_admission_rate) || 1))
+    ? Math.max(0, Math.min(100, Number(params.max_admission_rate) || 100))
     : undefined;
   const min_sat_score = params.min_sat_score
     ? Math.max(400, Math.min(1600, Number(params.min_sat_score) || 400))
@@ -70,10 +70,10 @@ export default async function UniversitiesPage({
     ? Math.max(0, Number(params.max_student_population) || 0)
     : undefined;
   const min_graduation_rate = params.min_graduation_rate
-    ? Math.max(0, Math.min(1, Number(params.min_graduation_rate) || 0))
+    ? Math.max(0, Math.min(100, Number(params.min_graduation_rate) || 0))
     : undefined;
   const max_graduation_rate = params.max_graduation_rate
-    ? Math.max(0, Math.min(1, Number(params.max_graduation_rate) || 1))
+    ? Math.max(0, Math.min(100, Number(params.max_graduation_rate) || 100))
     : undefined;
   const min_cgpa_score = params.min_cgpa_score
     ? Math.max(0, Math.min(4, Number(params.min_cgpa_score) || 0))

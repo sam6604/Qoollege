@@ -70,16 +70,18 @@ export default function UniversityListWithComparison({
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
   // Search state with debouncing
-  const [searchValue, setSearchValue] = useState(currentFilters.name_search || "");
+  const [searchValue, setSearchValue] = useState(
+    currentFilters.name_search || ""
+  );
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchSequenceRef = useRef(0); // Track search sequence to prevent race conditions
   const abortControllerRef = useRef<AbortController | undefined>(undefined);
-  
+
   // Refs for search inputs to restore focus after navigation
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Track if user is currently typing to avoid restoring focus during typing
   const isTypingRef = useRef(false);
 
@@ -161,26 +163,32 @@ export default function UniversityListWithComparison({
   // Helper function to check if element is actually visible
   const isElementVisible = (element: HTMLInputElement | null): boolean => {
     if (!element) return false;
-    
+
     // Check offsetParent (handles display: none, visibility: hidden, etc.)
     if (element.offsetParent === null) return false;
-    
+
     // Check computed style
     const style = window.getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.opacity === "0"
+    ) {
       return false;
     }
-    
+
     // Check if element has dimensions using getBoundingClientRect
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) {
       return false;
     }
-    
+
     // Check if element intersects with viewport (more lenient than full containment)
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-    
+    const viewportHeight =
+      window.innerHeight || document.documentElement.clientHeight;
+    const viewportWidth =
+      window.innerWidth || document.documentElement.clientWidth;
+
     return (
       rect.top < viewportHeight &&
       rect.left < viewportWidth &&
@@ -198,13 +206,17 @@ export default function UniversityListWithComparison({
         // Check which input should be focused based on viewport and visibility
         const desktopInput = desktopSearchInputRef.current;
         const mobileInput = mobileSearchInputRef.current;
-        
+
         // Desktop input: check if it's visible and should receive focus
         if (desktopInput && isElementVisible(desktopInput)) {
           desktopInput.focus();
-        } 
+        }
         // Mobile input: only focus if sheet is open and input is visible
-        else if (mobileInput && isFilterSheetOpen && isElementVisible(mobileInput)) {
+        else if (
+          mobileInput &&
+          isFilterSheetOpen &&
+          isElementVisible(mobileInput)
+        ) {
           mobileInput.focus();
         }
       }, 50);
@@ -341,13 +353,13 @@ export default function UniversityListWithComparison({
             (key === "min_act_score" && value === 0) ||
             (key === "max_act_score" && value === 36) ||
             (key === "min_admission_rate" && value === 0) ||
-            (key === "max_admission_rate" && value === 1) ||
+            (key === "max_admission_rate" && value === 100) ||
             (key === "min_sat_score" && value === 400) ||
             (key === "max_sat_score" && value === 1600) ||
             (key === "min_student_population" && value === 0) ||
             (key === "max_student_population" && value === 99999) ||
             (key === "min_graduation_rate" && value === 0) ||
-            (key === "max_graduation_rate" && value === 1) ||
+            (key === "max_graduation_rate" && value === 100) ||
             (key === "min_cgpa_score" && value === 0) ||
             (key === "max_cgpa_score" && value === 4) ||
             (key === "saved_only" && value === false);
@@ -719,7 +731,10 @@ export default function UniversityListWithComparison({
               </Button>
             </div>
           </SheetTrigger>
-          <SheetContent side="right" className="w-full sm:w-[400px] p-0 flex flex-col">
+          <SheetContent
+            side="right"
+            className="w-full sm:w-[400px] p-0 flex flex-col"
+          >
             {/* Search Bar */}
             <div className="p-4 pb-3 border-b border-border/60">
               <div className="relative">

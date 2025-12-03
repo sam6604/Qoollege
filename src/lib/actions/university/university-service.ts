@@ -401,8 +401,11 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
           )
         );
       }
-      if (max_admission_rate !== undefined && max_admission_rate < 1) {
-        hasStrictFilters = true;
+      if (max_admission_rate !== undefined && max_admission_rate <= 100) {
+        // Only set hasStrictFilters if value is less than the default (100)
+        if (max_admission_rate < 100) {
+          hasStrictFilters = true;
+        }
         conditions.push(
           and(
             lte(universities.admissionRate, max_admission_rate),
@@ -421,8 +424,11 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
           )
         );
       }
-      if (max_graduation_rate !== undefined && max_graduation_rate < 1) {
-        hasStrictFilters = true;
+      if (max_graduation_rate !== undefined && max_graduation_rate <= 100) {
+        // Only set hasStrictFilters if value is less than the default (100)
+        if (max_graduation_rate < 100) {
+          hasStrictFilters = true;
+        }
         conditions.push(
           and(
             lte(universities.graduationRate, max_graduation_rate),
