@@ -85,19 +85,28 @@ const allStates = [
   { value: "WY", label: "Wyoming" },
 ];
 
+// Score and rate limit constants
+export const SCORE_LIMITS = {
+  ACT: { MIN: 0, MAX: 36 },
+  SAT: { MIN: 400, MAX: 1600 },
+  CGPA: { MIN: 0, MAX: 4 },
+  ADMISSION_RATE: { MIN: 0, MAX: 100 },
+  GRADUATION_RATE: { MIN: 0, MAX: 100 },
+} as const;
+
 // Default filter values
 const defaultFilters: UniversityFilterParams = {
   name_search: "",
-  min_act_score: 0,
-  max_act_score: 36,
-  min_admission_rate: 0,
-  max_admission_rate: 100,
-  min_sat_score: 400,
-  max_sat_score: 1600,
-  min_graduation_rate: 0,
-  max_graduation_rate: 100,
-  min_cgpa_score: 0,
-  max_cgpa_score: 4,
+  min_act_score: SCORE_LIMITS.ACT.MIN,
+  max_act_score: SCORE_LIMITS.ACT.MAX,
+  min_admission_rate: SCORE_LIMITS.ADMISSION_RATE.MIN,
+  max_admission_rate: SCORE_LIMITS.ADMISSION_RATE.MAX,
+  min_sat_score: SCORE_LIMITS.SAT.MIN,
+  max_sat_score: SCORE_LIMITS.SAT.MAX,
+  min_graduation_rate: SCORE_LIMITS.GRADUATION_RATE.MIN,
+  max_graduation_rate: SCORE_LIMITS.GRADUATION_RATE.MAX,
+  min_cgpa_score: SCORE_LIMITS.CGPA.MIN,
+  max_cgpa_score: SCORE_LIMITS.CGPA.MAX,
   ownership_type: "",
   state: "",
   limit: 10,
@@ -197,27 +206,27 @@ export function UniversityFilters({
 
   // Check if current local filters are different from applied filters (excluding search)
   const hasChangesToApply = () => {
-    return (
-      (filters.min_act_score ?? 0) !== (currentFilters.min_act_score ?? 0) ||
-      (filters.max_act_score ?? 36) !== (currentFilters.max_act_score ?? 36) ||
-      (filters.min_admission_rate ?? 0) !==
-        (currentFilters.min_admission_rate ?? 0) ||
-      (filters.max_admission_rate ?? 100) !==
-        (currentFilters.max_admission_rate ?? 100) ||
-      (filters.min_sat_score ?? 400) !==
-        (currentFilters.min_sat_score ?? 400) ||
-      (filters.max_sat_score ?? 1600) !==
-        (currentFilters.max_sat_score ?? 1600) ||
-      (filters.min_graduation_rate ?? 0) !==
-        (currentFilters.min_graduation_rate ?? 0) ||
-      (filters.max_graduation_rate ?? 100) !==
-        (currentFilters.max_graduation_rate ?? 100) ||
-      (filters.min_cgpa_score ?? 0) !== (currentFilters.min_cgpa_score ?? 0) ||
-      (filters.max_cgpa_score ?? 4) !== (currentFilters.max_cgpa_score ?? 4) ||
-      (filters.ownership_type || "") !==
-        (currentFilters.ownership_type || "") ||
-      (filters.state || "") !== (currentFilters.state || "")
-    );
+    // List of filter keys to check (excluding name_search, limit, skip, userId)
+    const filterKeys: (keyof UniversityFilterParams)[] = [
+      "min_act_score",
+      "max_act_score",
+      "min_admission_rate",
+      "max_admission_rate",
+      "min_sat_score",
+      "max_sat_score",
+      "min_graduation_rate",
+      "max_graduation_rate",
+      "min_cgpa_score",
+      "max_cgpa_score",
+      "ownership_type",
+      "state",
+    ];
+
+    return filterKeys.some((key) => {
+      const filterValue = filters[key] ?? defaultFilters[key];
+      const currentValue = currentFilters[key] ?? defaultFilters[key];
+      return filterValue !== currentValue;
+    });
   };
 
   // Check if any filters are active (excluding pagination, default values, and search which is handled separately)
@@ -373,18 +382,18 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                ACT Score Range: {filters.min_act_score || 0} to{" "}
-                {filters.max_act_score || 36}
+                ACT Score Range: {filters.min_act_score || SCORE_LIMITS.ACT.MIN}{" "}
+                to {filters.max_act_score || SCORE_LIMITS.ACT.MAX}
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
-                    min={0}
-                    max={36}
+                    min={SCORE_LIMITS.ACT.MIN}
+                    max={SCORE_LIMITS.ACT.MAX}
                     step={1}
                     value={[
-                      filters.min_act_score || 0,
-                      filters.max_act_score || 36,
+                      filters.min_act_score || SCORE_LIMITS.ACT.MIN,
+                      filters.max_act_score || SCORE_LIMITS.ACT.MAX,
                     ]}
                     onValueChange={(values) => {
                       setFilters({
@@ -404,18 +413,18 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                SAT Score Range: {filters.min_sat_score || 400} to{" "}
-                {filters.max_sat_score || 1600}
+                SAT Score Range: {filters.min_sat_score || SCORE_LIMITS.SAT.MIN}{" "}
+                to {filters.max_sat_score || SCORE_LIMITS.SAT.MAX}
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
-                    min={400}
-                    max={1600}
+                    min={SCORE_LIMITS.SAT.MIN}
+                    max={SCORE_LIMITS.SAT.MAX}
                     step={10}
                     value={[
-                      filters.min_sat_score || 400,
-                      filters.max_sat_score || 1600,
+                      filters.min_sat_score || SCORE_LIMITS.SAT.MIN,
+                      filters.max_sat_score || SCORE_LIMITS.SAT.MAX,
                     ]}
                     onValueChange={(values) => {
                       setFilters({
@@ -435,24 +444,40 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                Admission Rate: {(filters.min_admission_rate || 0).toFixed(0)}%
-                to {(filters.max_admission_rate || 100).toFixed(0)}%
+                Admission Rate:{" "}
+                {(
+                  filters.min_admission_rate || SCORE_LIMITS.ADMISSION_RATE.MIN
+                ).toFixed(0)}
+                % to{" "}
+                {(
+                  filters.max_admission_rate || SCORE_LIMITS.ADMISSION_RATE.MAX
+                ).toFixed(0)}
+                %
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
-                    min={0}
-                    max={100}
+                    min={SCORE_LIMITS.ADMISSION_RATE.MIN}
+                    max={SCORE_LIMITS.ADMISSION_RATE.MAX}
                     step={1}
                     value={[
-                      filters.min_admission_rate || 0,
-                      filters.max_admission_rate || 100,
+                      filters.min_admission_rate ||
+                        SCORE_LIMITS.ADMISSION_RATE.MIN,
+                      filters.max_admission_rate ||
+                        SCORE_LIMITS.ADMISSION_RATE.MAX,
                     ]}
                     onValueChange={(values) => {
+                      // Clamp values to valid range
+                      const [min, max] = values.map((v) =>
+                        Math.min(
+                          Math.max(v, SCORE_LIMITS.ADMISSION_RATE.MIN),
+                          SCORE_LIMITS.ADMISSION_RATE.MAX
+                        )
+                      );
                       setFilters({
                         ...filters,
-                        min_admission_rate: values[0],
-                        max_admission_rate: values[1],
+                        min_admission_rate: min,
+                        max_admission_rate: max,
                       });
                     }}
                     className="py-2"
@@ -466,24 +491,42 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                Graduation Rate: {(filters.min_graduation_rate || 0).toFixed(0)}
-                % to {(filters.max_graduation_rate || 100).toFixed(0)}%
+                Graduation Rate:{" "}
+                {(
+                  filters.min_graduation_rate ||
+                  SCORE_LIMITS.GRADUATION_RATE.MIN
+                ).toFixed(0)}
+                % to{" "}
+                {(
+                  filters.max_graduation_rate ||
+                  SCORE_LIMITS.GRADUATION_RATE.MAX
+                ).toFixed(0)}
+                %
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
-                    min={0}
-                    max={100}
+                    min={SCORE_LIMITS.GRADUATION_RATE.MIN}
+                    max={SCORE_LIMITS.GRADUATION_RATE.MAX}
                     step={1}
                     value={[
-                      filters.min_graduation_rate || 0,
-                      filters.max_graduation_rate || 100,
+                      filters.min_graduation_rate ||
+                        SCORE_LIMITS.GRADUATION_RATE.MIN,
+                      filters.max_graduation_rate ||
+                        SCORE_LIMITS.GRADUATION_RATE.MAX,
                     ]}
                     onValueChange={(values) => {
+                      // Clamp values to valid range
+                      const [min, max] = values.map((v) =>
+                        Math.min(
+                          Math.max(v, SCORE_LIMITS.GRADUATION_RATE.MIN),
+                          SCORE_LIMITS.GRADUATION_RATE.MAX
+                        )
+                      );
                       setFilters({
                         ...filters,
-                        min_graduation_rate: values[0],
-                        max_graduation_rate: values[1],
+                        min_graduation_rate: min,
+                        max_graduation_rate: max,
                       });
                     }}
                     className="py-2"
@@ -497,18 +540,20 @@ export function UniversityFilters({
               className="border border-border/50 rounded-xl px-3 py-1 bg-card/30 backdrop-blur-sm hover:bg-card/50 transition-all duration-200"
             >
               <AccordionTrigger className="py-2 hover:no-underline text-sm font-semibold text-foreground">
-                GPA Range: {(filters.min_cgpa_score || 0).toFixed(1)} to{" "}
-                {(filters.max_cgpa_score || 4).toFixed(1)}
+                GPA Range:{" "}
+                {(filters.min_cgpa_score || SCORE_LIMITS.CGPA.MIN).toFixed(1)}{" "}
+                to{" "}
+                {(filters.max_cgpa_score || SCORE_LIMITS.CGPA.MAX).toFixed(1)}
               </AccordionTrigger>
               <AccordionContent className="pt-4 pb-3 px-2">
                 <div className="space-y-3">
                   <RangeSlider
-                    min={0}
-                    max={4}
+                    min={SCORE_LIMITS.CGPA.MIN}
+                    max={SCORE_LIMITS.CGPA.MAX}
                     step={0.1}
                     value={[
-                      filters.min_cgpa_score || 0,
-                      filters.max_cgpa_score || 4,
+                      filters.min_cgpa_score || SCORE_LIMITS.CGPA.MIN,
+                      filters.max_cgpa_score || SCORE_LIMITS.CGPA.MAX,
                     ]}
                     onValueChange={(values) => {
                       setFilters({
