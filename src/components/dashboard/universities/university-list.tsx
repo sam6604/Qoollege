@@ -8,7 +8,10 @@ import { UniversityFilters, SCORE_LIMITS } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { SlidersHorizontal, Loader2, Search, Star } from "lucide-react";
-import { hasActiveFilters as checkActiveFilters, isDefaultValue } from "@/lib/utils/filter-utils";
+import {
+  hasActiveFilters as checkActiveFilters,
+  isDefaultValue,
+} from "@/lib/utils/filter-utils";
 import { useRouter, usePathname } from "next/navigation";
 import type {
   UniversityFilterResult,

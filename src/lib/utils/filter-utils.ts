@@ -1,5 +1,8 @@
 import type { UniversityFilterParams } from "@/types/university";
-import { DEFAULT_FILTER_VALUES, type DefaultFilterKey } from "@/lib/constants/score-limits";
+import {
+  DEFAULT_FILTER_VALUES,
+  type DefaultFilterKey,
+} from "@/lib/constants/score-limits";
 
 /**
  * Checks if a filter value is the default value

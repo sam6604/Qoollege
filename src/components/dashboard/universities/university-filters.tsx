@@ -87,8 +87,14 @@ const allStates = [
 
 // Import score limits from shared constants
 export { SCORE_LIMITS } from "@/lib/constants/score-limits";
-import { SCORE_LIMITS, DEFAULT_FILTER_VALUES } from "@/lib/constants/score-limits";
-import { hasActiveFilters as checkActiveFilters, isDefaultValue } from "@/lib/utils/filter-utils";
+import {
+  SCORE_LIMITS,
+  DEFAULT_FILTER_VALUES,
+} from "@/lib/constants/score-limits";
+import {
+  hasActiveFilters as checkActiveFilters,
+  isDefaultValue,
+} from "@/lib/utils/filter-utils";
 
 // Default filter values
 const defaultFilters: UniversityFilterParams = {
