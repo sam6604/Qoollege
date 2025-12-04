@@ -85,28 +85,15 @@ const allStates = [
   { value: "WY", label: "Wyoming" },
 ];
 
-// Score and rate limit constants
-export const SCORE_LIMITS = {
-  ACT: { MIN: 0, MAX: 36 },
-  SAT: { MIN: 400, MAX: 1600 },
-  CGPA: { MIN: 0, MAX: 4 },
-  ADMISSION_RATE: { MIN: 0, MAX: 100 },
-  GRADUATION_RATE: { MIN: 0, MAX: 100 },
-} as const;
+// Import score limits from shared constants
+export { SCORE_LIMITS } from "@/lib/constants/score-limits";
+import { SCORE_LIMITS, DEFAULT_FILTER_VALUES } from "@/lib/constants/score-limits";
+import { hasActiveFilters as checkActiveFilters, isDefaultValue } from "@/lib/utils/filter-utils";
 
 // Default filter values
 const defaultFilters: UniversityFilterParams = {
   name_search: "",
-  min_act_score: SCORE_LIMITS.ACT.MIN,
-  max_act_score: SCORE_LIMITS.ACT.MAX,
-  min_admission_rate: SCORE_LIMITS.ADMISSION_RATE.MIN,
-  max_admission_rate: SCORE_LIMITS.ADMISSION_RATE.MAX,
-  min_sat_score: SCORE_LIMITS.SAT.MIN,
-  max_sat_score: SCORE_LIMITS.SAT.MAX,
-  min_graduation_rate: SCORE_LIMITS.GRADUATION_RATE.MIN,
-  max_graduation_rate: SCORE_LIMITS.GRADUATION_RATE.MAX,
-  min_cgpa_score: SCORE_LIMITS.CGPA.MIN,
-  max_cgpa_score: SCORE_LIMITS.CGPA.MAX,
+  ...DEFAULT_FILTER_VALUES,
   ownership_type: "",
   state: "",
   limit: 10,
@@ -231,30 +218,7 @@ export function UniversityFilters({
 
   // Check if any filters are active (excluding pagination, default values, and search which is handled separately)
   const hasActiveFilters = () => {
-    return !!(
-      (currentFilters.min_act_score !== undefined &&
-        currentFilters.min_act_score !== 0) ||
-      (currentFilters.max_act_score !== undefined &&
-        currentFilters.max_act_score !== 36) ||
-      (currentFilters.min_admission_rate !== undefined &&
-        currentFilters.min_admission_rate !== 0) ||
-      (currentFilters.max_admission_rate !== undefined &&
-        currentFilters.max_admission_rate !== 100) ||
-      (currentFilters.min_sat_score !== undefined &&
-        currentFilters.min_sat_score !== 400) ||
-      (currentFilters.max_sat_score !== undefined &&
-        currentFilters.max_sat_score !== 1600) ||
-      (currentFilters.min_graduation_rate !== undefined &&
-        currentFilters.min_graduation_rate !== 0) ||
-      (currentFilters.max_graduation_rate !== undefined &&
-        currentFilters.max_graduation_rate !== 100) ||
-      (currentFilters.min_cgpa_score !== undefined &&
-        currentFilters.min_cgpa_score !== 0) ||
-      (currentFilters.max_cgpa_score !== undefined &&
-        currentFilters.max_cgpa_score !== 4) ||
-      currentFilters.ownership_type ||
-      currentFilters.state
-    );
+    return checkActiveFilters(currentFilters);
   };
 
   const handleSchoolTypeChange = (type: string, checked: boolean) => {

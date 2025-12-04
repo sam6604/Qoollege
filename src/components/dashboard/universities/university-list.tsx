@@ -8,6 +8,7 @@ import { UniversityFilters, SCORE_LIMITS } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { SlidersHorizontal, Loader2, Search, Star } from "lucide-react";
+import { hasActiveFilters as checkActiveFilters, isDefaultValue } from "@/lib/utils/filter-utils";
 import { useRouter, usePathname } from "next/navigation";
 import type {
   UniversityFilterResult,
@@ -231,92 +232,10 @@ export default function UniversityListWithComparison({
     isSaved: savedUniversities.includes(university.id),
   }));
 
-  // Break filter values into smaller memoized chunks for better performance
-  // Group related filters to minimize re-computation
-  const scoreFilters = useMemo(
-    () => ({
-      min_act_score: currentFilters.min_act_score,
-      max_act_score: currentFilters.max_act_score,
-      min_sat_score: currentFilters.min_sat_score,
-      max_sat_score: currentFilters.max_sat_score,
-      min_cgpa_score: currentFilters.min_cgpa_score,
-      max_cgpa_score: currentFilters.max_cgpa_score,
-    }),
-    [
-      currentFilters.min_act_score,
-      currentFilters.max_act_score,
-      currentFilters.min_sat_score,
-      currentFilters.max_sat_score,
-      currentFilters.min_cgpa_score,
-      currentFilters.max_cgpa_score,
-    ]
-  );
-
-  const rateFilters = useMemo(
-    () => ({
-      min_admission_rate: currentFilters.min_admission_rate,
-      max_admission_rate: currentFilters.max_admission_rate,
-      min_graduation_rate: currentFilters.min_graduation_rate,
-      max_graduation_rate: currentFilters.max_graduation_rate,
-    }),
-    [
-      currentFilters.min_admission_rate,
-      currentFilters.max_admission_rate,
-      currentFilters.min_graduation_rate,
-      currentFilters.max_graduation_rate,
-    ]
-  );
-
-  const demographicFilters = useMemo(
-    () => ({
-      min_student_population: currentFilters.min_student_population,
-      max_student_population: currentFilters.max_student_population,
-      ownership_type: currentFilters.ownership_type,
-      state: currentFilters.state,
-    }),
-    [
-      currentFilters.min_student_population,
-      currentFilters.max_student_population,
-      currentFilters.ownership_type,
-      currentFilters.state,
-    ]
-  );
-
   // Check if any filters are active (excluding pagination and default values)
   const hasActiveFilters = useMemo(() => {
-    return !!(
-      searchValue ||
-      // Score filters
-      (scoreFilters.min_act_score !== undefined &&
-        scoreFilters.min_act_score !== SCORE_LIMITS.ACT.MIN) ||
-      (scoreFilters.max_act_score !== undefined &&
-        scoreFilters.max_act_score !== SCORE_LIMITS.ACT.MAX) ||
-      (scoreFilters.min_sat_score !== undefined &&
-        scoreFilters.min_sat_score !== SCORE_LIMITS.SAT.MIN) ||
-      (scoreFilters.max_sat_score !== undefined &&
-        scoreFilters.max_sat_score !== SCORE_LIMITS.SAT.MAX) ||
-      (scoreFilters.min_cgpa_score !== undefined &&
-        scoreFilters.min_cgpa_score !== SCORE_LIMITS.CGPA.MIN) ||
-      (scoreFilters.max_cgpa_score !== undefined &&
-        scoreFilters.max_cgpa_score !== SCORE_LIMITS.CGPA.MAX) ||
-      // Rate filters
-      (rateFilters.min_admission_rate !== undefined &&
-        rateFilters.min_admission_rate !== SCORE_LIMITS.ADMISSION_RATE.MIN) ||
-      (rateFilters.max_admission_rate !== undefined &&
-        rateFilters.max_admission_rate !== SCORE_LIMITS.ADMISSION_RATE.MAX) ||
-      (rateFilters.min_graduation_rate !== undefined &&
-        rateFilters.min_graduation_rate !== SCORE_LIMITS.GRADUATION_RATE.MIN) ||
-      (rateFilters.max_graduation_rate !== undefined &&
-        rateFilters.max_graduation_rate !== SCORE_LIMITS.GRADUATION_RATE.MAX) ||
-      // Demographic filters
-      (demographicFilters.min_student_population !== undefined &&
-        demographicFilters.min_student_population !== 0) ||
-      (demographicFilters.max_student_population !== undefined &&
-        demographicFilters.max_student_population !== 99999) ||
-      demographicFilters.ownership_type ||
-      demographicFilters.state
-    );
-  }, [scoreFilters, rateFilters, demographicFilters, searchValue]);
+    return checkActiveFilters(currentFilters, searchValue);
+  }, [currentFilters, searchValue]);
 
   // Check if saved_only filter is active
   const isSavedOnlyActive = currentFilters.saved_only === true;
@@ -379,23 +298,8 @@ export default function UniversityListWithComparison({
         if (key === "limit" || key === "userId") return; // Skip limit and userId parameters
 
         if (value !== undefined && value !== null && value !== "") {
-          // Skip default values to keep URL clean
-          const shouldSkip =
-            (key === "min_act_score" && value === 0) ||
-            (key === "max_act_score" && value === 36) ||
-            (key === "min_admission_rate" && value === 0) ||
-            (key === "max_admission_rate" && value === 100) ||
-            (key === "min_sat_score" && value === 400) ||
-            (key === "max_sat_score" && value === 1600) ||
-            (key === "min_student_population" && value === 0) ||
-            (key === "max_student_population" && value === 99999) ||
-            (key === "min_graduation_rate" && value === 0) ||
-            (key === "max_graduation_rate" && value === 100) ||
-            (key === "min_cgpa_score" && value === 0) ||
-            (key === "max_cgpa_score" && value === 4) ||
-            (key === "saved_only" && value === false);
-
-          if (!shouldSkip) {
+          // Use utility function to check if value is default
+          if (!isDefaultValue(key, value)) {
             searchParams.append(key, value.toString());
           }
         }

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { getFilteredUniversities } from "@/lib/actions/university/university-service";
 import { validateUniversityFilters } from "@/lib/validations/university-filters";
+import { SCORE_LIMITS } from "@/lib/constants/score-limits";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 
@@ -33,6 +34,11 @@ function ErrorMessage({ message }: { message: string }) {
   );
 }
 
+// Helper function to clamp numeric values to their valid ranges
+function clampValue(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
 export default async function UniversitiesPage({
   searchParams,
 }: {
@@ -41,54 +47,104 @@ export default async function UniversitiesPage({
   // Await the searchParams promise
   const params = await searchParams;
 
-  // Parse raw URL parameters (minimal processing)
+  // Parse and clamp raw URL parameters before validation
   const rawFilterParams = {
     name_search:
       typeof params.name_search === "string" && params.name_search.trim()
         ? params.name_search.trim()
         : undefined,
     min_act_score: params.min_act_score
-      ? Number(params.min_act_score)
+      ? clampValue(
+          Number(params.min_act_score) || 0,
+          SCORE_LIMITS.ACT.MIN,
+          SCORE_LIMITS.ACT.MAX
+        )
       : undefined,
     max_act_score: params.max_act_score
-      ? Number(params.max_act_score)
+      ? clampValue(
+          Number(params.max_act_score) || SCORE_LIMITS.ACT.MAX,
+          SCORE_LIMITS.ACT.MIN,
+          SCORE_LIMITS.ACT.MAX
+        )
       : undefined,
     min_admission_rate: params.min_admission_rate
-      ? Number(params.min_admission_rate)
+      ? clampValue(
+          Number(params.min_admission_rate) || 0,
+          SCORE_LIMITS.ADMISSION_RATE.MIN,
+          SCORE_LIMITS.ADMISSION_RATE.MAX
+        )
       : undefined,
     max_admission_rate: params.max_admission_rate
-      ? Number(params.max_admission_rate)
+      ? clampValue(
+          Number(params.max_admission_rate) || SCORE_LIMITS.ADMISSION_RATE.MAX,
+          SCORE_LIMITS.ADMISSION_RATE.MIN,
+          SCORE_LIMITS.ADMISSION_RATE.MAX
+        )
       : undefined,
     min_sat_score: params.min_sat_score
-      ? Number(params.min_sat_score)
+      ? clampValue(
+          Number(params.min_sat_score) || SCORE_LIMITS.SAT.MIN,
+          SCORE_LIMITS.SAT.MIN,
+          SCORE_LIMITS.SAT.MAX
+        )
       : undefined,
     max_sat_score: params.max_sat_score
-      ? Number(params.max_sat_score)
+      ? clampValue(
+          Number(params.max_sat_score) || SCORE_LIMITS.SAT.MAX,
+          SCORE_LIMITS.SAT.MIN,
+          SCORE_LIMITS.SAT.MAX
+        )
       : undefined,
     min_student_population: params.min_student_population
-      ? Number(params.min_student_population)
+      ? clampValue(
+          Number(params.min_student_population) || 0,
+          SCORE_LIMITS.STUDENT_POPULATION.MIN,
+          SCORE_LIMITS.STUDENT_POPULATION.MAX
+        )
       : undefined,
     max_student_population: params.max_student_population
-      ? Number(params.max_student_population)
+      ? clampValue(
+          Number(params.max_student_population) ||
+            SCORE_LIMITS.STUDENT_POPULATION.MAX,
+          SCORE_LIMITS.STUDENT_POPULATION.MIN,
+          SCORE_LIMITS.STUDENT_POPULATION.MAX
+        )
       : undefined,
     min_graduation_rate: params.min_graduation_rate
-      ? Number(params.min_graduation_rate)
+      ? clampValue(
+          Number(params.min_graduation_rate) || 0,
+          SCORE_LIMITS.GRADUATION_RATE.MIN,
+          SCORE_LIMITS.GRADUATION_RATE.MAX
+        )
       : undefined,
     max_graduation_rate: params.max_graduation_rate
-      ? Number(params.max_graduation_rate)
+      ? clampValue(
+          Number(params.max_graduation_rate) ||
+            SCORE_LIMITS.GRADUATION_RATE.MAX,
+          SCORE_LIMITS.GRADUATION_RATE.MIN,
+          SCORE_LIMITS.GRADUATION_RATE.MAX
+        )
       : undefined,
     min_cgpa_score: params.min_cgpa_score
-      ? Number(params.min_cgpa_score)
+      ? clampValue(
+          Number(params.min_cgpa_score) || 0,
+          SCORE_LIMITS.CGPA.MIN,
+          SCORE_LIMITS.CGPA.MAX
+        )
       : undefined,
     max_cgpa_score: params.max_cgpa_score
-      ? Number(params.max_cgpa_score)
+      ? clampValue(
+          Number(params.max_cgpa_score) || SCORE_LIMITS.CGPA.MAX,
+          SCORE_LIMITS.CGPA.MIN,
+          SCORE_LIMITS.CGPA.MAX
+        )
       : undefined,
     ownership_type:
       typeof params.ownership_type === "string"
         ? params.ownership_type
         : undefined,
     state: typeof params.state === "string" ? params.state : undefined,
-    skip: params.skip ? Number(params.skip) : 0,
+    skip: params.skip ? Math.max(0, Number(params.skip) || 0) : 0,
     limit: 10,
     saved_only:
       typeof params.saved_only === "string" && params.saved_only === "true",

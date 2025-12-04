@@ -1,16 +1,5 @@
 import { z } from "zod";
-
-/**
- * Score and rate limit constants for validation
- * Matches the constants defined in university-filters.tsx
- */
-const SCORE_LIMITS = {
-  ACT: { MIN: 0, MAX: 36 },
-  SAT: { MIN: 400, MAX: 1600 },
-  CGPA: { MIN: 0, MAX: 4 },
-  ADMISSION_RATE: { MIN: 0, MAX: 100 },
-  GRADUATION_RATE: { MIN: 0, MAX: 100 },
-} as const;
+import { SCORE_LIMITS } from "@/lib/constants/score-limits";
 
 /**
  * Zod schema for validating university filter parameters
