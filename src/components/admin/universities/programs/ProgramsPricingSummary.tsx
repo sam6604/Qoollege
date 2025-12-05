@@ -146,10 +146,19 @@ export function ProgramsPricingSummary({
       );
 
       if (result.success) {
-        toast.success(
-          `Successfully refetched programs!\n${result.totalInserted} programs inserted\n${result.validatedCount} validated, ${result.invalidCount} need attention`,
-          { duration: 5000 }
-        );
+        const message = result.totalInserted > 0
+          ? `Successfully refetched programs!\n${result.totalInserted} new programs added\n${result.skippedDuplicates} duplicates skipped\nTotal programs: ${result.totalExisting}\n${result.validatedCount} validated, ${result.invalidCount} need attention`
+          : `Programs check complete!\nNo new programs found\n${result.skippedDuplicates} existing programs confirmed\nTotal programs: ${result.totalExisting}`;
+        
+        toast.success(message, { duration: 6000 });
+        
+        if (result.warning) {
+          toast(result.warning, { 
+            duration: 8000,
+            icon: "⚠️"
+          });
+        }
+        
         router.refresh();
       } else {
         toast.error(result.error || "Failed to refetch programs");
