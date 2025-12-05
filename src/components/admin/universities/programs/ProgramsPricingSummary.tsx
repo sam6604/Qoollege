@@ -290,14 +290,20 @@ export function ProgramsPricingSummary({
     <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Refetch Programs with AI?</AlertDialogTitle>
+          <AlertDialogTitle>Search for New Programs with AI?</AlertDialogTitle>
           <AlertDialogDescription>
-            This will delete all {programs.length} existing program{programs.length !== 1 ? "s" : ""} for{" "}
-            <strong>{university.name}</strong> and fetch fresh data using AI with Google Search.
+            This will search for new programs at <strong>{university.name}</strong> using AI with Google Search.
             <br />
             <br />
-            This action cannot be undone. The AI will search for all current programs
-            offered by the university and populate them automatically.
+            <strong>Existing programs will be preserved</strong> - only new programs will be added. 
+            Duplicates will be automatically skipped.
+            {programs.length > 0 && (
+              <>
+                <br />
+                <br />
+                ({programs.length} existing program{programs.length !== 1 ? "s" : ""} will remain unchanged)
+              </>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
