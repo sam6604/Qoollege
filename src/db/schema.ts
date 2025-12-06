@@ -16,20 +16,25 @@ import {
   primaryKey,
   pgEnum,
   text,
+  date,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 import { relations } from "drizzle-orm";
 
+export const subscriptionStatus = pgEnum("subscription_status", [
+  "active",
+  "canceled",
+  "inactive",
+]);
 
-export const subscriptionStatus = pgEnum("subscription_status", ["active", "canceled", "inactive"]);
-
-export const genderAllowed = pgEnum("gender_allowed", ["MALE", "FEMALE", "UNISEX"]);
+export const genderAllowed = pgEnum("gender_allowed", [
+  "MALE",
+  "FEMALE",
+  "UNISEX",
+]);
 
 export const linkageType = pgEnum("linkage_type", ["GENERAL", "COUNSELOR"]);
-
-
-
 
 export const difficulty = pgEnum("difficulty", ["EASY", "MEDIUM", "HARD"]);
 export const invitationstatus = pgEnum("invitationstatus", [
@@ -198,8 +203,23 @@ export const accountRelations = relations(account, ({ one }) => ({
   }),
 }));
 
+export const notificationEntityType = pgEnum("notification_entity_type", [
+  "ADMIN_COLLEGE_COMMENT_REPLY",
+  "ADMIN_COLLEGE_COMMENT_MENTION",
+  "UNIVERSITY_ASSIGNED",
+  "UNIVERSITY_UNASSIGNED",
+  "TASK_ASSIGNED",
+  "TASK_UPDATED",
+  "TASK_COMPLETED",
+  "TASK_OVERDUE",
+  "TASK_DUE_SOON",
+  "STAFF_INVITATION",
+  "UNIVERSITY_APPROVED",
+  "UNIVERSITY_REJECTED",
+  "TEST_SHARED",
+  "SYSTEM_ANNOUNCEMENT",
+]);
 
-// Other Tables
 
 export const chatMessage = pgTable(
   "chat_message",
@@ -732,6 +752,12 @@ export const tasks = pgTable(
       table.assignedTo.asc().nullsLast().op("uuid_ops"),
       table.status.asc().nullsLast().op("text_ops")
     ),
+    // Composite index for cron job queries (due_date + status)
+    index("idx_tasks_due_status").using(
+      "btree",
+      table.dueDate.asc().nullsLast().op("timestamp_ops"),
+      table.status.asc().nullsLast().op("text_ops")
+    ),
     foreignKey({
       columns: [table.assignedBy],
       foreignColumns: [user.id],
@@ -754,8 +780,6 @@ export const tasks = pgTable(
     }),
   ]
 );
-
-
 
 export const userContextQnas = pgTable(
   "user_context_qnas",
@@ -1339,4 +1363,51 @@ export const practiceSessions = pgTable(
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
   },
   (table) => [index("idx_practice_user_id").on(table.userId)]
+);
+
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid()
+      .primaryKey()
+      .notNull()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    entityType: notificationEntityType("entity_type").notNull(),
+    entityId: uuid("entity_id"), // ID of the entity (comment, task, university, etc.)
+    actorId: uuid("actor_id").references(() => user.id, {
+      onDelete: "set null",
+    }), // User who triggered the notification
+    title: varchar({ length: 255 }).notNull(),
+    message: varchar({ length: 500 }),
+    metadata: jsonb(), // Flexible field for entity-specific data
+    isRead: boolean("is_read").default(false).notNull(),
+    readAt: timestamp("read_at", { mode: "string" }),
+    createdAt: timestamp("created_at", { mode: "string" })
+      .defaultNow()
+      .notNull(),
+    createdAtDay: date("created_at_day").generatedAlwaysAs(
+      sql`DATE_TRUNC('day', created_at)::date`
+    ),
+  },
+  (table) => [
+    index("idx_notifications_user_id").on(table.userId),
+    index("idx_notifications_entity_type").on(table.entityType),
+    index("idx_notifications_is_read").on(table.isRead),
+    index("idx_notifications_user_read").on(table.userId, table.isRead),
+    index("idx_notifications_created_at").on(table.createdAt.desc()),
+    index("idx_notifications_entity_user_type").on(
+      table.entityType,
+      table.entityId,
+      table.userId
+    ),
+    unique("unique_notification_per_entity_user").on(
+      table.entityType,
+      table.entityId,
+      table.userId,
+      table.createdAtDay
+    ),
+  ]
 );

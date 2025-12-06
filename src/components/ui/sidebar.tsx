@@ -789,7 +789,10 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
       className="fixed top-0 right-0 flex h-16 items-center justify-between border-b px-4 border-b-sidebar-border/80 transition-all duration-200 ease-linear z-50 bg-background rounded-tl-2xl"
       style={{
         left: isExpanded && !isMobile ? "var(--sidebar-width)" : "0",
-        width: isExpanded && !isMobile ? "calc(100% - var(--sidebar-width))" : "100%",
+        width:
+          isExpanded && !isMobile
+            ? "calc(100% - var(--sidebar-width))"
+            : "100%",
       }}
     >
       <div className="flex items-center gap-2">
@@ -805,11 +808,11 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
         )} */}
       </div>
       <div className="flex items-center gap-4">
-        {/* {!onboarding && (
+        {!onboarding && (
           <div className="relative bg-black/5 rounded-full">
             <NotificationsPopover />
           </div>
-        )} */}
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
