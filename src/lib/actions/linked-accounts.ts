@@ -386,6 +386,7 @@ export async function getLinkedAccounts() {
           return {
             id: access.id,
             linkedUserId: access.linkedUserId,
+            linkageType: access.linkageType,
             name:
               linkedUser?.firstName && linkedUser?.lastName
                 ? `${linkedUser.firstName} ${linkedUser.lastName}`
@@ -487,6 +488,7 @@ export async function getAccessibleStudents() {
   if (result.error) {
     return { success: false, error: result.error.message };
   }
+
 
   return result.data;
 }

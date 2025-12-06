@@ -48,7 +48,7 @@ export default function TaskboardFormPanel({
   isLoadingTaskTypes,
   currentUserId,
   task,
-  isLinked = false,
+  canEdit = true,
 }: {
   taskTypes: any;
   open: boolean;
@@ -56,7 +56,7 @@ export default function TaskboardFormPanel({
   isLoadingTaskTypes: boolean;
   task: SimpleTask | null;
   currentUserId: string;
-  isLinked?: boolean;
+  canEdit?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -181,21 +181,21 @@ export default function TaskboardFormPanel({
             <div className="flex-1">
               <SheetTitle>
                 {task
-                  ? isLinked
+                  ? !canEdit
                     ? "View Task"
                     : "Edit Task"
                   : "Create New Task"}
               </SheetTitle>
               <SheetDescription>
                 {task
-                  ? isLinked
+                  ? !canEdit
                     ? "View the details of this task."
                     : "Edit the details of your task."
                   : "Create a new task for yourself to track your goals and progress."}
               </SheetDescription>
             </div>
             {task &&
-              !isLinked &&
+              canEdit &&
               task.status.toLowerCase() === TaskStatus.PENDING && (
                 <Button
                   onClick={handleMarkAsCompleted}
@@ -224,7 +224,7 @@ export default function TaskboardFormPanel({
               id="title"
               {...register("title")}
               placeholder="Enter task title"
-              disabled={isLinked}
+              disabled={!canEdit}
             />
           </div>
 
@@ -235,7 +235,7 @@ export default function TaskboardFormPanel({
               {...register("description")}
               placeholder="Enter task description (optional)"
               rows={3}
-              disabled={isLinked}
+              disabled={!canEdit}
             />
           </div>
 
@@ -249,7 +249,7 @@ export default function TaskboardFormPanel({
                   variant="outline"
                   role="combobox"
                   className="w-full justify-between"
-                  disabled={isLoadingTaskTypes || isLinked}
+                  disabled={isLoadingTaskTypes || !canEdit}
                 >
                   {isLoadingTaskTypes ? (
                     <div className="flex items-center">
@@ -312,7 +312,7 @@ export default function TaskboardFormPanel({
                 );
               }}
               className="w-full"
-              disabled={isLinked}
+              disabled={!canEdit}
             />
             <p className="text-xs text-muted-foreground">
               Optional: Set a due date for this task
@@ -327,7 +327,7 @@ export default function TaskboardFormPanel({
                   variant="outline"
                   role="combobox"
                   className="w-full justify-between"
-                  disabled={isLinked}
+                  disabled={!canEdit}
                 >
                   {form.watch("status") === "pending" && "Pending"}
                   {form.watch("status") === "in_progress" && "In Progress"}
@@ -415,12 +415,12 @@ export default function TaskboardFormPanel({
             <TaskCommentsSection
               taskId={task.id}
               isOpen={open}
-              isLinked={isLinked}
+              canEdit={canEdit}
             />
           )}
         </div>
 
-        {!isLinked && (
+        {canEdit && (
           <div className="flex justify-end pt-4 border-t">
             <div className="flex gap-2">
               <SheetClose asChild>

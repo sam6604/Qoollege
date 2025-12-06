@@ -187,7 +187,6 @@ export function TaskSidebar({
       }
 
       const data = await response.json();
-      console.log("Task types API response:", data); // Debug log
 
       // Check if the response is an array or has a data property
       let taskTypesArray: TaskType[] = [];
@@ -206,7 +205,6 @@ export function TaskSidebar({
       }
 
       setTaskTypes(taskTypesArray);
-      console.log("Task types set:", taskTypesArray); // Debug log
     } catch (error) {
       console.error("Error fetching task types:", error);
       toast.error("Failed to load task types");
@@ -236,12 +234,10 @@ export function TaskSidebar({
       }
 
       const data = await response.json();
-      console.log("Assigned students API response:", data); // Debug log
 
       // The API returns an array directly
       if (Array.isArray(data)) {
         setAssignedStudents(data);
-        console.log("Assigned students set:", data); // Debug log
       } else {
         console.error(
           "Unexpected assigned students API response structure:",
