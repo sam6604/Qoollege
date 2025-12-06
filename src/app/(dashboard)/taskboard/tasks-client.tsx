@@ -26,6 +26,7 @@ interface TasksClientProps {
   tasksData: SimpleTask[];
   currentUserId: string;
   isLinked?: boolean;
+  canEdit?: boolean;
   isPreviewMode?: boolean;
   onUpgradeClick?: () => void;
 }
@@ -40,6 +41,7 @@ export function TasksClient({
   tasksData,
   currentUserId,
   isLinked = false,
+  canEdit = true,
   isPreviewMode = false,
   onUpgradeClick,
 }: TasksClientProps) {
@@ -202,7 +204,7 @@ export function TasksClient({
                 : "Manage your assigned tasks and create new ones"}
           </p>
         </div>
-        {!isLinked && !isPreviewMode && (
+        {canEdit && !isPreviewMode && (
           <Button
             onClick={() => {
               setSelectedTask(null);
@@ -482,7 +484,7 @@ export function TasksClient({
         isLoadingTaskTypes={isLoadingTaskTypes}
         currentUserId={currentUserId}
         task={selectedTask}
-        isLinked={isLinked}
+        canEdit={canEdit}
       />
     </>
   );

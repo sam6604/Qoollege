@@ -11,6 +11,7 @@ interface PreviewWrapperProps {
   tasksData: SimpleTask[];
   currentUserId: string;
   isLinked?: boolean;
+  canEdit?: boolean;
   isPreviewMode: boolean;
 }
 
@@ -18,6 +19,7 @@ export function PreviewWrapper({
   tasksData,
   currentUserId,
   isLinked = false,
+  canEdit = true,
   isPreviewMode,
 }: PreviewWrapperProps) {
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
@@ -38,6 +40,7 @@ export function PreviewWrapper({
         tasksData={tasksData}
         currentUserId={currentUserId}
         isLinked={isLinked}
+        canEdit={canEdit}
         isPreviewMode={false}
       />
     );
@@ -78,6 +81,7 @@ export function PreviewWrapper({
         tasksData={tasksData}
         currentUserId={currentUserId}
         isLinked={isLinked}
+        canEdit={canEdit}
         isPreviewMode={true}
         onUpgradeClick={handleUpgradeClick}
       />
