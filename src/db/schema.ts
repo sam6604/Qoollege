@@ -26,6 +26,8 @@ export const subscriptionStatus = pgEnum("subscription_status", ["active", "canc
 
 export const genderAllowed = pgEnum("gender_allowed", ["MALE", "FEMALE", "UNISEX"]);
 
+export const linkageType = pgEnum("linkage_type", ["GENERAL", "COUNSELOR"]);
+
 
 
 
@@ -312,41 +314,6 @@ export const universityCommentMentions = pgTable(
       columns: [table.mentionedUserId],
       foreignColumns: [user.id],
       name: "ucm_mentioned_user_id_fkey",
-    }),
-  ]
-);
-
-export const counselorStudents = pgTable(
-  "counselor_students",
-  {
-    id: uuid().primaryKey().notNull(),
-    counselorId: uuid("counselor_id").notNull(),
-    studentId: uuid("student_id").notNull(),
-    createdAt: timestamp("created_at", { mode: "string" }).notNull(),
-    updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
-  },
-  (table) => [
-    index("ix_counselor_students_counselor_id").using(
-      "btree",
-      table.counselorId.asc().nullsLast().op("uuid_ops")
-    ),
-    index("ix_counselor_students_id").using(
-      "btree",
-      table.id.asc().nullsLast().op("uuid_ops")
-    ),
-    uniqueIndex("ix_counselor_students_student_id").using(
-      "btree",
-      table.studentId.asc().nullsLast().op("uuid_ops")
-    ),
-    foreignKey({
-      columns: [table.counselorId],
-      foreignColumns: [user.id],
-      name: "counselor_students_counselor_id_fkey",
-    }),
-    foreignKey({
-      columns: [table.studentId],
-      foreignColumns: [user.id],
-      name: "counselor_students_student_id_fkey",
     }),
   ]
 );
@@ -1213,6 +1180,7 @@ export const linkedAccountAccess = pgTable(
     studentUserId: uuid("student_user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    linkageType: linkageType("linkage_type").notNull().default("GENERAL"),
     createdAt: timestamp("created_at", { mode: "string" })
       .defaultNow()
       .notNull(),

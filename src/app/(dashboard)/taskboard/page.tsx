@@ -322,9 +322,7 @@ export default async function StudentTasksPage({
     columns: {
       id: true,
       email: true,
-      firstName: true,
-      lastName: true,
-      stripeSubscriptionStatus: true,
+    
     },
   });
 
@@ -333,7 +331,8 @@ export default async function StudentTasksPage({
   }
 
   // Check if the effective user (student being viewed) has active subscription
-  const isPreviewMode = effectiveUser.stripeSubscriptionStatus !== "active";
+  // const isPreviewMode = effectiveUser.stripeSubscriptionStatus !== "active";
+  const isPreviewMode = false;
 
   // Fetch tasks assigned to the effective user (student) or use sample data for preview
   try {

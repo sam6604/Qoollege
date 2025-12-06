@@ -281,7 +281,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     try {
       // Call Gemini with Google Search grounding using provider options
       const result = await generateObject({
-        model: google("gemini-2.0-flash", {
+        model: google("gemini-2.5", {
           structuredOutputs: false, // Allow tools with structured output
         }),
         schema: ProgramsArraySchema,

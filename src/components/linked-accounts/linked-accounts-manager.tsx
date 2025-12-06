@@ -45,12 +45,19 @@ import {
   revokeLinkedAccess,
   resendInvitation,
 } from "@/lib/actions/linked-accounts";
-import { UserPlus, Trash2, Send, Copy, CheckCircle2 } from "lucide-react";
+import { UserPlus, Trash2, Send, Copy, CheckCircle2, Info } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { formatDistanceToNow } from "date-fns";
 
 interface LinkedAccount {
   id: string;
   linkedUserId: string;
+  linkageType: "GENERAL" | "COUNSELOR";
   name: string;
   email: string;
   createdAt: string;
@@ -330,45 +337,84 @@ export function LinkedAccountsManager({
               </p>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Access Granted</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {linkedAccounts.map((account) => (
-                  <TableRow key={account.id}>
-                    <TableCell className="font-medium">
-                      {account.name}
-                    </TableCell>
-                    <TableCell>{account.email}</TableCell>
-                    <TableCell>
-                      {formatDistanceToNow(new Date(account.createdAt), {
-                        addSuffix: true,
-                      })}
-                    </TableCell>
-                    <TableCell>
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => {
-                          setAccountToRevoke(account.id);
-                          setRevokeDialogOpen(true);
-                        }}
-                        disabled={isLoading}
-                      >
-                        <Trash2 className="h-4 w-4 mr-2" />
-                        Revoke
-                      </Button>
-                    </TableCell>
+            <TooltipProvider>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Access Granted</TableHead>
+                    <TableHead>Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {linkedAccounts.map((account) => {
+                    const isCounselor = account.linkageType === "COUNSELOR";
+                    
+                    return (
+                      <TableRow key={account.id}>
+                        <TableCell className="font-medium">
+                          {account.name}
+                        </TableCell>
+                        <TableCell>{account.email}</TableCell>
+                        <TableCell>
+                          {isCounselor ? (
+                            <Badge variant="secondary" className="bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                              Counselor
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline">Family/Guardian</Badge>
+                          )}
+                        </TableCell>
+                        <TableCell>
+                          {formatDistanceToNow(new Date(account.createdAt), {
+                            addSuffix: true,
+                          })}
+                        </TableCell>
+                        <TableCell>
+                          {isCounselor ? (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="inline-block">
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="cursor-not-allowed opacity-50 pointer-events-none"
+                                  >
+                                    <Info className="h-4 w-4 mr-2" />
+                                    Cannot Revoke
+                                  </Button>
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-xs">
+                                <p>
+                                  Counselor access cannot be revoked directly. To remove your counselor, 
+                                  please use the "Help & Support" button at the bottom left to create a support request.
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          ) : (
+                            <Button
+                              size="sm"
+                              variant="destructive"
+                              onClick={() => {
+                                setAccountToRevoke(account.id);
+                                setRevokeDialogOpen(true);
+                              }}
+                              disabled={isLoading}
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Revoke
+                            </Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TooltipProvider>
           )}
         </CardContent>
       </Card>
