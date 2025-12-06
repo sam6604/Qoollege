@@ -2,7 +2,7 @@ import { SidebarProvider, SidebarInset, Header } from "@/components/ui/sidebar";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import getUserServer from "@/utils/get-user-server";
-import { CounsellorSidebar } from "@/components/layout/counsellor-sidebar";
+import { CounselorSidebar } from "@/components/layout/counselor-sidebar";
 
 // Force dynamic rendering for all counselor pages
 export const dynamic = "force-dynamic";
@@ -52,7 +52,7 @@ export default async function CounselorLayout({
   return (
     <SidebarProvider>
       <Header user={headerUser} />
-      <CounsellorSidebar />
+      <CounselorSidebar />
       <SidebarInset>
         <main className="mt-20 p-2 md:px-4 md:py-2">{children}</main>
       </SidebarInset>

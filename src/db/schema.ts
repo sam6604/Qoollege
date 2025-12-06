@@ -725,6 +725,13 @@ export const tasks = pgTable(
       "btree",
       table.typeId.asc().nullsLast().op("uuid_ops")
     ),
+    // Composite index for counselor queries (assignedBy, assignedTo, status)
+    index("ix_tasks_assigned_by_to_status").using(
+      "btree",
+      table.assignedBy.asc().nullsLast().op("uuid_ops"),
+      table.assignedTo.asc().nullsLast().op("uuid_ops"),
+      table.status.asc().nullsLast().op("text_ops")
+    ),
     foreignKey({
       columns: [table.assignedBy],
       foreignColumns: [user.id],
@@ -1193,6 +1200,12 @@ export const linkedAccountAccess = pgTable(
     index("ix_linked_account_access_student_user_id").using(
       "btree",
       table.studentUserId.asc().nullsLast().op("uuid_ops")
+    ),
+    // Composite index for counselor lookups (linkageType, linkedUserId)
+    index("ix_linked_account_access_type_linked_user").using(
+      "btree",
+      table.linkageType.asc().nullsLast(),
+      table.linkedUserId.asc().nullsLast().op("uuid_ops")
     ),
     unique("unique_linked_student_pair").on(
       table.linkedUserId,

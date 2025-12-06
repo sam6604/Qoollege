@@ -222,60 +222,67 @@ export async function getCounselorStudents(
         .limit(pageSize)
         .offset(offset);
 
-      // Get task counts for each student
-      const studentsWithCounts: CounselorStudent[] = await Promise.all(
-        students.map(async (student) => {
-          // Total tasks assigned by this counselor to this student
-          const [taskCountResult] = await db
-            .select({ count: sql<number>`count(*)` })
-            .from(tasks)
-            .where(
-              and(
-                eq(tasks.assignedBy, currentUser.id),
-                eq(tasks.assignedTo, student.id)
-              )
-            );
+      if (students.length === 0) {
+        return {
+          students: [],
+          totalCount,
+          currentPage: page,
+          totalPages: Math.ceil(totalCount / pageSize),
+          pageSize,
+        };
+      }
 
-          // Pending tasks
-          const [pendingCountResult] = await db
-            .select({ count: sql<number>`count(*)` })
-            .from(tasks)
-            .where(
-              and(
-                eq(tasks.assignedBy, currentUser.id),
-                eq(tasks.assignedTo, student.id),
-                eq(tasks.status, "pending")
-              )
-            );
-
-          // Completed tasks
-          const [completedCountResult] = await db
-            .select({ count: sql<number>`count(*)` })
-            .from(tasks)
-            .where(
-              and(
-                eq(tasks.assignedBy, currentUser.id),
-                eq(tasks.assignedTo, student.id),
-                eq(tasks.status, "completed")
-              )
-            );
-
-          return {
-            id: student.id,
-            name:
-              student.firstName && student.lastName
-                ? `${student.firstName} ${student.lastName}`
-                : student.email,
-            email: student.email,
-            image: student.image,
-            taskCount: Number(taskCountResult?.count || 0),
-            pendingTaskCount: Number(pendingCountResult?.count || 0),
-            completedTaskCount: Number(completedCountResult?.count || 0),
-            createdAt: createdAtMap.get(student.id) || "",
-          };
+      // Get task counts for all students in a single aggregated query
+      const taskCounts = await db
+        .select({
+          assignedTo: tasks.assignedTo,
+          totalCount: sql<number>`count(*)`,
+          pendingCount: sql<number>`count(*) filter (where ${tasks.status} = 'pending')`,
+          completedCount: sql<number>`count(*) filter (where ${tasks.status} = 'completed')`,
         })
+        .from(tasks)
+        .where(
+          and(
+            eq(tasks.assignedBy, currentUser.id),
+            inArray(tasks.assignedTo, students.map((s) => s.id))
+          )
+        )
+        .groupBy(tasks.assignedTo);
+
+      // Create a map of task counts by student ID
+      const taskCountMap = new Map(
+        taskCounts.map((tc) => [
+          tc.assignedTo,
+          {
+            total: Number(tc.totalCount || 0),
+            pending: Number(tc.pendingCount || 0),
+            completed: Number(tc.completedCount || 0),
+          },
+        ])
       );
-      console.log(studentsWithCounts);
+
+      // Map students with their task counts
+      const studentsWithCounts: CounselorStudent[] = students.map((student) => {
+        const counts = taskCountMap.get(student.id) || {
+          total: 0,
+          pending: 0,
+          completed: 0,
+        };
+        return {
+          id: student.id,
+          name:
+            student.firstName && student.lastName
+              ? `${student.firstName} ${student.lastName}`
+              : student.email,
+          email: student.email,
+          image: student.image,
+          taskCount: counts.total,
+          pendingTaskCount: counts.pending,
+          completedTaskCount: counts.completed,
+          createdAt: createdAtMap.get(student.id) || "",
+        };
+      });
+
       return {
         students: studentsWithCounts,
         totalCount,
@@ -287,7 +294,6 @@ export async function getCounselorStudents(
   );
 
   if (result.error) {
-    console.log(result.error);
     return { success: false, error: result.error.message };
   }
 

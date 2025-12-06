@@ -19,7 +19,7 @@ import {
 import { type LucideIcon } from "lucide-react";
 import Image from "next/image";
 
-const counsellorItems = [
+const counselorItems = [
   {
     title: "Dashboard",
     href: "/counselor",
@@ -30,16 +30,16 @@ const counsellorItems = [
     href: "/counselor/bulk-task-create",
     icon: ListPlus,
   },
-  {
-    title: "Task Categories",
-    href: "/counselor/task-categories",
-    icon: List,
-  },
-  {
-    title: "Task Types",
-    href: "/counselor/task-types",
-    icon: ClipboardList,
-  },
+  // {
+  //   title: "Task Categories",
+  //   href: "/counselor/task-categories",
+  //   icon: List,
+  // },
+  // {
+  //   title: "Task Types",
+  //   href: "/counselor/task-types",
+  //   icon: ClipboardList,
+  // },
 ];
 
 // Define the type for NavItem props
@@ -77,7 +77,7 @@ function NavItem({ href, icon: Icon, title }: NavItemProps) {
   );
 }
 
-export function CounsellorSidebar() {
+export function CounselorSidebar() {
   return (
     <Sidebar>
       <SidebarHeader className="border-b p-1 h-16">
@@ -105,7 +105,7 @@ export function CounsellorSidebar() {
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {counsellorItems.map((item) => (
+              {counselorItems.map((item) => (
                 <NavItem
                   key={item.href}
                   href={item.href}
@@ -120,3 +120,4 @@ export function CounsellorSidebar() {
     </Sidebar>
   );
 }
+
