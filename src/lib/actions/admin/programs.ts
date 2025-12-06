@@ -110,34 +110,96 @@ function repairJSON(jsonString: string): string {
   
   repaired = cleaned;
   
-  // Step 6: Handle truncated JSON - find last complete program object
-  const lastClosingBrace = repaired.lastIndexOf('}');
-  const lastOpeningBrace = repaired.lastIndexOf('{', lastClosingBrace);
-  
-  // Check if JSON appears truncated (doesn't end with proper closing)
+  // Step 6: Handle truncated JSON - try to complete incomplete program before truncating
   const trimmed = repaired.trim();
-  if (!trimmed.endsWith('}') && !trimmed.endsWith(']')) {
-    console.log(`[JSON Repair] JSON appears truncated, finding last complete object`);
+  const isTruncated = !trimmed.endsWith('}') && !trimmed.endsWith(']');
+  
+  if (isTruncated) {
+    console.warn(`[JSON Repair] ⚠️ WARNING: JSON appears truncated - attempting to salvage incomplete program...`);
     
-    // Try to truncate to last complete program object
-    // Look for the last complete {...} block before any incomplete data
+    // First, try to find and complete the incomplete program object
+    // Look for the last opening brace of a program object that wasn't closed
     let depth = 0;
+    let lastProgramStart = -1;
     let lastCompleteObjectEnd = -1;
+    let programCount = 0;
+    let incompleteProgramStart = -1;
     
     for (let i = 0; i < repaired.length; i++) {
-      if (repaired[i] === '{') depth++;
+      if (repaired[i] === '{') {
+        depth++;
+        if (depth === 2) { // Inside a program object
+          programCount++;
+          lastProgramStart = i;
+        }
+      }
       if (repaired[i] === '}') {
         depth--;
         if (depth === 1) { // We're back at the programs array level
           lastCompleteObjectEnd = i;
+          incompleteProgramStart = -1; // Reset, we found a complete one
+        } else if (depth === 2 && lastProgramStart > 0) {
+          // We're inside an incomplete program object
+          incompleteProgramStart = lastProgramStart;
         }
       }
     }
     
-    if (lastCompleteObjectEnd > 0) {
-      // Truncate after the last complete object and close the array and root object
+    // If we found an incomplete program, try to complete it with default values
+    if (incompleteProgramStart > 0 && lastCompleteObjectEnd < incompleteProgramStart) {
+      const incompleteProgramText = repaired.substring(incompleteProgramStart);
+      console.log(`[JSON Repair] Found incomplete program starting at position ${incompleteProgramStart}`);
+      
+      // Check if we have at least a title (minimum requirement)
+      const hasTitle = incompleteProgramText.includes('"title"');
+      
+      if (hasTitle) {
+        // Try to salvage the incomplete program
+        const beforeIncomplete = repaired.substring(0, incompleteProgramStart);
+        let incompleteText = incompleteProgramText.trim();
+        
+        // Remove trailing comma if present
+        incompleteText = incompleteText.replace(/,\s*$/, '');
+        
+        // If it doesn't end with }, try to close it properly
+        if (!incompleteText.endsWith('}')) {
+          // Add missing fields with null/default values to make it valid
+          const missingFields = [];
+          if (!incompleteText.includes('"level"')) missingFields.push('"level": 3');
+          if (!incompleteText.includes('"cip_code"')) missingFields.push('"cip_code": null');
+          if (!incompleteText.includes('"duration"')) missingFields.push('"duration": null');
+          if (!incompleteText.includes('"credits"')) missingFields.push('"credits": null');
+          if (!incompleteText.includes('"pricing_type"')) missingFields.push('"pricing_type": "UNKNOWN"');
+          if (!incompleteText.includes('"flat_fee_in_state"')) missingFields.push('"flat_fee_in_state": null');
+          if (!incompleteText.includes('"flat_fee_out_of_state"')) missingFields.push('"flat_fee_out_of_state": null');
+          
+          if (missingFields.length > 0) {
+            // Add comma if needed
+            if (!incompleteText.endsWith(',') && !incompleteText.endsWith('{')) {
+              incompleteText += ',';
+            }
+            incompleteText += '\n      ' + missingFields.join(',\n      ');
+          }
+          incompleteText += '\n    }';
+        }
+        
+        repaired = beforeIncomplete + incompleteText + '\n  ]\n}';
+        console.log(`[JSON Repair] ✓ Attempted to salvage incomplete program by adding missing fields`);
+        programCount++; // Count the salvaged program
+      } else {
+        // No title found, truncate to last complete program
+        if (lastCompleteObjectEnd > 0) {
+          repaired = repaired.substring(0, lastCompleteObjectEnd + 1) + '\n  ]\n}';
+          console.warn(`[JSON Repair] ⚠️ TRUNCATED: Kept ${programCount} complete programs, lost incomplete program (no title found)`);
+        }
+      }
+    } else if (lastCompleteObjectEnd > 0) {
+      // No incomplete program found, just truncate to last complete
       repaired = repaired.substring(0, lastCompleteObjectEnd + 1) + '\n  ]\n}';
-      console.log(`[JSON Repair] Truncated to last complete program object at position ${lastCompleteObjectEnd}`);
+      console.warn(`[JSON Repair] ⚠️ TRUNCATED: Kept ${programCount} complete programs, may have lost some incomplete ones`);
+      console.warn(`[JSON Repair] Truncated to last complete program object at position ${lastCompleteObjectEnd}`);
+    } else {
+      console.error(`[JSON Repair] ✗ Could not find any complete program objects - JSON may be severely corrupted`);
     }
   }
   
@@ -183,13 +245,20 @@ function repairJSON(jsonString: string): string {
 export interface RefetchProgramsResult {
   success: boolean;
   totalInserted: number;
+  skippedDuplicates: number;
+  totalExisting: number;
   validatedCount: number;
   invalidCount: number;
   error?: string;
+  warning?: string; // Warning message if issues detected
 }
 
 /**
- * Refetch all programs for a university using AI with Google Search grounding
+ * Refetch programs for a university using AI with Google Gemini (Upsert Mode)
+ * - Keeps all existing programs in the database
+ * - Only adds NEW programs found by AI
+ * - Skips duplicates (based on title + level combination)
+ * - Returns counts of inserted, skipped, and total programs
  */
 export async function refetchUniversityPrograms(
   universityId: string,
@@ -203,6 +272,8 @@ export async function refetchUniversityPrograms(
     return {
       success: false,
       totalInserted: 0,
+      skippedDuplicates: 0,
+      totalExisting: 0,
       validatedCount: 0,
       invalidCount: 0,
       error: "Unauthorized",
@@ -217,6 +288,8 @@ export async function refetchUniversityPrograms(
     return {
       success: false,
       totalInserted: 0,
+      skippedDuplicates: 0,
+      totalExisting: 0,
       validatedCount: 0,
       invalidCount: 0,
       error: "Not authorized to refetch programs",
@@ -224,12 +297,49 @@ export async function refetchUniversityPrograms(
   }
 
   try {
+    // Fetch existing programs count first to optimize token limits
+    const existingPrograms = await db
+      .select()
+      .from(programs)
+      .where(eq(programs.universityId, universityId));
+    
+    const existingProgramCount = existingPrograms.length;
+    
+    // Calculate dynamic maxTokens based on existing program count
+    // Be more generous with limits to prevent JSON truncation
+    // For small universities (< 50 programs): 12000 tokens
+    // For medium universities (50-100): 24000 tokens (increased from 16000)
+    // For large universities (100+): 32000 tokens (maximum)
+    // This prevents wasting tokens on small universities while ensuring large ones don't get truncated
+    const maxTokens = existingProgramCount === 0 
+      ? 20000 // Default for new universities (unknown size)
+      : existingProgramCount < 50 
+        ? 12000 
+        : existingProgramCount < 100 
+          ? 24000 // Increased to prevent truncation for medium-sized universities
+          : 32000;
+    
+    console.log(`[Token Config] Existing programs: ${existingProgramCount}, Setting maxTokens: ${maxTokens}`);
+
     // Create detailed prompt for AI
     const levelDescriptions = Object.entries(LEVEL_DESIGNATION_MAPPING)
       .map(([level, name]) => `   - ${level}: ${name}`)
       .join("\n");
 
-    const prompt = `Search the web and find ALL academic programs currently offered by ${universityName} in ${location}.
+    // Build context about expected program count
+    const programCountContext = existingProgramCount > 0 
+      ? `\nIMPORTANT: This university currently has ${existingProgramCount} programs in our database. You must find ALL programs offered by this university - search thoroughly across multiple pages of the university website, including undergraduate programs, graduate programs, certificate programs, doctoral programs, online programs, and specialized programs. We will add any NEW programs you find to our existing database (duplicates will be automatically skipped).`
+      : `\nIMPORTANT: Search thoroughly across the entire university website, including all program pages, degree listings, and academic catalogs to build a comprehensive list of all programs.`;
+
+    const prompt = `Search the web comprehensively and find ALL academic programs currently offered by ${universityName} in ${location}.${programCountContext}
+
+CRITICAL REQUIREMENTS:
+- You MUST include EVERY program offered by this university, regardless of how many there are.
+- Search multiple sources: university website, academic catalog, program listings pages, department pages, graduate school pages, continuing education pages.
+- Do NOT truncate, summarize, or skip programs due to length constraints.
+- Include ALL programs in the JSON response, even if the list is very long (100+ programs).
+- The response must be complete - do not stop early or omit any programs.
+- If you find fewer programs than expected, search more thoroughly before finalizing your response.
 
 For each program, provide the following information:
 
@@ -248,13 +358,17 @@ ${levelDescriptions}
    - Flat fee for out-of-state/non-resident students (numeric amount in USD)
 
 Important guidelines:
-- Include ALL major programs: undergraduate, graduate, certificate, doctoral programs
-- Be comprehensive - include all officially listed degree programs
-- Focus on main degree programs (not every minor concentration unless it's a separate degree)
+- Include ALL major programs: undergraduate, graduate, certificate, doctoral programs, professional programs
+- Search across ALL departments and colleges within the university
+- Include programs from: College of Arts & Sciences, Business School, Engineering School, Education School, Health Sciences, Law School, Medical School, etc.
+- Be comprehensive - include all officially listed degree programs from all academic units
 - For online programs, include them if they are official university offerings
+- Include both full-time and part-time programs if they are separate offerings
 - If a program has multiple concentrations but is fundamentally the same degree, list it once
 - Be thorough and include all well-documented programs
 - If information is not found for a field, set it to null rather than guessing
+- REMEMBER: Complete list is more important than perfect data - include all programs even if some fields are null
+- COUNT CHECK: Before finalizing, verify you've searched all major academic units and program categories
 
 Return ONLY valid JSON in this exact format (no extra text, no markdown, no explanations):
 {
@@ -276,23 +390,19 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     const google = getGoogleGenerativeAIClient();
 
-    let aiPrograms;
-    
+    let aiPrograms: z.infer<typeof ProgramSchema>[] | undefined;
+
     try {
-      // Call Gemini with Google Search grounding using provider options
       const result = await generateObject({
-        model: google("gemini-2.5", {
-          structuredOutputs: false, // Allow tools with structured output
-        }),
+        model: google("gemini-2.5-pro") as any,
         schema: ProgramsArraySchema,
         prompt,
-        temperature: 0.3,
-        mode: "json", // Ensure JSON mode
-        experimental_repairText: async ({ text }) => {
-          // Repair malformed JSON before Zod validation
-          console.log("Attempting to repair JSON...");
-          const repaired = repairJSON(text);
-          return repaired;
+        temperature: 0.0,
+        topP: 1,
+        mode: "json",
+        experimental_repairText: async ({ text }: { text: string }) => {
+          console.log("Attempting to repair JSON from Gemini...");
+          return repairJSON(text);
         },
         providerOptions: {
           google: {
@@ -309,14 +419,16 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
         },
       });
 
-      console.log("AI response received successfully");
-      
+      console.log("Gemini response received successfully");
+
       // Validate the response
       if (!result.object || !result.object.programs) {
-        console.error("Invalid AI response structure:", result);
+        console.error("Invalid Gemini response structure:", result);
         return {
           success: false,
           totalInserted: 0,
+          skippedDuplicates: 0,
+          totalExisting: existingProgramCount,
           validatedCount: 0,
           invalidCount: 0,
           error: "AI returned invalid response structure",
@@ -324,7 +436,9 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       }
 
       aiPrograms = result.object.programs;
-      console.log(`Successfully parsed ${aiPrograms.length} programs`);
+      console.log(
+        `Successfully parsed ${aiPrograms.length} programs from Gemini (gemini-2.5-pro)`
+      );
     } catch (parseError) {
       if (parseError instanceof GeminiRateLimitError) {
         console.warn(
@@ -334,6 +448,8 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
         return {
           success: false,
           totalInserted: 0,
+          skippedDuplicates: 0,
+          totalExisting: existingProgramCount,
           validatedCount: 0,
           invalidCount: 0,
           error:
@@ -341,65 +457,31 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
         };
       }
 
-      console.error("[AI Parse Error]", parseError);
-      
+      console.error("[Gemini Parse/Error] Failed to parse AI response:", parseError);
+
       // Log the raw text if available for debugging
-      if (parseError && typeof parseError === 'object' && 'text' in parseError) {
+      if (parseError && typeof parseError === "object" && "text" in parseError) {
         const errorText = (parseError as any).text;
-        console.error("[Raw Response] First 1000 chars:", errorText?.substring(0, 1000));
-        console.error("[Raw Response] Last 500 chars:", errorText?.substring(errorText.length - 500));
-        
-        // Try to identify the problematic area
-        if (parseError instanceof Error && parseError.message.includes('position')) {
-          const posMatch = parseError.message.match(/position (\d+)/);
-          const lineMatch = parseError.message.match(/line (\d+)/);
-          const colMatch = parseError.message.match(/column (\d+)/);
-          
-          if (posMatch && errorText) {
-            const pos = parseInt(posMatch[1]);
-            const line = lineMatch ? parseInt(lineMatch[1]) : -1;
-            const col = colMatch ? parseInt(colMatch[1]) : -1;
-            
-            console.error(`[Parse Error Location] Position: ${pos}, Line: ${line}, Column: ${col}`);
-            
-            // Show context around error
-            const contextStart = Math.max(0, pos - 200);
-            const contextEnd = Math.min(errorText.length, pos + 200);
-            const context = errorText.substring(contextStart, contextEnd);
-            
-            // Highlight the error position with markers
-            const relativePos = pos - contextStart;
-            const beforeError = context.substring(0, relativePos);
-            const atError = context.substring(relativePos, relativePos + 10);
-            const afterError = context.substring(relativePos + 10);
-            
-            console.error(`[Context] ...${beforeError}>>>${atError}<<<${afterError}...`);
-            
-            // Show the specific line if we have line number
-            if (line > 0) {
-              const lines = errorText.split('\n');
-              if (lines[line - 1]) {
-                console.error(`[Error Line ${line}]:`, lines[line - 1]);
-                console.error(`[Error Column ${col}]: ${' '.repeat(col - 1)}^`);
-              }
-            }
-          }
-        }
-        
-        // Try manual parse to get better error info
-        try {
-          JSON.parse(errorText);
-        } catch (manualParseError) {
-          console.error("[Manual Parse Attempt]", manualParseError);
-        }
+        console.error(
+          "[Raw Response] First 1000 chars:",
+          errorText?.substring(0, 1000)
+        );
+        console.error(
+          "[Raw Response] Last 500 chars:",
+          errorText?.substring(errorText.length - 500)
+        );
       }
-      
+
       return {
         success: false,
         totalInserted: 0,
+        skippedDuplicates: 0,
+        totalExisting: existingProgramCount,
         validatedCount: 0,
         invalidCount: 0,
-        error: `Failed to parse AI response: ${parseError instanceof Error ? parseError.message : "Unknown error"}. Check server logs for detailed error context.`,
+        error: `Failed to parse AI response: ${
+          parseError instanceof Error ? parseError.message : "Unknown error"
+        }. Check server logs for detailed error context.`,
       };
     }
 
@@ -407,6 +489,8 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       return {
         success: false,
         totalInserted: 0,
+        skippedDuplicates: 0,
+        totalExisting: existingProgramCount,
         validatedCount: 0,
         invalidCount: 0,
         error: "No programs found by AI",
@@ -415,45 +499,47 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
 
     console.log(`AI found ${aiPrograms.length} programs`);
 
-    // Fetch existing programs to track deletions
-    const existingPrograms = await db
-      .select()
-      .from(programs)
-      .where(eq(programs.universityId, universityId));
+    // Use existing programs fetched earlier for deduplication
+    // Create a Set of existing program keys for fast lookup (title + level)
+    const existingProgramKeys = new Set(
+      existingPrograms.map((p) => `${p.title.toLowerCase().trim()}|${p.level}`)
+    );
 
-    // Delete all existing programs for this university
-    await db.delete(programs).where(eq(programs.universityId, universityId));
+    console.log(
+      `Current database has ${existingProgramCount} programs. Checking for duplicates...`
+    );
 
-    // Track deletions in history
+    // Track history entries and inserted programs
     const historyEntries: Array<{
       universityId: string;
       userId: string;
-      changeType: "PROGRAM_DELETE" | "PROGRAM_ADD";
+      changeType: "PROGRAM_ADD";
       entityType: "PROGRAM";
       fieldChanges: Record<string, { old: any; new: any }>;
       entityId: string;
       metadata: Record<string, any>;
-    }> = existingPrograms.map((program) => ({
-      universityId,
-      userId: userData.id,
-      changeType: "PROGRAM_DELETE" as const,
-      entityType: "PROGRAM" as const,
-      fieldChanges: {
-        title: { old: program.title, new: null },
-        level: { old: program.level, new: null },
-      },
-      entityId: program.id,
-      metadata: { 
-        title: program.title,
-        source: "AI_REFETCH",
-      },
-    }));
+    }> = [];
 
-    // Insert new programs
     const insertedPrograms = [];
+    let skippedDuplicates = 0;
+
+    // Insert only new programs (upsert logic - skip duplicates)
     for (const aiProgram of aiPrograms) {
+      // Create a key for this AI program (normalized title + level)
+      const programKey = `${aiProgram.title.toLowerCase().trim()}|${aiProgram.level}`;
+
+      // Check if this program already exists
+      if (existingProgramKeys.has(programKey)) {
+        skippedDuplicates++;
+        console.log(
+          `[Duplicate] Skipping program "${aiProgram.title}" (Level ${aiProgram.level}) - already exists`
+        );
+        continue;
+      }
+
+      // Insert new program
       const programId = crypto.randomUUID();
-      
+
       const [insertedProgram] = await db
         .insert(programs)
         .values({
@@ -484,17 +570,25 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
           cipCode: { old: null, new: aiProgram.cip_code },
         },
         entityId: programId,
-        metadata: { 
+        metadata: {
           title: aiProgram.title,
-          source: "AI_REFETCH",
+          source: "AI_REFETCH_UPSERT",
         },
       });
+
+      console.log(
+        `[New Program] Inserted "${aiProgram.title}" (Level ${aiProgram.level})`
+      );
     }
 
     // Create all history entries
     if (historyEntries.length > 0) {
       await createBulkHistoryEntries(historyEntries);
     }
+
+    console.log(
+      `✓ Upsert complete: ${insertedPrograms.length} new programs added, ${skippedDuplicates} duplicates skipped, ${existingProgramCount} existing programs retained`
+    );
 
     // Validate inserted programs
     const flatFeeOverrides = await getFlatFeePricingOverrides(universityId);
@@ -531,21 +625,39 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     revalidatePath(`/admin/universities/${universityId}`);
     revalidatePath("/admin/universities");
 
+    // Build informational message about the upsert operation
+    const finalTotalCount = existingProgramCount + insertedPrograms.length;
+    let warning: string | undefined;
+    
+    if (insertedPrograms.length === 0 && aiPrograms.length > 0) {
+      // All programs were duplicates - this might indicate the AI found the same programs
+      warning = `No new programs added - all ${aiPrograms.length} programs found by AI already exist in the database. This is normal if the university's programs haven't changed.`;
+    } else if (insertedPrograms.length > 0 && skippedDuplicates > insertedPrograms.length * 2) {
+      // Many duplicates relative to new inserts - AI may be finding old programs
+      warning = `Added ${insertedPrograms.length} new programs, but ${skippedDuplicates} duplicates were found. The AI may be re-discovering existing programs. Total programs now: ${finalTotalCount}.`;
+    }
+
     return {
       success: true,
       totalInserted: insertedPrograms.length,
+      skippedDuplicates,
+      totalExisting: finalTotalCount,
       validatedCount,
       invalidCount,
+      ...(warning && { warning }),
     };
   } catch (error) {
     console.error("Error refetching programs:", error);
     return {
       success: false,
       totalInserted: 0,
+      skippedDuplicates: 0,
+      totalExisting: 0,
       validatedCount: 0,
       invalidCount: 0,
       error: error instanceof Error ? error.message : "Failed to refetch programs",
     };
   }
 }
+
 

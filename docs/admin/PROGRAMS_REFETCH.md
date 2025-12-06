@@ -17,14 +17,16 @@ All tasks from the plan have been successfully implemented and verified.
 - `getApiValue()`: Helper to get API value from level number
 
 ### 2. `src/lib/actions/admin/programs.ts`
-**Purpose**: Server action for AI-powered program refetching
+**Purpose**: Server action for AI-powered program refetching (Upsert Mode)
 
 **Key Features**:
-- Uses Gemini 1.5 Pro with Google Search grounding
+- Uses Gemini 2.5 Pro with Google Search grounding
 - Comprehensive prompt engineering for accurate data extraction
+- **Upsert logic**: Only adds NEW programs, keeps existing ones
+- **Duplicate detection**: Skips programs with same title + level
 - Validates programs after insertion using existing validation logic
-- Tracks all changes in history
-- Returns detailed statistics (total, validated, invalid counts)
+- Tracks additions in history (no deletions)
+- Returns detailed statistics (inserted, skipped, total, validated, invalid counts)
 - Proper error handling and authorization checks
 
 **Function**: `refetchUniversityPrograms(universityId, universityName, location)`
@@ -53,14 +55,15 @@ All tasks from the plan have been successfully implemented and verified.
 - Implemented confirmation dialog for existing programs
 - Added loading state with spinning icon
 - Integrated with `refetchUniversityPrograms` server action
-- Added success/error toast notifications
+- Added success/error toast notifications with upsert details
 - Auto-refresh on success using `router.refresh()`
 
 **New Features**:
 - Button appears in summary card near other action buttons
 - Styled with blue theme for distinction
 - Shows program count in confirmation dialog
-- Displays detailed statistics in success toast
+- Displays detailed upsert statistics in success toast (new programs, duplicates skipped, total)
+- Warning notifications for edge cases (all duplicates, many duplicates)
 - Graceful error handling with user-friendly messages
 
 ## Architecture Overview
@@ -80,17 +83,18 @@ All tasks from the plan have been successfully implemented and verified.
 ┌─────────────────────────────────────────────────┐
 │  refetchUniversityPrograms (Server Action)      │
 │  1. Authorize user (STAFF/SUPERUSER)            │
-│  2. Build AI prompt with university details     │
-│  3. Call Gemini 1.5 Pro with Google grounding   │
-│  4. Parse AI response with Zod validation       │
-│  5. Delete existing programs (with tracking)    │
-│  6. Insert new programs                         │
-│  7. Validate each program                       │
-│  8. Create history entries                      │
-│  9. Return statistics                           │
+│  2. Fetch existing programs for deduplication   │
+│  3. Build AI prompt with university details     │
+│  4. Call Gemini 2.5 Pro with Google grounding   │
+│  5. Parse AI response with Zod validation       │
+│  6. Check each program for duplicates           │
+│  7. Insert ONLY new programs (skip duplicates)  │
+│  8. Validate each inserted program              │
+│  9. Create history entries (additions only)     │
+│  10. Return detailed statistics                 │
 └─────────────────┬───────────────────────────────┘
                   │
-                  ├─ Success: Toast + Refresh UI
+                  ├─ Success: Toast with upsert details + Refresh UI
                   └─ Error: Toast with error message
 ```
 
@@ -104,20 +108,22 @@ All degree type mappings are now centralized in `src/constants/degree-types.ts`,
 - Any future features
 
 ### 2. AI Integration
-- **Model**: Gemini 1.5 Pro (`gemini-1.5-pro`)
-- **Feature**: Google Search grounding enabled (`useSearchGrounding: true`)
-- **Temperature**: 0.3 (for consistent, reliable results)
-- **Schema**: Zod-validated response structure
+- **Model**: Gemini 2.5 Pro (`gemini-2.5-pro`)
+- **Feature**: Google Search grounding enabled (dynamic retrieval mode)
+- **Temperature**: 0.0 (for consistent, reliable results)
+- **Schema**: Zod-validated response structure with coercion
 - **Prompt**: Detailed instructions with examples for each field
+- **JSON Repair**: Aggressive repair logic for malformed AI responses
 
-### 3. Data Flow
+### 3. Data Flow (Upsert Mode)
 1. User clicks button → Confirmation dialog (if programs exist)
 2. User confirms → Server action called with university details
-3. AI searches web → Returns structured program data
-4. Old programs deleted → New programs inserted
-5. Validation runs → Statistics calculated
-6. History tracked → Client notified
-7. UI refreshes → User sees new programs
+3. Existing programs fetched → Duplicate detection keys created
+4. AI searches web → Returns structured program data
+5. Each AI program checked → Duplicates skipped, new programs inserted
+6. Validation runs → Statistics calculated (inserted, skipped, total)
+7. History tracked (additions only) → Client notified with detailed stats
+8. UI refreshes → User sees all programs (existing + new)
 
 ### 4. Validation Integration
 Uses existing `validateProgram` function which checks:
@@ -131,9 +137,9 @@ Programs are categorized as:
 
 ### 5. History Tracking
 All operations are tracked in `university_edit_history` table:
-- `PROGRAM_DELETE` entries for removed programs
-- `PROGRAM_ADD` entries for new programs
-- Metadata includes `source: "AI_REFETCH"` for identification
+- `PROGRAM_ADD` entries for newly inserted programs only
+- No deletion entries (existing programs are preserved)
+- Metadata includes `source: "AI_REFETCH_UPSERT"` for identification
 
 ### 6. Error Handling
 Multiple layers of error handling:
@@ -178,22 +184,27 @@ Required environment variable (already configured):
 3. **Data Quality**: AI accuracy depends on university web presence and data availability
 4. **Manual Review**: Some programs may need manual validation/correction after import
 5. **Rate Limits**: Consider Gemini API rate limits for production use
+6. **Upsert Behavior**: Existing programs are never deleted - only new programs are added
+7. **Duplicate Detection**: Based on exact title match (case-insensitive, trimmed) + level number
+8. **No Data Loss**: Safe to run multiple times without losing existing program data
 
 ## Success Criteria
 
 The implementation meets all requirements:
 - ✅ Button in ProgramsPricingSummary component
-- ✅ Confirmation dialog before deletion
-- ✅ AI integration with Gemini 1.5 Pro + grounding
+- ✅ Confirmation dialog before operation
+- ✅ AI integration with Gemini 2.5 Pro + grounding
 - ✅ Comprehensive data extraction prompt
-- ✅ Database operations (delete + insert)
+- ✅ Upsert logic (add new, keep existing, skip duplicates)
+- ✅ Duplicate detection (title + level matching)
 - ✅ Validation of inserted programs
-- ✅ Statistics reporting (total, validated, invalid)
-- ✅ History tracking
-- ✅ Error handling
+- ✅ Statistics reporting (inserted, skipped, total, validated, invalid)
+- ✅ History tracking (additions only)
+- ✅ Error handling with JSON repair
 - ✅ Authorization enforcement
-- ✅ UI feedback (loading states, toasts)
+- ✅ UI feedback (loading states, detailed toasts, warnings)
 - ✅ Auto-refresh on success
+- ✅ No data loss (existing programs preserved)
 
 ## Code Quality
 

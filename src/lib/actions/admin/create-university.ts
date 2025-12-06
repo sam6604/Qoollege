@@ -237,9 +237,7 @@ If it's a duplicate, set isDuplicate to true, provide the EXACT matched universi
     const google = getGoogleGenerativeAIClient();
 
     const result = await generateObject({
-      model: google("gemini-2.0-flash", {
-        structuredOutputs: false,
-      }),
+      model: google("gemini-2.5-pro") as any,
       schema: DuplicateCheckSchema,
       prompt,
       temperature: 0.3,

@@ -197,9 +197,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     
     try {
       const result = await generateObject({
-        model: google("gemini-2.0-flash", {
-          structuredOutputs: false,
-        }),
+        model: google("gemini-2.5-pro") as any,
         schema: AthleticsArraySchema,
         prompt,
         temperature: 0.3,
@@ -290,39 +288,38 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       division: string | null;
     }> = [];
 
-    await db.transaction(async (tx) => {
-      existingAthletics = await tx
-        .select({
+    // Note: neon-http driver doesn't support transactions, so operations are executed sequentially
+    existingAthletics = await db
+      .select({
+        id: athletics.id,
+        title: athletics.title,
+      })
+      .from(athletics)
+      .where(eq(athletics.universityId, safeUniversityId));
+
+    await db.delete(athletics).where(eq(athletics.universityId, safeUniversityId));
+
+    for (const aiAthletic of aiAthletics) {
+      const athleticId = crypto.randomUUID();
+
+      const [insertedAthletic] = await db
+        .insert(athletics)
+        .values({
+          id: athleticId,
+          universityId: safeUniversityId,
+          title: aiAthletic.title,
+          gender: aiAthletic.gender,
+          division: aiAthletic.division,
+        })
+        .returning({
           id: athletics.id,
           title: athletics.title,
-        })
-        .from(athletics)
-        .where(eq(athletics.universityId, safeUniversityId));
+          gender: athletics.gender,
+          division: athletics.division,
+        });
 
-      await tx.delete(athletics).where(eq(athletics.universityId, safeUniversityId));
-
-      for (const aiAthletic of aiAthletics) {
-        const athleticId = crypto.randomUUID();
-
-        const [insertedAthletic] = await tx
-          .insert(athletics)
-          .values({
-            id: athleticId,
-            universityId: safeUniversityId,
-            title: aiAthletic.title,
-            gender: aiAthletic.gender,
-            division: aiAthletic.division,
-          })
-          .returning({
-            id: athletics.id,
-            title: athletics.title,
-            gender: athletics.gender,
-            division: athletics.division,
-          });
-
-        insertedAthletics.push(insertedAthletic);
-      }
-    });
+      insertedAthletics.push(insertedAthletic);
+    }
 
     // Track deletions in history
     const historyEntries: Array<{
