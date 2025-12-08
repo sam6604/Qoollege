@@ -527,10 +527,14 @@ export default function AthleticsTab({
 
   const [divisionPopoverOpen, setDivisionPopoverOpen] = useState(false);
 
-  const sportsOptions = sports.map((sport) => ({
-    value: sport.toLowerCase(),
-    label: sport.charAt(0).toUpperCase() + sport.slice(1),
-  }));
+  const sportsOptions = sports.map((sport) => {
+    const normalized = normalizeGender(sport);
+    return {
+      value: normalized,
+      label: normalized.charAt(0).toUpperCase() + normalized.slice(1),
+    };
+  });
+  console.log("[AthleticsTab] sportsOptions:", sportsOptions);
 
   const toggleDivision = (divValue: number) => {
     console.log("[toggleDivision] Toggling division:", divValue);
@@ -613,14 +617,12 @@ export default function AthleticsTab({
 
   // Normalize and capitalize gender for display
   const formatGenderForDisplay = (gender: string) => {
-    if (!gender) return "";
-    const normalized = normalizeGender(gender); // use normalizeGender helper 
-    // Handle special cases
-    if (normalized === "not specified") return "Not Specified";
-    if (normalized === "coed") return "Coed";
-    // Capitalize first letter
-    return normalized.charAt(0).toUpperCase() + normalized.slice(1);
+    const g = normalizeGender(gender);
+    if (g === "not specified") return "Not Specified";
+    if (g === "coed") return "Coed";
+    return g.charAt(0).toUpperCase() + g.slice(1);
   };
+  
 
   return (
     <div className="space-y-6">
