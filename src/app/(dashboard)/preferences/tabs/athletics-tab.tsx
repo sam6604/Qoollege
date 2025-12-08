@@ -92,7 +92,7 @@ export default function AthleticsTab({
   
     // Filter collegiate sports that match the current gender
     const filteredCollegiate = preferences.collegiate.filter(
-      (sport) => sport.gender.toLowerCase() === normalizedUserGender
+      (sport) => sport.gender.toLowerCase() === normalizedUserGender.toLowerCase()
     );
   
     if (filteredCollegiate.length !== preferences.collegiate.length) {
@@ -110,8 +110,6 @@ export default function AthleticsTab({
 
   // Only fallback to "male" for display purposes
   const displayGender = userGender || "male";
-  const capitalizedGender =
-    displayGender.charAt(0).toUpperCase() + displayGender.slice(1);
 
   // Form state for new sport
   const [newCollegiateSport, setNewCollegiateSport] = useState<CollegiateSport>({
