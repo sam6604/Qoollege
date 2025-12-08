@@ -74,7 +74,9 @@ export default function AthleticsTab({
   isReadOnly = false,
 }: AthleticsTabProps) {
   const genderRef = useRef<string | undefined>(undefined);
+  const normalizedUserGender = (userGender || "male").toLowerCase();
 
+  console.log("[AthleticsTab] normalizedUserGender:", normalizedUserGender);
   // Initialize collegiate array if missing
   useEffect(() => {
     if (!preferences.collegiate) {
@@ -86,12 +88,11 @@ export default function AthleticsTab({
   useEffect(() => {
     console.log("[GenderEffect] Current genderRef:", genderRef.current);
     console.log("[GenderEffect] Incoming userGender:", userGender);
-  
     if (!preferences.collegiate) return;
   
     // Filter collegiate sports that match the current gender
     const filteredCollegiate = preferences.collegiate.filter(
-      (sport) => sport.gender.toLowerCase() === (userGender || "male").toLowerCase()
+      (sport) => sport.gender.toLowerCase() === normalizedUserGender
     );
   
     if (filteredCollegiate.length !== preferences.collegiate.length) {
@@ -114,7 +115,7 @@ export default function AthleticsTab({
 
   // Form state for new sport
   const [newCollegiateSport, setNewCollegiateSport] = useState<CollegiateSport>({
-    gender: capitalizedGender,
+    gender: normalizedUserGender,
     div: [],
     sport: "",
   });

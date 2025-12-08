@@ -69,6 +69,8 @@ async function fetchSportsData() {
 
 export async function getSportsByGender(gender?: string) {
   try {
+    // normalize gender
+    const normalizedGender = gender?.toLowerCase();
     // Adding gender validation
     const VALID_GENDERS = ['male', 'female', 'coed', 'not specified'] as const;
     if (gender && !VALID_GENDERS.includes(gender.toLowerCase() as any)) {
@@ -76,24 +78,23 @@ export async function getSportsByGender(gender?: string) {
     }
     const SPORTS_DATA = await fetchSportsData();
     let combined: string[] = [];
-
-    if (gender === "male")
-      {combined = [...SPORTS_DATA.male, ...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-        console.log("Sports for male", combined);
-      }
     
-    else if (gender === "female"){
-      combined = [...SPORTS_DATA.female, ...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-      console.log("Sports for female", combined);
-    }
-    else if (gender === "not specified")
-      {
+    switch (normalizedGender) {
+      case "male":
+        combined = [...SPORTS_DATA.male, ...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
+        console.log("Sports for male", combined);
+        break;
+      case "female":
+        combined = [...SPORTS_DATA.female, ...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
+        console.log("Sports for female", combined);
+        break;
+      case "not specified":
         combined = [...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
         console.log("Sports for not specified", combined);
-      }
-    else {
-      combined = [...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-      console.log("Sports for coed", combined);
+        break;
+      default: // coed or any other fallback
+        combined = [...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
+        console.log("Sports for coed", combined);
     } 
     // Deduplicate again across groups (case-insensitive)
     const seen = new Map<string, string>();
