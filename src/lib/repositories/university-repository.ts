@@ -112,7 +112,7 @@ export class UniversityRepository {
                   WHERE a2.university_id = u.id
                   AND a2.title = ANY(ARRAY[${sql.join(criteria.athletics_list.map(s => sql`${s}`), sql`, `)}])
                   AND (
-                    a2.gender = 'Coed' 
+                    LOWER(a2.gender) = 'coed' 
                     OR ${genderParam} = 'UNISEX' 
                     OR UPPER(a2.gender) = UPPER(${genderParam}::text)
                   )
@@ -242,9 +242,12 @@ export class UniversityRepository {
       // Build gender filter condition
       const genderConditions = [];
       if (userGender) {
-        // If user gender is specified, show Coed + matching gender
+        // Normalize userGender for case-insensitive comparison
+        // userGender can be in any case (MALE, Male, male, etc.)
+        const normalizedUserGender = userGender.toUpperCase();
+        // If user gender is specified, show Coed + matching gender (case-insensitive)
         genderConditions.push(
-          sql`(${schema.athletics.gender} = 'Coed' OR ${schema.athletics.gender} = ${userGender})`
+          sql`(LOWER(${schema.athletics.gender}) = 'coed' OR UPPER(${schema.athletics.gender}) = UPPER(${normalizedUserGender}))`
         );
       }
       // If userGender is null/undefined, no filter (show all athletics)
@@ -286,15 +289,20 @@ export class UniversityRepository {
         // Format the grouped data
         const formatted: string[] = [];
         for (const [title, { genders, divisions }] of grouped.entries()) {
+          // Normalize genders for case-insensitive comparison
+          const normalizedGenders = new Set(
+            Array.from(genders).map(g => g.toLowerCase())
+          );
+          
           // Determine gender suffix
           let genderStr = "";
-          if (genders.has("Male") && genders.has("Female")) {
+          if (normalizedGenders.has("male") && normalizedGenders.has("female")) {
             genderStr = " (M&F)";
-          } else if (genders.has("Male")) {
+          } else if (normalizedGenders.has("male")) {
             genderStr = " (M)";
-          } else if (genders.has("Female")) {
+          } else if (normalizedGenders.has("female")) {
             genderStr = " (F)";
-          } else if (genders.has("Coed")) {
+          } else if (normalizedGenders.has("coed")) {
             genderStr = " (Coed)";
           }
 

@@ -2,7 +2,7 @@
 
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { inArray } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 /**
  * Normalize sport name dynamically
@@ -28,14 +28,22 @@ function normalizeSport(sport: string) {
 }
 
 async function fetchSportsData() {
+  // Normalize allowed genders for case-insensitive comparison
   const allowedGenders = ["Male", "Female", "Coed", "Not Specified"];
+  const allowedGendersLower = allowedGenders.map(g => g.toLowerCase());
+  
   const rows = await db
     .select({
       sport: schema.athletics.title,
       gender: schema.athletics.gender,
     })
     .from(schema.athletics)
-    .where(inArray(schema.athletics.gender, allowedGenders));
+    .where(
+      sql`LOWER(${schema.athletics.gender}) = ANY(ARRAY[${sql.join(
+        allowedGendersLower.map(g => sql`${g}`),
+        sql`, `
+      )}])`
+    );
 
   const data: Record<string, Map<string, string>> = {
     male: new Map(),

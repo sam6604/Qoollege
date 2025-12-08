@@ -123,14 +123,14 @@ export default function AthleticsTab({
   // Reset form when gender changes
   useEffect(() => {
     console.log(
-      `[FormResetEffect] Resetting newCollegiateSport form for gender: ${capitalizedGender}`
+      `[FormResetEffect] Resetting newCollegiateSport form for gender: ${normalizedUserGender}`
     );
     setNewCollegiateSport({
-      gender: capitalizedGender,
+      gender: normalizedUserGender,
       div: [],
       sport: "",
     });
-  }, [capitalizedGender]);
+  }, [normalizedUserGender]);
 
   const [divisionPopoverOpen, setDivisionPopoverOpen] = useState(false);
 
@@ -192,7 +192,7 @@ export default function AthleticsTab({
     updatePreferences("athletics", "collegiate", updatedCollegiate);
 
     setNewCollegiateSport({
-      gender: capitalizedGender,
+      gender: normalizedUserGender,
       div: [],
       sport: "",
     });
@@ -216,6 +216,16 @@ export default function AthleticsTab({
     if (divValues.length === 1)
       return DIVISION_OPTIONS.find((d) => d.value === divValues[0])?.label || `Division ${divValues[0]}`;
     return `${divValues.length} Divisions`;
+  };
+
+  // Normalize and capitalize gender for display
+  const formatGenderForDisplay = (gender: string) => {
+    if (!gender) return "";
+    const normalized = gender.toLowerCase();
+    // Handle special cases
+    if (normalized === "not specified") return "Not Specified";
+    // Capitalize first letter
+    return normalized.charAt(0).toUpperCase() + normalized.slice(1);
   };
 
   return (
@@ -250,7 +260,7 @@ export default function AthleticsTab({
                 <div className="flex items-center gap-2">
                   <Badge className="text-sm py-1 px-2.5">{getDivisionShortDisplay(sport.div)}</Badge>
                   <span>{sport.sport}</span>
-                  <Badge variant="outline" className="text-xs py-0.5 px-1.5">{sport.gender}</Badge>
+                  <Badge variant="outline" className="text-xs py-0.5 px-1.5">{formatGenderForDisplay(sport.gender)}</Badge>
                 </div>
                 <div className="flex items-center">
                   {sport.div.length > 1 && (
