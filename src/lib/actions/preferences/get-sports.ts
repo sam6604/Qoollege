@@ -69,8 +69,8 @@ async function fetchSportsData() {
 
 export async function getSportsByGender(gender?: string) {
   try {
-    // Add gender validation
-    const VALID_GENDERS = ["male", "female", "coed", "not specified"] as const;
+    // Adding gender validation
+    const VALID_GENDERS = ['male', 'female', 'coed', 'not specified'] as const;
     if (gender && !VALID_GENDERS.includes(gender.toLowerCase() as any)) {
       throw new Error(`Invalid gender parameter: ${gender}`);
     }

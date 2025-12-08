@@ -91,7 +91,7 @@ export default function AthleticsTab({
   
     // Filter collegiate sports that match the current gender
     const filteredCollegiate = preferences.collegiate.filter(
-      (sport) => sport.gender.toLowerCase() === (userGender || "Male").toLowerCase()
+      (sport) => sport.gender.toLowerCase() === (userGender || "male").toLowerCase()
     );
   
     if (filteredCollegiate.length !== preferences.collegiate.length) {

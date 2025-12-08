@@ -522,6 +522,10 @@ export const athletics = pgTable(
       "btree",
       table.universityId.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_athletics_gender").using(
+      "btree",
+      table.gender.asc().nullsLast().op("text_ops")
+    ),
     foreignKey({
       columns: [table.universityId],
       foreignColumns: [universities.id],
