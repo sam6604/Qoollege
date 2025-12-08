@@ -31,17 +31,21 @@ export function LinkedSidebarWrapper({
     useState(defaultSubscriptionActive);
   const [effectiveScid, setEffectiveScid] = useState(scid);
   const isLinked = userRoles.includes("LINKED");
+  const isCounselor = userRoles.includes("COUNSELOR");
   const hasStudentRole = userRoles.includes("STUDENT");
+
+  // Users who can view student accounts (either LINKED or COUNSELOR)
+  const canViewStudentAccounts = isLinked || isCounselor;
 
   useEffect(() => {
     // Get studentId from URL (preferred) or context
     const urlStudentId = searchParams.get("studentId");
     const effectiveStudentId = urlStudentId || selectedStudentId;
 
-    // Determine if we're viewing a linked account
+    // Determine if we're viewing a linked/counselor account
     // For STUDENT+LINKED users: only fetch if viewing someone else
-    // For LINKED-only users: always fetch linked account subscription
-    const isViewingLinkedAccount = isLinked && 
+    // For LINKED-only or COUNSELOR users: fetch when a student is selected
+    const isViewingLinkedAccount = canViewStudentAccounts && 
       (hasStudentRole 
         ? (effectiveStudentId && effectiveStudentId !== currentUserId)
         : (effectiveStudentId !== null));
@@ -72,7 +76,7 @@ export function LinkedSidebarWrapper({
   }, [
     searchParams,
     selectedStudentId,
-    isLinked,
+    canViewStudentAccounts,
     hasStudentRole,
     currentUserId,
     defaultSubscriptionActive,

@@ -16,13 +16,13 @@ import { createComment } from "@/app/(dashboard)/taskboard/actions/create-commen
 interface TaskCommentsSectionProps {
   taskId: string;
   isOpen: boolean;
-  isLinked: boolean;
+  canEdit?: boolean;
 }
 
 export function TaskCommentsSection({
   taskId,
   isOpen,
-  isLinked,
+  canEdit = true,
 }: TaskCommentsSectionProps) {
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -169,7 +169,7 @@ export function TaskCommentsSection({
         )}
 
         {/* New Comment Input */}
-        {!isLinked && (
+        {canEdit && (
           <div className="space-y-3">
             <Textarea
               placeholder="Add a comment..."

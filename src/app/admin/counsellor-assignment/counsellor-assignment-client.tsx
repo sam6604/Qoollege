@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useCallback, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,6 +19,7 @@ import {
   Check,
   ChevronsUpDown,
   MoreHorizontal,
+  Loader2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -29,7 +31,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { fetchWithAuth } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   Command,
@@ -60,25 +61,18 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ServerPaginatedTable } from "@/components/ui/server-paginated-table";
+import {
+  searchCounselors,
+  searchUnassignedStudents,
+  createAssignment,
+  updateAssignment,
+  deleteAssignment,
+  type CounselorAssignment,
+  type UserOption,
+  type AssignmentStats,
+} from "@/lib/actions/admin/counselor-assignments";
 
 // Types
-interface User {
-  id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  roles: Array<{ role: string }>;
-}
-
-interface Assignment {
-  id: string;
-  counselor_id: string;
-  student_id: string;
-  created_at: string;
-  counselor?: User;
-  student?: User;
-}
-
 interface PaginationInfo {
   currentPage: number;
   totalPages: number;
@@ -87,140 +81,251 @@ interface PaginationInfo {
 }
 
 interface CounsellorAssignmentClientProps {
-  counsellors: User[];
-  students: User[];
-  unassignedStudents?: User[];
-  assignmentsData: Assignment[];
-  pagination?: PaginationInfo;
+  assignmentsData: CounselorAssignment[];
+  pagination: PaginationInfo;
+  stats: AssignmentStats;
+}
+
+// Debounce hook
+function useDebounce<T extends (...args: Parameters<T>) => void>(
+  callback: T,
+  delay: number
+): T {
+  const timeoutRef = { current: null as NodeJS.Timeout | null };
+
+  return useCallback(
+    ((...args: Parameters<T>) => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+      timeoutRef.current = setTimeout(() => {
+        callback(...args);
+      }, delay);
+    }) as T,
+    [callback, delay]
+  );
 }
 
 export function CounsellorAssignmentClient({
-  counsellors,
-  students,
-  unassignedStudents: serverUnassignedStudents,
   assignmentsData,
-  pagination: serverPagination,
+  pagination,
+  stats,
 }: CounsellorAssignmentClientProps) {
-  const [assignments, setAssignments] = useState<Assignment[]>(assignmentsData);
-  const [totalAssignments, setTotalAssignments] = useState<number>(
-    serverPagination?.totalCount || assignmentsData.length || 0
-  );
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
 
+  // Dialog states
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
+  const [assignmentToDelete, setAssignmentToDelete] =
+    useState<CounselorAssignment | null>(null);
+  const [assignmentToReassign, setAssignmentToReassign] =
+    useState<CounselorAssignment | null>(null);
+
+  // Selection states
   const [selectedCounsellor, setSelectedCounsellor] = useState<string>("");
   const [selectedStudent, setSelectedStudent] = useState<string>("");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [newCounsellorId, setNewCounsellorId] = useState<string>("");
+
+  // Popover open states
   const [openCounsellor, setOpenCounsellor] = useState(false);
   const [openStudent, setOpenStudent] = useState(false);
-
-  const [assignmentToDelete, setAssignmentToDelete] =
-    useState<Assignment | null>(null);
-  const [assignmentToReassign, setAssignmentToReassign] =
-    useState<Assignment | null>(null);
-  const [isReassignDialogOpen, setIsReassignDialogOpen] = useState(false);
-  const [newCounsellorId, setNewCounsellorId] = useState<string>("");
   const [openNewCounsellor, setOpenNewCounsellor] = useState(false);
 
-  // Use server-provided unassigned students if available (for server-side pagination)
-  // Otherwise, filter based on current assignments (for client-side)
-  const unassignedStudents =
-    serverUnassignedStudents ||
-    students.filter(
-      (student) =>
-        !assignments.some((assignment) => assignment.student_id === student.id)
-    );
+  // Async search states
+  const [counsellorOptions, setCounsellorOptions] = useState<UserOption[]>([]);
+  const [studentOptions, setStudentOptions] = useState<UserOption[]>([]);
+  const [newCounsellorOptions, setNewCounsellorOptions] = useState<
+    UserOption[]
+  >([]);
+  const [isLoadingCounsellors, setIsLoadingCounsellors] = useState(false);
+  const [isLoadingStudents, setIsLoadingStudents] = useState(false);
+  const [isLoadingNewCounsellors, setIsLoadingNewCounsellors] = useState(false);
 
-  const unassignedStudentCount = unassignedStudents.length;
+  // Loading states
+  const [isCreating, setIsCreating] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  const pageCount =
-    serverPagination?.totalPages ||
-    Math.ceil(totalAssignments / (serverPagination?.pageSize || 10));
+  // Fetch counsellors for dropdown
+  const fetchCounsellors = useCallback(async (query: string = "") => {
+    setIsLoadingCounsellors(true);
+    try {
+      const results = await searchCounselors(query, 10);
+      setCounsellorOptions(results);
+    } catch (error) {
+      console.error("Error fetching counsellors:", error);
+      toast.error("Failed to load counsellors");
+    } finally {
+      setIsLoadingCounsellors(false);
+    }
+  }, []);
 
-  const refetchCurrentPage = async () => {
-    // Simply refresh the page since we're using server-side rendering
-    window.location.reload();
+  // Fetch students for dropdown
+  const fetchStudents = useCallback(async (query: string = "") => {
+    setIsLoadingStudents(true);
+    try {
+      const results = await searchUnassignedStudents(query, 10);
+      setStudentOptions(results);
+    } catch (error) {
+      console.error("Error fetching students:", error);
+      toast.error("Failed to load students");
+    } finally {
+      setIsLoadingStudents(false);
+    }
+  }, []);
+
+  // Fetch counsellors for reassign dropdown
+  const fetchNewCounsellors = useCallback(
+    async (query: string = "") => {
+      setIsLoadingNewCounsellors(true);
+      try {
+        const results = await searchCounselors(query, 10);
+        // Filter out the current counselor
+        setNewCounsellorOptions(
+          results.filter((c) => c.id !== assignmentToReassign?.counselorId)
+        );
+      } catch (error) {
+        console.error("Error fetching counsellors:", error);
+        toast.error("Failed to load counsellors");
+      } finally {
+        setIsLoadingNewCounsellors(false);
+      }
+    },
+    [assignmentToReassign?.counselorId]
+  );
+
+  // Debounced search functions
+  const debouncedFetchCounsellors = useDebounce(fetchCounsellors, 300);
+  const debouncedFetchStudents = useDebounce(fetchStudents, 300);
+  const debouncedFetchNewCounsellors = useDebounce(fetchNewCounsellors, 300);
+
+  // Load initial options when dropdowns open
+  const handleCounsellorOpen = (open: boolean) => {
+    setOpenCounsellor(open);
+    if (open && counsellorOptions.length === 0) {
+      fetchCounsellors("");
+    }
   };
 
+  const handleStudentOpen = (open: boolean) => {
+    setOpenStudent(open);
+    if (open && studentOptions.length === 0) {
+      fetchStudents("");
+    }
+  };
+
+  const handleNewCounsellorOpen = (open: boolean) => {
+    setOpenNewCounsellor(open);
+    if (open) {
+      fetchNewCounsellors("");
+    }
+  };
+
+  // Create assignment handler
   const handleCreateAssignment = async () => {
     if (!selectedCounsellor || !selectedStudent) {
       toast.error("Please select both a counsellor and a student.");
       return;
     }
-    setIsLoading(true);
+
+    setIsCreating(true);
     try {
-      await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/`,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            counselor_id: selectedCounsellor,
-            student_id: selectedStudent,
-          }),
-        }
-      );
-      toast.success("Counsellor assigned successfully.");
-      setSelectedCounsellor("");
-      setSelectedStudent("");
-      setIsCreateDialogOpen(false);
-      await refetchCurrentPage();
+      const result = await createAssignment(selectedCounsellor, selectedStudent);
+      if (result.success) {
+        toast.success("Counsellor assigned successfully.");
+        setSelectedCounsellor("");
+        setSelectedStudent("");
+        setIsCreateDialogOpen(false);
+        setCounsellorOptions([]);
+        setStudentOptions([]);
+        startTransition(() => {
+          router.refresh();
+        });
+      } else {
+        toast.error(result.error || "Failed to create assignment.");
+      }
     } catch (error) {
       toast.error("Failed to create assignment. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsCreating(false);
     }
   };
 
+  // Delete assignment handler
   const handleDeleteAssignment = async (assignmentId: string) => {
-    setIsLoading(true);
+    setIsDeleting(true);
     try {
-      await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/${assignmentId}`,
-        { method: "DELETE" }
-      );
-      toast.success("Assignment removed successfully.");
-      setAssignmentToDelete(null);
-      await refetchCurrentPage();
+      const result = await deleteAssignment(assignmentId);
+      if (result.success) {
+        toast.success("Assignment removed successfully.");
+        setAssignmentToDelete(null);
+        startTransition(() => {
+          router.refresh();
+        });
+      } else {
+        toast.error(result.error || "Failed to remove assignment.");
+      }
     } catch (error) {
       toast.error("Failed to remove assignment. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsDeleting(false);
     }
   };
 
-  const confirmDelete = (assignment: Assignment) => {
-    setAssignmentToDelete(assignment);
-  };
-
-  const handleReassign = (assignment: Assignment) => {
+  // Reassign handler
+  const handleReassign = (assignment: CounselorAssignment) => {
     setAssignmentToReassign(assignment);
     setNewCounsellorId("");
+    setNewCounsellorOptions([]);
     setIsReassignDialogOpen(true);
   };
 
+  // Update assignment handler
   const handleUpdateAssignment = async () => {
     if (!assignmentToReassign || !newCounsellorId) {
       toast.error("Please select a new counsellor.");
       return;
     }
-    setIsLoading(true);
+
+    setIsUpdating(true);
     try {
-      await fetchWithAuth(
-        `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/v1/counselor-students/${assignmentToReassign.id}`,
-        {
-          method: "PUT",
-          body: JSON.stringify({ counselor_id: newCounsellorId }),
-        }
+      const result = await updateAssignment(
+        assignmentToReassign.id,
+        newCounsellorId
       );
-      toast.success("Counsellor reassigned successfully.");
-      setAssignmentToReassign(null);
-      setIsReassignDialogOpen(false);
-      await refetchCurrentPage();
+      if (result.success) {
+        toast.success("Counsellor reassigned successfully.");
+        setAssignmentToReassign(null);
+        setIsReassignDialogOpen(false);
+        setNewCounsellorOptions([]);
+        startTransition(() => {
+          router.refresh();
+        });
+      } else {
+        toast.error(result.error || "Failed to reassign counsellor.");
+      }
     } catch (error) {
       toast.error("Failed to reassign counsellor. Please try again.");
     } finally {
-      setIsLoading(false);
+      setIsUpdating(false);
     }
   };
+
+  // Get display name for a user
+  const getDisplayName = (user: UserOption | null) => {
+    if (!user) return "Unknown";
+    const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
+    return name || user.email;
+  };
+
+  // Find selected user from options
+  const getSelectedCounsellor = () =>
+    counsellorOptions.find((c) => c.id === selectedCounsellor);
+  const getSelectedStudent = () =>
+    studentOptions.find((s) => s.id === selectedStudent);
+  const getSelectedNewCounsellor = () =>
+    newCounsellorOptions.find((c) => c.id === newCounsellorId);
 
   return (
     <div className="space-y-6">
@@ -234,7 +339,7 @@ export function CounsellorAssignmentClient({
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{counsellors.length || 0}</div>
+            <div className="text-2xl font-bold">{stats.totalCounselors}</div>
           </CardContent>
         </Card>
         <Card>
@@ -245,7 +350,7 @@ export function CounsellorAssignmentClient({
             <GraduationCap className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{students.length || 0}</div>
+            <div className="text-2xl font-bold">{stats.totalStudents}</div>
           </CardContent>
         </Card>
         <Card>
@@ -256,9 +361,7 @@ export function CounsellorAssignmentClient({
             <UserPlus className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">
-              {unassignedStudentCount || 0}
-            </div>
+            <div className="text-2xl font-bold">{stats.unassignedStudents}</div>
           </CardContent>
         </Card>
       </div>
@@ -281,7 +384,7 @@ export function CounsellorAssignmentClient({
           <div className="grid gap-4 py-4">
             <div className="grid gap-2">
               <Label htmlFor="counsellor">Counsellor</Label>
-              <Popover open={openCounsellor} onOpenChange={setOpenCounsellor}>
+              <Popover open={openCounsellor} onOpenChange={handleCounsellorOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -290,50 +393,55 @@ export function CounsellorAssignmentClient({
                     className="w-full justify-between"
                   >
                     {selectedCounsellor
-                      ? counsellors.find((c) => c.id === selectedCounsellor)
-                          ?.first_name +
-                        " " +
-                        counsellors.find((c) => c.id === selectedCounsellor)
-                          ?.last_name
+                      ? getDisplayName(getSelectedCounsellor() || null)
                       : "Select counsellor..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="w-(--radix-popover-trigger-width) p-0"
+                  className="w-[--radix-popover-trigger-width] p-0"
                   align="start"
                 >
-                  <Command>
-                    <CommandInput placeholder="Search counsellor..." />
-                    <CommandEmpty>No counsellor found.</CommandEmpty>
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Search counsellor..."
+                      onValueChange={(value) => debouncedFetchCounsellors(value)}
+                    />
                     <CommandList>
-                      <CommandGroup>
-                        {counsellors.map((counsellor) => (
-                          <CommandItem
-                            key={counsellor.id}
-                            value={counsellor.id}
-                            onSelect={(currentValue) => {
-                              setSelectedCounsellor(
-                                currentValue === selectedCounsellor
-                                  ? ""
-                                  : currentValue
-                              );
-                              setOpenCounsellor(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                selectedCounsellor === counsellor.id
-                                  ? "opacity-100"
-                                  : "opacity-0"
-                              )}
-                            />
-                            {counsellor.first_name} {counsellor.last_name} (
-                            {counsellor.email})
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
+                      {isLoadingCounsellors ? (
+                        <div className="flex items-center justify-center py-6">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      ) : counsellorOptions.length === 0 ? (
+                        <CommandEmpty>No counsellor found.</CommandEmpty>
+                      ) : (
+                        <CommandGroup>
+                          {counsellorOptions.map((counsellor) => (
+                            <CommandItem
+                              key={counsellor.id}
+                              value={counsellor.id}
+                              onSelect={(currentValue) => {
+                                setSelectedCounsellor(
+                                  currentValue === selectedCounsellor
+                                    ? ""
+                                    : currentValue
+                                );
+                                setOpenCounsellor(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedCounsellor === counsellor.id
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {getDisplayName(counsellor)} ({counsellor.email})
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      )}
                     </CommandList>
                   </Command>
                 </PopoverContent>
@@ -341,7 +449,7 @@ export function CounsellorAssignmentClient({
             </div>
             <div className="grid gap-2">
               <Label htmlFor="student">Student</Label>
-              <Popover open={openStudent} onOpenChange={setOpenStudent}>
+              <Popover open={openStudent} onOpenChange={handleStudentOpen}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -350,50 +458,55 @@ export function CounsellorAssignmentClient({
                     className="w-full justify-between"
                   >
                     {selectedStudent
-                      ? unassignedStudents.find((s) => s.id === selectedStudent)
-                          ?.first_name +
-                        " " +
-                        unassignedStudents.find((s) => s.id === selectedStudent)
-                          ?.last_name
+                      ? getDisplayName(getSelectedStudent() || null)
                       : "Select student..."}
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent
-                  className="w-(--radix-popover-trigger-width) p-0"
+                  className="w-[--radix-popover-trigger-width] p-0"
                   align="start"
                 >
-                  <Command>
-                    <CommandInput placeholder="Search student..." />
-                    <CommandEmpty>No student found.</CommandEmpty>
+                  <Command shouldFilter={false}>
+                    <CommandInput
+                      placeholder="Search student..."
+                      onValueChange={(value) => debouncedFetchStudents(value)}
+                    />
                     <CommandList>
-                      <CommandGroup>
-                        {unassignedStudents.map((student) => (
-                          <CommandItem
-                            key={student.id}
-                            value={student.id}
-                            onSelect={(currentValue) => {
-                              setSelectedStudent(
-                                currentValue === selectedStudent
-                                  ? ""
-                                  : currentValue
-                              );
-                              setOpenStudent(false);
-                            }}
-                          >
-                            <Check
-                              className={cn(
-                                "mr-2 h-4 w-4",
-                                selectedStudent === student.id
-                                  ? "opacity-100"
-                                  : "opacity-0"
-                              )}
-                            />
-                            {student.first_name} {student.last_name} (
-                            {student.email})
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
+                      {isLoadingStudents ? (
+                        <div className="flex items-center justify-center py-6">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      ) : studentOptions.length === 0 ? (
+                        <CommandEmpty>No unassigned student found.</CommandEmpty>
+                      ) : (
+                        <CommandGroup>
+                          {studentOptions.map((student) => (
+                            <CommandItem
+                              key={student.id}
+                              value={student.id}
+                              onSelect={(currentValue) => {
+                                setSelectedStudent(
+                                  currentValue === selectedStudent
+                                    ? ""
+                                    : currentValue
+                                );
+                                setOpenStudent(false);
+                              }}
+                            >
+                              <Check
+                                className={cn(
+                                  "mr-2 h-4 w-4",
+                                  selectedStudent === student.id
+                                    ? "opacity-100"
+                                    : "opacity-0"
+                                )}
+                              />
+                              {getDisplayName(student)} ({student.email})
+                            </CommandItem>
+                          ))}
+                        </CommandGroup>
+                      )}
                     </CommandList>
                   </Command>
                 </PopoverContent>
@@ -407,8 +520,18 @@ export function CounsellorAssignmentClient({
             >
               Cancel
             </Button>
-            <Button onClick={handleCreateAssignment} disabled={isLoading}>
-              {isLoading ? "Creating..." : "Create Assignment"}
+            <Button
+              onClick={handleCreateAssignment}
+              disabled={isCreating || !selectedCounsellor || !selectedStudent}
+            >
+              {isCreating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Creating...
+                </>
+              ) : (
+                "Create Assignment"
+              )}
             </Button>
           </div>
         </DialogContent>
@@ -424,15 +547,14 @@ export function CounsellorAssignmentClient({
             <DialogTitle>Reassign Counsellor</DialogTitle>
             <DialogDescription>
               Reassign a new counsellor to{" "}
-              {assignmentToReassign?.student?.first_name}{" "}
-              {assignmentToReassign?.student?.last_name}.
+              {getDisplayName(assignmentToReassign?.student || null)}.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <Label htmlFor="counsellor">New Counsellor</Label>
             <Popover
               open={openNewCounsellor}
-              onOpenChange={setOpenNewCounsellor}
+              onOpenChange={handleNewCounsellorOpen}
             >
               <PopoverTrigger asChild>
                 <Button
@@ -442,29 +564,30 @@ export function CounsellorAssignmentClient({
                   className="w-full justify-between"
                 >
                   {newCounsellorId
-                    ? counsellors.find((c) => c.id === newCounsellorId)
-                        ?.first_name +
-                      " " +
-                      counsellors.find((c) => c.id === newCounsellorId)
-                        ?.last_name
+                    ? getDisplayName(getSelectedNewCounsellor() || null)
                     : "Select new counsellor..."}
                   <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent
-                className="w-(--radix-popover-trigger-width) p-0"
+                className="w-[--radix-popover-trigger-width] p-0"
                 align="start"
               >
-                <Command>
-                  <CommandInput placeholder="Search counsellor..." />
-                  <CommandEmpty>No counsellor found.</CommandEmpty>
+                <Command shouldFilter={false}>
+                  <CommandInput
+                    placeholder="Search counsellor..."
+                    onValueChange={(value) => debouncedFetchNewCounsellors(value)}
+                  />
                   <CommandList>
-                    <CommandGroup>
-                      {counsellors
-                        .filter(
-                          (c) => c.id !== assignmentToReassign?.counselor_id
-                        )
-                        .map((counsellor) => (
+                    {isLoadingNewCounsellors ? (
+                      <div className="flex items-center justify-center py-6">
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      </div>
+                    ) : newCounsellorOptions.length === 0 ? (
+                      <CommandEmpty>No counsellor found.</CommandEmpty>
+                    ) : (
+                      <CommandGroup>
+                        {newCounsellorOptions.map((counsellor) => (
                           <CommandItem
                             key={counsellor.id}
                             value={counsellor.id}
@@ -485,11 +608,11 @@ export function CounsellorAssignmentClient({
                                   : "opacity-0"
                               )}
                             />
-                            {counsellor.first_name} {counsellor.last_name} (
-                            {counsellor.email})
+                            {getDisplayName(counsellor)} ({counsellor.email})
                           </CommandItem>
                         ))}
-                    </CommandGroup>
+                      </CommandGroup>
+                    )}
                   </CommandList>
                 </Command>
               </PopoverContent>
@@ -502,192 +625,76 @@ export function CounsellorAssignmentClient({
             >
               Cancel
             </Button>
-            <Button onClick={handleUpdateAssignment} disabled={isLoading}>
-              {isLoading ? "Reassigning..." : "Reassign"}
+            <Button
+              onClick={handleUpdateAssignment}
+              disabled={isUpdating || !newCounsellorId}
+            >
+              {isUpdating ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Reassigning...
+                </>
+              ) : (
+                "Reassign"
+              )}
             </Button>
           </div>
         </DialogContent>
       </Dialog>
 
       {/* Assignments Table */}
-      {serverPagination ? (
-        <ServerPaginatedTable
-          data={assignments}
-          pagination={serverPagination}
-          isLoading={isLoading}
-          title="Current Assignments"
-          description="View and manage existing counsellor-student assignments."
-          headers={["Student", "Counsellor", "Actions"]}
-          emptyMessage="No assignments found."
-        >
-          {assignments.map((assignment) => (
-            <TableRow key={assignment.id}>
-              <TableCell>
-                <div className="font-medium">
-                  {assignment.student?.first_name ||
-                    students.find(
-                      (student) => student.id === assignment.student_id
-                    )?.first_name}{" "}
-                  {assignment.student?.last_name ||
-                    students.find(
-                      (student) => student.id === assignment.student_id
-                    )?.last_name}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {assignment.student?.email ||
-                    students.find(
-                      (student) => student.id === assignment.student_id
-                    )?.email}
-                </div>
-              </TableCell>
-              <TableCell>
-                <div className="font-medium">
-                  {assignment.counselor?.first_name ||
-                    counsellors.find(
-                      (counsellor) => counsellor.id === assignment.counselor_id
-                    )?.first_name}{" "}
-                  {assignment.counselor?.last_name ||
-                    counsellors.find(
-                      (counsellor) => counsellor.id === assignment.counselor_id
-                    )?.last_name}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {assignment.counselor?.email ||
-                    counsellors.find(
-                      (counsellor) => counsellor.id === assignment.counselor_id
-                    )?.email}
-                </div>
-              </TableCell>
-              <TableCell className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                      <span className="sr-only">Open menu</span>
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem
-                      onClick={() => handleReassign(assignment)}
-                    >
-                      Reassign Counsellor
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={() => confirmDelete(assignment)}
-                      className="text-red-600 focus:text-red-600"
-                    >
-                      Remove
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
-            </TableRow>
-          ))}
-        </ServerPaginatedTable>
-      ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Current Assignments</CardTitle>
-            <CardDescription>
-              View and manage existing counsellor-student assignments.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Student</TableHead>
-                    <TableHead>Counsellor</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {assignments.length > 0 ? (
-                    assignments.map((assignment) => (
-                      <TableRow key={assignment.id}>
-                        <TableCell>
-                          <div className="font-medium">
-                            {assignment.student?.first_name ||
-                              students.find(
-                                (student) =>
-                                  student.id === assignment.student_id
-                              )?.first_name}{" "}
-                            {assignment.student?.last_name ||
-                              students.find(
-                                (student) =>
-                                  student.id === assignment.student_id
-                              )?.last_name}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {assignment.student?.email ||
-                              students.find(
-                                (student) =>
-                                  student.id === assignment.student_id
-                              )?.email}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium">
-                            {assignment.counselor?.first_name ||
-                              counsellors.find(
-                                (counsellor) =>
-                                  counsellor.id === assignment.counselor_id
-                              )?.first_name}{" "}
-                            {assignment.counselor?.last_name ||
-                              counsellors.find(
-                                (counsellor) =>
-                                  counsellor.id === assignment.counselor_id
-                              )?.last_name}
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            {assignment.counselor?.email ||
-                              counsellors.find(
-                                (counsellor) =>
-                                  counsellor.id === assignment.counselor_id
-                              )?.email}
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
-                                <span className="sr-only">Open menu</span>
-                                <MoreHorizontal className="h-4 w-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                              <DropdownMenuItem
-                                onClick={() => handleReassign(assignment)}
-                              >
-                                Reassign Counsellor
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => confirmDelete(assignment)}
-                                className="text-red-600 focus:text-red-600"
-                              >
-                                Remove
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={3} className="h-24 text-center">
-                        No assignments found.
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+      <ServerPaginatedTable
+        data={assignmentsData}
+        pagination={pagination}
+        isLoading={isPending}
+        title="Current Assignments"
+        description="View and manage existing counsellor-student assignments."
+        headers={["Student", "Counsellor", "Actions"]}
+        emptyMessage="No assignments found."
+      >
+        {assignmentsData.map((assignment) => (
+          <TableRow key={assignment.id}>
+            <TableCell>
+              <div className="font-medium">
+                {getDisplayName(assignment.student)}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {assignment.student?.email || "No email"}
+              </div>
+            </TableCell>
+            <TableCell>
+              <div className="font-medium">
+                {getDisplayName(assignment.counselor)}
+              </div>
+              <div className="text-sm text-muted-foreground">
+                {assignment.counselor?.email || "No email"}
+              </div>
+            </TableCell>
+            <TableCell className="text-right">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="h-8 w-8 p-0">
+                    <span className="sr-only">Open menu</span>
+                    <MoreHorizontal className="h-4 w-4" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => handleReassign(assignment)}>
+                    Reassign Counsellor
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setAssignmentToDelete(assignment)}
+                    className="text-red-600 focus:text-red-600"
+                  >
+                    Remove
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </TableCell>
+          </TableRow>
+        ))}
+      </ServerPaginatedTable>
 
       {/* Delete Confirmation Dialog */}
       <Dialog
@@ -708,31 +715,13 @@ export function CounsellorAssignmentClient({
                 <div className="flex items-center space-x-2">
                   <Badge variant="secondary">Counsellor</Badge>
                   <span className="font-medium">
-                    {assignmentToDelete.counselor?.first_name ||
-                      counsellors.find(
-                        (counsellor) =>
-                          counsellor.id === assignmentToDelete.counselor_id
-                      )?.first_name}{" "}
-                    {assignmentToDelete.counselor?.last_name ||
-                      counsellors.find(
-                        (counsellor) =>
-                          counsellor.id === assignmentToDelete.counselor_id
-                      )?.last_name}
+                    {getDisplayName(assignmentToDelete.counselor)}
                   </span>
                 </div>
                 <div className="flex items-center space-x-2">
                   <Badge variant="outline">Student</Badge>
                   <span className="text-sm text-muted-foreground">
-                    {assignmentToDelete.student?.first_name ||
-                      students.find(
-                        (student) =>
-                          student.id === assignmentToDelete.student_id
-                      )?.first_name}{" "}
-                    {assignmentToDelete.student?.last_name ||
-                      students.find(
-                        (student) =>
-                          student.id === assignmentToDelete.student_id
-                      )?.last_name}
+                    {getDisplayName(assignmentToDelete.student)}
                   </span>
                 </div>
               </div>
@@ -742,7 +731,7 @@ export function CounsellorAssignmentClient({
             <Button
               variant="outline"
               onClick={() => setAssignmentToDelete(null)}
-              disabled={isLoading}
+              disabled={isDeleting}
             >
               Cancel
             </Button>
@@ -752,9 +741,16 @@ export function CounsellorAssignmentClient({
                 assignmentToDelete &&
                 handleDeleteAssignment(assignmentToDelete.id)
               }
-              disabled={isLoading}
+              disabled={isDeleting}
             >
-              {isLoading ? "Removing..." : "Remove Assignment"}
+              {isDeleting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Removing...
+                </>
+              ) : (
+                "Remove Assignment"
+              )}
             </Button>
           </div>
         </DialogContent>

@@ -4,15 +4,23 @@ import { useState, useEffect } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useLinkedAccount } from "@/contexts/linked-account-context";
 import { getAccessibleStudents } from "@/lib/actions/linked-accounts";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface Student {
   id: string;
@@ -38,6 +46,7 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
   const { selectedStudentId, setSelectedStudentId } = useLinkedAccount();
   const [students, setStudents] = useState<Student[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const fetchStudents = async () => {
@@ -91,13 +100,19 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
   }
 
   // Build accounts list: current user (if has STUDENT role) + linked students
+  // Filter out duplicates (in case user appears in both)
   const accounts: Student[] = [];
   
   if (hasStudentRole && currentUser) {
     accounts.push(currentUser);
   }
   
-  accounts.push(...students);
+  // Add students that aren't already in the list (avoid duplicates)
+  students.forEach((student) => {
+    if (!accounts.some((acc) => acc.id === student.id)) {
+      accounts.push(student);
+    }
+  });
 
   if (accounts.length === 0) {
     return (
@@ -111,6 +126,7 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
 
   const handleStudentChange = (studentId: string) => {
     setSelectedStudentId(studentId);
+    setOpen(false);
 
     // Update URL with new studentId
     const params = new URLSearchParams(searchParams.toString());
@@ -128,25 +144,32 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
     router.refresh();
   };
 
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
   return (
     <div className="px-3 py-2">
       <p className="text-xs text-muted-foreground mb-2 px-2">Viewing as</p>
-      <Select
-        value={selectedStudentId || undefined}
-        onValueChange={handleStudentChange}
-      >
-        <SelectTrigger className="w-full">
-          <SelectValue>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            role="combobox"
+            aria-expanded={open}
+            className="w-full justify-between h-auto py-2"
+          >
             {selectedAccount ? (
-              <div className="flex items-center gap-2">
-                <Avatar className="h-6 w-6">
+              <div className="flex items-center gap-2 min-w-0">
+                <Avatar className="h-6 w-6 shrink-0">
                   <AvatarImage src={selectedAccount.image || undefined} />
                   <AvatarFallback className="text-xs">
-                    {selectedAccount.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .toUpperCase()}
+                    {getInitials(selectedAccount.name)}
                   </AvatarFallback>
                 </Avatar>
                 <span className="truncate">
@@ -157,36 +180,56 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
             ) : (
               <span className="text-muted-foreground">Select an account</span>
             )}
-          </SelectValue>
-        </SelectTrigger>
-        <SelectContent>
-          {accounts.map((account) => (
-            <SelectItem key={account.id} value={account.id}>
-              <div className="flex items-center gap-2">
-                <Avatar className="h-6 w-6">
-                  <AvatarImage src={account.image || undefined} />
-                  <AvatarFallback className="text-xs">
-                    {account.name
-                      .split(" ")
-                      .map((n) => n[0])
-                      .join("")
-                      .toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col">
-                  <span className="font-medium">
-                    {account.name}
-                    {hasStudentRole && currentUser && account.id === currentUser.id ? " (You)" : ""}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    {account.email}
-                  </span>
-                </div>
-              </div>
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+          <Command>
+            <CommandInput placeholder="Search accounts..." />
+            <CommandList>
+              <CommandEmpty>No accounts found.</CommandEmpty>
+              <CommandGroup>
+                {accounts.map((account) => {
+                  const isYou = hasStudentRole && currentUser && account.id === currentUser.id;
+                  const displayName = isYou ? `${account.name} (You)` : account.name;
+                  
+                  return (
+                    <CommandItem
+                      key={account.id}
+                      value={`${account.name} ${account.email}`}
+                      onSelect={() => handleStudentChange(account.id)}
+                      className="cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        <Avatar className="h-6 w-6 shrink-0">
+                          <AvatarImage src={account.image || undefined} />
+                          <AvatarFallback className="text-xs">
+                            {getInitials(account.name)}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div className="flex flex-col min-w-0">
+                          <span className="font-medium truncate">
+                            {displayName}
+                          </span>
+                          <span className="text-xs text-muted-foreground truncate">
+                            {account.email}
+                          </span>
+                        </div>
+                      </div>
+                      <Check
+                        className={cn(
+                          "ml-2 h-4 w-4 shrink-0",
+                          selectedStudentId === account.id ? "opacity-100" : "opacity-0"
+                        )}
+                      />
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }

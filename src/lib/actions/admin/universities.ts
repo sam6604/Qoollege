@@ -47,6 +47,8 @@ import type {
   StateWithCounts,
 } from "@/types/admin/universities";
 import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
+import { notifyCommentMention } from "@/lib/services/notifications/comment-notifications";
+import { NotificationEntityType } from "@/constants/notification-entity-type";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -223,7 +225,7 @@ export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
       .where(sql`${universities.state} IS NOT NULL`)
       .groupBy(universities.state);
 
-    // Load US states mapping
+    // Load US states mapping (full list so filters & dropdowns always show all states)
     const statesMapping: Record<string, string> = {
       AL: "Alabama",
       AK: "Alaska",
@@ -277,16 +279,35 @@ export async function getStatesWithCounts(): Promise<StateWithCounts[]> {
       WY: "Wyoming",
     };
 
-    return result.map((r) => ({
-      state: statesMapping[r.state!] || r.state,
-      abb: r.state,
-      ...(isSuperuser
-        ? {
-            published: Number(r.published) || 0,
-            ready: Number(r.ready) || 0,
-          }
-        : {}),
-    }));
+    // Build a quick lookup of counts from the query
+    const countsByState = new Map<
+      string,
+      { published: number; ready: number }
+    >();
+
+    for (const row of result) {
+      if (!row.state) continue;
+      countsByState.set(row.state, {
+        published: Number(row.published) || 0,
+        ready: Number(row.ready) || 0,
+      });
+    }
+
+    // Return all US states (even if they currently have zero universities)
+    return Object.entries(statesMapping).map(([abb, name]) => {
+      const counts = countsByState.get(abb);
+
+      return {
+        state: name,
+        abb,
+        ...(isSuperuser
+          ? {
+              published: counts?.published ?? 0,
+              ready: counts?.ready ?? 0,
+            }
+          : {}),
+      } as StateWithCounts;
+    });
   } catch (error) {
     console.error("Error fetching states:", error);
     return [];
@@ -2191,7 +2212,7 @@ export async function submitComment(
                 commenterName: commenterName,
                 universityName: university.name,
                 commentText: commentText.trim(),
-                commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}`,
+                commentLink: `${process.env.NEXT_PUBLIC_PORTAL_URL || "https://app.qoollege.com"}/admin/universities/${universityId}?notification-redirect=true`,
               }),
             });
           } catch (error) {
@@ -2264,6 +2285,26 @@ export async function submitComment(
     revalidatePath(`/admin/universities/${universityId}`);
     revalidatePath(`/admin/universities/${universityId}/history`);
 
+    const recipientUserIds = new Set<string>();
+    if (mentions && mentions.length > 0) {
+      mentions.forEach((m) => recipientUserIds.add(m.userId));
+    }
+    if (university.assignedTo && university.assignedTo !== userData.id) {
+      recipientUserIds.add(university.assignedTo);
+    }
+
+    notifyCommentMention({
+      mentionedUserIds: Array.from(recipientUserIds),
+      entityId: commentId,
+      entityType: NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION,
+      authorId: userData.id,
+      authorName:
+        userData.firstName && userData.lastName
+          ? `${userData.firstName} ${userData.lastName}`
+          : userData.email,
+      universityId: universityId,
+      universityName: university.name,
+    });
     return {
       success: true,
       commentId,

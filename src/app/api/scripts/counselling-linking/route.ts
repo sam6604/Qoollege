@@ -1,7 +1,7 @@
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
 import { tryCatch } from "@/lib/try-catch";
-import { like, eq } from "drizzle-orm";
+import { like, eq, and } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 
@@ -10,6 +10,7 @@ import { randomUUID } from "crypto";
  * 
  * This endpoint creates counselor-student linkages based on email domain filtering.
  * It extracts all users matching a specific email pattern and links them to a counselor.
+ * Uses linked_account_access table with linkage_type = "COUNSELOR".
  * 
  * Supports both GET and POST methods:
  * - GET: /api/scripts/counselling-linking?userId=xxx&emailPattern=%hcps.net%
@@ -116,11 +117,17 @@ async function handleLinking(req: NextRequest) {
       );
     }
 
-    // Get existing linkages to avoid duplicates
+    // Get existing COUNSELOR linkages to avoid duplicates
     const { data: existingLinkages, error: existingError } = await tryCatch(
-      db.query.counselorStudents.findMany({
-        where: eq(schema.counselorStudents.counselorId, userId),
-      })
+      db
+        .select()
+        .from(schema.linkedAccountAccess)
+        .where(
+          and(
+            eq(schema.linkedAccountAccess.linkedUserId, userId),
+            eq(schema.linkedAccountAccess.linkageType, "COUNSELOR")
+          )
+        )
     );
 
     if (existingError) {
@@ -132,19 +139,17 @@ async function handleLinking(req: NextRequest) {
     }
 
     const existingStudentIds = new Set(
-      (existingLinkages || []).map(link => link.studentId)
+      (existingLinkages || []).map(link => link.studentUserId)
     );
 
     // Prepare linkages for students that aren't already linked
-    const now = new Date().toISOString();
     const newLinkages = filteredStudents
       .filter(student => !existingStudentIds.has(student.id))
       .map(student => ({
         id: randomUUID(),
-        counselorId: userId,
-        studentId: student.id,
-        createdAt: now,
-        updatedAt: now,
+        linkedUserId: userId,
+        studentUserId: student.id,
+        linkageType: "COUNSELOR" as const,
       }));
 
     if (newLinkages.length === 0) {
@@ -163,7 +168,7 @@ async function handleLinking(req: NextRequest) {
     // Insert the new linkages in bulk
     const { data: insertedLinkages, error: insertError } = await tryCatch(
       db
-        .insert(schema.counselorStudents)
+        .insert(schema.linkedAccountAccess)
         .values(newLinkages)
         .returning()
     );
@@ -213,4 +218,3 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   return handleLinking(req);
 }
-
