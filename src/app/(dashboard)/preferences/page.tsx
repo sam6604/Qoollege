@@ -113,7 +113,6 @@ async function PreferencesContent() {
 
   // Get user gender for athletics preferences - use real value from DB, no default
   const userGender = userData?.gender;
-  console.log("userGender on preferences page in user dashboard", userGender);
 
   // Fetch themes and sports data server-side
   const themesResult = await getThemes();

@@ -90,19 +90,15 @@ export async function getSportsByGender(gender?: string) {
     switch (normalizedGender) {
       case "male":
         combined = [...SPORTS_DATA.male, ...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-        console.log("Sports for male", combined);
         break;
       case "female":
         combined = [...SPORTS_DATA.female, ...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-        console.log("Sports for female", combined);
         break;
       case "not specified":
         combined = [...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-        console.log("Sports for not specified", combined);
         break;
       default: // coed or any other fallback
         combined = [...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-        console.log("Sports for coed", combined);
     } 
     // Deduplicate again across groups (case-insensitive)
     const seen = new Map<string, string>();
