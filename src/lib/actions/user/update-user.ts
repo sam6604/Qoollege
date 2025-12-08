@@ -68,21 +68,16 @@ export async function updateUserInfo(data: UpdateUserData) {
         isGenderChanging &&
         currentUser.stripeSubscriptionStatus === "active"
       ) {
-        console.log("user subscription status is active");
         // Parse preferences to check if athletics.collegiate has items
         if (currentUser.preference) {
           try {
-            console.log("preference is not undefined");
             const parsed = JSON.parse(currentUser.preference);
             const collegiateSports = parsed?.athletics?.collegiate;
             if (Array.isArray(collegiateSports) && collegiateSports.length > 0) {
-              console.log("collegiate sports is not empty");
-              console.log("collegiate sports", collegiateSports);
               popupFlag = { popup: "gender_reset" };
             }
           } catch (error) {
             // If preference parsing fails, ignore
-            console.log("preference parsing failed");
           }
         }
       }
@@ -123,7 +118,6 @@ export async function updateUserInfo(data: UpdateUserData) {
           updateData.preference = JSON.stringify(parsed);
         } catch (error) {
           // If preference parsing fails, ignore and continue with other updates
-          console.log("Failed to update preferences during gender change:", error);
         }
       }
 

@@ -205,7 +205,6 @@ export function PersonalInfoForm({
         setCheckData(data); // Update the check data to reflect saved state
         setIsModified(false);
         onSubmit(data);
-        console.log("Will show popup flag if user is paid , gender is changed and there are sports preferences");
         // Check for gender reset popup flag
         if ("popupFlag" in result && result.popupFlag?.popup === "gender_reset") {
           setTimeout(() => {

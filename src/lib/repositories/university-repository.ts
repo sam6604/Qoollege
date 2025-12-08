@@ -152,7 +152,6 @@ export class UniversityRepository {
 
       return universities;
     } catch (error) {
-      console.error("Error finding matching universities:", error);
       throw new Error("Failed to find matching universities");
     }
   }
@@ -219,7 +218,6 @@ export class UniversityRepository {
 
       return programsMap;
     } catch (error) {
-      console.error("Error fetching programs for universities:", error);
       return new Map();
     }
   }
@@ -347,7 +345,6 @@ export class UniversityRepository {
 
       return finalMap;
     } catch (error) {
-      console.error("Error fetching athletics for universities:", error);
       return new Map();
     }
   }
@@ -384,7 +381,6 @@ export class UniversityRepository {
 
       return extracurricularsMap;
     } catch (error) {
-      console.error("Error fetching extracurriculars for universities:", error);
       return new Map();
     }
   }
