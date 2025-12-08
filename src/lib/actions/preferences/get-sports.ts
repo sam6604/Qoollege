@@ -193,6 +193,11 @@ async function fetchSportsData() {
 
 export async function getSportsByGender(gender?: string) {
   try {
+    // Add gender validation
+    const VALID_GENDERS = ["male", "female", "coed", "not specified"] as const;
+    if (gender && !VALID_GENDERS.includes(gender.toLowerCase() as any)) {
+      throw new Error(`Invalid gender parameter: ${gender}`);
+    }
     const SPORTS_DATA = await fetchSportsData();
     let combined: string[] = [];
 
@@ -212,7 +217,7 @@ export async function getSportsByGender(gender?: string) {
       }
     else {
       combined = [...SPORTS_DATA.coed, ...SPORTS_DATA["not specified"]];
-      console.log("Sports for co-ed", combined);
+      console.log("Sports for coed", combined);
     } 
     // Deduplicate again across groups (case-insensitive)
     const seen = new Map<string, string>();

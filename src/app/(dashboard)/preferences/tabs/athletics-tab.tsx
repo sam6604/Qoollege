@@ -5,6 +5,7 @@ import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+
 import {
   Command,
   CommandEmpty,
@@ -59,6 +60,9 @@ interface AthleticsTabProps {
   isReadOnly?: boolean;
 }
 
+// Add gender validation
+const VALID_GENDERS = ['male', 'female', 'other', 'not specified'] as const;
+
 export default function AthleticsTab({
   preferences,
   updatePreferences,
@@ -87,7 +91,7 @@ export default function AthleticsTab({
   
     // Filter collegiate sports that match the current gender
     const filteredCollegiate = preferences.collegiate.filter(
-      (sport) => sport.gender.toLowerCase() === (userGender || "male").toLowerCase()
+      (sport) => sport.gender.toLowerCase() === (userGender || "Male").toLowerCase()
     );
   
     if (filteredCollegiate.length !== preferences.collegiate.length) {

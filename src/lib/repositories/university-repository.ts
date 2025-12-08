@@ -112,7 +112,7 @@ export class UniversityRepository {
                   WHERE a2.university_id = u.id
                   AND a2.title = ANY(ARRAY[${sql.join(criteria.athletics_list.map(s => sql`${s}`), sql`, `)}])
                   AND (
-                    a2.gender = 'Co-ed' 
+                    a2.gender = 'Coed' 
                     OR ${genderParam} = 'UNISEX' 
                     OR UPPER(a2.gender) = UPPER(${genderParam}::text)
                   )
@@ -242,9 +242,9 @@ export class UniversityRepository {
       // Build gender filter condition
       const genderConditions = [];
       if (userGender) {
-        // If user gender is specified, show Co-ed + matching gender
+        // If user gender is specified, show Coed + matching gender
         genderConditions.push(
-          sql`(${schema.athletics.gender} = 'Co-Ed' OR ${schema.athletics.gender} = ${userGender})`
+          sql`(${schema.athletics.gender} = 'Coed' OR ${schema.athletics.gender} = ${userGender})`
         );
       }
       // If userGender is null/undefined, no filter (show all athletics)
@@ -294,8 +294,8 @@ export class UniversityRepository {
             genderStr = " (M)";
           } else if (genders.has("Female")) {
             genderStr = " (F)";
-          } else if (genders.has("Co-ed")) {
-            genderStr = " (Co-ed)";
+          } else if (genders.has("Coed")) {
+            genderStr = " (Coed)";
           }
 
           // Get the first division (should be consistent for same sport)

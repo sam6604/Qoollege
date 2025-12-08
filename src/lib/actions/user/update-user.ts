@@ -49,6 +49,13 @@ export async function updateUserInfo(data: UpdateUserData) {
       if (!currentUser) {
         throw new Error("User not found");
       }
+      // Adding gender validation
+      if (data.gender) {
+        const VALID_GENDERS = ["male", "female", "other"] as const;
+        if (!VALID_GENDERS.includes(data.gender.toLowerCase() as any)) {
+          throw new Error(`Invalid gender parameter: ${data.gender}`);
+        }
+      }
 
       // check if gender is changing
       const isGenderChanging = 
@@ -98,16 +105,17 @@ export async function updateUserInfo(data: UpdateUserData) {
       if (data.state !== undefined) updateData.state = data.state;
 
       // If gender is changing, reset athletics to only include sports matching new gender
-      if (isGenderChanging && currentUser.preference && data.gender) {
+      if (isGenderChanging && currentUser.preference && data.gender?.toLowerCase()) {
         try {
           const parsed = JSON.parse(currentUser.preference);
-          const newGenderCapitalized = data.gender.charAt(0).toUpperCase() + data.gender.slice(1);
+          // const newGenderCapitalized = data.gender.charAt(0).toUpperCase() + data.gender.slice(1);
           
           // Filter athletics.collegiate to only include sports matching new gender
           if (parsed?.athletics?.collegiate && Array.isArray(parsed.athletics.collegiate)) {
             parsed.athletics.collegiate = parsed.athletics.collegiate.filter(
               (sport: { gender?: string }) => 
-                sport.gender?.toLowerCase() === newGenderCapitalized.toLowerCase()
+              sport.gender?.toLowerCase() === data.gender?.toLowerCase()
+              
             );
           }
           
