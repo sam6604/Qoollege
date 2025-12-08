@@ -205,6 +205,16 @@ export function PersonalInfoForm({
         setCheckData(data); // Update the check data to reflect saved state
         setIsModified(false);
         onSubmit(data);
+        console.log("Will show popup flag if user is paid , gender is changed and there are sports preferences");
+        // Check for gender reset popup flag
+        if ("popupFlag" in result && result.popupFlag?.popup === "gender_reset") {
+          setTimeout(() => {
+            toast.success(
+              "Since you've updated gender, we've reset your athletic preferences. Please update them again, if you wish to get latest recommendations.", 
+            {duration: 6000,}
+            ); 
+          }, 8000);
+        }               
       } catch (error) {
         console.error("Error updating user information:", error);
         toast.error("An unexpected error occurred. Please try again.");

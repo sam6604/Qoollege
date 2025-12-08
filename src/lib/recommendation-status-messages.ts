@@ -5,6 +5,7 @@
 
 import { RecommendationStatus } from "@/constants/recommendation-status";
 import type { StatusDetails } from "@/types/recommendation";
+import { error } from "console";
 
 export function getUserMessage(status: string): StatusDetails {
   switch (status) {
@@ -141,6 +142,9 @@ export function getUserMessage(status: string): StatusDetails {
       };
 
     case RecommendationStatus.ERROR_RECOMMENDATION_ENGINE:
+      console.error("Error in recommendation engine:", status);
+      console.error("Error details:", error);
+      console.error("Error stack:", error instanceof Error ? error.stack : undefined);
       return {
         title: "System Error",
         message:

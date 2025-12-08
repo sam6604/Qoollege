@@ -4,10 +4,12 @@ import { env } from "@/env";
 // replace with your own local tunnel url in development mode.
 // npx localtunnel --port 3000
 
-export const RECOMMENDATION_ENGINE_URL = process.env.NODE_ENV === "development" ?
- "https://vast-actors-peel.loca.lt" + `/api/recommendations/generate` 
- : `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`;
+// export const RECOMMENDATION_ENGINE_URL = process.env.NODE_ENV === "development" ?
+//  "https://vast-actors-peel.loca.lt" + `/api/recommendations/generate` 
+//  : `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`;
 
+// export const RECOMMENDATION_ENGINE_URL = `https://tuyet-inviable-dayton.ngrok-free.dev/api/recommendations/generate`;
+export const RECOMMENDATION_ENGINE_URL = `https://tuyet-inviable-dayton.ngrok-free.dev/api/recommendations/generate`;
 export const RECOMMENDATION_DEFAULTS = {
     profile: {
       gpa: 3.5,

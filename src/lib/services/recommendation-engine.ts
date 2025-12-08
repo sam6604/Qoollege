@@ -154,7 +154,7 @@ export class RecommendationEngine {
             universityIds,
             cipPattern
           ),
-          this.universityRepository.getAthleticsForUniversities(universityIds),
+          this.universityRepository.getAthleticsForUniversities(universityIds, criteria.user_gender),
           this.universityRepository.getExtracurricularsForUniversities(
             universityIds
           ),

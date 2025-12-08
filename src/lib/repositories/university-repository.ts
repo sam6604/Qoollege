@@ -31,6 +31,7 @@ export class UniversityRepository {
       const hasAthletics = criteria.athletics_list.length > 0;
       const hasExtracurriculars = criteria.extracurriculars_list.length > 0;
       const hasUserGender = criteria.user_gender && (criteria.user_gender === "MALE" || criteria.user_gender === "FEMALE");
+      const genderParam = hasUserGender ? criteria.user_gender : 'UNISEX';
 
       // Build the SQL query with all the matching logic
       const results = await db.execute(sql`
@@ -74,9 +75,10 @@ export class UniversityRepository {
           END) AS major_match,
           -- Gender match
           (CASE
-            WHEN ${criteria.user_gender} IS NULL OR ${criteria.user_gender} = '' THEN TRUE
-            ELSE (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${criteria.user_gender})
+            WHEN ${genderParam} = 'UNISEX' THEN TRUE
+            ELSE (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${genderParam}::gender_allowed)
           END) AS gender_match,
+
           -- School size match
           (CASE
             WHEN ${criteria.campus_size_param} = '' THEN TRUE
@@ -109,6 +111,11 @@ export class UniversityRepository {
                   SELECT 1 FROM athletics a2
                   WHERE a2.university_id = u.id
                   AND a2.title = ANY(ARRAY[${sql.join(criteria.athletics_list.map(s => sql`${s}`), sql`, `)}])
+                  AND (
+                    a2.gender = 'Co-ed' 
+                    OR ${genderParam} = 'UNISEX' 
+                    OR UPPER(a2.gender) = UPPER(${genderParam}::text)
+                  )
                 )`
               : sql`TRUE`
           } AS athletics_match,
@@ -131,7 +138,7 @@ export class UniversityRepository {
           AND u.status = 'PUBLISHED'
           ${
             hasUserGender
-              ? sql`AND (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${criteria.user_gender})`
+              ? sql`AND (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${genderParam}::gender_allowed)`
               : sql``
           }
       `);
@@ -220,15 +227,28 @@ export class UniversityRepository {
   /**
    * Get athletics for multiple universities in a single query (batch operation)
    * Returns formatted athletics grouped by sport with gender and division info
+   * @param universityIds - Array of university IDs to fetch athletics for
+   * @param userGender - Optional user gender (MALE, FEMALE, or null) to filter athletics
    */
   async getAthleticsForUniversities(
-    universityIds: string[]
+    universityIds: string[],
+    userGender?: string | null
   ): Promise<Map<string, string[]>> {
     if (universityIds.length === 0) {
       return new Map();
     }
 
     try {
+      // Build gender filter condition
+      const genderConditions = [];
+      if (userGender) {
+        // If user gender is specified, show Co-ed + matching gender
+        genderConditions.push(
+          sql`(${schema.athletics.gender} = 'Co-Ed' OR ${schema.athletics.gender} = ${userGender})`
+        );
+      }
+      // If userGender is null/undefined, no filter (show all athletics)
+
       const results = await db
         .select({
           university_id: schema.athletics.universityId,
@@ -237,7 +257,12 @@ export class UniversityRepository {
           division: schema.athletics.division,
         })
         .from(schema.athletics)
-        .where(inArray(schema.athletics.universityId, universityIds));
+        .where(
+          and(
+            inArray(schema.athletics.universityId, universityIds),
+            ...(genderConditions.length > 0 ? genderConditions : [])
+          )
+        );
 
       // Helper function to format athletics
       const formatAthletics = (

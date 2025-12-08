@@ -36,6 +36,50 @@ export async function updateUserInfo(data: UpdateUserData) {
         throw new Error("Unauthorized - Please sign in again");
       }
 
+      // Fetch current user data before update to check for gender change
+      const currentUser = await db.query.user.findFirst({
+        where: eq(schema.user.id, session.user.id),
+        columns: {
+          gender: true,
+          stripeSubscriptionStatus: true,
+          preference: true,
+        },
+      });
+
+      if (!currentUser) {
+        throw new Error("User not found");
+      }
+
+      // check if gender is changing
+      const isGenderChanging = 
+      data.gender !== undefined && 
+      data.gender !== currentUser.gender;
+
+      // Check if gender is changing and conditions are met
+      let popupFlag: { popup: string } | undefined = undefined;
+      if (
+        isGenderChanging &&
+        currentUser.stripeSubscriptionStatus === "active"
+      ) {
+        console.log("user subscription status is active");
+        // Parse preferences to check if athletics.collegiate has items
+        if (currentUser.preference) {
+          try {
+            console.log("preference is not undefined");
+            const parsed = JSON.parse(currentUser.preference);
+            const collegiateSports = parsed?.athletics?.collegiate;
+            if (Array.isArray(collegiateSports) && collegiateSports.length > 0) {
+              console.log("collegiate sports is not empty");
+              console.log("collegiate sports", collegiateSports);
+              popupFlag = { popup: "gender_reset" };
+            }
+          } catch (error) {
+            // If preference parsing fails, ignore
+            console.log("preference parsing failed");
+          }
+        }
+      }
+
       // Prepare update data, filtering out undefined values
       const updateData: Record<string, any> = {};
 
@@ -53,6 +97,28 @@ export async function updateUserInfo(data: UpdateUserData) {
         updateData.currentGrade = data.current_grade;
       if (data.state !== undefined) updateData.state = data.state;
 
+      // If gender is changing, reset athletics to only include sports matching new gender
+      if (isGenderChanging && currentUser.preference && data.gender) {
+        try {
+          const parsed = JSON.parse(currentUser.preference);
+          const newGenderCapitalized = data.gender.charAt(0).toUpperCase() + data.gender.slice(1);
+          
+          // Filter athletics.collegiate to only include sports matching new gender
+          if (parsed?.athletics?.collegiate && Array.isArray(parsed.athletics.collegiate)) {
+            parsed.athletics.collegiate = parsed.athletics.collegiate.filter(
+              (sport: { gender?: string }) => 
+                sport.gender?.toLowerCase() === newGenderCapitalized.toLowerCase()
+            );
+          }
+          
+          // Update preference with filtered athletics
+          updateData.preference = JSON.stringify(parsed);
+        } catch (error) {
+          // If preference parsing fails, ignore and continue with other updates
+          console.log("Failed to update preferences during gender change:", error);
+        }
+      }
+
       // Add updatedAt timestamp
       updateData.updatedAt = new Date().toISOString();
 
@@ -65,6 +131,7 @@ export async function updateUserInfo(data: UpdateUserData) {
       return {
         success: true,
         message: "User information updated successfully",
+        ...(popupFlag && {popupFlag}),
       };
     })()
   );
@@ -73,8 +140,9 @@ export async function updateUserInfo(data: UpdateUserData) {
     return { success: false, error: result.error.message };
   }
 
-  // Revalidate the settings page to show updated data
+  // Revalidate the settings page and preferences page to show updated data
   revalidatePath("/settings");
+  revalidatePath("/preferences");
 
   return result.data;
 }
