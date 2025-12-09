@@ -14,6 +14,7 @@ const UniversityTagsSchema = z.object({
   abbreviations: z.array(z.string()).default([]),
   nicknames: z.array(z.string()).default([]),
   gender: z.enum(["male_only", "female_only", "coed", "unknown"]).default("unknown"),
+  acceptanceRate: z.number().min(0).max(100).nullable().optional(),
 });
 
 export type UniversityTags = z.infer<typeof UniversityTagsSchema>;
@@ -55,6 +56,9 @@ TASK:
    - "male_only" if it is a men's college.
    - "coed" if it enrolls all genders.
    - "unknown" if unclear.
+4. Find the most recent acceptance rate (admission rate) as a percentage (0-100).
+   - Use the most recent data available from official sources or reputable college data sites.
+   - Return null if the acceptance rate cannot be reliably determined.
 
 IMPORTANT:
 - Use the official website and Wikipedia or similar as primary sources.
@@ -64,7 +68,8 @@ Return ONLY valid JSON in this format:
 {
   "abbreviations": ["ASU"],
   "nicknames": ["Sun Devils"],
-  "gender": "coed"
+  "gender": "coed",
+  "acceptanceRate": 88.5
 }
     `.trim();
 
@@ -130,5 +135,6 @@ Return ONLY valid JSON in this format:
     };
   }
 }
+
 
 

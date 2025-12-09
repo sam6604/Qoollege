@@ -53,6 +53,7 @@ export async function updateUniversityTags(universityId: string) {
       state: universities.state,
       website: universities.website,
       existingPublicTags: universities.publicTags,
+      existingAdmissionRate: universities.admissionRate,
     })
     .from(universities)
     .where(eq(universities.id, parsed.data))
@@ -95,11 +96,19 @@ export async function updateUniversityTags(universityId: string) {
 
   const genderEnum = mapGenderToEnum(aiResult.data.gender);
 
+  // Use AI-generated acceptance rate if available, otherwise keep existing value
+  const admissionRate =
+    aiResult.data.acceptanceRate !== null &&
+    aiResult.data.acceptanceRate !== undefined
+      ? aiResult.data.acceptanceRate
+      : uni.existingAdmissionRate;
+
   await db
     .update(universities)
     .set({
       publicTags: mergedPublicTags,
       genderAllowed: genderEnum,
+      admissionRate: admissionRate,
     })
     .where(eq(universities.id, uni.id));
 
@@ -108,6 +117,7 @@ export async function updateUniversityTags(universityId: string) {
     data: {
       tags: mergedPublicTags,
       genderAllowed: genderEnum,
+      acceptanceRate: admissionRate,
     },
   };
 }
