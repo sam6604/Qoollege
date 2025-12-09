@@ -288,9 +288,9 @@ export function SignUpForm() {
                   Required for users under 18. Your parent will receive an invitation to view your progress.
                 </p>
               )}
-              {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) >= 18 && watch("parentEmail") && (
+              {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) >= 18 && (
                 <p className="text-xs text-muted-foreground">
-                  Your parent will receive an invitation to view your progress.
+                  If provided, your parent will receive an invitation to view your progress.
                 </p>
               )}
             </div>

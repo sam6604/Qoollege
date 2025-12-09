@@ -29,7 +29,6 @@ import { InfoIcon } from "lucide-react";
 import { type BasicInfoData, basicInfoSchema } from "@/types/onboarding";
 import toast from "react-hot-toast";
 
-import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 import GradeSelector from "@/components/ui/grade-selector";
 
 interface BasicInfoProps {
@@ -63,18 +62,6 @@ export default function BasicInfo({
   >({});
   const [isFormValid, setIsFormValid] = React.useState(false);
 
-  const [showParentEmail, setShowParentEmail] = React.useState(false);
-  const [showConsentDialog, setShowConsentDialog] = React.useState(false);
-  const [consentGiven, setConsentGiven] = React.useState(false);
-
-  // Check localStorage for consent on component mount
-  useEffect(() => {
-    const storedConsent = localStorage.getItem("parentalConsentGiven");
-    if (storedConsent === "true") {
-      setConsentGiven(true);
-    }
-  }, []);
-
   useEffect(() => {
     // Check if all required fields are filled
     const requiredFields: (keyof BasicInfoData)[] = [
@@ -82,47 +69,23 @@ export default function BasicInfo({
       "lastName",
       "gender",
     ];
+    
     // Add parentEmail to required fields if user is under 18
-    if (showParentEmail) {
-      requiredFields.push("parentEmail");
+    if (formData.dateOfBirth) {
+      const age = calculateAge(formData.dateOfBirth);
+      if (age < 18) {
+        requiredFields.push("parentEmail");
+      }
     }
+    
     const allRequiredFieldsFilled = requiredFields.every(
       (field) => formData[field] && formData[field]?.trim() !== ""
     );
 
     // Update form validity state
     setIsFormValid(allRequiredFieldsFilled);
-  }, [formData, showParentEmail]);
+  }, [formData]);
 
-  // Add this useEffect after the other useEffect for form validation
-  useEffect(() => {
-    // Show parent email field if it already exists in the data
-    if (data.parentEmail && data.parentEmail.trim() !== "") {
-      setShowParentEmail(true);
-    }
-
-    // If date of birth exists, check age to determine if parent email should be shown
-    if (data.dateOfBirth) {
-      const age = calculateAge(data.dateOfBirth);
-      if (age < 18) {
-        setShowParentEmail(true);
-        // Set consent as given if parent email already exists and user is under 18
-        if (data.parentEmail && data.parentEmail.trim() !== "") {
-          setConsentGiven(true);
-          localStorage.setItem("parentalConsentGiven", "true");
-        }
-      }
-    }
-  }, [data.parentEmail, data.dateOfBirth]);
-
-  const handleDialogOpenChange = (open: boolean) => {
-    // Only allow closing the dialog through the confirm button
-    // If trying to close the dialog (open = false), do nothing
-    if (open === false) {
-      return;
-    }
-    setShowConsentDialog(open);
-  };
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -186,10 +149,6 @@ export default function BasicInfo({
     if (!date) {
       setFormData((prev) => ({ ...prev, dateOfBirth: "" }));
       setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
-      // Only hide parent email if there's no value in it
-      if (!formData.parentEmail || formData.parentEmail.trim() === "") {
-        setShowParentEmail(false);
-      }
       return;
     }
 
@@ -201,71 +160,18 @@ export default function BasicInfo({
       dateOfBirth: dateString,
     }));
     setErrors((prev) => ({ ...prev, dateOfBirth: undefined }));
-
-    // Check if user is under 18
-    const age = calculateAge(dateString);
-    if (age < 18) {
-      // Only show consent dialog if consent hasn't been given before
-      if (!consentGiven) {
-        setShowConsentDialog(true);
-      } else {
-        // If consent was already given, just show parent email field
-        setShowParentEmail(true);
-      }
-    } else {
-      // If user is 18+, clear parent email and hide the field
-      setFormData((prev) => ({ ...prev, parentEmail: "" }));
-      setShowParentEmail(false);
-    }
-  };
-
-  const handleConsentConfirm = () => {
-    // Store consent in localStorage
-    localStorage.setItem("parentalConsentGiven", "true");
-    setConsentGiven(true);
-    setShowParentEmail(true);
-    setShowConsentDialog(false);
-  };
-
-  const handleConsentCancel = () => {
-    // Reset the date of birth
-    setFormData((prev) => ({ ...prev, dateOfBirth: data.dateOfBirth || "" }));
-    setShowConsentDialog(false);
-    // Clear parent email and hide the field
-    setFormData((prev) => ({ ...prev, parentEmail: "" }));
-    setShowParentEmail(false);
   };
 
   const handleNext = async () => {
     try {
-      // Check if parent email is required but not provided
-      if (
-        showParentEmail &&
-        (!formData.parentEmail || formData.parentEmail.trim() === "")
-      ) {
-        setErrors((prev) => ({
-          ...prev,
-          parentEmail: "Parent email is required for users under 18",
-        }));
-        return;
-      }
-
-      // Create a copy of the form data for validation
-      const dataToValidate = { ...formData };
-
-      // If parent email field is not shown, set it to null to bypass email validation
-      if (!showParentEmail) {
-        dataToValidate.parentEmail = "";
-      }
-
-      const validatedData = basicInfoSchema.safeParse(dataToValidate);
+      const validatedData = basicInfoSchema.safeParse(formData);
 
       if (!validatedData.success) {
-        // toast.error(validatedData.error)
+        // Show the first validation error
         toast.error(validatedData.error.issues[0].message);
-
         return;
       }
+      
       // Pass the validated data to the parent component
       // The parent (onboarding-client) will handle the server action call
       onComplete(validatedData.data);
@@ -440,26 +346,42 @@ export default function BasicInfo({
               )}
             </div>
           </div>
-          {showParentEmail && (
-            <div>
-              <Label htmlFor="parentEmail">
-                Parent's Email <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="parentEmail"
-                name="parentEmail"
-                type="email"
-                value={formData.parentEmail || ""}
-                onChange={handleEmailChange}
-                className={errors.parentEmail ? "border-red-500" : ""}
-              />
-              {errors.parentEmail && (
-                <p className="text-sm text-red-500 mt-1">
-                  {errors.parentEmail}
-                </p>
+          {/* Parent Email - Always shown */}
+          <div>
+            <Label htmlFor="parentEmail">
+              Parent's Email
+              {formData.dateOfBirth && calculateAge(formData.dateOfBirth) < 18 && (
+                <span className="text-red-500"> *</span>
               )}
-            </div>
-          )}
+              {formData.dateOfBirth && calculateAge(formData.dateOfBirth) >= 18 && (
+                <span className="text-xs text-muted-foreground ml-1">(Optional)</span>
+              )}
+            </Label>
+            <Input
+              id="parentEmail"
+              name="parentEmail"
+              type="email"
+              value={formData.parentEmail || ""}
+              onChange={handleEmailChange}
+              className={errors.parentEmail ? "border-red-500" : ""}
+              placeholder="Enter parent's email"
+            />
+            {errors.parentEmail && (
+              <p className="text-sm text-red-500 mt-1">
+                {errors.parentEmail}
+              </p>
+            )}
+            {formData.dateOfBirth && calculateAge(formData.dateOfBirth) < 18 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                Required for users under 18. Your parent will receive an invitation to view your progress.
+              </p>
+            )}
+            {formData.dateOfBirth && calculateAge(formData.dateOfBirth) >= 18 && (
+              <p className="text-xs text-muted-foreground mt-1">
+                If provided, your parent will receive an invitation to view your progress.
+              </p>
+            )}
+          </div>
           <div>
             <Label htmlFor="aboutMe">About Me</Label>
             <Textarea
@@ -477,14 +399,6 @@ export default function BasicInfo({
           </div>
         </div>
       </OnboardingCard>
-      {/* Age Consent Dialog */}
-      <ParentConsentDialog
-        open={showConsentDialog}
-        onOpenChange={setShowConsentDialog}
-        onConfirm={handleConsentConfirm}
-        onCancel={handleConsentCancel}
-        showCancelButton={false}
-      />
     </>
   );
 }
