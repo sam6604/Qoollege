@@ -5,6 +5,7 @@ import { db } from "@/db/db";
 import { universities } from "@/db/schema";
 import { eq, or, isNull, sql, and, ilike } from "drizzle-orm";
 import { generateUniversityTags } from "@/lib/ai/generate-university-tags";
+import { GeminiRateLimitError } from "@/lib/ai/google";
 
 const universityIdSchema = z.string().uuid("Invalid university id");
 
@@ -103,14 +104,17 @@ export async function updateUniversityTags(universityId: string) {
       ? aiResult.data.acceptanceRate
       : uni.existingAdmissionRate;
 
-  await db
-    .update(universities)
-    .set({
-      publicTags: mergedPublicTags,
-      genderAllowed: genderEnum,
-      admissionRate: admissionRate,
-    })
-    .where(eq(universities.id, uni.id));
+  // Wrap update in transaction for atomicity and automatic rollback on failure
+  await db.transaction(async (tx) => {
+    await tx
+      .update(universities)
+      .set({
+        publicTags: mergedPublicTags,
+        genderAllowed: genderEnum,
+        admissionRate: admissionRate,
+      })
+      .where(eq(universities.id, uni.id));
+  });
 
   return {
     success: true,
@@ -230,31 +234,163 @@ export async function updateTagsForAllUniversities(limit?: number) {
     result: Awaited<ReturnType<typeof updateUniversityTags>>;
   }> = [];
 
-  for (let i = 0; i < universitiesToUpdate.length; i++) {
-    const uni = universitiesToUpdate[i];
-    const progress = `[${i + 1}/${universitiesToUpdate.length}]`;
-    
-    console.log(
-      `[university-tags][batch] ${progress} Fetching details for: ${uni.name} (${uni.id})`
-    );
+  // Batch processing configuration
+  const BATCH_SIZE = 5; // Process 5 universities concurrently per batch
+  const DELAY_BETWEEN_BATCHES_MS = 2000; // 2 seconds between batches to respect rate limits
+  const MAX_RETRIES = 3;
+  const INITIAL_RETRY_DELAY_MS = 1000;
 
-    const result = await updateUniversityTags(uni.id);
-    
-    if (result.success) {
-      console.log(
-        `[university-tags][batch] ${progress} ✓ Successfully updated: ${uni.name}`
-      );
-    } else {
-      console.log(
-        `[university-tags][batch] ${progress} ✗ Failed to update: ${uni.name} - ${result.error}`
+  // Helper function to check if error is rate limit related
+  const isRateLimitError = (error: unknown): boolean => {
+    if (error instanceof GeminiRateLimitError) {
+      return true;
+    }
+    if (error instanceof Error) {
+      const errorMessage = error.message.toLowerCase();
+      return (
+        errorMessage.includes("rate limit") ||
+        errorMessage.includes("too many requests") ||
+        errorMessage.includes("429") ||
+        errorMessage.includes("quota")
       );
     }
+    return false;
+  };
 
-    processed.push({
+  // Helper function to check if result error is rate limit related
+  const isRateLimitResultError = (error?: string): boolean => {
+    if (!error) return false;
+    const errorLower = error.toLowerCase();
+    return (
+      errorLower.includes("rate limit") ||
+      errorLower.includes("too many requests") ||
+      errorLower.includes("handling too many requests")
+    );
+  };
+
+  // Helper function to process a single university with retry logic
+  const processUniversity = async (
+    uni: { id: string; name: string },
+    index: number,
+    total: number
+  ): Promise<{
+    universityId: string;
+    name: string;
+    result: Awaited<ReturnType<typeof updateUniversityTags>>;
+  }> => {
+    const progress = `[${index + 1}/${total}]`;
+    let retryDelay = INITIAL_RETRY_DELAY_MS;
+    let success = false;
+    let result: Awaited<ReturnType<typeof updateUniversityTags>> | null = null;
+
+    // Retry logic with exponential backoff
+    for (let attempt = 0; attempt < MAX_RETRIES && !success; attempt++) {
+      try {
+        if (attempt === 0) {
+          console.log(
+            `[university-tags][batch] ${progress} Fetching details for: ${uni.name} (${uni.id})`
+          );
+        } else {
+          console.log(
+            `[university-tags][batch] ${progress} Retry attempt ${attempt + 1}/${MAX_RETRIES} for: ${uni.name}`
+          );
+        }
+
+        result = await updateUniversityTags(uni.id);
+
+        if (result.success) {
+          console.log(
+            `[university-tags][batch] ${progress} ✓ Successfully updated: ${uni.name}`
+          );
+          success = true;
+        } else if (isRateLimitResultError(result.error)) {
+          // Rate limit error - retry with backoff
+          if (attempt < MAX_RETRIES - 1) {
+            console.log(
+              `[university-tags][batch] ${progress} ⚠ Rate limited, waiting ${retryDelay}ms before retry...`
+            );
+            await new Promise((resolve) => setTimeout(resolve, retryDelay));
+            retryDelay *= 2; // Exponential backoff: 1s, 2s, 4s
+          } else {
+            // Max retries reached
+            console.log(
+              `[university-tags][batch] ${progress} ✗ Failed after ${MAX_RETRIES} attempts: ${uni.name} - ${result.error}`
+            );
+            success = true; // Don't retry anymore, but mark as processed
+          }
+        } else {
+          // Non-retryable error
+          console.log(
+            `[university-tags][batch] ${progress} ✗ Failed: ${uni.name} - ${result.error}`
+          );
+          success = true; // Don't retry, but mark as processed
+        }
+      } catch (error) {
+        if (isRateLimitError(error) && attempt < MAX_RETRIES - 1) {
+          console.log(
+            `[university-tags][batch] ${progress} ⚠ Rate limit error caught, waiting ${retryDelay}ms before retry...`
+          );
+          await new Promise((resolve) => setTimeout(resolve, retryDelay));
+          retryDelay *= 2;
+        } else {
+          // Non-retryable error or max retries reached
+          console.log(
+            `[university-tags][batch] ${progress} ✗ Error: ${uni.name} - ${
+              error instanceof Error ? error.message : "Unknown error"
+            }`
+          );
+          result = {
+            success: false,
+            error: error instanceof Error ? error.message : "Unknown error",
+          };
+          success = true; // Stop retrying
+        }
+      }
+    }
+
+    // Ensure we have a result
+    if (!result) {
+      result = {
+        success: false,
+        error: "Failed to process after retries",
+      };
+    }
+
+    return {
       universityId: uni.id,
       name: uni.name,
       result,
-    });
+    };
+  };
+
+  // Process universities in batches
+  const totalBatches = Math.ceil(universitiesToUpdate.length / BATCH_SIZE);
+  
+  for (let batchIndex = 0; batchIndex < totalBatches; batchIndex++) {
+    const batchStart = batchIndex * BATCH_SIZE;
+    const batchEnd = Math.min(batchStart + BATCH_SIZE, universitiesToUpdate.length);
+    const batch = universitiesToUpdate.slice(batchStart, batchEnd);
+    
+    console.log(
+      `[university-tags][batch] Processing batch ${batchIndex + 1}/${totalBatches} (${batch.length} universities)...`
+    );
+
+    // Process batch concurrently
+    const batchResults = await Promise.all(
+      batch.map((uni, batchPosition) =>
+        processUniversity(uni, batchStart + batchPosition, universitiesToUpdate.length)
+      )
+    );
+
+    // Add results to processed array
+    processed.push(...batchResults);
+
+    // Delay between batches (except for the last batch)
+    if (batchIndex < totalBatches - 1) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, DELAY_BETWEEN_BATCHES_MS)
+      );
+    }
   }
 
   const successCount = processed.filter((p) => p.result.success).length;

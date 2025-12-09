@@ -413,8 +413,16 @@ export async function getUniversitiesGrid({
 
     // Gender filter
     if (gender) {
-      const genders = gender.split(",").map((g) => g.trim());
-      conditions.push(inArray(universities.genderAllowed, genders));
+      const validGenders = ["MALE", "FEMALE", "UNISEX"] as const;
+      const genders = gender
+        .split(",")
+        .map((g) => g.trim().toUpperCase())
+        .filter((g): g is "MALE" | "FEMALE" | "UNISEX" =>
+          validGenders.includes(g as any)
+        );
+      if (genders.length > 0) {
+        conditions.push(inArray(universities.genderAllowed, genders));
+      }
     }
 
     // Build query

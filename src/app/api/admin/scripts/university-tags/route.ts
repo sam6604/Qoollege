@@ -9,6 +9,7 @@ import {
 const querySchema = z.object({
   key: z.string(),
   universityId: z.string().uuid().optional(),
+  limit: z.number().int().min(1).max(1000).optional()
 });
 
 export async function GET(request: NextRequest) {

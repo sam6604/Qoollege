@@ -74,7 +74,7 @@ Return ONLY valid JSON in this format:
     `.trim();
 
     const result = await generateObject({
-      model: google("gemini-2.0-flash", {
+      model: google("gemini-2.5-pro", {
         structuredOutputs: false,
       }),
       schema: UniversityTagsSchema,
