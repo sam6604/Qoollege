@@ -327,8 +327,8 @@ function formatAthleticsArrayFromBatch(
       genderStr = " (M)";
     } else if (genders.has("Female")) {
       genderStr = " (F)";
-    } else if (genders.has("Co-ed")) {
-      genderStr = " (Co-ed)";
+    } else if (genders.has("Coed")) {
+      genderStr = " (Coed)";
     }
 
     // Get the first division (should be consistent for same sport)
