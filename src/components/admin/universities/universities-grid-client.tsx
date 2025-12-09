@@ -111,6 +111,7 @@ export default function UniversitiesGridClient({
   const [statusFilterOpen, setStatusFilterOpen] = useState(false);
   const [programsFilterOpen, setProgramsFilterOpen] = useState(false);
   const [athleticsFilterOpen, setAthleticsFilterOpen] = useState(false);
+  const [genderFilterOpen, setGenderFilterOpen] = useState(false);
   const [stateFilterOpen, setStateFilterOpen] = useState(false);
   const [groupFilterOpen, setGroupFilterOpen] = useState(false);
   const [assigneeFilterOpen, setAssigneeFilterOpen] = useState(false);
@@ -148,6 +149,11 @@ export default function UniversitiesGridClient({
   const [athleticsOptions, setAthleticsOptions] = useState([
     { value: "has_athletics", label: "Has Athletics", checked: false },
     { value: "has_no_athletics", label: "Has No Athletics", checked: false },
+  ]);
+  const [genderOptions, setGenderOptions] = useState([
+    { value: "MALE", label: "Male Only", checked: false },
+    { value: "FEMALE", label: "Female Only", checked: false },
+    { value: "UNISEX", label: "Coeducational", checked: false },
   ]);
 
   // Search state
@@ -265,6 +271,10 @@ export default function UniversitiesGridClient({
     return athleticsOptions.filter((option) => option.checked);
   }, [athleticsOptions]);
 
+  const getFilteredGenderOptions = useCallback(() => {
+    return genderOptions.filter((option) => option.checked);
+  }, [genderOptions]);
+
   // Function to fetch universities with pagination and search
   const fetchUniversities = useCallback(
     async (
@@ -338,6 +348,12 @@ export default function UniversitiesGridClient({
           } else if (selectedValues.includes("has_no_athletics")) {
             filters.hasAthletics = false;
           }
+        }
+
+        // Add gender parameters if any gender filters are selected
+        const selectedGenders = getFilteredGenderOptions();
+        if (selectedGenders.length > 0) {
+          filters.gender = selectedGenders.map((item) => item.value).join(",");
         }
 
         // Add internal tags parameters if any tags are selected
@@ -506,6 +522,14 @@ export default function UniversitiesGridClient({
     );
   };
 
+  const handleGenderFilterChange = (value: string, checked: boolean) => {
+    setGenderOptions((prev) =>
+      prev.map((option) =>
+        option.value === value ? { ...option, checked } : option
+      )
+    );
+  };
+
   const clearStateFilters = () => {
     setStateOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
@@ -542,6 +566,12 @@ export default function UniversitiesGridClient({
     );
   };
 
+  const clearGenderFilters = () => {
+    setGenderOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+  };
+
   // Calculate active filters count
   const activeFiltersCount = useMemo(() => {
     let count = 0;
@@ -552,6 +582,7 @@ export default function UniversitiesGridClient({
     if (assigneeOptions.some((opt) => opt.checked)) count++;
     if (programsOptions.some((opt) => opt.checked)) count++;
     if (athleticsOptions.some((opt) => opt.checked)) count++;
+    if (genderOptions.some((opt) => opt.checked)) count++;
     return count;
   }, [
     statusOptions,
@@ -627,6 +658,9 @@ export default function UniversitiesGridClient({
       prev.map((option) => ({ ...option, checked: false }))
     );
     setAthleticsOptions((prev) =>
+      prev.map((option) => ({ ...option, checked: false }))
+    );
+    setGenderOptions((prev) =>
       prev.map((option) => ({ ...option, checked: false }))
     );
   };
@@ -925,6 +959,7 @@ export default function UniversitiesGridClient({
             statusOptions={statusOptions}
             programsOptions={programsOptions}
             athleticsOptions={athleticsOptions}
+            genderOptions={genderOptions}
             stateOptions={stateOptions}
             groupOptions={groupOptions}
             internalTagOptions={internalTagOptions}
@@ -948,9 +983,11 @@ export default function UniversitiesGridClient({
             statusFilterOpen={statusFilterOpen}
             programsFilterOpen={programsFilterOpen}
             athleticsFilterOpen={athleticsFilterOpen}
+            genderFilterOpen={genderFilterOpen}
             setStatusFilterOpen={setStatusFilterOpen}
             setProgramsFilterOpen={setProgramsFilterOpen}
             setAthleticsFilterOpen={setAthleticsFilterOpen}
+            setGenderFilterOpen={setGenderFilterOpen}
             statusFilterSearch={statusFilterSearch}
             setStatusFilterSearch={setStatusFilterSearch}
             internalTagFilterSearch={internalTagFilterSearch}
@@ -958,9 +995,11 @@ export default function UniversitiesGridClient({
             handleStatusFilterChange={handleStatusFilterChange}
             handleProgramsFilterChange={handleProgramsFilterChange}
             handleAthleticsFilterChange={handleAthleticsFilterChange}
+            handleGenderFilterChange={handleGenderFilterChange}
             clearStatusFilters={clearStatusFilters}
             clearProgramsFilters={clearProgramsFilters}
             clearAthleticsFilters={clearAthleticsFilters}
+            clearGenderFilters={clearGenderFilters}
             clearAllFilters={clearAllFilters}
             getFilteredStatusOptions={getFilteredStatusOptions}
             getFilteredInternalTagOptions={getFilteredInternalTagOptions}
