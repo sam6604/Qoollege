@@ -118,7 +118,6 @@ async function saveErrorRecommendation(
 
 async function handler(request: NextRequest) {
   try {
-    console.log("Received recommendation generation request from QStash");
 
     // Get userId from request body (sent by QStash)
     const body: RequestBody = await request.json().catch(() => ({}));

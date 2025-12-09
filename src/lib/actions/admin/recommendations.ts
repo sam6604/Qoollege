@@ -509,7 +509,6 @@ export async function triggerRecommendationForUser(userId: string) {
       // Publish message to QStash - it will call our API endpoint
       const res = await qstashClient.publishJSON({
         url: RECOMMENDATION_ENGINE_URL,
-        // url: `https://tuyet-inviable-dayton.ngrok-free.dev/api/recommendations/generate`,
         // url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
         body: {
           userId: userId,
