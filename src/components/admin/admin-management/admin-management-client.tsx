@@ -316,7 +316,7 @@ export default function AdminManagementClient() {
           <Users className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Admin Management</h1>
         </div>
-        <Dialog open={createUserOpen} onOpenChange={setCreateUserOpen}>
+        {/* <Dialog open={createUserOpen} onOpenChange={setCreateUserOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -382,10 +382,10 @@ export default function AdminManagementClient() {
               <Button onClick={handleCreateUser} disabled={isCreating}>
                 {isCreating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 Create User
-              </Button>
+              </Button>\
             </DialogFooter>
           </DialogContent>
-        </Dialog>
+        </Dialog> */}
       </div>
 
       {/* Search */}

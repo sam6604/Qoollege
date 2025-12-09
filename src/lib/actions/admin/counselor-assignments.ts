@@ -513,3 +513,158 @@ export async function getAssignmentStats(): Promise<AssignmentStats> {
     unassignedStudents: totalStudents - assignedStudents,
   };
 }
+
+/**
+ * Helper function to get unassigned student IDs matching a search query
+ */
+async function getUnassignedStudentIds(query: string = ""): Promise<string[]> {
+  // Get user IDs that have STUDENT role
+  const studentRoles = await db
+    .select({ userId: userRoles.userId })
+    .from(userRoles)
+    .where(eq(userRoles.role, "STUDENT"));
+
+  const studentIds = studentRoles.map((r) => r.userId);
+
+  if (studentIds.length === 0) {
+    return [];
+  }
+
+  // Get already assigned student IDs (with COUNSELOR linkage)
+  const assignedStudents = await db
+    .select({ studentUserId: linkedAccountAccess.studentUserId })
+    .from(linkedAccountAccess)
+    .where(eq(linkedAccountAccess.linkageType, "COUNSELOR"));
+
+  const assignedStudentIds = assignedStudents.map((a) => a.studentUserId);
+
+  // Filter out assigned students
+  const unassignedStudentIds = studentIds.filter(
+    (id) => !assignedStudentIds.includes(id)
+  );
+
+  if (unassignedStudentIds.length === 0) {
+    return [];
+  }
+
+  // If no search query, return all unassigned
+  if (!query.trim()) {
+    return unassignedStudentIds;
+  }
+
+  // Build search condition and filter by query
+  const searchCondition = or(
+    ilike(user.email, `%${query}%`),
+    ilike(user.firstName, `%${query}%`),
+    ilike(user.lastName, `%${query}%`)
+  );
+
+  const matchingStudents = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(inArray(user.id, unassignedStudentIds), searchCondition));
+
+  return matchingStudents.map((s) => s.id);
+}
+
+/**
+ * Count unassigned students matching a search query
+ * Used for bulk assignment preview
+ */
+export async function countMatchingUnassignedStudents(
+  query: string = ""
+): Promise<number> {
+  await requireSuperuser();
+  const matchingIds = await getUnassignedStudentIds(query);
+  return matchingIds.length;
+}
+
+/**
+ * Bulk assign a counselor to all unassigned students matching a search query
+ */
+export async function bulkAssignCounselor(
+  counselorId: string,
+  searchQuery: string = ""
+): Promise<{ success: boolean; assignedCount?: number; error?: string }> {
+  const { data: _, error: authError } = await tryCatch(requireSuperuser());
+  if (authError) {
+    return { success: false, error: authError.message };
+  }
+
+  // Verify counselor exists and has COUNSELOR role
+  const counselorRole = await db
+    .select()
+    .from(userRoles)
+    .where(and(eq(userRoles.userId, counselorId), eq(userRoles.role, "COUNSELOR")))
+    .limit(1);
+
+  if (counselorRole.length === 0) {
+    return { success: false, error: "Invalid counselor" };
+  }
+
+  // Get matching unassigned student IDs
+  const studentIds = await getUnassignedStudentIds(searchQuery);
+
+  if (studentIds.length === 0) {
+    return { success: false, error: "No matching unassigned students found" };
+  }
+
+  // Check for existing links between counselor and these students
+  const existingLinks = await db
+    .select({
+      id: linkedAccountAccess.id,
+      studentUserId: linkedAccountAccess.studentUserId,
+    })
+    .from(linkedAccountAccess)
+    .where(
+      and(
+        eq(linkedAccountAccess.linkedUserId, counselorId),
+        inArray(linkedAccountAccess.studentUserId, studentIds)
+      )
+    );
+
+  const existingStudentIds = new Set(existingLinks.map((l) => l.studentUserId));
+  const newStudentIds = studentIds.filter((id) => !existingStudentIds.has(id));
+
+  let assignedCount = 0;
+
+  // Update existing links to COUNSELOR type
+  if (existingLinks.length > 0) {
+    const existingLinkIds = existingLinks.map((l) => l.id);
+    const { error } = await tryCatch(
+      db
+        .update(linkedAccountAccess)
+        .set({ linkageType: "COUNSELOR" })
+        .where(inArray(linkedAccountAccess.id, existingLinkIds))
+    );
+
+    if (error) {
+      console.error("Error updating existing links:", error);
+      return { success: false, error: "Failed to update some assignments" };
+    }
+    assignedCount += existingLinks.length;
+  }
+
+  // Create new assignments
+  if (newStudentIds.length > 0) {
+    const newAssignments = newStudentIds.map((studentId) => ({
+      id: randomUUID(),
+      linkedUserId: counselorId,
+      studentUserId: studentId,
+      linkageType: "COUNSELOR" as const,
+    }));
+
+    const { error } = await tryCatch(
+      db.insert(linkedAccountAccess).values(newAssignments)
+    );
+
+    if (error) {
+      console.error("Error creating bulk assignments:", error);
+      return { success: false, error: "Failed to create some assignments" };
+    }
+    assignedCount += newStudentIds.length;
+  }
+
+  revalidatePath("/admin/counsellor-assignment");
+  return { success: true, assignedCount };
+}
