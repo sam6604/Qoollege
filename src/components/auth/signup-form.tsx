@@ -23,18 +23,9 @@ import { Logo } from "@/components/logo";
 import { DatePicker } from "@/components/ui/date-picker";
 
 import Loader from "@/components/ui/loader";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { baseSchema, FormData } from "@/types/auth";
+import { baseSchema, FormData, calculateAge } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
 import toast from "react-hot-toast";
-import { ParentConsentDialog } from "@/components/onboarding/parent-consent-dialog";
 import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
 import { handlePostSignup } from "@/lib/actions/post-signup";
@@ -79,12 +70,13 @@ const signUpApi = async (
     // Get the newly created user's session to get their ID
     const session = await authClient.getSession();
     if (session?.data?.user) {
-      // Handle post-signup actions (assign STUDENT role, send welcome email)
+      // Handle post-signup actions (assign STUDENT role, send welcome email, invite parent)
       await handlePostSignup({
         userId: session.data.user.id,
         email: session.data.user.email,
         firstName: data.firstName,
         name: session.data.user.name || undefined,
+        parentEmail: data.parentEmail,
       });
     }
 
@@ -97,9 +89,6 @@ const signUpApi = async (
 export function SignUpForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [showParentEmailModal, setShowParentEmailModal] = useState(false);
-  const [parentEmailInput, setParentEmailInput] = useState("");
-  const [showConsentDialog, setShowConsentDialog] = useState(false);
   const router = useRouter();
 
   const form = useForm<FormData>({
@@ -141,65 +130,9 @@ export function SignUpForm() {
     },
   });
 
-  const isUserUnder18 = (date: Date | null) => {
-    if (!date) return false;
-    const today = new Date();
-    const birthDate = new Date(date);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const m = today.getMonth() - birthDate.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age < 18;
-  };
-
   const onSubmit = (data: FormData) => {
-    // Check if user is under 18
-    if (isUserUnder18(data.dateOfBirth)) {
-      // Skip consent dialog and directly show parent email modal
-      setShowParentEmailModal(true);
-      return; // Stop here and don't submit yet
-    } else {
-      // User is 18+, proceed with signup
-      signUpMutation.mutate(data);
-    }
-  };
-
-  const handleParentEmailSubmit = () => {
-    if (!parentEmailInput) {
-      toast.error("Parent's email is required");
-      return;
-    }
-
-    const normalizedParentEmail = parentEmailInput.toLowerCase().trim();
-    if (normalizedParentEmail === getValues("email")) {
-      toast.error("Your parent's email can't be the same as yours.");
-      return;
-    }
-
-    // Validate email format
-    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-    if (!emailRegex.test(parentEmailInput)) {
-      toast.error("Please enter a valid email address for your parent");
-      return;
-    }
-
-    // Update the form value first (normalizedParentEmail already defined above)
-    setValue("parentEmail", normalizedParentEmail);
-    const formData = getValues();
-    setShowParentEmailModal(false);
-    signUpMutation.mutate(formData);
-  };
-
-  const handleConsentConfirm = () => {
-    setShowConsentDialog(false);
-
-    // After consent is given, collect parent email for all users under 18
-    setShowParentEmailModal(true);
-  };
-
-  const handleConsentCancel = () => {
-    setShowConsentDialog(false);
+    // Submit the form - validation is handled by Zod schema
+    signUpMutation.mutate(data);
   };
 
   return (
@@ -313,6 +246,51 @@ export function SignUpForm() {
               {errors.dateOfBirth && (
                 <p className="text-sm text-red-500">
                   {errors.dateOfBirth.message}
+                </p>
+              )}
+            </div>
+
+            {/* Parent Email */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-muted-foreground">
+                Parent's Email
+                {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) < 18 && (
+                  <span className="text-red-500"> *</span>
+                )}
+                {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) >= 18 && (
+                  <span className="text-xs text-muted-foreground ml-1">(Optional)</span>
+                )}
+              </label>
+              <Input
+                type="email"
+                placeholder="Enter parent's email"
+                {...register("parentEmail", {
+                  setValueAs: (v) => v?.toLowerCase().trim() || undefined,
+                })}
+                onChange={(e) => {
+                  const input = e.target;
+                  input.value = input.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9@._%+-]/g, ""); // sanitize value
+
+                  // Trigger react-hook-form to recognize the change
+                  const event = new Event("input", { bubbles: true });
+                  input.dispatchEvent(event);
+                }}
+              />
+              {errors.parentEmail && (
+                <p className="text-sm text-red-500">
+                  {errors.parentEmail.message}
+                </p>
+              )}
+              {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) < 18 && (
+                <p className="text-xs text-muted-foreground">
+                  Required for users under 18. Your parent will receive an invitation to view your progress.
+                </p>
+              )}
+              {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) >= 18 && watch("parentEmail") && (
+                <p className="text-xs text-muted-foreground">
+                  Your parent will receive an invitation to view your progress.
                 </p>
               )}
             </div>
@@ -449,56 +427,6 @@ export function SignUpForm() {
           </div>
         </CardFooter>
       </Card>
-
-      {/* Parent Email Modal */}
-      <Dialog
-        open={showParentEmailModal}
-        onOpenChange={setShowParentEmailModal}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Parent's Email Needed</DialogTitle>
-            <DialogDescription className="pt-2 md:pt-0">
-              It looks like you're under 18. Please add your parent's email to
-              continue.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-muted-foreground">
-                Parent's Email
-              </label>
-              <Input
-                type="email"
-                placeholder="Enter parent's email"
-                value={parentEmailInput}
-                onChange={(e) => setParentEmailInput(e.target.value)}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => {
-                setShowParentEmailModal(false);
-                setParentEmailInput(""); // Reset the input when closing
-              }}
-            >
-              Go Back
-            </Button>
-            <Button
-              onClick={handleParentEmailSubmit}
-              disabled={signUpMutation.isPending}
-            >
-              {signUpMutation.isPending ? (
-                <Loader className="w-4 h-4" />
-              ) : (
-                "Proceed"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
