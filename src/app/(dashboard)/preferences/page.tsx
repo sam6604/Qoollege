@@ -111,12 +111,12 @@ async function PreferencesContent() {
 
   const isLinked = roles.includes("LINKED");
 
-  // Get user gender for athletics preferences, default to 'male'
-  const userGender = userData?.gender || "male";
+  // Get user gender for athletics preferences - use real value from DB, no default
+  const userGender = userData?.gender;
 
   // Fetch themes and sports data server-side
   const themesResult = await getThemes();
-  const sportsResult = await getSportsByGender(userGender);
+  const sportsResult = await getSportsByGender(userGender ?? undefined);
 
   const themes = themesResult.success ? themesResult.data : [];
   const sports = sportsResult.success ? sportsResult.data : [];
@@ -133,7 +133,7 @@ async function PreferencesContent() {
       <div className="">
         <PreferencesForm
           initialPreferences={preferences}
-          userGender={userGender}
+          userGender={userGender ?? undefined}
           themes={themes.map(({ cip_codes, ...rest }) => ({
             ...rest,
             cip_codes: cip_codes.map(String),

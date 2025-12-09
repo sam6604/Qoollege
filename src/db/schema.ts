@@ -522,6 +522,10 @@ export const athletics = pgTable(
       "btree",
       table.universityId.asc().nullsLast().op("uuid_ops")
     ),
+    index("ix_athletics_gender").using(
+      "btree",
+      table.gender.asc().nullsLast().op("text_ops")
+    ),
     foreignKey({
       columns: [table.universityId],
       foreignColumns: [universities.id],
@@ -1097,6 +1101,14 @@ export const userInterest = pgTable(
       foreignColumns: [user.id],
       name: "user_interest_user_id_fkey",
     }),
+    index("ix_user_interest_user_id").using(
+      "btree",
+      table.userId.asc().nullsLast().op("uuid_ops")
+    ),
+    index("ix_user_interest_interest_id").using(
+      "btree",
+      table.interestId.asc().nullsLast().op("uuid_ops")
+    ),
     primaryKey({
       columns: [table.userId, table.interestId],
       name: "user_interest_pkey",

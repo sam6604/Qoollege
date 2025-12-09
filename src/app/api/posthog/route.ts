@@ -6,25 +6,16 @@ import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
   try {
-    console.log("[PostHog Webhook] Request received");
-
     const authHeader = req.headers.get("authorization");
     if (authHeader !== `Bearer ${process.env.POSTHOG_WEBHOOK_SECRET}`) {
-      console.log("[PostHog Webhook] Unauthorized:", authHeader);
       return NextResponse.json({ status: "unauthorized" }, { status: 401 });
     }
 
     const body = await req.json();
-    // console.log("Full payload:", body);
-    // console.log("Body:", body);
 
     const eventName = body.event.event;
     // const distinctId = body.distinct_id;
     const props = body.event.properties;
-
-    console.log("Event:", eventName);
-    // console.log("Distinct ID:", distinctId);
-    // console.log("Properties:", props);
 
     // validate the properties
     if (!props.$user_id || typeof props.$user_id !== "string") {
@@ -51,8 +42,6 @@ export async function POST(req: NextRequest) {
     
     // Adjust for exact event string PostHog sends
     if (eventName === "survey sent") {
-      console.log("Survey sent at:", props.$sent_at);
-      console.log("User ID:", props.$user_id);
 
       // Merge surveys instead of overwriting
       const existingSurveys = (user.metadata as metadataType)?.surveys ?? [];

@@ -29,6 +29,7 @@ export interface RecommendationRequest {
   academic_profile: AcademicProfile;
   preferences: StudentPreferences;
   user_id: string;
+  gender?: string | null;
 }
 
 export interface UniversitySearchCriteria {
@@ -45,6 +46,7 @@ export interface UniversitySearchCriteria {
   athletics_list: string[];
   extracurriculars_list: string[];
   school_type_param: string;
+  user_gender?: string | null;
 }
 
 export interface UniversityMatch {
