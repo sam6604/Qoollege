@@ -182,5 +182,98 @@ export async function updateTagsForIvyUniversities(limit: number = 5) {
   };
 }
 
+export async function updateTagsForAllUniversities(limit?: number) {
+  console.log("[university-tags][batch] Starting to fetch universities...");
+  
+  // Query all universities that need tags or acceptance rate
+  // Prioritize those missing both, then those missing one
+  const baseQuery = db
+    .select({
+      id: universities.id,
+      name: universities.name,
+      publicTags: universities.publicTags,
+      admissionRate: universities.admissionRate,
+    })
+    .from(universities)
+    .where(
+      or(
+        // Missing tags
+        isNull(universities.publicTags),
+        sql`${universities.publicTags} = '[]'::jsonb`,
+        sql`jsonb_array_length(${universities.publicTags}) = 0`,
+        // Missing acceptance rate
+        isNull(universities.admissionRate)
+      )
+    )
+    .orderBy(sql`RANDOM()`);
+
+  // Apply limit only if provided, otherwise process all
+  const universitiesToUpdate = limit
+    ? await baseQuery.limit(limit)
+    : await baseQuery;
+
+  console.log(
+    `[university-tags][batch] Found ${universitiesToUpdate.length} universities to process`
+  );
+
+  if (universitiesToUpdate.length === 0) {
+    return {
+      success: false,
+      error: "No universities found that need tags or acceptance rate updates.",
+      processed: [],
+    };
+  }
+
+  const processed: Array<{
+    universityId: string;
+    name: string;
+    result: Awaited<ReturnType<typeof updateUniversityTags>>;
+  }> = [];
+
+  for (let i = 0; i < universitiesToUpdate.length; i++) {
+    const uni = universitiesToUpdate[i];
+    const progress = `[${i + 1}/${universitiesToUpdate.length}]`;
+    
+    console.log(
+      `[university-tags][batch] ${progress} Fetching details for: ${uni.name} (${uni.id})`
+    );
+
+    const result = await updateUniversityTags(uni.id);
+    
+    if (result.success) {
+      console.log(
+        `[university-tags][batch] ${progress} ✓ Successfully updated: ${uni.name}`
+      );
+    } else {
+      console.log(
+        `[university-tags][batch] ${progress} ✗ Failed to update: ${uni.name} - ${result.error}`
+      );
+    }
+
+    processed.push({
+      universityId: uni.id,
+      name: uni.name,
+      result,
+    });
+  }
+
+  const successCount = processed.filter((p) => p.result.success).length;
+  const failureCount = processed.length - successCount;
+
+  console.log(
+    `[university-tags][batch] Completed processing: ${successCount} succeeded, ${failureCount} failed`
+  );
+
+  return {
+    success: true,
+    processed,
+    summary: {
+      total: processed.length,
+      succeeded: successCount,
+      failed: failureCount,
+    },
+  };
+}
+
 
 
