@@ -154,7 +154,7 @@ export function EditTaskDialog({
         } finally {
           setIsSaving(false);
         }
-      }, 2000);
+      }, 1000);
     },
     [task, canEdit, dueDate, router]
   );
@@ -370,7 +370,7 @@ export function EditTaskDialog({
                 disabled={!canEdit}
                 placeholder="Task title..."
                 rows={1}
-                className="!text-2xl sm:!text-4xl font-bold border-none shadow-none focus-visible:ring-0 px-0 resize-none placeholder:text-muted-foreground/40 disabled:opacity-100 leading-tight overflow-hidden min-h-0"
+                className="!text-2xl sm:!text-4xl font-bold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 outline-none px-0 resize-none placeholder:text-muted-foreground/40 disabled:opacity-100 leading-tight overflow-hidden min-h-0"
                 style={{ cursor: canEdit ? "text" : "default" }}
                 onInput={(e) => {
                   const target = e.target as HTMLTextAreaElement;
@@ -391,7 +391,7 @@ export function EditTaskDialog({
                 disabled={!canEdit}
                 placeholder="Add description..."
                 rows={4}
-                className="resize-none text-base placeholder:text-muted-foreground/50 disabled:opacity-100 min-h-[100px] border-none shadow-none focus-visible:ring-0 px-0 leading-relaxed"
+                className="resize-none text-base placeholder:text-muted-foreground/50 disabled:opacity-100 min-h-[100px] border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 outline-none px-0 leading-relaxed"
                 style={{ cursor: canEdit ? "text" : "default" }}
               />
             </div>
