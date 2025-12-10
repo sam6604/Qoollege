@@ -218,9 +218,6 @@ export function CreateTaskDialog({
                     Object.entries(groupedTaskTypes).map(
                       ([category, types]) => (
                         <div key={category} className="py-2">
-                          <div className="px-2 pb-2 text-xs font-semibold text-muted-foreground">
-                            {category}
-                          </div>
                           {types.map((type) => (
                             <SelectItem
                               key={type.id}
