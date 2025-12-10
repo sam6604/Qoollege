@@ -93,13 +93,11 @@ export function TasksClient({
   }, [tasks]);
 
   const kanbanData = useMemo(() => {
-    const data = tasks.map((task) => ({
+    return tasks.map((task) => ({
       ...task,
       name: task.title,
       column: task.status || "pending",
     }));
-
-    return data;
   }, [tasks]);
 
   const fetchTaskTypes = useCallback(async () => {

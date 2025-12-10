@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import {
@@ -92,17 +92,19 @@ export function CreateTaskDialog({
   }, [open, reset]);
 
   // Group task types by category
-  const groupedTaskTypes = taskTypes.reduce(
-    (acc, type) => {
-      const category = type.category?.name || "Other";
-      if (!acc[category]) {
-        acc[category] = [];
-      }
-      acc[category].push(type);
-      return acc;
-    },
-    {} as Record<string, TaskTypeWithCategory[]>
-  );
+  const groupedTaskTypes = useMemo(() => {
+    return taskTypes.reduce(
+      (acc, type) => {
+        const category = type.category?.name || "Other";
+        if (!acc[category]) {
+          acc[category] = [];
+        }
+        acc[category].push(type);
+        return acc;
+      },
+      {} as Record<string, TaskTypeWithCategory[]>
+    );
+  }, [taskTypes]);
 
   const onSubmit = async (data: TaskFormData) => {
     if (!data.title.trim()) {
@@ -144,7 +146,7 @@ export function CreateTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] sm:max-w-[800px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto border-2">
+      <DialogContent className="w-[min(95vw,500px)] sm:max-w-[800px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto border-2">
         <DialogHeader className="pb-3 sm:pb-4">
           <DialogTitle className="text-xl sm:text-2xl font-bold">
             Create New Task
@@ -261,7 +263,11 @@ export function CreateTaskDialog({
               </Label>
               <Select
                 value={selectedStatus}
-                onValueChange={(value) => setValue("status", value as any)}
+                onValueChange={(value) => {
+                  if (["pending", "in_progress", "completed"].includes(value)) {
+                    setValue("status", value as TaskFormData["status"]);
+                  }
+                }}
               >
                 <SelectTrigger className="h-12 border-2">
                   <SelectValue />

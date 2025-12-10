@@ -6,18 +6,32 @@ export interface User {
   isActive?: boolean;
 }
 
+export interface TaskCategoryConfig {
+  color?: string;
+  icon?: string;
+  priority?: number;
+  [key: string]: unknown;
+}
+
+export interface TaskTypeConfig {
+  defaultDueDate?: number; // days
+  requiredFields?: string[];
+  permissions?: string[];
+  [key: string]: unknown;
+}
+
 export interface TaskCategory {
   id: string;
   name: string;
   description: string | null;
-  config: any;
+  config: TaskCategoryConfig | null;
 }
 
 export interface TaskType {
   id: string;
   name: string;
   description: string | null;
-  config: any;
+  config: TaskTypeConfig | null;
   category?: TaskCategory;
 }
 
@@ -36,7 +50,11 @@ export interface Task {
   creator?: User;
   assignee?: User;
   task_type?: TaskType;
-  university?: any;
+  university?: {
+    id: string;
+    name: string;
+    [key: string]: unknown;
+  } | null;
 }
 
 export interface Comment {

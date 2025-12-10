@@ -1,6 +1,13 @@
 "use client";
 
-import { useState, useEffect, useTransition, useCallback, useRef } from "react";
+import {
+  useState,
+  useEffect,
+  useTransition,
+  useCallback,
+  useRef,
+  useMemo,
+} from "react";
 import { useForm } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import {
@@ -28,6 +35,7 @@ import dayjs from "dayjs";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
 import { updateTaskStatus } from "@/app/(dashboard)/taskboard/actions/update-task-status";
 import { TaskCommentsSection } from "@/components/taskboard/task-comments-section";
+import { authClient } from "@/lib/auth-client";
 import type { TaskTypeWithCategory } from "@/app/(dashboard)/taskboard/actions/get-task-types";
 import type { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import type { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
@@ -146,7 +154,7 @@ export function EditTaskDialog({
         } finally {
           setIsSaving(false);
         }
-      }, 1000); // 1 second debounce
+      }, 2000);
     },
     [task, canEdit, dueDate, router]
   );
@@ -206,35 +214,51 @@ export function EditTaskDialog({
 
   // Fetch current user info
   useEffect(() => {
+    let isCancelled = false;
+
+    const loadUser = async () => {
+      try {
+        const session = await authClient.getSession();
+
+        if (!isCancelled && session?.data?.user) {
+          const user = session.data.user as any;
+          setCurrentUser({
+            id: user.id,
+            email: user.email,
+            firstName: user.firstName || null,
+            lastName: user.lastName || null,
+          });
+        }
+      } catch (error) {
+        if (!isCancelled) {
+          toast.error("Failed to load user session");
+        }
+      }
+    };
+
     if (open && !currentUser) {
-      import("@/lib/auth-client").then(({ authClient }) => {
-        authClient.getSession().then((session) => {
-          if (session?.data?.user) {
-            const user = session.data.user as any;
-            setCurrentUser({
-              id: user.id,
-              email: user.email,
-              firstName: user.firstName || null,
-              lastName: user.lastName || null,
-            });
-          }
-        });
-      });
+      loadUser();
     }
+
+    return () => {
+      isCancelled = true;
+    };
   }, [open, currentUser]);
 
   // Group task types by category
-  const groupedTaskTypes = taskTypes.reduce(
-    (acc, type) => {
-      const category = type.category?.name || "Other";
-      if (!acc[category]) {
-        acc[category] = [];
-      }
-      acc[category].push(type);
-      return acc;
-    },
-    {} as Record<string, TaskTypeWithCategory[]>
-  );
+  const groupedTaskTypes = useMemo(() => {
+    return taskTypes.reduce(
+      (acc, type) => {
+        const category = type.category?.name || "Other";
+        if (!acc[category]) {
+          acc[category] = [];
+        }
+        acc[category].push(type);
+        return acc;
+      },
+      {} as Record<string, TaskTypeWithCategory[]>
+    );
+  }, [taskTypes]);
 
   // Trigger auto-save when due date changes
   useEffect(() => {
@@ -313,7 +337,7 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[95vw] sm:max-w-[900px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent className="w-[min(95vw,600px)] sm:max-w-[900px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
         <DialogTitle className="sr-only">
           {canEdit ? "Edit Task" : "View Task"}
         </DialogTitle>
@@ -396,24 +420,27 @@ export function EditTaskDialog({
                         <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
                       </div>
                     ) : (
-                      Object.entries(groupedTaskTypes).map(
-                        ([category, types]) => (
-                          <div key={category} className="py-2">
-                            <div className="px-2 pb-2 text-xs font-semibold text-muted-foreground">
-                              {category}
-                            </div>
-                            {types.map((type) => (
-                              <SelectItem
-                                key={type.id}
-                                value={type.id}
-                                className="pl-6"
-                              >
-                                {type.name}
-                              </SelectItem>
-                            ))}
+                      (
+                        Object.entries(groupedTaskTypes) as [
+                          string,
+                          TaskTypeWithCategory[],
+                        ][]
+                      ).map(([category, types]) => (
+                        <div key={category} className="py-2">
+                          <div className="px-2 pb-2 text-xs font-semibold text-muted-foreground">
+                            {category}
                           </div>
-                        )
-                      )
+                          {types.map((type) => (
+                            <SelectItem
+                              key={type.id}
+                              value={type.id}
+                              className="pl-6"
+                            >
+                              {type.name}
+                            </SelectItem>
+                          ))}
+                        </div>
+                      ))
                     )}
                   </SelectContent>
                 </Select>
@@ -447,7 +474,13 @@ export function EditTaskDialog({
                 </Label>
                 <Select
                   value={selectedStatus}
-                  onValueChange={(value) => setValue("status", value as any)}
+                  onValueChange={(value) => {
+                    if (
+                      ["pending", "in_progress", "completed"].includes(value)
+                    ) {
+                      setValue("status", value as TaskFormData["status"]);
+                    }
+                  }}
                   disabled={!canEdit}
                 >
                   <SelectTrigger className="h-11 border-none shadow-none bg-accent hover:bg-accent transition-colors rounded-lg">
