@@ -13,6 +13,10 @@ import {
 import { createComment } from "@/app/(dashboard)/taskboard/actions/create-comment";
 import type { User } from "@/types/task";
 
+interface CommentWithStatus extends CommentWithAuthor {
+  isPosting?: boolean;
+}
+
 interface TaskCommentsSectionProps {
   taskId: string;
   isOpen: boolean;
@@ -26,7 +30,7 @@ export function TaskCommentsSection({
   canEdit = true,
   currentUser,
 }: TaskCommentsSectionProps) {
-  const [comments, setComments] = useState<CommentWithAuthor[]>([]);
+  const [comments, setComments] = useState<CommentWithStatus[]>([]);
   const [newComment, setNewComment] = useState("");
   const [isLoadingComments, setIsLoadingComments] = useState(false);
   const [isPostingComment, setIsPostingComment] = useState(false);
@@ -54,28 +58,65 @@ export function TaskCommentsSection({
   }, [taskId, isOpen, fetchComments]);
 
   const handlePostComment = useCallback(async () => {
-    if (!taskId || !newComment.trim()) return;
+    if (!taskId || !newComment.trim() || !currentUser) return;
 
+    const commentContent = newComment.trim();
+    const tempId = `temp-${Date.now()}`;
+    const optimisticComment: CommentWithStatus = {
+      id: tempId,
+      taskId: taskId,
+      authorId: currentUser.id,
+      content: commentContent,
+      createdAt: new Date().toISOString(),
+      author: {
+        id: currentUser.id,
+        firstName: currentUser.firstName,
+        lastName: currentUser.lastName ?? null,
+        email: currentUser.email,
+      },
+      isPosting: true,
+    };
+
+    // Optimistic update - add comment immediately with posting status
+    setComments((prev) => [...prev, optimisticComment]);
+    setNewComment("");
     setIsPostingComment(true);
+
     try {
       const result = await createComment({
         taskId: taskId,
-        content: newComment.trim(),
+        content: commentContent,
       });
 
       if (result.success) {
-        toast.success("Comment posted successfully");
-        setNewComment("");
-        await fetchComments(); // Refetch comments
+        // Replace optimistic comment with real one from server and remove posting status
+        setComments((prev) =>
+          prev.map((c) =>
+            c.id === tempId
+              ? {
+                  ...c,
+                  id: result.comment?.id || tempId,
+                  createdAt: result.comment?.createdAt || c.createdAt,
+                  isPosting: false,
+                }
+              : c
+          )
+        );
       } else {
+        // Rollback optimistic update on failure
+        setComments((prev) => prev.filter((c) => c.id !== tempId));
+        setNewComment(commentContent);
         toast.error(result.error || "Failed to post comment");
       }
     } catch (error) {
+      // Rollback optimistic update on error
+      setComments((prev) => prev.filter((c) => c.id !== tempId));
+      setNewComment(commentContent);
       toast.error("Failed to post comment");
     } finally {
       setIsPostingComment(false);
     }
-  }, [taskId, newComment, fetchComments]);
+  }, [taskId, newComment, currentUser]);
 
   // Helper functions
   const getUserInitials = (
@@ -156,8 +197,15 @@ export function TaskCommentsSection({
                             comment.author.lastName
                           )}
                         </span>
-                        <span className="text-xs text-muted-foreground/80 flex-shrink-0">
-                          {formatDateTime(comment.createdAt)}
+                        <span className="text-xs text-muted-foreground/80 flex-shrink-0 flex items-center gap-1.5">
+                          {comment.isPosting ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                              <span>Posting...</span>
+                            </>
+                          ) : (
+                            formatDateTime(comment.createdAt)
+                          )}
                         </span>
                       </div>
                       <p className="text-sm text-foreground/90 break-words overflow-wrap-anywhere leading-relaxed">
