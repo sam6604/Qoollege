@@ -385,7 +385,7 @@ export function TasksClient({
           </div>
         </div>
       ) : (
-        <div className="h-[calc(100vh-14.5rem)] overflow-hidden">
+        <div className="h-[calc(100vh-14.5rem)] w-full overflow-hidden">
           {!isMounted ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-muted-foreground">
@@ -397,6 +397,7 @@ export function TasksClient({
               columns={columns}
               data={kanbanData}
               onDataChange={handleKanbanDataChange}
+              className="px-1 sm:px-0"
             >
               {(column) => (
                 <KanbanBoard id={column.id} key={column.id}>

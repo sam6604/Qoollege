@@ -313,13 +313,13 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent className="w-[95vw] sm:max-w-[900px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
         <DialogTitle className="sr-only">
           {canEdit ? "Edit Task" : "View Task"}
         </DialogTitle>
 
         {/* Header with subtle background */}
-        <div className="px-6 pt-6 pb-2 bg-muted/30 border-b">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {taskType && <span className="font-medium">{taskType.name}</span>}
             {taskType && task.dueDate && <span>•</span>}
@@ -336,7 +336,7 @@ export function EditTaskDialog({
           <form
             onSubmit={handleSubmit(onSubmit)}
             id="edit-task-form"
-            className="space-y-6 py-6 px-6"
+            className="space-y-4 sm:space-y-6 py-4 sm:py-6 px-4 sm:px-6"
           >
             {/* Title */}
             <div className="space-y-2">
@@ -346,7 +346,7 @@ export function EditTaskDialog({
                 disabled={!canEdit}
                 placeholder="Task title..."
                 rows={1}
-                className="!text-4xl font-bold border-none shadow-none focus-visible:ring-0 px-0 resize-none placeholder:text-muted-foreground/40 disabled:opacity-100 leading-tight overflow-hidden min-h-0"
+                className="!text-2xl sm:!text-4xl font-bold border-none shadow-none focus-visible:ring-0 px-0 resize-none placeholder:text-muted-foreground/40 disabled:opacity-100 leading-tight overflow-hidden min-h-0"
                 style={{ cursor: canEdit ? "text" : "default" }}
                 onInput={(e) => {
                   const target = e.target as HTMLTextAreaElement;
@@ -489,7 +489,7 @@ export function EditTaskDialog({
 
         {canEdit && (
           <>
-            <DialogFooter className="gap-2 sm:gap-0 pt-4 pb-4 px-6 bg-muted/20 border-t">
+            <DialogFooter className="gap-2 sm:gap-0 pt-3 pb-3 sm:pt-4 sm:pb-4 px-4 sm:px-6 bg-muted/20 border-t">
               <div className="flex items-center justify-between w-full">
                 <div className="text-xs text-muted-foreground">
                   {isSaving && (

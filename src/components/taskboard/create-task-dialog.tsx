@@ -144,9 +144,9 @@ export function CreateTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto border-2">
-        <DialogHeader className="pb-4">
-          <DialogTitle className="text-2xl font-bold">
+      <DialogContent className="w-[95vw] sm:max-w-[800px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto border-2">
+        <DialogHeader className="pb-3 sm:pb-4">
+          <DialogTitle className="text-xl sm:text-2xl font-bold">
             Create New Task
           </DialogTitle>
           <DialogDescription className="text-base">
@@ -154,7 +154,10 @@ export function CreateTaskDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 py-2">
+        <form
+          onSubmit={handleSubmit(onSubmit)}
+          className="space-y-4 sm:space-y-6 py-2"
+        >
           {/* Title */}
           <div className="space-y-2">
             <Label htmlFor="title" className="text-sm font-semibold">
@@ -186,7 +189,7 @@ export function CreateTaskDialog({
           </div>
 
           {/* Task Type and Due Date */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Task Type */}
             <div className="space-y-2">
               <Label htmlFor="type_id" className="text-sm font-semibold">
@@ -250,7 +253,7 @@ export function CreateTaskDialog({
           </div>
 
           {/* Status and Assigned To */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
             {/* Status */}
             <div className="space-y-2">
               <Label htmlFor="status" className="text-sm font-semibold">
@@ -281,7 +284,7 @@ export function CreateTaskDialog({
             </div>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-6">
+          <DialogFooter className="gap-2 sm:gap-0 pt-4 sm:pt-6">
             <Button
               type="button"
               variant="outline"
