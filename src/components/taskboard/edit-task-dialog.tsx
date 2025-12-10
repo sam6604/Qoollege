@@ -171,6 +171,14 @@ export function EditTaskDialog({
       // Set it to true after a brief delay to allow form to settle
       setTimeout(() => {
         isInitializedRef.current = true;
+        // Adjust title textarea height on load
+        const titleElement = document.getElementById(
+          "title"
+        ) as HTMLTextAreaElement;
+        if (titleElement) {
+          titleElement.style.height = "auto";
+          titleElement.style.height = titleElement.scrollHeight + "px";
+        }
       }, 100);
     }
   }, [task, open, reset]);
