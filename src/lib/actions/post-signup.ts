@@ -92,8 +92,9 @@ export async function handlePostSignup({
         if (result.success) {
           console.log(`Parent invitation sent to: ${parentEmail}`);
         } else {
+          const errorMessage = "error" in result ? result.error : "Unknown error";
           console.error(
-            `Failed to send parent invitation: ${result.error}`
+            `Failed to send parent invitation: ${errorMessage}`
           );
         }
       } catch (parentInviteError) {
