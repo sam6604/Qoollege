@@ -5,24 +5,26 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Loader2, MessageSquare, Send } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
 import toast from "react-hot-toast";
 import {
   getComments,
   type CommentWithAuthor,
 } from "@/app/(dashboard)/taskboard/actions/get-comments";
 import { createComment } from "@/app/(dashboard)/taskboard/actions/create-comment";
+import type { User } from "@/types/task";
 
 interface TaskCommentsSectionProps {
   taskId: string;
   isOpen: boolean;
   canEdit?: boolean;
+  currentUser?: User;
 }
 
 export function TaskCommentsSection({
   taskId,
   isOpen,
   canEdit = true,
+  currentUser,
 }: TaskCommentsSectionProps) {
   const [comments, setComments] = useState<CommentWithAuthor[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -112,13 +114,13 @@ export function TaskCommentsSection({
 
   return (
     <>
-      <Separator className="my-4" />
-      <div className="space-y-4 px-2">
-        <div className="flex items-center">
-          <MessageSquare className="h-5 w-5 mr-2" />
-          <h3 className="text-lg font-semibold">Comments</h3>
-          <span className="text-sm text-muted-foreground ml-2">
-            ({comments.length})
+      <div className="space-y-5 px-6 pb-4">
+        <div className="flex items-center gap-2 pt-2">
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Comments
+          </h3>
+          <span className="text-xs text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full">
+            {comments.length}
           </span>
         </div>
 
@@ -128,16 +130,17 @@ export function TaskCommentsSection({
             <Loader2 className="h-6 w-6 animate-spin" />
           </div>
         ) : comments.length === 0 ? (
-          <div className="text-center py-8 text-muted-foreground">
-            No comments yet. Be the first to comment!
+          <div className="text-center py-12 text-muted-foreground/70 text-sm">
+            <MessageSquare className="h-8 w-8 mx-auto mb-2 opacity-30" />
+            <p>No comments yet. Be the first to comment!</p>
           </div>
         ) : (
           <div className="max-h-60 mb-4 overflow-scroll">
-            <div className="space-y-4 pr-4">
+            <div className="space-y-3 pr-2">
               {comments.map((comment) => (
-                <div key={comment.id} className="flex space-x-3">
-                  <Avatar className="h-8 w-8 flex-shrink-0">
-                    <AvatarFallback className="text-sm">
+                <div key={comment.id} className="flex space-x-3 group">
+                  <Avatar className="h-9 w-9 flex-shrink-0 ring-2 ring-background">
+                    <AvatarFallback className="text-xs font-medium bg-primary/10 text-primary">
                       {getUserInitials(
                         comment.author.firstName,
                         comment.author.lastName
@@ -145,19 +148,19 @@ export function TaskCommentsSection({
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
-                    <div className="bg-muted rounded-lg p-3">
-                      <div className="flex items-center justify-between mb-1 gap-2">
-                        <span className="font-medium text-sm truncate">
+                    <div className="bg-muted/50 hover:bg-muted/70 transition-colors rounded-lg p-3.5 border border-border/50">
+                      <div className="flex items-center justify-between mb-2 gap-2">
+                        <span className="font-semibold text-sm truncate">
                           {getDisplayName(
                             comment.author.firstName,
                             comment.author.lastName
                           )}
                         </span>
-                        <span className="text-xs text-muted-foreground flex-shrink-0">
+                        <span className="text-xs text-muted-foreground/80 flex-shrink-0">
                           {formatDateTime(comment.createdAt)}
                         </span>
                       </div>
-                      <p className="text-sm break-words overflow-wrap-anywhere">
+                      <p className="text-sm text-foreground/90 break-words overflow-wrap-anywhere leading-relaxed">
                         {comment.content}
                       </p>
                     </div>
@@ -170,26 +173,69 @@ export function TaskCommentsSection({
 
         {/* New Comment Input */}
         {canEdit && (
-          <div className="space-y-3">
-            <Textarea
-              placeholder="Add a comment..."
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              rows={3}
-              className="resize-none"
-            />
-            <div className="flex justify-end">
+          <div className="space-y-3 pt-2">
+            <div className="flex gap-3">
+              {currentUser && (
+                <Avatar className="h-9 w-9 flex-shrink-0 ring-2 ring-background">
+                  <AvatarFallback className="text-xs font-medium bg-primary/10 text-primary">
+                    {getUserInitials(
+                      currentUser.firstName,
+                      currentUser.lastName ?? null
+                    )}
+                  </AvatarFallback>
+                </Avatar>
+              )}
+              <div className="flex-1">
+                <Textarea
+                  placeholder="Write a comment..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  rows={3}
+                  className="resize-none border-none shadow-none bg-accent/50 focus-visible:bg-accent focus-visible:ring-0 placeholder:text-muted-foreground/50 text-sm leading-relaxed px-4 py-3 rounded-lg transition-colors"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      if (newComment.trim()) {
+                        handlePostComment();
+                      }
+                    }
+                  }}
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-muted-foreground/70">
+                Press{" "}
+                <kbd className="px-1.5 py-0.5 text-xs bg-muted rounded border">
+                  Enter
+                </kbd>{" "}
+                to post •{" "}
+                <kbd className="px-1.5 py-0.5 text-xs bg-muted rounded border">
+                  Shift
+                </kbd>{" "}
+                +{" "}
+                <kbd className="px-1.5 py-0.5 text-xs bg-muted rounded border">
+                  Enter
+                </kbd>{" "}
+                for new line
+              </span>
               <Button
                 onClick={handlePostComment}
                 disabled={!newComment.trim() || isPostingComment}
                 size="sm"
+                className="gap-2"
               >
                 {isPostingComment ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    Posting...
+                  </>
                 ) : (
-                  <Send className="h-4 w-4 mr-2" />
+                  <>
+                    <Send className="h-3.5 w-3.5" />
+                    Post Comment
+                  </>
                 )}
-                Post Comment
               </Button>
             </div>
           </div>

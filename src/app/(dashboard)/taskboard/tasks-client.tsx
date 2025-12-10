@@ -12,7 +12,8 @@ import { createDefaultTasks } from "./actions/create-default-tasks";
 import type { SimpleTask } from "./actions/get-tasks";
 import type { TaskTypeWithCategory } from "./actions/get-task-types";
 import type { CreateDefaultTasksResult } from "./types";
-import TaskboardFormPanel from "@/components/taskboard/taskboard-form-panel";
+import { CreateTaskDialog } from "@/components/taskboard/create-task-dialog";
+import { EditTaskDialog } from "@/components/taskboard/edit-task-dialog";
 import {
   KanbanBoard,
   KanbanCard,
@@ -108,7 +109,6 @@ export function TasksClient({
       const taskTypesData = await getTaskTypes();
       setTaskTypes(taskTypesData);
     } catch (error) {
-      console.error("Error fetching task types:", error);
       toast.error("Failed to load task types");
       setTaskTypes([]);
     } finally {
@@ -117,10 +117,10 @@ export function TasksClient({
   }, []);
 
   useEffect(() => {
-    if (isCreateTaskOpen) {
+    if (isCreateTaskOpen && taskTypes.length === 0) {
       fetchTaskTypes();
     }
-  }, [isCreateTaskOpen, fetchTaskTypes]);
+  }, [isCreateTaskOpen, fetchTaskTypes, taskTypes.length]);
 
   const handleTaskClick = (task: SimpleTask) => {
     if (isPreviewMode) {
@@ -181,7 +181,6 @@ export function TasksClient({
         toast.error(result.error || "Failed to create default tasks");
       }
     } catch (error) {
-      console.error("Error creating default tasks:", error);
       const elapsedTime = Date.now() - startTime;
       const remainingTime = minimumLoadingTime - elapsedTime;
 
@@ -484,19 +483,36 @@ export function TasksClient({
         </div>
       )}
 
-      <TaskboardFormPanel
-        taskTypes={taskTypes}
-        open={isCreateTaskOpen}
-        setOpen={(open) => {
+      {/* Create Task Dialog */}
+      <CreateTaskDialog
+        open={isCreateTaskOpen && !selectedTask}
+        onOpenChange={(open) => {
           setIsCreateTaskOpen(open);
-          if (!open) {
-            setSelectedTask(null);
-          }
         }}
+        taskTypes={taskTypes}
         isLoadingTaskTypes={isLoadingTaskTypes}
         currentUserId={currentUserId}
+      />
+
+      {/* Edit/View Task Dialog */}
+      <EditTaskDialog
+        open={!!selectedTask}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedTask(null);
+            setIsCreateTaskOpen(false);
+          }
+        }}
         task={selectedTask}
+        taskTypes={taskTypes}
+        isLoadingTaskTypes={isLoadingTaskTypes}
+        currentUserId={currentUserId}
         canEdit={canEdit}
+        onOptimisticUpdate={(id, data) =>
+          setTasks((prev) =>
+            prev.map((t) => (t.id === id ? { ...t, ...data } : t))
+          )
+        }
       />
     </>
   );
