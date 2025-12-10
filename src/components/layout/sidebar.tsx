@@ -592,7 +592,8 @@ export function AppSidebar({
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem> */}
-          {!effectiveSubscriptionActive && <UpgradePrompt />}
+          {/* TODO: Allow linked users to upgrade on behalf of the student */}
+          {!effectiveSubscriptionActive && !isViewingAsLinkedAccount && <UpgradePrompt />}
           <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>

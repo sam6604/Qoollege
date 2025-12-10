@@ -8,6 +8,7 @@ import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { revalidatePath } from "next/cache";
 import { userRoles } from "@/db/schema";
+import { inviteParentAccount } from "@/lib/actions/linked-accounts";
 
 
 interface UpdateUserData {
@@ -36,10 +37,13 @@ export async function updateUserInfo(data: UpdateUserData) {
         throw new Error("Unauthorized - Please sign in again");
       }
 
-      // Fetch current user data before update to check for gender change
+      // Fetch current user data before update to check for gender change and parent email
       const currentUser = await db.query.user.findFirst({
         where: eq(schema.user.id, session.user.id),
         columns: {
+          id: true,
+          parentEmail: true,
+          email: true,
           gender: true,
           stripeSubscriptionStatus: true,
           preference: true,
@@ -49,6 +53,7 @@ export async function updateUserInfo(data: UpdateUserData) {
       if (!currentUser) {
         throw new Error("User not found");
       }
+
       // Adding gender validation
       if (data.gender) {
         const VALID_GENDERS = ["male", "female", "other"] as const;
@@ -129,6 +134,36 @@ export async function updateUserInfo(data: UpdateUserData) {
         .update(schema.user)
         .set(updateData)
         .where(eq(schema.user.id, session.user.id));
+
+      // Check if parent email is new or changed and send invitation
+      const newParentEmail = data.parent_email?.trim();
+      const oldParentEmail = currentUser.parentEmail?.trim();
+
+      if (
+        newParentEmail &&
+        newParentEmail !== "" &&
+        newParentEmail !== oldParentEmail
+      ) {
+        // Parent email is new or changed, send invitation
+        try {
+          const invitationResult = await inviteParentAccount({
+            studentUserId: currentUser.id,
+            parentEmail: newParentEmail,
+          });
+
+          if (invitationResult.success) {
+            console.log(`Parent invitation sent to: ${newParentEmail}`);
+          } else {
+            const errorMessage = "error" in invitationResult ? invitationResult.error : "Unknown error";
+            console.error(
+              `Failed to send parent invitation: ${errorMessage}`
+            );
+          }
+        } catch (parentInviteError) {
+          // Log error but don't fail the update
+          console.error("Failed to invite parent:", parentInviteError);
+        }
+      }
 
       return {
         success: true,

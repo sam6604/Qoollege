@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import ONBOARDING_STEPS from "@/constants/onboarding-constants";
 import Link from "next/link";
 import BasicInfo from "./steps/basic-info";
 import type { BasicInfoData } from "@/types/onboarding";
@@ -184,7 +183,7 @@ export default function OnboardingClient({
       <div className="container mx-auto px-4 lg:px-8 py-8 lg:py-16">
         <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-center min-h-screen lg:min-h-0">
           {/* Left Column - Welcome Content */}
-          <div className="order-2 lg:order-1 space-y-8">
+          <div className="order-1 lg:order-1 space-y-8">
             <motion.div
               initial={{ opacity: 0, x: -50 }}
               animate={{ opacity: 1, x: 0 }}

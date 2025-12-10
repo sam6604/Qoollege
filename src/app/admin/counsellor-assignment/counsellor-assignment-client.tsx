@@ -20,6 +20,7 @@ import {
   ChevronsUpDown,
   MoreHorizontal,
   Loader2,
+  UsersRound,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -61,12 +62,15 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ServerPaginatedTable } from "@/components/ui/server-paginated-table";
+import { Input } from "@/components/ui/input";
 import {
   searchCounselors,
   searchUnassignedStudents,
   createAssignment,
   updateAssignment,
   deleteAssignment,
+  countMatchingUnassignedStudents,
+  bulkAssignCounselor,
   type CounselorAssignment,
   type UserOption,
   type AssignmentStats,
@@ -147,6 +151,17 @@ export function CounsellorAssignmentClient({
   const [isUpdating, setIsUpdating] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
+  // Bulk assign states
+  const [isBulkDialogOpen, setIsBulkDialogOpen] = useState(false);
+  const [bulkSearchQuery, setBulkSearchQuery] = useState("");
+  const [bulkMatchingCount, setBulkMatchingCount] = useState<number | null>(null);
+  const [isLoadingBulkCount, setIsLoadingBulkCount] = useState(false);
+  const [bulkCounsellorId, setBulkCounsellorId] = useState("");
+  const [openBulkCounsellor, setOpenBulkCounsellor] = useState(false);
+  const [bulkCounsellorOptions, setBulkCounsellorOptions] = useState<UserOption[]>([]);
+  const [isLoadingBulkCounsellors, setIsLoadingBulkCounsellors] = useState(false);
+  const [isBulkAssigning, setIsBulkAssigning] = useState(false);
+
   // Fetch counsellors for dropdown
   const fetchCounsellors = useCallback(async (query: string = "") => {
     setIsLoadingCounsellors(true);
@@ -195,10 +210,40 @@ export function CounsellorAssignmentClient({
     [assignmentToReassign?.counselorId]
   );
 
+  // Fetch counsellors for bulk assign dropdown
+  const fetchBulkCounsellors = useCallback(async (query: string = "") => {
+    setIsLoadingBulkCounsellors(true);
+    try {
+      const results = await searchCounselors(query, 10);
+      setBulkCounsellorOptions(results);
+    } catch (error) {
+      console.error("Error fetching counsellors:", error);
+      toast.error("Failed to load counsellors");
+    } finally {
+      setIsLoadingBulkCounsellors(false);
+    }
+  }, []);
+
+  // Fetch matching student count for bulk assign
+  const fetchBulkMatchingCount = useCallback(async (query: string) => {
+    setIsLoadingBulkCount(true);
+    try {
+      const count = await countMatchingUnassignedStudents(query);
+      setBulkMatchingCount(count);
+    } catch (error) {
+      console.error("Error fetching count:", error);
+      setBulkMatchingCount(null);
+    } finally {
+      setIsLoadingBulkCount(false);
+    }
+  }, []);
+
   // Debounced search functions
   const debouncedFetchCounsellors = useDebounce(fetchCounsellors, 300);
   const debouncedFetchStudents = useDebounce(fetchStudents, 300);
   const debouncedFetchNewCounsellors = useDebounce(fetchNewCounsellors, 300);
+  const debouncedFetchBulkCounsellors = useDebounce(fetchBulkCounsellors, 300);
+  const debouncedFetchBulkCount = useDebounce(fetchBulkMatchingCount, 300);
 
   // Load initial options when dropdowns open
   const handleCounsellorOpen = (open: boolean) => {
@@ -221,6 +266,72 @@ export function CounsellorAssignmentClient({
       fetchNewCounsellors("");
     }
   };
+
+  // Handle bulk counsellor dropdown open
+  const handleBulkCounsellorOpen = (open: boolean) => {
+    setOpenBulkCounsellor(open);
+    if (open && bulkCounsellorOptions.length === 0) {
+      fetchBulkCounsellors("");
+    }
+  };
+
+  // Handle bulk dialog open - fetch initial count
+  const handleBulkDialogOpen = (open: boolean) => {
+    setIsBulkDialogOpen(open);
+    if (open) {
+      setBulkSearchQuery("");
+      setBulkCounsellorId("");
+      setBulkCounsellorOptions([]);
+      setBulkMatchingCount(stats.unassignedStudents);
+    }
+  };
+
+  // Handle bulk search query change
+  const handleBulkSearchChange = (value: string) => {
+    setBulkSearchQuery(value);
+    debouncedFetchBulkCount(value);
+  };
+
+  // Handle bulk assign
+  const handleBulkAssign = async () => {
+    if (!bulkCounsellorId) {
+      toast.error("Please select a counsellor.");
+      return;
+    }
+
+    if (bulkMatchingCount === 0) {
+      toast.error("No students match the filter.");
+      return;
+    }
+
+    setIsBulkAssigning(true);
+    try {
+      const result = await bulkAssignCounselor(bulkCounsellorId, bulkSearchQuery);
+      if (result.success) {
+        const counsellor = bulkCounsellorOptions.find((c) => c.id === bulkCounsellorId);
+        const counsellorName = counsellor ? getDisplayName(counsellor) : "the counsellor";
+        toast.success(`Assigned ${result.assignedCount} students to ${counsellorName}.`);
+        setIsBulkDialogOpen(false);
+        setBulkSearchQuery("");
+        setBulkCounsellorId("");
+        setBulkCounsellorOptions([]);
+        setBulkMatchingCount(null);
+        startTransition(() => {
+          router.refresh();
+        });
+      } else {
+        toast.error(result.error || "Failed to bulk assign.");
+      }
+    } catch (error) {
+      toast.error("Failed to bulk assign. Please try again.");
+    } finally {
+      setIsBulkAssigning(false);
+    }
+  };
+
+  // Get selected bulk counsellor
+  const getSelectedBulkCounsellor = () =>
+    bulkCounsellorOptions.find((c) => c.id === bulkCounsellorId);
 
   // Create assignment handler
   const handleCreateAssignment = async () => {
@@ -366,14 +477,16 @@ export function CounsellorAssignmentClient({
         </Card>
       </div>
 
-      {/* Create Assignment Dialog */}
-      <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-        <DialogTrigger asChild>
-          <Button className="w-full md:w-auto">
-            <UserPlus className="h-4 w-4 mr-2" />
-            Assign Counsellor to Student
-          </Button>
-        </DialogTrigger>
+      {/* Action Buttons */}
+      <div className="flex flex-col md:flex-row gap-2">
+        {/* Create Assignment Dialog */}
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="w-full md:w-auto">
+              <UserPlus className="h-4 w-4 mr-2" />
+              Assign Counsellor to Student
+            </Button>
+          </DialogTrigger>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
             <DialogTitle>Assign Counsellor to Student</DialogTitle>
@@ -536,6 +649,138 @@ export function CounsellorAssignmentClient({
           </div>
         </DialogContent>
       </Dialog>
+
+        {/* Bulk Assign Dialog */}
+        <Dialog open={isBulkDialogOpen} onOpenChange={handleBulkDialogOpen}>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="w-full md:w-auto">
+              <UsersRound className="h-4 w-4 mr-2" />
+              Bulk Assign Counsellor
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Bulk Assign Counsellor</DialogTitle>
+              <DialogDescription>
+                Assign a counsellor to multiple unassigned students at once.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid gap-2">
+                <Label htmlFor="bulk-filter">Filter Students</Label>
+                <Input
+                  id="bulk-filter"
+                  placeholder="Search by name or email..."
+                  value={bulkSearchQuery}
+                  onChange={(e) => handleBulkSearchChange(e.target.value)}
+                />
+                <p className="text-sm text-muted-foreground">
+                  {isLoadingBulkCount ? (
+                    <span className="flex items-center gap-1">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      Counting...
+                    </span>
+                  ) : bulkMatchingCount !== null ? (
+                    <>
+                      <span className="font-medium">{bulkMatchingCount}</span>{" "}
+                      {bulkMatchingCount === 1 ? "student" : "students"} will be assigned
+                      {bulkSearchQuery && ` (matching "${bulkSearchQuery}")`}
+                    </>
+                  ) : (
+                    "Enter a filter to see matching students"
+                  )}
+                </p>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="bulk-counsellor">Counsellor</Label>
+                <Popover open={openBulkCounsellor} onOpenChange={handleBulkCounsellorOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={openBulkCounsellor}
+                      className="w-full justify-between"
+                    >
+                      {bulkCounsellorId
+                        ? getDisplayName(getSelectedBulkCounsellor() || null)
+                        : "Select counsellor..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent
+                    className="w-[--radix-popover-trigger-width] p-0"
+                    align="start"
+                  >
+                    <Command shouldFilter={false}>
+                      <CommandInput
+                        placeholder="Search counsellor..."
+                        onValueChange={(value) => debouncedFetchBulkCounsellors(value)}
+                      />
+                      <CommandList>
+                        {isLoadingBulkCounsellors ? (
+                          <div className="flex items-center justify-center py-6">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          </div>
+                        ) : bulkCounsellorOptions.length === 0 ? (
+                          <CommandEmpty>No counsellor found.</CommandEmpty>
+                        ) : (
+                          <CommandGroup>
+                            {bulkCounsellorOptions.map((counsellor) => (
+                              <CommandItem
+                                key={counsellor.id}
+                                value={counsellor.id}
+                                onSelect={(currentValue) => {
+                                  setBulkCounsellorId(
+                                    currentValue === bulkCounsellorId
+                                      ? ""
+                                      : currentValue
+                                  );
+                                  setOpenBulkCounsellor(false);
+                                }}
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4",
+                                    bulkCounsellorId === counsellor.id
+                                      ? "opacity-100"
+                                      : "opacity-0"
+                                  )}
+                                />
+                                {getDisplayName(counsellor)} ({counsellor.email})
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        )}
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setIsBulkDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleBulkAssign}
+                disabled={isBulkAssigning || !bulkCounsellorId || bulkMatchingCount === 0}
+              >
+                {isBulkAssigning ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Assigning...
+                  </>
+                ) : (
+                  `Assign ${bulkMatchingCount ?? 0} Students`
+                )}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
 
       {/* Reassign Counsellor Dialog */}
       <Dialog
