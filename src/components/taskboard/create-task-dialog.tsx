@@ -146,7 +146,7 @@ export function CreateTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(95vw,500px)] sm:max-w-[800px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto border-2">
+      <DialogContent className="w-[min(95vw,600px)] sm:max-w-[900px] max-h-[95vh] sm:max-h-[90vh] overflow-y-auto border-2">
         <DialogHeader className="pb-3 sm:pb-4">
           <DialogTitle className="text-xl sm:text-2xl font-bold">
             Create New Task

@@ -337,7 +337,7 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(95vw,600px)] sm:max-w-[900px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent className="w-[min(95vw,700px)] sm:max-w-[1000px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
         <DialogTitle className="sr-only">
           {canEdit ? "Edit Task" : "View Task"}
         </DialogTitle>
