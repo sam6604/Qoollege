@@ -426,13 +426,9 @@ export function EditTaskDialog({
                           TaskTypeWithCategory[],
                         ][]
                       ).map(([category, types]) => (
-                        <div key={category} className="py-2">
+                        <div key={category} className="py-1 px-2">
                           {types.map((type) => (
-                            <SelectItem
-                              key={type.id}
-                              value={type.id}
-                              className="pl-6"
-                            >
+                            <SelectItem key={type.id} value={type.id}>
                               {type.name}
                             </SelectItem>
                           ))}
