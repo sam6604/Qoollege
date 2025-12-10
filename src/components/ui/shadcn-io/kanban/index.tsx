@@ -320,13 +320,13 @@ export const KanbanProvider = <
         <ScrollArea className="w-full h-full">
           <div
             className={cn(
-              "grid h-full auto-cols-[minmax(320px,1fr)] sm:auto-cols-fr grid-flow-col gap-3 sm:gap-4 pb-4",
+              "grid h-full auto-cols-[minmax(320px,1fr)] grid-flow-col gap-3 md:gap-4 pb-4",
               className
             )}
           >
             {columns.map((column) => children(column))}
           </div>
-          <ScrollBar orientation="horizontal" className="sm:hidden" />
+          <ScrollBar orientation="horizontal" className="md:hidden" />
         </ScrollArea>
         {typeof window !== "undefined" &&
           createPortal(
