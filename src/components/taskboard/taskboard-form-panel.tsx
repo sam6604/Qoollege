@@ -397,7 +397,7 @@ export default function TaskboardFormPanel({
             </p>
           </div>
 
-          <div className="space-y-2 px-2">
+          {/* <div className="space-y-2 px-2">
             <Label htmlFor="assignedTo">Assigned To</Label>
             <Input
               id="assignedTo"
@@ -408,7 +408,7 @@ export default function TaskboardFormPanel({
             <p className="text-xs text-muted-foreground">
               You are creating this task for yourself
             </p>
-          </div>
+          </div> */}
 
           {/* Comments Section - Only show when editing existing task */}
           {task && (

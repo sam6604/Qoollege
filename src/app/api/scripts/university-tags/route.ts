@@ -9,7 +9,13 @@ import {
 const querySchema = z.object({
   key: z.string(),
   universityId: z.string().uuid().optional(),
-  limit: z.number().int().min(1).max(1000).optional()
+  limit: z
+    .string()
+    .optional()
+    .transform((val) => (val ? parseInt(val, 10) : undefined))
+    .refine((val) => val === undefined || (val > 0 && Number.isInteger(val)), {
+      message: "Limit must be a positive integer",
+    }),
 });
 
 export async function GET(request: NextRequest) {
@@ -56,9 +62,9 @@ export async function GET(request: NextRequest) {
 
   // Process all universities that need tags or acceptance rate
   console.log(
-    "[university-tags][api] Starting batch processing for all universities..."
+    `[university-tags][api] Starting batch processing${parsed.data.limit ? ` (limit: ${parsed.data.limit})` : " for all universities"}...`
   );
-  const batchResult = await updateTagsForAllUniversities();
+  const batchResult = await updateTagsForAllUniversities(parsed.data.limit);
 
   if (!batchResult.success) {
     return NextResponse.json(

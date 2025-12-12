@@ -23,6 +23,7 @@ export interface CounselorStudent {
   image: string | null;
   taskCount: number;
   pendingTaskCount: number;
+  inProgressTaskCount: number;
   completedTaskCount: number;
   createdAt: string;
 }
@@ -76,11 +77,42 @@ export async function getCounselorStats(): Promise<{
         );
       const totalStudents = Number(studentCountResult?.count || 0);
 
-      // Get total tasks assigned by this counselor
+      // Get student IDs to exclude self-assigned tasks
+      const studentAccesses = await db
+        .select({
+          studentUserId: linkedAccountAccess.studentUserId,
+        })
+        .from(linkedAccountAccess)
+        .where(
+          and(
+            eq(linkedAccountAccess.linkedUserId, currentUser.id),
+            eq(linkedAccountAccess.linkageType, "COUNSELOR")
+          )
+        );
+
+      const studentIds = studentAccesses.map((a) => a.studentUserId);
+
+      // If no students, return zero stats
+      if (studentIds.length === 0) {
+        return {
+          totalStudents: 0,
+          totalTasks: 0,
+          pendingTasks: 0,
+          completedTasks: 0,
+          inProgressTasks: 0,
+        };
+      }
+
+      // Get total tasks assigned by this counselor to students (exclude self-assigned)
       const [totalTasksResult] = await db
         .select({ count: sql<number>`count(*)` })
         .from(tasks)
-        .where(eq(tasks.assignedBy, currentUser.id));
+        .where(
+          and(
+            eq(tasks.assignedBy, currentUser.id),
+            inArray(tasks.assignedTo, studentIds)
+          )
+        );
       const totalTasks = Number(totalTasksResult?.count || 0);
 
       // Get pending tasks count
@@ -90,6 +122,7 @@ export async function getCounselorStats(): Promise<{
         .where(
           and(
             eq(tasks.assignedBy, currentUser.id),
+            inArray(tasks.assignedTo, studentIds),
             eq(tasks.status, "pending")
           )
         );
@@ -102,6 +135,7 @@ export async function getCounselorStats(): Promise<{
         .where(
           and(
             eq(tasks.assignedBy, currentUser.id),
+            inArray(tasks.assignedTo, studentIds),
             eq(tasks.status, "completed")
           )
         );
@@ -114,6 +148,7 @@ export async function getCounselorStats(): Promise<{
         .where(
           and(
             eq(tasks.assignedBy, currentUser.id),
+            inArray(tasks.assignedTo, studentIds),
             eq(tasks.status, "in_progress")
           )
         );
@@ -238,6 +273,7 @@ export async function getCounselorStudents(
           assignedTo: tasks.assignedTo,
           totalCount: sql<number>`count(*)`,
           pendingCount: sql<number>`count(*) filter (where ${tasks.status} = 'pending')`,
+          inProgressCount: sql<number>`count(*) filter (where ${tasks.status} = 'in_progress')`,
           completedCount: sql<number>`count(*) filter (where ${tasks.status} = 'completed')`,
         })
         .from(tasks)
@@ -256,6 +292,7 @@ export async function getCounselorStudents(
           {
             total: Number(tc.totalCount || 0),
             pending: Number(tc.pendingCount || 0),
+            inProgress: Number(tc.inProgressCount || 0),
             completed: Number(tc.completedCount || 0),
           },
         ])
@@ -266,6 +303,7 @@ export async function getCounselorStudents(
         const counts = taskCountMap.get(student.id) || {
           total: 0,
           pending: 0,
+          inProgress: 0,
           completed: 0,
         };
         return {
@@ -278,6 +316,7 @@ export async function getCounselorStudents(
           image: student.image,
           taskCount: counts.total,
           pendingTaskCount: counts.pending,
+          inProgressTaskCount: counts.inProgress,
           completedTaskCount: counts.completed,
           createdAt: createdAtMap.get(student.id) || "",
         };
