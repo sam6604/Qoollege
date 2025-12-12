@@ -488,7 +488,7 @@ export function EditTaskDialog({
               </div>
 
               {/* Assigned To */}
-              <div className="space-y-2">
+              {/* <div className="space-y-2">
                 <Label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   Assigned To
                 </Label>
@@ -496,7 +496,7 @@ export function EditTaskDialog({
                   <UserIcon className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">Yourself</span>
                 </div>
-              </div>
+              </div> */}
             </div>
           </form>
 

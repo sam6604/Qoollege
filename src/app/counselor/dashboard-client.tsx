@@ -105,8 +105,8 @@ export function CounselorDashboardClient({
                 <TableRow>
                   <TableHead>Student</TableHead>
                   <TableHead>Email</TableHead>
-                  <TableHead className="text-center">Tasks</TableHead>
-                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="text-center">Assigned Tasks</TableHead>
+                  <TableHead className="text-center">Task Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -131,10 +131,18 @@ export function CounselorDashboardClient({
                       <span className="font-medium">{student.taskCount}</span>
                     </TableCell>
                     <TableCell className="text-center">
-                      <div className="flex items-center justify-center gap-2">
+                      <div className="flex items-center justify-center gap-2 flex-wrap">
                         {student.pendingTaskCount > 0 && (
                           <Badge variant="secondary" className="text-xs">
                             {student.pendingTaskCount} pending
+                          </Badge>
+                        )}
+                        {student.inProgressTaskCount > 0 && (
+                          <Badge
+                            variant="outline"
+                            className="text-xs bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800"
+                          >
+                            {student.inProgressTaskCount} in progress
                           </Badge>
                         )}
                         {student.completedTaskCount > 0 && (

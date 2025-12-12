@@ -104,17 +104,26 @@ export async function updateUniversityTags(universityId: string) {
       ? aiResult.data.acceptanceRate
       : uni.existingAdmissionRate;
 
-  // Wrap update in transaction for atomicity and automatic rollback on failure
-  await db.transaction(async (tx) => {
-    await tx
-      .update(universities)
-      .set({
-        publicTags: mergedPublicTags,
-        genderAllowed: genderEnum,
-        admissionRate: admissionRate,
-      })
-      .where(eq(universities.id, uni.id));
-  });
+  // Update university - single statement is atomic
+  await db
+    .update(universities)
+    .set({
+      publicTags: mergedPublicTags,
+      genderAllowed: genderEnum,
+      admissionRate: admissionRate,
+    })
+    .where(eq(universities.id, uni.id));
+
+  console.log(
+    `[university-tags] ✓ Updated ${uni.name}:`,
+    JSON.stringify({
+      tags: mergedPublicTags,
+      genderAllowed: genderEnum,
+      admissionRate: admissionRate,
+      tagsAdded: sanitizedTags.length,
+      totalTags: mergedPublicTags.length,
+    }, null, 2)
+  );
 
   return {
     success: true,
@@ -235,10 +244,10 @@ export async function updateTagsForAllUniversities(limit?: number) {
   }> = [];
 
   // Batch processing configuration
-  const BATCH_SIZE = 5; // Process 5 universities concurrently per batch
-  const DELAY_BETWEEN_BATCHES_MS = 2000; // 2 seconds between batches to respect rate limits
+  const BATCH_SIZE = 30; // Process 5 universities concurrently per batch
+  const DELAY_BETWEEN_BATCHES_MS = 25000; // 2 seconds between batches to respect rate limits
   const MAX_RETRIES = 3;
-  const INITIAL_RETRY_DELAY_MS = 1000;
+  const INITIAL_RETRY_DELAY_MS = 2000;
 
   // Helper function to check if error is rate limit related
   const isRateLimitError = (error: unknown): boolean => {
@@ -299,9 +308,9 @@ export async function updateTagsForAllUniversities(limit?: number) {
         result = await updateUniversityTags(uni.id);
 
         if (result.success) {
-          console.log(
-            `[university-tags][batch] ${progress} ✓ Successfully updated: ${uni.name}`
-          );
+          // console.log(
+          //   `[university-tags][batch] ${progress} ✓ Successfully updated: ${uni.name}`
+          // );
           success = true;
         } else if (isRateLimitResultError(result.error)) {
           // Rate limit error - retry with backoff

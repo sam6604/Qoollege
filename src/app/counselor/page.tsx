@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getCounselorStats, getCounselorStudents } from "@/lib/actions/counselor/dashboard";
 import { CounselorDashboardClient } from "./dashboard-client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, ClipboardList, Clock, CheckCircle2, Loader2 } from "lucide-react";
+import { Users, ClipboardList, Clock, CheckCircle2, Loader2, Play } from "lucide-react";
 
 // Stats Card Component
 function StatsCard({
@@ -35,8 +35,8 @@ function StatsCard({
 // Loading skeleton for stats
 function StatsLoading() {
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-      {[1, 2, 3, 4].map((i) => (
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+      {[1, 2, 3, 4, 5].map((i) => (
         <Card key={i}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <div className="h-4 w-24 bg-muted animate-pulse rounded" />
@@ -66,7 +66,7 @@ async function StatsSection() {
   const stats = statsResult.data;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
       <StatsCard
         title="Total Students"
         value={stats.totalStudents}
@@ -77,19 +77,25 @@ async function StatsSection() {
         title="Total Tasks"
         value={stats.totalTasks}
         icon={ClipboardList}
-        description="Tasks you've assigned"
+        description="Tasks assigned to students"
       />
       <StatsCard
         title="Pending Tasks"
         value={stats.pendingTasks}
         icon={Clock}
-        description="Awaiting completion"
+        description="Awaiting student action"
+      />
+      <StatsCard
+        title="In Progress"
+        value={stats.inProgressTasks}
+        icon={Play}
+        description="Currently being worked on"
       />
       <StatsCard
         title="Completed Tasks"
         value={stats.completedTasks}
         icon={CheckCircle2}
-        description="Successfully finished"
+        description="Finished by students"
       />
     </div>
   );
