@@ -485,18 +485,11 @@ export default function UniversityListWithComparison({
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-medium flex items-center">
                   <span className="whitespace-nowrap">College List</span>
-                  <Badge variant="secondary" className="ml-2 font-normal">
-                    {hasActiveFilters || isSavedOnlyActive ? (
-                      <>
-                        {universities.length} of {pagination.totalCount} results
-                      </>
-                    ) : (
-                      <>
-                        {universities.length} of {pagination.totalCount}{" "}
-                        colleges
-                      </>
-                    )}
-                  </Badge>
+                  {(hasActiveFilters || isSavedOnlyActive) && (
+                    <Badge variant="secondary" className="ml-2 font-normal">
+                      {universities.length} of {pagination.totalCount} results
+                    </Badge>
+                  )}
                 </h2>
                 <Button
                   variant={isSavedOnlyActive ? "default" : "outline"}
