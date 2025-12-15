@@ -154,11 +154,14 @@ export async function validateInvalidPrograms(
         );
 
         try {
+          // Pass pre-fetched pricing data to avoid N+1 queries
           const result = await fillProgramDetails(
             program.id,
             universityName,
             program.title,
-            program.level
+            program.level,
+            flatFeeOverrides,
+            defaultFlatFeeRule
           );
 
           if (result.success) {

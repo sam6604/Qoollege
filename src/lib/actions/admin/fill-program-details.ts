@@ -11,6 +11,7 @@ import { LEVEL_DESIGNATION_MAPPING } from "@/constants/degree-types";
 import { PricingType } from "@/types/pricing";
 import { validateProgram } from "@/lib/utils/program-validation";
 import { getDefaultFlatFeePricing, getFlatFeePricingOverrides } from "./pricing";
+import type { FlatFeePricingRule, FlatFeePricingRulesResponse } from "@/types/pricing";
 import { generateObject } from "ai";
 import { z } from "zod";
 import {
@@ -45,12 +46,21 @@ export interface FillDetailsResult {
  * - Searches for official data first
  * - Falls back to estimation if official data not available
  * - Sets is_estimated flag if any field was estimated
+ * 
+ * @param programId - The ID of the program to fill details for
+ * @param universityName - The name of the university
+ * @param programTitle - The title of the program
+ * @param programLevel - The level of the program
+ * @param flatFeeOverrides - Optional: Pre-fetched flat fee pricing overrides (to avoid N+1 queries)
+ * @param defaultFlatFeeRule - Optional: Pre-fetched default flat fee rule (to avoid N+1 queries)
  */
 export async function fillProgramDetails(
   programId: string,
   universityName: string,
   programTitle: string,
-  programLevel: number
+  programLevel: number,
+  flatFeeOverrides?: FlatFeePricingRulesResponse | null,
+  defaultFlatFeeRule?: FlatFeePricingRule | null
 ): Promise<FillDetailsResult> {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
@@ -94,9 +104,10 @@ export async function fillProgramDetails(
       };
     }
 
-    // Fetch flat fee pricing rules for validation context
-    const flatFeeOverrides = await getFlatFeePricingOverrides(currentProgram.universityId);
-    const defaultFlatFeeRule = await getDefaultFlatFeePricing(currentProgram.universityId);
+    // Fetch flat fee pricing rules for validation context (only if not provided)
+    // This optimization avoids N+1 queries when called from batch operations
+    const pricingOverrides = flatFeeOverrides ?? await getFlatFeePricingOverrides(currentProgram.universityId);
+    const pricingDefaultRule = defaultFlatFeeRule ?? await getDefaultFlatFeePricing(currentProgram.universityId);
 
     // Use validation function to determine what's actually missing/invalid
     const validation = validateProgram(
@@ -111,8 +122,8 @@ export async function fillProgramDetails(
         flat_fee_in_state: currentProgram.flatFeeInState,
         flat_fee_out_of_state: currentProgram.flatFeeOutOfState,
       },
-      flatFeeOverrides?.results,
-      !!defaultFlatFeeRule
+      pricingOverrides?.results,
+      !!pricingDefaultRule
     );
 
     // Identify missing fields based on validation + additional useful fields
@@ -351,10 +362,10 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
     let hasEstimatedData = false;
 
     // Process each field
-    if (aiResponse.cip_code && (currentProgram.cipCode === null || currentProgram.cipCode === undefined)) {
+    if (aiResponse.cip_code && currentProgram.cipCode == null) {
       const newCipCode = aiResponse.cip_code.value as number | null;
       // Only update if we have a valid non-null value that's different
-      if (newCipCode !== null && newCipCode !== undefined && newCipCode !== currentProgram.cipCode) {
+      if (newCipCode != null && newCipCode !== currentProgram.cipCode) {
         updateData.cipCode = newCipCode;
         updatedFields.push("CIP Code");
         if (aiResponse.cip_code.is_estimated) {
@@ -407,10 +418,10 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
       }
     }
 
-    if (aiResponse.credits && (currentProgram.credits === null || currentProgram.credits === undefined)) {
+    if (aiResponse.credits && currentProgram.credits == null) {
       const newCredits = aiResponse.credits.value as number | null;
       // Only update if we have a valid non-null value that's different
-      if (newCredits !== null && newCredits !== undefined && newCredits > 0 && newCredits !== currentProgram.credits) {
+      if (newCredits != null && newCredits > 0 && newCredits !== currentProgram.credits) {
         updateData.credits = newCredits;
         updatedFields.push("Credits");
         if (aiResponse.credits.is_estimated) {
@@ -463,10 +474,10 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
       }
     }
 
-    if (aiResponse.flat_fee_in_state && (currentProgram.flatFeeInState === null || currentProgram.flatFeeInState === undefined)) {
+    if (aiResponse.flat_fee_in_state && currentProgram.flatFeeInState == null) {
       const newFlatFee = aiResponse.flat_fee_in_state.value as number | null;
       // Only update if we have a valid positive value that's different
-      if (newFlatFee !== null && newFlatFee !== undefined && newFlatFee > 0 && newFlatFee !== currentProgram.flatFeeInState) {
+      if (newFlatFee != null && newFlatFee > 0 && newFlatFee !== currentProgram.flatFeeInState) {
         updateData.flatFeeInState = newFlatFee;
         updatedFields.push("Flat Fee (In-State)");
         if (aiResponse.flat_fee_in_state.is_estimated) {
@@ -491,10 +502,10 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
       }
     }
 
-    if (aiResponse.flat_fee_out_of_state && (currentProgram.flatFeeOutOfState === null || currentProgram.flatFeeOutOfState === undefined)) {
+    if (aiResponse.flat_fee_out_of_state && currentProgram.flatFeeOutOfState == null) {
       const newFlatFee = aiResponse.flat_fee_out_of_state.value as number | null;
       // Only update if we have a valid positive value that's different
-      if (newFlatFee !== null && newFlatFee !== undefined && newFlatFee > 0 && newFlatFee !== currentProgram.flatFeeOutOfState) {
+      if (newFlatFee != null && newFlatFee > 0 && newFlatFee !== currentProgram.flatFeeOutOfState) {
         updateData.flatFeeOutOfState = newFlatFee;
         updatedFields.push("Flat Fee (Out-of-State)");
         if (aiResponse.flat_fee_out_of_state.is_estimated) {
@@ -523,14 +534,15 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
     // Only set it if we actually updated something with estimated data
     if (hasEstimatedData) {
       updateData.isEstimated = true;
+    } else if (currentProgram.isEstimated && updatedFields.length > 0) {
+      updateData.isEstimated = false;
     }
 
     // Update program if there are actual meaningful changes
-    // Filter out is_estimated if it's the only change and we didn't add new estimated data
+    // Filter out is_estimated if it's the only change and we didn't add new estimated data or unset it
     const meaningfulUpdates = Object.keys(updateData).filter(key => {
       if (key === "isEstimated") {
-        // Only include is_estimated if we actually added new estimated data
-        return hasEstimatedData;
+        return hasEstimatedData || (updateData.isEstimated === false && currentProgram.isEstimated);
       }
       return true;
     });
@@ -594,8 +606,12 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
         console.log(`[Fill Details]   Estimated: ${flatFeeOutField?.is_estimated ? 'YES ⚠️' : 'NO ✓'}`);
       }
       
-      if (updateData.isEstimated !== undefined && hasEstimatedData) {
-        console.log(`[Fill Details] ✓ is_estimated flag: true`);
+      if (updateData.isEstimated !== undefined) {
+        if (hasEstimatedData) {
+          console.log(`[Fill Details] ✓ is_estimated flag: true (new estimated data added)`);
+        } else if (updateData.isEstimated === false && currentProgram.isEstimated) {
+          console.log(`[Fill Details] ✓ is_estimated flag: false (replaced estimated data with verified)`);
+        }
       }
       
       console.log(`[Fill Details] ========================================`);
