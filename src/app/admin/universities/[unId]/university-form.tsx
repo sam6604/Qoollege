@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Tabs, TabsContent } from "@radix-ui/react-tabs";
 import { toast } from "react-hot-toast";
 import { PreferencesTabs } from "@/components/preferences/preferences-tabs";
@@ -83,7 +84,31 @@ export default function UniversityForm({
   onSaveUniversity,
   isSaving: externalIsSaving,
 }: UniversityFormProps) {
-  const [activeTab, setActiveTab] = useState("details");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  
+  // Initialize activeTab from URL or default to "details"
+  const tabFromUrl = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(tabFromUrl || "details");
+  
+  // Update activeTab when URL changes
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab) {
+      setActiveTab(tab);
+    }
+  }, [searchParams]);
+  
+  // Update URL when tab changes (but not on initial load)
+  const handleTabChange = (newTab: string) => {
+    setActiveTab(newTab);
+    const newSearchParams = new URLSearchParams(searchParams.toString());
+    newSearchParams.set("tab", newTab);
+    // Remove success flags when switching tabs
+    newSearchParams.delete("refetchSuccess");
+    newSearchParams.delete("validatedCount");
+    router.replace(`?${newSearchParams.toString()}`, { scroll: false });
+  };
   const [internalIsSaving, setInternalIsSaving] = useState(false);
   const [university, setUniversity] = useState<University>({
     id: universityData.id || "",
@@ -314,7 +339,7 @@ export default function UniversityForm({
                   <PreferencesTabs
                     tabs={tabs}
                     activeTab={activeTab}
-                    onTabChange={setActiveTab}
+                    onTabChange={handleTabChange}
                   />
                 </div>
                 {(activeTab === "programs" ||
