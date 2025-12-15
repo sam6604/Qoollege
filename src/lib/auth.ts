@@ -53,7 +53,7 @@ export const auth = betterAuth({
         type: "string",
         required: false,
         defaultValue: "basic-info",
-        input: true,
+        input: false,
       },
       isActive: {
         type: "boolean",
@@ -79,12 +79,12 @@ export const auth = betterAuth({
       about: {
         type: "string",
         required: false,
-        input: true,
+        input: false,
       },
       preference: {
         type: "string",
         required: false,
-        input: true,
+        input: false,
       },
       stripeSubscriptionStatus: {
         type: "string",
@@ -111,6 +111,7 @@ export const auth = betterAuth({
       });
     },
   },
+
   // emailVerification: {
   //   sendOnSignUp: true,
   //   sendVerificationEmail: async ({ user, url, token }) => {

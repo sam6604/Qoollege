@@ -55,21 +55,47 @@ export const basicInfoSchema = z
       message: "Date of birth must be at least 12 years old",
       path: ["dateOfBirth"],
     }
+  )
+  .refine(
+    (data) => {
+      // If under 18, parent email is required
+      const age = calculateAge(data.dateOfBirth);
+      if (age < 18 && (!data.parentEmail || data.parentEmail.trim() === "")) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Parent's email is required for users under 18",
+      path: ["parentEmail"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If parent email provided, validate format
+      if (data.parentEmail && data.parentEmail.trim()) {
+        return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(data.parentEmail);
+      }
+      return true;
+    },
+    {
+      message: "Please enter a valid parent email address",
+      path: ["parentEmail"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Parent email can't be same as user email
+      if (data.parentEmail && data.parentEmail.trim() && data.email) {
+        return data.parentEmail.toLowerCase().trim() !== data.email.toLowerCase().trim();
+      }
+      return true;
+    },
+    {
+      message: "Parent's email cannot be the same as your email",
+      path: ["parentEmail"],
+    }
   );
-
-// .refine(
-//   (data) => {
-//     const age = calculateAge(data.dateOfBirth)
-//     if (age < 16) {
-//       return !!data.parentEmail
-//     }
-//     return true
-//   },
-//   {
-//     message: "Parent's email is required for users under 16",
-//     path: ["parentEmail"],
-//   },
-// )
 
 const calculateAge = (dateOfBirth: string): number => {
   const today = new Date();

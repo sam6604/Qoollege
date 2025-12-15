@@ -58,8 +58,10 @@ export async function POST(request: Request) {
       discounts: promotekitReferral
         ? [
             {
-              // coupon: "MzcsN00q",
-              coupon: "m9AOai02",
+              // prod
+              coupon: "MzcsN00q",
+              // test
+              // coupon: "m9AOai02",
             },
           ]
         // else no discount is added

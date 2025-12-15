@@ -26,6 +26,7 @@ import {
   ne as notEq,
 } from "drizzle-orm";
 import { tryCatch } from "@/lib/try-catch";
+import { validateUniversityFilters } from "@/lib/validations/university-filters";
 import type {
   University,
   UniversityFilterResult,
@@ -296,6 +297,23 @@ export async function getUniversityById(id: string) {
 export async function getFilteredUniversities(params: UniversityFilterParams) {
   return tryCatch(
     (async () => {
+      // Validate filter parameters with Zod schema
+      const validationResult = validateUniversityFilters(params);
+
+      if (!validationResult.success) {
+        // Return detailed validation errors
+        const errorMessages = validationResult.error.errors
+          .map(
+            (err: { path: (string | number)[]; message: string }) =>
+              `${err.path.join(".")}: ${err.message}`
+          )
+          .join(", ");
+        throw new Error(`Invalid filter parameters: ${errorMessages}`);
+      }
+
+      // Use validated data
+      const validatedParams = validationResult.data;
+
       const {
         name_search,
         min_act_score,
@@ -318,7 +336,7 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
         limit = 10,
         saved_only = false,
         userId,
-      } = params;
+      } = validatedParams;
 
       // Build where conditions - following the Python backend logic
       const conditions = [];
@@ -336,7 +354,7 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
 
         // For each word, add a condition (matching Python's logic)
         // include public tags search - match if name OR tags contain the search term
-        searchParts.forEach((part) => {
+        searchParts.forEach((part: string) => {
           const nameCondition = ilike(universities.name, `%${part}%`);
 
           // Check if the search term exists in the public_tags JSONB array
@@ -401,11 +419,16 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
           )
         );
       }
-      if (max_admission_rate !== undefined && max_admission_rate < 1) {
-        hasStrictFilters = true;
+      if (max_admission_rate !== undefined) {
+        // Clamp value to valid range (0-100)
+        const clampedRate = Math.min(Math.max(max_admission_rate, 0), 100);
+        // Only set hasStrictFilters if value is less than the default (100)
+        if (clampedRate < 100) {
+          hasStrictFilters = true;
+        }
         conditions.push(
           and(
-            lte(universities.admissionRate, max_admission_rate),
+            lte(universities.admissionRate, clampedRate),
             isNotNull(universities.admissionRate)
           )
         );
@@ -421,11 +444,16 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
           )
         );
       }
-      if (max_graduation_rate !== undefined && max_graduation_rate < 1) {
-        hasStrictFilters = true;
+      if (max_graduation_rate !== undefined) {
+        // Clamp value to valid range (0-100)
+        const clampedRate = Math.min(Math.max(max_graduation_rate, 0), 100);
+        // Only set hasStrictFilters if value is less than the default (100)
+        if (clampedRate < 100) {
+          hasStrictFilters = true;
+        }
         conditions.push(
           and(
-            lte(universities.graduationRate, max_graduation_rate),
+            lte(universities.graduationRate, clampedRate),
             isNotNull(universities.graduationRate)
           )
         );
@@ -466,7 +494,7 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
 
       // State filter with multi-state support (like Python backend)
       if (state && state.trim()) {
-        const stateList = state.split(",").map((s) => s.trim());
+        const stateList = state.split(",").map((s: string) => s.trim());
         if (stateList.length === 1) {
           conditions.push(eq(universities.state, stateList[0]));
         } else {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { TaskCard } from "./task-card";
 import { Button } from "@/components/ui/button";
 import { Plus, Sparkles } from "lucide-react";
@@ -12,7 +12,8 @@ import { createDefaultTasks } from "./actions/create-default-tasks";
 import type { SimpleTask } from "./actions/get-tasks";
 import type { TaskTypeWithCategory } from "./actions/get-task-types";
 import type { CreateDefaultTasksResult } from "./types";
-import TaskboardFormPanel from "@/components/taskboard/taskboard-form-panel";
+import { CreateTaskDialog } from "@/components/taskboard/create-task-dialog";
+import { EditTaskDialog } from "@/components/taskboard/edit-task-dialog";
 import {
   KanbanBoard,
   KanbanCard,
@@ -26,6 +27,7 @@ interface TasksClientProps {
   tasksData: SimpleTask[];
   currentUserId: string;
   isLinked?: boolean;
+  canEdit?: boolean;
   isPreviewMode?: boolean;
   onUpgradeClick?: () => void;
 }
@@ -40,10 +42,12 @@ export function TasksClient({
   tasksData,
   currentUserId,
   isLinked = false,
+  canEdit = true,
   isPreviewMode = false,
   onUpgradeClick,
 }: TasksClientProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [tasks, setTasks] = useState<SimpleTask[]>(tasksData);
   const [selectedTask, setSelectedTask] = useState<SimpleTask | null>(null);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
@@ -56,11 +60,22 @@ export function TasksClient({
     y: number;
   } | null>(null);
 
-  // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
-  // The DndContext component generates different aria-describedby IDs on server vs client
   useEffect(() => {
+    // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
+    // The DndContext component generates different aria-describedby IDs on server vs client
     setIsMounted(true);
   }, []);
+
+  useEffect(() => {
+    const taskId = searchParams.get("id");
+    if (taskId) {
+      const task = tasksData.find((task) => task.id == taskId);
+      if (task) {
+        setSelectedTask(task);
+        setIsCreateTaskOpen(true);
+      }
+    }
+  }, [searchParams, tasksData]);
 
   useEffect(() => {
     setTasks(tasksData);
@@ -78,13 +93,11 @@ export function TasksClient({
   }, [tasks]);
 
   const kanbanData = useMemo(() => {
-    const data = tasks.map((task) => ({
+    return tasks.map((task) => ({
       ...task,
       name: task.title,
       column: task.status || "pending",
     }));
-
-    return data;
   }, [tasks]);
 
   const fetchTaskTypes = useCallback(async () => {
@@ -94,7 +107,6 @@ export function TasksClient({
       const taskTypesData = await getTaskTypes();
       setTaskTypes(taskTypesData);
     } catch (error) {
-      console.error("Error fetching task types:", error);
       toast.error("Failed to load task types");
       setTaskTypes([]);
     } finally {
@@ -103,10 +115,10 @@ export function TasksClient({
   }, []);
 
   useEffect(() => {
-    if (isCreateTaskOpen) {
+    if (isCreateTaskOpen && taskTypes.length === 0) {
       fetchTaskTypes();
     }
-  }, [isCreateTaskOpen, fetchTaskTypes]);
+  }, [isCreateTaskOpen, fetchTaskTypes, taskTypes.length]);
 
   const handleTaskClick = (task: SimpleTask) => {
     if (isPreviewMode) {
@@ -167,7 +179,6 @@ export function TasksClient({
         toast.error(result.error || "Failed to create default tasks");
       }
     } catch (error) {
-      console.error("Error creating default tasks:", error);
       const elapsedTime = Date.now() - startTime;
       const remainingTime = minimumLoadingTime - elapsedTime;
 
@@ -202,7 +213,7 @@ export function TasksClient({
                 : "Manage your assigned tasks and create new ones"}
           </p>
         </div>
-        {!isLinked && !isPreviewMode && (
+        {canEdit && !isPreviewMode && (
           <Button
             onClick={() => {
               setSelectedTask(null);
@@ -372,7 +383,7 @@ export function TasksClient({
           </div>
         </div>
       ) : (
-        <div className="h-[calc(100vh-14.5rem)] overflow-hidden">
+        <div className="h-[calc(100vh-14.5rem)] w-full overflow-hidden">
           {!isMounted ? (
             <div className="flex items-center justify-center h-full">
               <div className="text-muted-foreground">
@@ -384,6 +395,7 @@ export function TasksClient({
               columns={columns}
               data={kanbanData}
               onDataChange={handleKanbanDataChange}
+              className="px-1 sm:px-0"
             >
               {(column) => (
                 <KanbanBoard id={column.id} key={column.id}>
@@ -470,19 +482,36 @@ export function TasksClient({
         </div>
       )}
 
-      <TaskboardFormPanel
-        taskTypes={taskTypes}
-        open={isCreateTaskOpen}
-        setOpen={(open) => {
+      {/* Create Task Dialog */}
+      <CreateTaskDialog
+        open={isCreateTaskOpen && !selectedTask}
+        onOpenChange={(open) => {
           setIsCreateTaskOpen(open);
-          if (!open) {
-            setSelectedTask(null);
-          }
         }}
+        taskTypes={taskTypes}
         isLoadingTaskTypes={isLoadingTaskTypes}
         currentUserId={currentUserId}
+      />
+
+      {/* Edit/View Task Dialog */}
+      <EditTaskDialog
+        open={!!selectedTask}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedTask(null);
+            setIsCreateTaskOpen(false);
+          }
+        }}
         task={selectedTask}
-        isLinked={isLinked}
+        taskTypes={taskTypes}
+        isLoadingTaskTypes={isLoadingTaskTypes}
+        currentUserId={currentUserId}
+        canEdit={canEdit}
+        onOptimisticUpdate={(id, data) =>
+          setTasks((prev) =>
+            prev.map((t) => (t.id === id ? { ...t, ...data } : t))
+          )
+        }
       />
     </>
   );

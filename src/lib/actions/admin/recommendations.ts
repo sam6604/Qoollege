@@ -26,6 +26,7 @@ import { isErrorStatus } from "@/constants/recommendation-status";
 import { Client } from "@upstash/qstash";
 import { env } from "@/env";
 import { safeJsonParse, sanitizeForJson } from "@/lib/utils/data-sanitization";
+import { RECOMMENDATION_ENGINE_URL } from "@/constants/recommendation";
 
 /**
  * Type definitions
@@ -507,8 +508,8 @@ export async function triggerRecommendationForUser(userId: string) {
 
       // Publish message to QStash - it will call our API endpoint
       const res = await qstashClient.publishJSON({
-        // url: `https://khaki-breads-greet.loca.lt/api/recommendations/generate`,
-        url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
+        url: RECOMMENDATION_ENGINE_URL,
+        // url: `${env.NEXT_PUBLIC_PORTAL_URL}/api/recommendations/generate`,
         body: {
           userId: userId,
         },

@@ -6,9 +6,10 @@ import { eq, and } from "drizzle-orm";
 import { sendEmail } from "@/lib/email";
 import { WelcomeEmail } from "@/emails/welcome";
 import { randomUUID } from "crypto";
+import { inviteParentAccount } from "@/lib/actions/linked-accounts";
 
 /**
- * Handle post-signup actions: assign STUDENT role and send welcome email
+ * Handle post-signup actions: assign STUDENT role, send welcome email, and invite parent
  * Should be called after user creation (email/password or OAuth)
  */
 export async function handlePostSignup({
@@ -16,11 +17,13 @@ export async function handlePostSignup({
   email,
   firstName,
   name,
+  parentEmail,
 }: {
   userId: string;
   email: string;
   firstName?: string;
   name?: string;
+  parentEmail?: string;
 }) {
   try {
     // Check if this email has a pending linked account invitation
@@ -76,6 +79,28 @@ export async function handlePostSignup({
     } catch (emailError) {
       // Log error but don't fail the signup
       console.error("Failed to send welcome email:", emailError);
+    }
+
+    // Send parent invitation if parent email is provided
+    if (parentEmail && parentEmail.trim()) {
+      try {
+        const result = await inviteParentAccount({
+          studentUserId: userId,
+          parentEmail: parentEmail.trim(),
+        });
+
+        if (result.success) {
+          console.log(`Parent invitation sent to: ${parentEmail}`);
+        } else {
+          const errorMessage = "error" in result ? result.error : "Unknown error";
+          console.error(
+            `Failed to send parent invitation: ${errorMessage}`
+          );
+        }
+      } catch (parentInviteError) {
+        // Log error but don't fail the signup
+        console.error("Failed to invite parent:", parentInviteError);
+      }
     }
 
     return { success: true, invited: false };

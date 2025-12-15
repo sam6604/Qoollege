@@ -408,19 +408,23 @@ export function AppSidebar({
 
   const isParent = userRoles.includes("PARENT");
   const isLinked = userRoles.includes("LINKED");
+  const isCounselor = userRoles.includes("COUNSELOR");
   const hasStudentRole = userRoles.includes("STUDENT");
 
-  // Determine if user is viewing as themselves or a linked account
+  // Users who can view student accounts (either LINKED or COUNSELOR)
+  const canViewStudentAccounts = isLinked || isCounselor;
+
+  // Determine if user is viewing as themselves or a linked/counselor account
   // For STUDENT+LINKED users: viewing as self = normal student experience
-  // For LINKED-only users: always viewing a linked account
+  // For LINKED-only or COUNSELOR users: always viewing a student account when one is selected
   const urlStudentId = searchParams.get("studentId");
   const effectiveStudentId = urlStudentId || selectedStudentId;
 
   const isViewingAsLinkedAccount =
-    isLinked &&
+    canViewStudentAccounts &&
     (hasStudentRole
       ? Boolean(effectiveStudentId && effectiveStudentId !== currentUser?.id)
-      : true); // LINKED-only users are always viewing linked accounts
+      : Boolean(effectiveStudentId)); // LINKED-only or COUNSELOR users view student accounts when selected
 
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
@@ -448,7 +452,7 @@ export function AppSidebar({
             />
           </>
         </Link>
-        {isLinked && (
+        {canViewStudentAccounts && (
           <AccountSwitcher
             hasStudentRole={hasStudentRole}
             currentUser={currentUser}
@@ -588,7 +592,8 @@ export function AppSidebar({
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem> */}
-          {!effectiveSubscriptionActive && <UpgradePrompt />}
+          {/* TODO: Allow linked users to upgrade on behalf of the student */}
+          {!effectiveSubscriptionActive && !isViewingAsLinkedAccount && <UpgradePrompt />}
           <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>

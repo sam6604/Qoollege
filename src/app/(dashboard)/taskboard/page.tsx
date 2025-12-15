@@ -278,9 +278,11 @@ export default async function StudentTasksPage({
   // Determine which user's data to fetch
   let effectiveUserId = session.user.id;
   let effectiveUser = null;
+  let isCounselor = false; // Whether the linked user has COUNSELOR access to the student
+  const hasStudentRole = roles.includes("STUDENT");
 
-  // If LINKED user but no studentId, we need to handle it
-  if (isLinked && !params.studentId) {
+  // If LINKED-only user (not also a STUDENT) and no studentId, redirect to first accessible student
+  if (isLinked && !hasStudentRole && !params.studentId) {
     // Get the first accessible student
     const accessibleStudents = await db.query.linkedAccountAccess.findMany({
       where: eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
@@ -300,20 +302,28 @@ export default async function StudentTasksPage({
     );
   }
 
-  if (isLinked && params.studentId) {
-    // Verify the linked user has access to this student
-    const access = await db.query.linkedAccountAccess.findFirst({
-      where: and(
-        eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
-        eq(schema.linkedAccountAccess.studentUserId, params.studentId)
-      ),
-    });
+  // If viewing a specific student (via studentId param)
+  if (params.studentId) {
+    // If it's the user's own ID and they have STUDENT role, just use their own data
+    if (params.studentId === session.user.id && hasStudentRole) {
+      effectiveUserId = session.user.id;
+    } else {
+      // Verify the linked user has access to this student
+      const access = await db.query.linkedAccountAccess.findFirst({
+        where: and(
+          eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+          eq(schema.linkedAccountAccess.studentUserId, params.studentId)
+        ),
+      });
 
-    if (!access) {
-      redirect("/"); // No access to this student
+      if (!access) {
+        redirect("/"); // No access to this student
+      }
+
+      effectiveUserId = params.studentId;
+      // Check if user has COUNSELOR linkage type for this student
+      isCounselor = access.linkageType === "COUNSELOR";
     }
-
-    effectiveUserId = params.studentId;
   }
 
   // Get the effective user's details including subscription status
@@ -322,9 +332,7 @@ export default async function StudentTasksPage({
     columns: {
       id: true,
       email: true,
-      firstName: true,
-      lastName: true,
-      stripeSubscriptionStatus: true,
+    
     },
   });
 
@@ -333,7 +341,8 @@ export default async function StudentTasksPage({
   }
 
   // Check if the effective user (student being viewed) has active subscription
-  const isPreviewMode = effectiveUser.stripeSubscriptionStatus !== "active";
+  // const isPreviewMode = effectiveUser.stripeSubscriptionStatus !== "active";
+  const isPreviewMode = false;
 
   // Fetch tasks assigned to the effective user (student) or use sample data for preview
   try {
@@ -341,12 +350,20 @@ export default async function StudentTasksPage({
       ? SAMPLE_TASKS
       : await getTasks(effectiveUserId);
 
+    // Determine if user can edit tasks/comments for the currently viewed student
+    // - Own data: can always edit
+    // - Linked student with COUNSELOR access: can edit
+    // - Linked student with GENERAL access: view only
+    const isViewingLinkedStudent = effectiveUserId !== session.user.id;
+    const canEdit = !isViewingLinkedStudent || isCounselor;
+
     return (
       <div className="w-full mx-auto py-6">
         <PreviewWrapper
           tasksData={tasks}
           currentUserId={effectiveUserId}
-          isLinked={isLinked}
+          isLinked={isViewingLinkedStudent}
+          canEdit={canEdit}
           isPreviewMode={isPreviewMode}
         />
       </div>
