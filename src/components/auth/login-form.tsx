@@ -31,6 +31,7 @@ import { loginSchema, LoginFormValues } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
 import posthog from "posthog-js";
 import { tryCatch } from "@/lib/try-catch";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
@@ -100,12 +101,7 @@ export function LoginForm() {
       }
 
       // Clean up query params before redirecting
-      const redirectUrl = redirect
-        ? redirect // if redirect query exists then redirect to it
-        : isNewUser
-          ? "/?isNewUser=true" // new user fallback
-          : "/"; // normal fallback
-
+      const redirectUrl = getSafeRedirectUrl(redirect, isNewUser ? "/?isNewUser=true" : "/")
       router.push(redirectUrl);
 
     } catch (error) {

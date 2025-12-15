@@ -1,3 +1,6 @@
+export type RedirectParam = string | null | undefined;
+
+
 export interface CreateTaskSuccessResult {
   success: true;
   task: {

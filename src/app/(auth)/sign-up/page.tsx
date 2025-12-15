@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import { SignUpForm } from "@/components/auth/signup-form";
 import { AuthSlider } from "@/components/auth/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import Loader from "@/components/ui/loader";
 
 export default function SignupPage() {
   return (
@@ -23,7 +25,9 @@ export default function SignupPage() {
               </div>
             </Alert> */}
 
-            <SignUpForm />
+            <Suspense fallback={<Loader className="h-8 w-8 animate-spin" />}>
+              <SignUpForm />
+            </Suspense>
           </div>
         </ScrollArea>
       </main>

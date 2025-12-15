@@ -126,7 +126,11 @@ export function SignUpForm() {
       toast.success("Your account has been created successfully!");
 
       // Redirect to the sign-in page with isNewUser flag
-      router.push(`/sign-in?isNewUser=true${redirect ? `&redirect=${redirect}` : ""}`);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("isNewUser", "true");
+
+      router.push(`/sign-in?${params.toString()}`);
+
     },
     onError: (error: Error) => {
       toast.error(error.message);

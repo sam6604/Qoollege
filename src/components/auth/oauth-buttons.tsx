@@ -4,6 +4,7 @@ import AppleIcon from "@/components/icons/apple";
 import { authClient } from "@/lib/auth-client";
 import toast from "react-hot-toast";
 import { useSearchParams } from "next/navigation";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 export default function OAuthButtons() {
   const searchParams = useSearchParams();
@@ -13,7 +14,7 @@ export default function OAuthButtons() {
     try {
       await authClient.signIn.social({
         provider: "google",
-        callbackURL: redirect ? redirect : "/", // Redirect to dashboard after successful login
+        callbackURL: getSafeRedirectUrl(redirect, "/"), // Redirect to dashboard after successful login
       });
     } catch (error) {
       console.error("Google login error:", error);
