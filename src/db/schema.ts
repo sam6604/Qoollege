@@ -265,12 +265,12 @@ export const comments = pgTable(
       columns: [table.authorId],
       foreignColumns: [user.id],
       name: "comments_author_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.taskId],
       foreignColumns: [tasks.id],
       name: "comments_task_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -296,12 +296,12 @@ export const universityComments = pgTable(
       columns: [table.authorId],
       foreignColumns: [user.id],
       name: "university_comments_author_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "university_comments_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -334,7 +334,7 @@ export const universityCommentMentions = pgTable(
       columns: [table.mentionedUserId],
       foreignColumns: [user.id],
       name: "ucm_mentioned_user_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -416,7 +416,7 @@ export const piqs = pgTable(
       columns: [table.createdBy],
       foreignColumns: [user.id],
       name: "piqs_created_by_fkey",
-    }),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.programId],
       foreignColumns: [programs.id],
@@ -426,7 +426,7 @@ export const piqs = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "piqs_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -483,7 +483,7 @@ export const pricingRules = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "pricing_rules_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
     unique("uq_university_designation").on(
       table.universityId,
       table.designation
@@ -569,7 +569,7 @@ export const piqSubmissions = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "piq_submissions_user_id_fkey",
-    }),
+    }).onDelete("cascade"),
     check(
       "ck_piq_submission_status",
       sql`(generation_status)::text = ANY (ARRAY[('processing'::character varying)::text, ('complete'::character varying)::text, ('error'::character varying)::text])`
@@ -617,7 +617,7 @@ export const recommendeduniversity = pgTable(
       columns: [table.recommendationId],
       foreignColumns: [recommendation.id],
       name: "recommendeduniversity_recommendation_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -686,7 +686,7 @@ export const questions = pgTable(
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "questions_user_id_fkey",
-    }),
+    }).onDelete("set null"),
   ]
 );
 
@@ -729,7 +729,7 @@ export const tasks = pgTable(
     description: varchar(),
     typeId: uuid("type_id").notNull(),
     status: varchar({ length: 50 }).notNull(),
-    assignedBy: uuid("assigned_by").notNull(),
+    assignedBy: uuid("assigned_by"),
     assignedTo: uuid("assigned_to"),
     universityId: uuid("university_id"),
     dueDate: timestamp("due_date", { mode: "string" }),
@@ -766,12 +766,12 @@ export const tasks = pgTable(
       columns: [table.assignedBy],
       foreignColumns: [user.id],
       name: "tasks_assigned_by_fkey",
-    }),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.assignedTo],
       foreignColumns: [user.id],
       name: "tasks_assigned_to_fkey",
-    }),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.typeId],
       foreignColumns: [taskTypes.id],
@@ -781,7 +781,7 @@ export const tasks = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "tasks_university_id_fkey",
-    }),
+    }).onDelete("set null"),
   ]
 );
 
@@ -812,7 +812,7 @@ export const tests = pgTable(
     config: json(),
     visibility: testvisibility().notNull(),
     id: uuid().primaryKey().notNull(),
-    createdBy: uuid("created_by").notNull(),
+    createdBy: uuid("created_by"),
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
     deletedAt: timestamp("deleted_at", { mode: "string" }),
@@ -822,7 +822,7 @@ export const tests = pgTable(
       columns: [table.createdBy],
       foreignColumns: [user.id],
       name: "tests_created_by_fkey",
-    }),
+    }).onDelete("set null"),
   ]
 );
 
@@ -946,7 +946,7 @@ export const universities = pgTable(
     cgpaPerc25: doublePrecision("cgpa_perc25"),
     cgpaPerc50: doublePrecision("cgpa_perc50"),
     cgpaPerc75: doublePrecision("cgpa_perc75"),
-    createdBy: uuid("created_by").notNull(),
+    createdBy: uuid("created_by"),
     updatedBy: uuid("updated_by"),
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }),
@@ -980,22 +980,22 @@ export const universities = pgTable(
       columns: [table.approvedBy],
       foreignColumns: [user.id],
       name: "universities_approved_by_fkey",
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.assignedTo],
       foreignColumns: [user.id],
       name: "universities_assigned_to_fkey",
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.createdBy],
       foreignColumns: [user.id],
       name: "universities_created_by_fkey",
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     foreignKey({
       columns: [table.updatedBy],
       foreignColumns: [user.id],
       name: "universities_updated_by_fkey",
-    }).onDelete("cascade"),
+    }).onDelete("set null"),
     unique("universities_s_card_id_key").on(table.sCardId),
   ]
 );
@@ -1070,12 +1070,12 @@ export const testQuestions = pgTable(
       columns: [table.questionId],
       foreignColumns: [questions.id],
       name: "test_questions_question_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.testId],
       foreignColumns: [tests.id],
       name: "test_questions_test_id_fkey",
-    }),
+    }).onDelete("cascade"),
     primaryKey({
       columns: [table.testId, table.questionId],
       name: "test_questions_pkey",
@@ -1095,12 +1095,12 @@ export const userInterest = pgTable(
       columns: [table.interestId],
       foreignColumns: [interest.id],
       name: "user_interest_interest_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "user_interest_user_id_fkey",
-    }),
+    }).onDelete("cascade"),
     index("ix_user_interest_user_id").using(
       "btree",
       table.userId.asc().nullsLast().op("uuid_ops")
@@ -1134,12 +1134,12 @@ export const userTests = pgTable(
       columns: [table.testId],
       foreignColumns: [tests.id],
       name: "user_tests_test_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "user_tests_user_id_fkey",
-    }),
+    }).onDelete("cascade"),
     primaryKey({
       columns: [table.userId, table.testId],
       name: "user_tests_pkey",
@@ -1166,17 +1166,17 @@ export const testResponses = pgTable(
       columns: [table.questionId],
       foreignColumns: [questions.id],
       name: "test_responses_question_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.testId],
       foreignColumns: [tests.id],
       name: "test_responses_test_id_fkey",
-    }),
+    }).onDelete("cascade"),
     foreignKey({
       columns: [table.userId],
       foreignColumns: [user.id],
       name: "test_responses_user_id_fkey",
-    }),
+    }).onDelete("cascade"),
     primaryKey({
       columns: [table.userId, table.testId, table.questionId],
       name: "test_responses_pkey",
