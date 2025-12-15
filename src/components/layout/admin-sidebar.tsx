@@ -127,7 +127,7 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
           </SidebarGroupContent>
         </SidebarGroup>
 
-        {/* <SidebarGroup>
+        <SidebarGroup>
           <SidebarGroupLabel className="uppercase">
             Counsellor Settings
           </SidebarGroupLabel>
@@ -144,7 +144,7 @@ export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
               ))}
             </SidebarMenu>
           </SidebarGroupContent>
-        </SidebarGroup> */}
+        </SidebarGroup>
 
         {/* Admin Management - Superuser only */}
         {isSuperuser && (

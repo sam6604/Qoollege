@@ -118,7 +118,6 @@ async function saveErrorRecommendation(
 
 async function handler(request: NextRequest) {
   try {
-    console.log("Received recommendation generation request from QStash");
 
     // Get userId from request body (sent by QStash)
     const body: RequestBody = await request.json().catch(() => ({}));
@@ -320,8 +319,12 @@ async function handler(request: NextRequest) {
       act: education.act || undefined,
     };
 
+    // Extract user gender
+    const userGender = user.gender || null;
+
     console.log("Generating recommendations for user:", userId);
     console.log("Academic data:", academicData);
+    console.log("User gender:", userGender);
     console.log("Preferences:", {
       majors: preferences.academics?.major,
       states: preferences.geography?.state,
@@ -340,7 +343,8 @@ async function handler(request: NextRequest) {
         preferences,
         academicData,
         extracurriculars,
-        recommendationId
+        recommendationId,
+        userGender
       );
     } catch (error) {
       console.error("Error calling recommendation engine:", error);

@@ -13,6 +13,192 @@ import { randomBytes } from "crypto";
 import { env } from "@/env";
 
 /**
+ * Invite parent account during signup (no session required)
+ * This is called after a student creates their account
+ */
+export async function inviteParentAccount({
+  studentUserId,
+  parentEmail,
+}: {
+  studentUserId: string;
+  parentEmail: string;
+}) {
+  const result = await tryCatch(
+    (async () => {
+      // Get student's info from the database
+      const student = await db.query.user.findFirst({
+        where: eq(schema.user.id, studentUserId),
+        columns: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          email: true,
+        },
+      });
+
+      if (!student) {
+        throw new Error("Student not found");
+      }
+
+      // Check if the parent already exists
+      const existingUser = await db.query.user.findFirst({
+        where: eq(schema.user.email, parentEmail),
+      });
+
+      const studentName =
+        student.firstName && student.lastName
+          ? `${student.firstName} ${student.lastName}`
+          : student.email;
+
+      const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
+
+      // If parent exists, grant access immediately
+      if (existingUser) {
+        // Check if access already exists
+        const existingAccess = await db.query.linkedAccountAccess.findFirst({
+          where: and(
+            eq(schema.linkedAccountAccess.linkedUserId, existingUser.id),
+            eq(schema.linkedAccountAccess.studentUserId, student.id)
+          ),
+        });
+
+        if (existingAccess) {
+          // Access already exists, skip
+          return {
+            success: true,
+            message: "Parent already has access to student account",
+          };
+        }
+
+        // Create access directly
+        await db.insert(schema.linkedAccountAccess).values({
+          id: crypto.randomUUID(),
+          linkedUserId: existingUser.id,
+          studentUserId: student.id,
+          createdAt: new Date().toISOString(),
+        });
+
+        // Assign LINKED role if they don't have it
+        const existingRole = await db.query.userRoles.findFirst({
+          where: and(
+            eq(schema.userRoles.userId, existingUser.id),
+            eq(schema.userRoles.role, "LINKED")
+          ),
+        });
+
+        if (!existingRole) {
+          await db.insert(schema.userRoles).values({
+            id: crypto.randomUUID(),
+            userId: existingUser.id,
+            role: "LINKED",
+          });
+        }
+
+        // Generate secure token for invitation record
+        const token = randomBytes(32).toString("hex");
+        const expiresAt = new Date();
+        expiresAt.setDate(expiresAt.getDate() + 7);
+
+        // Create invitation record with ACCEPTED status
+        await db.insert(schema.linkedAccountInvitations).values({
+          id: crypto.randomUUID(),
+          inviterId: student.id,
+          inviteeEmail: parentEmail,
+          inviteeName: "Parent",
+          token,
+          status: "ACCEPTED",
+          expiresAt: expiresAt.toISOString(),
+          acceptedAt: new Date().toISOString(),
+          createdAt: new Date().toISOString(),
+        });
+
+        // Send login-based invitation email
+        const loginLink = `${baseUrl}/sign-in?from=invitation&inviter=${encodeURIComponent(studentName)}`;
+
+        await sendEmail({
+          to: parentEmail,
+          subject: `${studentName} invited you to view their college application progress`,
+          template: LinkedAccountLoginInvitationEmail({
+            inviterName: studentName,
+            inviteeName: "Parent",
+            loginLink,
+          }),
+        });
+
+        return {
+          success: true,
+          message:
+            "Access granted successfully. Parent will receive a login notification.",
+        };
+      }
+
+      // For new users, create a pending invitation
+      // Check if invitation already exists and is pending
+      const existingInvitation =
+        await db.query.linkedAccountInvitations.findFirst({
+          where: and(
+            eq(schema.linkedAccountInvitations.inviterId, student.id),
+            eq(schema.linkedAccountInvitations.inviteeEmail, parentEmail),
+            eq(schema.linkedAccountInvitations.status, "PENDING")
+          ),
+        });
+
+      if (existingInvitation) {
+        // Invitation already exists, skip
+        return {
+          success: true,
+          message: "Invitation already sent to parent",
+        };
+      }
+
+      // Generate secure token
+      const token = randomBytes(32).toString("hex");
+
+      // Set expiration to 7 days from now
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 7);
+
+      // Create invitation
+      await db.insert(schema.linkedAccountInvitations).values({
+        id: crypto.randomUUID(),
+        inviterId: student.id,
+        inviteeEmail: parentEmail,
+        inviteeName: "Parent",
+        token,
+        status: "PENDING",
+        expiresAt: expiresAt.toISOString(),
+        createdAt: new Date().toISOString(),
+      });
+
+      // Generate invitation link
+      const invitationLink = `${baseUrl}/sign-up/invited?token=${token}`;
+
+      // Send invitation email
+      await sendEmail({
+        to: parentEmail,
+        subject: `${studentName} invited you to access their Qoollege account`,
+        template: LinkedAccountInvitationEmail({
+          inviterName: studentName,
+          inviteeName: "Parent",
+          invitationLink,
+        }),
+      });
+
+      return {
+        success: true,
+        message: "Parent invitation sent successfully",
+      };
+    })()
+  );
+
+  if (result.error) {
+    return { success: false, error: result.error.message };
+  }
+
+  return result.data;
+}
+
+/**
  * Invite a linked account (parent/guardian) to access the student's data
  */
 export async function inviteLinkedAccount({
@@ -386,6 +572,7 @@ export async function getLinkedAccounts() {
           return {
             id: access.id,
             linkedUserId: access.linkedUserId,
+            linkageType: access.linkageType,
             name:
               linkedUser?.firstName && linkedUser?.lastName
                 ? `${linkedUser.firstName} ${linkedUser.lastName}`
@@ -487,6 +674,7 @@ export async function getAccessibleStudents() {
   if (result.error) {
     return { success: false, error: result.error.message };
   }
+
 
   return result.data;
 }

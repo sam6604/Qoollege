@@ -27,9 +27,9 @@ export default async function RootLayout({
   params,
 }: {
   children: React.ReactNode;
-  params: {
-    login: string;
-  };
+  params: Promise<{
+    login?: string;
+  }>;
 }) {
   const { login } = await params;
   const headersList = await headers();

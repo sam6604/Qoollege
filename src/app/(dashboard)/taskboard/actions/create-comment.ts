@@ -3,7 +3,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { randomUUID } from "crypto";
@@ -42,18 +42,6 @@ export async function createComment(
         throw new Error("Unauthorized - Please sign in again");
       }
 
-      // Check if user has LINKED role - linked users cannot create comments
-      const userRoles = await db.query.userRoles.findMany({
-        where: eq(schema.userRoles.userId, session.user.id),
-      });
-
-      const roles = userRoles.map((role) => role.role);
-      if (roles.includes("LINKED")) {
-        throw new Error(
-          "Linked accounts have read-only access and cannot add comments"
-        );
-      }
-
       // Validate required fields
       if (!data.content?.trim()) {
         throw new Error("Comment content is required");
@@ -63,7 +51,7 @@ export async function createComment(
         throw new Error("Task ID is required");
       }
 
-      // Verify the task exists and user has access to it
+      // Verify the task exists
       const task = await db
         .select()
         .from(schema.tasks)
@@ -74,12 +62,47 @@ export async function createComment(
         throw new Error("Task not found");
       }
 
-      // Check if user has access to this task (assigned to them or created by them)
-      if (
-        task[0].assignedTo !== session.user.id &&
-        task[0].assignedBy !== session.user.id
-      ) {
-        throw new Error("Not authorized to comment on this task");
+      // Check if user has LINKED role
+      const userRoles = await db.query.userRoles.findMany({
+        where: eq(schema.userRoles.userId, session.user.id),
+      });
+
+      const roles = userRoles.map((role) => role.role);
+      const isLinkedUser = roles.includes("LINKED");
+
+      // If user is LINKED, check if they have COUNSELOR access to the task's owner
+      if (isLinkedUser) {
+        const taskOwnerId = task[0].assignedTo;
+        
+        if (!taskOwnerId) {
+          throw new Error("Task has no assigned owner");
+        }
+        
+        // Check if LINKED user has COUNSELOR access to the task's owner
+        const linkedAccess = await db.query.linkedAccountAccess.findFirst({
+          where: and(
+            eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+            eq(schema.linkedAccountAccess.studentUserId, taskOwnerId)
+          ),
+        });
+        
+        if (!linkedAccess) {
+          throw new Error("You do not have access to this student's tasks");
+        }
+        
+        if (linkedAccess.linkageType !== "COUNSELOR") {
+          throw new Error(
+            "Only counselors can add comments on linked students' tasks"
+          );
+        }
+      } else {
+        // Non-linked users: Check if user has access to this task (assigned to them or created by them)
+        if (
+          task[0].assignedTo !== session.user.id &&
+          task[0].assignedBy !== session.user.id
+        ) {
+          throw new Error("Not authorized to comment on this task");
+        }
       }
 
       // Create the comment

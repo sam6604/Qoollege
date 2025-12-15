@@ -1,5 +1,17 @@
 import { z } from "zod";
 
+// Helper function to calculate age from date of birth
+export const calculateAge = (dateOfBirth: Date): number => {
+  const today = new Date();
+  const birthDate = new Date(dateOfBirth);
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const m = today.getMonth() - birthDate.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age;
+};
+
 export const baseSchema = z
   .object({
     email: z.string().email("Invalid email address"),
@@ -18,6 +30,7 @@ export const baseSchema = z
       .regex(/[0-9]/, "Password must contain at least one number"),
     confirmPassword: z.string(),
     acceptTerms: z.boolean(),
+    parentEmail: z.string().optional(),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords don't match",
@@ -30,11 +43,52 @@ export const baseSchema = z
   .refine((data) => data.dateOfBirth !== null, {
     message: "Date of birth is required",
     path: ["dateOfBirth"],
-  });
+  })
+  .refine(
+    (data) => {
+      // If under 18, parent email is required
+      if (data.dateOfBirth) {
+        const age = calculateAge(data.dateOfBirth);
+        if (age < 18 && !data.parentEmail) {
+          return false;
+        }
+      }
+      return true;
+    },
+    {
+      message: "Parent's email is required for users under 18",
+      path: ["parentEmail"],
+    }
+  )
+  .refine(
+    (data) => {
+      // If parent email provided, validate format
+      if (data.parentEmail && data.parentEmail.trim()) {
+        return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(data.parentEmail);
+      }
+      return true;
+    },
+    {
+      message: "Please enter a valid parent email address",
+      path: ["parentEmail"],
+    }
+  )
+  .refine(
+    (data) => {
+      // Parent email can't be same as user email
+      if (data.parentEmail && data.parentEmail.trim() && data.email) {
+        return data.parentEmail.toLowerCase().trim() !== data.email.toLowerCase().trim();
+      }
+      return true;
+    },
+    {
+      message: "Parent's email cannot be the same as your email",
+      path: ["parentEmail"],
+    }
+  );
 
 // Type for the form data
 export type FormData = z.infer<typeof baseSchema> & {
-  parentEmail?: string;
   state?: string;
 };
 

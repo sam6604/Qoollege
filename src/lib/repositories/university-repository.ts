@@ -30,6 +30,8 @@ export class UniversityRepository {
       const hasStates = preferredStates.length > 0;
       const hasAthletics = criteria.athletics_list.length > 0;
       const hasExtracurriculars = criteria.extracurriculars_list.length > 0;
+      const hasUserGender = criteria.user_gender && (criteria.user_gender === "MALE" || criteria.user_gender === "FEMALE");
+      const genderParam = hasUserGender ? criteria.user_gender : 'UNISEX';
 
       // Build the SQL query with all the matching logic
       const results = await db.execute(sql`
@@ -71,6 +73,12 @@ export class UniversityRepository {
             WHEN ${criteria.cip_pattern} = '' THEN TRUE
             ELSE (CAST(p.cip_code AS TEXT) SIMILAR TO ${criteria.cip_pattern})
           END) AS major_match,
+          -- Gender match
+          (CASE
+            WHEN ${genderParam} = 'UNISEX' THEN TRUE
+            ELSE (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${genderParam}::gender_allowed)
+          END) AS gender_match,
+
           -- School size match
           (CASE
             WHEN ${criteria.campus_size_param} = '' THEN TRUE
@@ -103,6 +111,11 @@ export class UniversityRepository {
                   SELECT 1 FROM athletics a2
                   WHERE a2.university_id = u.id
                   AND a2.title = ANY(ARRAY[${sql.join(criteria.athletics_list.map(s => sql`${s}`), sql`, `)}])
+                  AND (
+                    LOWER(a2.gender) = 'coed' 
+                    OR ${genderParam} = 'UNISEX' 
+                    OR UPPER(a2.gender) = UPPER(${genderParam}::text)
+                  )
                 )`
               : sql`TRUE`
           } AS athletics_match,
@@ -123,6 +136,11 @@ export class UniversityRepository {
         JOIN programs p ON u.id = p.university_id
         WHERE p.cip_code IS NOT NULL
           AND u.status = 'PUBLISHED'
+          ${
+            hasUserGender
+              ? sql`AND (u.gender_allowed = 'UNISEX' OR u.gender_allowed = ${genderParam}::gender_allowed)`
+              : sql``
+          }
       `);
 
       // Add school_type_match as false to match Python behavior
@@ -134,7 +152,6 @@ export class UniversityRepository {
 
       return universities;
     } catch (error) {
-      console.error("Error finding matching universities:", error);
       throw new Error("Failed to find matching universities");
     }
   }
@@ -201,7 +218,6 @@ export class UniversityRepository {
 
       return programsMap;
     } catch (error) {
-      console.error("Error fetching programs for universities:", error);
       return new Map();
     }
   }
@@ -209,15 +225,31 @@ export class UniversityRepository {
   /**
    * Get athletics for multiple universities in a single query (batch operation)
    * Returns formatted athletics grouped by sport with gender and division info
+   * @param universityIds - Array of university IDs to fetch athletics for
+   * @param userGender - Optional user gender (MALE, FEMALE, or null) to filter athletics
    */
   async getAthleticsForUniversities(
-    universityIds: string[]
+    universityIds: string[],
+    userGender?: string | null
   ): Promise<Map<string, string[]>> {
     if (universityIds.length === 0) {
       return new Map();
     }
 
     try {
+      // Build gender filter condition
+      const genderConditions = [];
+      if (userGender) {
+        // Normalize userGender for case-insensitive comparison
+        // userGender can be in any case (MALE, Male, male, etc.)
+        const normalizedUserGender = userGender.toUpperCase();
+        // If user gender is specified, show Coed + matching gender (case-insensitive)
+        genderConditions.push(
+          sql`(LOWER(${schema.athletics.gender}) = 'coed' OR UPPER(${schema.athletics.gender}) = UPPER(${normalizedUserGender}))`
+        );
+      }
+      // If userGender is null/undefined, no filter (show all athletics)
+
       const results = await db
         .select({
           university_id: schema.athletics.universityId,
@@ -226,7 +258,12 @@ export class UniversityRepository {
           division: schema.athletics.division,
         })
         .from(schema.athletics)
-        .where(inArray(schema.athletics.universityId, universityIds));
+        .where(
+          and(
+            inArray(schema.athletics.universityId, universityIds),
+            ...(genderConditions.length > 0 ? genderConditions : [])
+          )
+        );
 
       // Helper function to format athletics
       const formatAthletics = (
@@ -250,16 +287,21 @@ export class UniversityRepository {
         // Format the grouped data
         const formatted: string[] = [];
         for (const [title, { genders, divisions }] of grouped.entries()) {
+          // Normalize genders for case-insensitive comparison
+          const normalizedGenders = new Set(
+            Array.from(genders).map(g => g.toLowerCase())
+          );
+          
           // Determine gender suffix
           let genderStr = "";
-          if (genders.has("Male") && genders.has("Female")) {
+          if (normalizedGenders.has("male") && normalizedGenders.has("female")) {
             genderStr = " (M&F)";
-          } else if (genders.has("Male")) {
+          } else if (normalizedGenders.has("male")) {
             genderStr = " (M)";
-          } else if (genders.has("Female")) {
+          } else if (normalizedGenders.has("female")) {
             genderStr = " (F)";
-          } else if (genders.has("Co-ed")) {
-            genderStr = " (Co-ed)";
+          } else if (normalizedGenders.has("coed")) {
+            genderStr = " (Coed)";
           }
 
           // Get the first division (should be consistent for same sport)
@@ -303,7 +345,6 @@ export class UniversityRepository {
 
       return finalMap;
     } catch (error) {
-      console.error("Error fetching athletics for universities:", error);
       return new Map();
     }
   }
@@ -340,7 +381,6 @@ export class UniversityRepository {
 
       return extracurricularsMap;
     } catch (error) {
-      console.error("Error fetching extracurriculars for universities:", error);
       return new Map();
     }
   }

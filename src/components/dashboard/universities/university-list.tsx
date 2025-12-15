@@ -4,10 +4,14 @@ import { useState, useTransition, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { UniversityCard } from "./university-card";
-import { UniversityFilters } from "./university-filters";
+import { UniversityFilters, SCORE_LIMITS } from "./university-filters";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { SlidersHorizontal, Loader2, Search, Star } from "lucide-react";
+import {
+  hasActiveFilters as checkActiveFilters,
+  isDefaultValue,
+} from "@/lib/utils/filter-utils";
 import { useRouter, usePathname } from "next/navigation";
 import type {
   UniversityFilterResult,
@@ -70,16 +74,18 @@ export default function UniversityListWithComparison({
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
 
   // Search state with debouncing
-  const [searchValue, setSearchValue] = useState(currentFilters.name_search || "");
+  const [searchValue, setSearchValue] = useState(
+    currentFilters.name_search || ""
+  );
   const [isSearching, setIsSearching] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const searchSequenceRef = useRef(0); // Track search sequence to prevent race conditions
   const abortControllerRef = useRef<AbortController | undefined>(undefined);
-  
+
   // Refs for search inputs to restore focus after navigation
   const desktopSearchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
-  
+
   // Track if user is currently typing to avoid restoring focus during typing
   const isTypingRef = useRef(false);
 
@@ -161,26 +167,32 @@ export default function UniversityListWithComparison({
   // Helper function to check if element is actually visible
   const isElementVisible = (element: HTMLInputElement | null): boolean => {
     if (!element) return false;
-    
+
     // Check offsetParent (handles display: none, visibility: hidden, etc.)
     if (element.offsetParent === null) return false;
-    
+
     // Check computed style
     const style = window.getComputedStyle(element);
-    if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+    if (
+      style.display === "none" ||
+      style.visibility === "hidden" ||
+      style.opacity === "0"
+    ) {
       return false;
     }
-    
+
     // Check if element has dimensions using getBoundingClientRect
     const rect = element.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) {
       return false;
     }
-    
+
     // Check if element intersects with viewport (more lenient than full containment)
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-    
+    const viewportHeight =
+      window.innerHeight || document.documentElement.clientHeight;
+    const viewportWidth =
+      window.innerWidth || document.documentElement.clientWidth;
+
     return (
       rect.top < viewportHeight &&
       rect.left < viewportWidth &&
@@ -198,13 +210,17 @@ export default function UniversityListWithComparison({
         // Check which input should be focused based on viewport and visibility
         const desktopInput = desktopSearchInputRef.current;
         const mobileInput = mobileSearchInputRef.current;
-        
+
         // Desktop input: check if it's visible and should receive focus
         if (desktopInput && isElementVisible(desktopInput)) {
           desktopInput.focus();
-        } 
+        }
         // Mobile input: only focus if sheet is open and input is visible
-        else if (mobileInput && isFilterSheetOpen && isElementVisible(mobileInput)) {
+        else if (
+          mobileInput &&
+          isFilterSheetOpen &&
+          isElementVisible(mobileInput)
+        ) {
           mobileInput.focus();
         }
       }, 50);
@@ -221,59 +237,8 @@ export default function UniversityListWithComparison({
 
   // Check if any filters are active (excluding pagination and default values)
   const hasActiveFilters = useMemo(() => {
-    const {
-      min_act_score,
-      max_act_score,
-      min_admission_rate,
-      max_admission_rate,
-      min_sat_score,
-      max_sat_score,
-      min_student_population,
-      max_student_population,
-      min_graduation_rate,
-      max_graduation_rate,
-      min_cgpa_score,
-      max_cgpa_score,
-      ownership_type,
-      state,
-    } = currentFilters;
-
-    // Check if any non-default values are set (excluding search which is handled separately)
-    return !!(
-      searchValue ||
-      (min_act_score !== undefined && min_act_score !== 0) ||
-      (max_act_score !== undefined && max_act_score !== 36) ||
-      (min_admission_rate !== undefined && min_admission_rate !== 0) ||
-      (max_admission_rate !== undefined && max_admission_rate !== 1) ||
-      (min_sat_score !== undefined && min_sat_score !== 400) ||
-      (max_sat_score !== undefined && max_sat_score !== 1600) ||
-      (min_student_population !== undefined && min_student_population !== 0) ||
-      (max_student_population !== undefined &&
-        max_student_population !== 99999) ||
-      (min_graduation_rate !== undefined && min_graduation_rate !== 0) ||
-      (max_graduation_rate !== undefined && max_graduation_rate !== 1) ||
-      (min_cgpa_score !== undefined && min_cgpa_score !== 0) ||
-      (max_cgpa_score !== undefined && max_cgpa_score !== 4) ||
-      ownership_type ||
-      state
-    );
-  }, [
-    searchValue,
-    currentFilters.min_act_score,
-    currentFilters.max_act_score,
-    currentFilters.min_admission_rate,
-    currentFilters.max_admission_rate,
-    currentFilters.min_sat_score,
-    currentFilters.max_sat_score,
-    currentFilters.min_student_population,
-    currentFilters.max_student_population,
-    currentFilters.min_graduation_rate,
-    currentFilters.max_graduation_rate,
-    currentFilters.min_cgpa_score,
-    currentFilters.max_cgpa_score,
-    currentFilters.ownership_type,
-    currentFilters.state,
-  ]);
+    return checkActiveFilters(currentFilters, searchValue);
+  }, [currentFilters, searchValue]);
 
   // Check if saved_only filter is active
   const isSavedOnlyActive = currentFilters.saved_only === true;
@@ -336,23 +301,8 @@ export default function UniversityListWithComparison({
         if (key === "limit" || key === "userId") return; // Skip limit and userId parameters
 
         if (value !== undefined && value !== null && value !== "") {
-          // Skip default values to keep URL clean
-          const shouldSkip =
-            (key === "min_act_score" && value === 0) ||
-            (key === "max_act_score" && value === 36) ||
-            (key === "min_admission_rate" && value === 0) ||
-            (key === "max_admission_rate" && value === 1) ||
-            (key === "min_sat_score" && value === 400) ||
-            (key === "max_sat_score" && value === 1600) ||
-            (key === "min_student_population" && value === 0) ||
-            (key === "max_student_population" && value === 99999) ||
-            (key === "min_graduation_rate" && value === 0) ||
-            (key === "max_graduation_rate" && value === 1) ||
-            (key === "min_cgpa_score" && value === 0) ||
-            (key === "max_cgpa_score" && value === 4) ||
-            (key === "saved_only" && value === false);
-
-          if (!shouldSkip) {
+          // Use utility function to check if value is default
+          if (!isDefaultValue(key, value)) {
             searchParams.append(key, value.toString());
           }
         }
@@ -535,18 +485,11 @@ export default function UniversityListWithComparison({
               <div className="flex items-center gap-2 flex-wrap">
                 <h2 className="text-lg sm:text-xl font-medium flex items-center">
                   <span className="whitespace-nowrap">College List</span>
-                  <Badge variant="secondary" className="ml-2 font-normal">
-                    {hasActiveFilters || isSavedOnlyActive ? (
-                      <>
-                        {universities.length} of {pagination.totalCount} results
-                      </>
-                    ) : (
-                      <>
-                        {universities.length} of {pagination.totalCount}{" "}
-                        colleges
-                      </>
-                    )}
-                  </Badge>
+                  {(hasActiveFilters || isSavedOnlyActive) && (
+                    <Badge variant="secondary" className="ml-2 font-normal">
+                      {universities.length} of {pagination.totalCount} results
+                    </Badge>
+                  )}
                 </h2>
                 <Button
                   variant={isSavedOnlyActive ? "default" : "outline"}
@@ -719,7 +662,10 @@ export default function UniversityListWithComparison({
               </Button>
             </div>
           </SheetTrigger>
-          <SheetContent side="right" className="w-full sm:w-[400px] p-0 flex flex-col">
+          <SheetContent
+            side="right"
+            className="w-full sm:w-[400px] p-0 flex flex-col"
+          >
             {/* Search Bar */}
             <div className="p-4 pb-3 border-b border-border/60">
               <div className="relative">

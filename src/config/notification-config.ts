@@ -1,0 +1,27 @@
+export const NOTIFICATION_CONFIG = {
+  CRON: {
+    REMINDER_DAYS_BEFORE_DUE: 3,
+    MAX_REMINDER_NOTIFICATIONS: 3,
+    TASK_BATCH_SIZE: 100,
+  },
+
+  EMAIL: {
+    BATCH_SIZE: 10,
+    BATCH_DELAY_MS: 1000,
+    MAX_RETRIES: 3,
+    RETRY_BACKOFF_MS: 1000,
+  },
+
+  PAGINATION: {
+    DEFAULT_LIMIT: 20,
+    MAX_LIMIT: 100,
+  },
+
+  VALIDATION: {
+    MAX_TITLE_LENGTH: 255,
+    MAX_MESSAGE_LENGTH: 1000,
+    MAX_BULK_USERS: 1000,
+  },
+} as const;
+
+export type NotificationConfig = typeof NOTIFICATION_CONFIG;

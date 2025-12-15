@@ -3,7 +3,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 import { randomUUID } from "crypto";
@@ -73,16 +73,40 @@ export async function createTask(
         throw new Error("Unauthorized - Please sign in again");
       }
 
-      // Check if user has LINKED role - linked users cannot create tasks
+      // Check if user has LINKED role
       const userRoles = await db.query.userRoles.findMany({
         where: eq(schema.userRoles.userId, session.user.id),
       });
 
       const roles = userRoles.map((role) => role.role);
-      if (roles.includes("LINKED")) {
-        throw new Error(
-          "Linked accounts have read-only access and cannot create tasks"
-        );
+      const isLinkedUser = roles.includes("LINKED");
+      
+      // If user is LINKED, check if they have COUNSELOR access to the student
+      if (isLinkedUser) {
+        // LINKED users must specify assigned_to (the student they're creating task for)
+        if (!data.assigned_to) {
+          throw new Error(
+            "Linked accounts must specify which student the task is for"
+          );
+        }
+        
+        // Check if LINKED user has COUNSELOR access to this student
+        const linkedAccess = await db.query.linkedAccountAccess.findFirst({
+          where: and(
+            eq(schema.linkedAccountAccess.linkedUserId, session.user.id),
+            eq(schema.linkedAccountAccess.studentUserId, data.assigned_to)
+          ),
+        });
+        
+        if (!linkedAccess) {
+          throw new Error("You do not have access to this student");
+        }
+        
+        if (linkedAccess.linkageType !== "COUNSELOR") {
+          throw new Error(
+            "Only counselors can create tasks for linked students"
+          );
+        }
       }
 
       // Validate input data using Zod schema

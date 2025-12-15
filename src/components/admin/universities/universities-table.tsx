@@ -35,6 +35,7 @@ import {
   GraduationCap,
   University,
   Tags,
+  Users,
 } from "lucide-react";
 import {
   Popover,
@@ -109,6 +110,11 @@ interface AdminUniversityTableProps<TData, TValue> {
   setAthleticsFilterOpen: (open: boolean) => void;
   handleAthleticsFilterChange: (value: string, checked: boolean) => void;
   clearAthleticsFilters: () => void;
+  genderOptions: StatusOption[];
+  genderFilterOpen: boolean;
+  setGenderFilterOpen: (open: boolean) => void;
+  handleGenderFilterChange: (value: string, checked: boolean) => void;
+  clearGenderFilters: () => void;
   statusOptions: StatusOption[];
   statusFilterOpen: boolean;
   setStatusFilterOpen: (open: boolean) => void;
@@ -146,6 +152,7 @@ export default function AdminUniversityTable<TData, TValue>({
   assigneeOptions,
   statusOptions,
   athleticsOptions,
+  genderOptions,
   programsOptions,
   handleAssigneeFilterChange,
   clearAssigneeFilters,
@@ -155,6 +162,8 @@ export default function AdminUniversityTable<TData, TValue>({
   setStatusFilterOpen,
   setProgramsFilterOpen,
   setAthleticsFilterOpen,
+  genderFilterOpen,
+  setGenderFilterOpen,
   stateFilterOpen,
   setStateFilterOpen,
   groupFilterOpen,
@@ -166,9 +175,11 @@ export default function AdminUniversityTable<TData, TValue>({
   handleStatusFilterChange,
   handleProgramsFilterChange,
   handleAthleticsFilterChange,
+  handleGenderFilterChange,
   clearStatusFilters,
   clearProgramsFilters,
   clearAthleticsFilters,
+  clearGenderFilters,
   clearAllFilters,
   getFilteredStatusOptions,
   getFilteredInternalTagOptions,
@@ -595,6 +606,69 @@ export default function AdminUniversityTable<TData, TValue>({
                       size="sm"
                       className="w-full text-xs h-8"
                       onClick={clearAthleticsFilters}
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                )}
+              </PopoverContent>
+            </Popover>
+
+            <Popover open={genderFilterOpen} onOpenChange={setGenderFilterOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="h-8 gap-1">
+                  <Users className="h-3.5 w-3.5" />
+                  {genderOptions.find((opt) => opt.checked)?.label || "Gender"}
+                  {genderOptions.filter((opt) => opt.checked).length > 0 && (
+                    <span className="ml-1 rounded-full bg-primary w-5 h-5 text-[10px] flex items-center justify-center text-primary-foreground">
+                      ✓
+                    </span>
+                  )}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 p-0" align="start">
+                <div className="max-h-[200px] overflow-auto">
+                  <RadioGroup
+                    value={
+                      genderOptions.find((option) => option.checked)?.value ||
+                      ""
+                    }
+                    onValueChange={(value) => {
+                      genderOptions.forEach((option) =>
+                        handleGenderFilterChange(
+                          option.value,
+                          option.value === value
+                        )
+                      );
+                    }}
+                    className="max-h-[200px] overflow-auto p-2 space-y-2"
+                  >
+                    {genderOptions.map((option) => (
+                      <div
+                        key={option.value}
+                        className="flex items-center space-x-2"
+                      >
+                        <RadioGroupItem
+                          value={option.value}
+                          id={`gender-${option.value}`}
+                        />
+                        <label
+                          htmlFor={`gender-${option.value}`}
+                          className="text-sm cursor-pointer"
+                        >
+                          {option.label}
+                        </label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                </div>
+                {genderOptions.filter((opt) => opt.checked).length > 0 && (
+                  <div className="p-2 border-t">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full text-xs h-8"
+                      onClick={clearGenderFilters}
                     >
                       Clear filters
                     </Button>
