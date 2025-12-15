@@ -1,4 +1,4 @@
-import {RedirectParam} from "@/app/(dashboard)/taskboard/types";
+import {RedirectParam} from "@/types/redirect";
 export const getSafeRedirectUrl = (
     redirect: RedirectParam,
     fallback = "/"

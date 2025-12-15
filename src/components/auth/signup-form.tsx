@@ -30,6 +30,7 @@ import toast from "react-hot-toast";
 import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
 import { handlePostSignup } from "@/lib/actions/post-signup";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 const passwordRequirements = [
   { label: "At least 8 characters", test: (val: string) => val.length >= 8 },
@@ -126,11 +127,10 @@ export function SignUpForm() {
       toast.success("Your account has been created successfully!");
 
       // Redirect to the sign-in page with isNewUser flag
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("isNewUser", "true");
-
+      const redirectUrl = getSafeRedirectUrl(redirect);
+      const params = new URLSearchParams({ isNewUser: "true" });
+      if (redirect) params.set("redirect", redirect);
       router.push(`/sign-in?${params.toString()}`);
-
     },
     onError: (error: Error) => {
       toast.error(error.message);
