@@ -7,6 +7,7 @@ import { CheckCircle, XCircle, Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -87,6 +88,8 @@ const signUpApi = async (
 };
 
 export function SignUpForm() {
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
@@ -123,7 +126,7 @@ export function SignUpForm() {
       toast.success("Your account has been created successfully!");
 
       // Redirect to the sign-in page with isNewUser flag
-      router.push("/sign-in?isNewUser=true");
+      router.push(`/sign-in?isNewUser=true${redirect ? `&redirect=${redirect}` : ""}`);
     },
     onError: (error: Error) => {
       toast.error(error.message);

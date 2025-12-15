@@ -37,6 +37,7 @@ export function LoginForm() {
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   // Check if user is coming from an invitation
   const fromInvitation = searchParams.get("from") === "invitation";
@@ -99,8 +100,14 @@ export function LoginForm() {
       }
 
       // Clean up query params before redirecting
-      const redirectUrl = isNewUser ? "/?isNewUser=true" : "/";
+      const redirectUrl = redirect
+        ? redirect // if redirect query exists then redirect to it
+        : isNewUser
+          ? "/?isNewUser=true" // new user fallback
+          : "/"; // normal fallback
+
       router.push(redirectUrl);
+
     } catch (error) {
       console.error("Login error:", error);
       const errorMessage = "An unexpected error occurred. Please try again.";
