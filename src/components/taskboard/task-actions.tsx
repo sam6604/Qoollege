@@ -52,7 +52,12 @@ export function TaskActions({ taskId, isArchived }: TaskActionsProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button size={"icon"} variant={"ghost"} disabled={isLoading}>
+        <Button 
+          size={"icon"} 
+          variant={"ghost"} 
+          disabled={isLoading}
+          data-task-actions
+        >
           {isLoading ? (
             <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
           ) : (
@@ -63,6 +68,7 @@ export function TaskActions({ taskId, isArchived }: TaskActionsProps) {
       <DropdownMenuContent
         className="min-w-32 text-muted-foreground"
         align="start"
+        data-task-actions
       >
         <DropdownMenuItem onSelect={handleArchiveToggle} disabled={isLoading}>
           {isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
