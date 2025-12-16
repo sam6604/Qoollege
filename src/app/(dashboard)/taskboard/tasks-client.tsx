@@ -4,14 +4,9 @@ import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TaskCard } from "./task-card";
 import { Button } from "@/components/ui/button";
-import { Plus, Sparkles, Archive, CheckCircle2 } from "lucide-react";
+import { Plus, Sparkles, Archive } from "lucide-react";
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
-import {
-  Tabs,
-  TabsList,
-  TabsTab,
-} from "@/components/animate-ui/components/base/tabs";
 import { getTaskTypes } from "./actions/get-task-types";
 import { createDefaultTasks } from "./actions/create-default-tasks";
 import type { SimpleTask } from "./actions/get-tasks";
@@ -27,9 +22,11 @@ import {
   KanbanProvider,
 } from "@/components/ui/shadcn-io/kanban";
 import { updateTaskStatus } from "./actions/update-task-status";
+import TaskTabs from "@/components/taskboard/tasks-tabs";
 
 interface TasksClientProps {
   tasksData: SimpleTask[];
+  tasksCount: { active: number; archived: number; all: number };
   currentUserId: string;
   isLinked?: boolean;
   canEdit?: boolean;
@@ -45,6 +42,7 @@ const STATUS_COLUMNS = [
 
 export function TasksClient({
   tasksData,
+  tasksCount,
   currentUserId,
   isLinked = false,
   canEdit = true,
@@ -92,11 +90,11 @@ export function TasksClient({
   // Filter tasks based on archive status
   const filteredTasks = useMemo(() => {
     if (archiveFilter === "active") {
-      // Show only non-archived tasks (for now, all tasks are considered active)
-      return tasks.filter((task) => !(task as any).isArchived);
+      // Show only non-archived tasks
+      return tasks.filter((task) => !task.is_archived);
     } else if (archiveFilter === "archived") {
       // Show only archived tasks
-      return tasks.filter((task) => (task as any).isArchived);
+      return tasks.filter((task) => task.is_archived);
     } else {
       // Show all tasks
       return tasks;
@@ -105,11 +103,11 @@ export function TasksClient({
 
   // Count archived and active tasks
   const archivedCount = useMemo(() => {
-    return tasks.filter((task) => (task as any).isArchived).length;
+    return tasks.filter((task) => task.is_archived).length;
   }, [tasks]);
 
   const activeCount = useMemo(() => {
-    return tasks.filter((task) => !(task as any).isArchived).length;
+    return tasks.filter((task) => !task.is_archived).length;
   }, [tasks]);
 
   // Prepare columns with task counts
@@ -164,21 +162,43 @@ export function TasksClient({
   };
 
   const handleKanbanDataChange = async (newData: typeof kanbanData) => {
-    // Find tasks that changed status
-    const updatedTasks = await Promise.all(
-      newData.map((newTask) => {
-        const oldTask = tasks.find((t) => t.id === newTask.id);
-        if (oldTask && oldTask.status !== newTask.column) {
-          updateTaskStatus(newTask.id, newTask.column);
-        }
-        return {
-          ...newTask,
-          status: newTask.column,
-        };
-      })
-    );
+    // Find the task that changed status
+    const changedTask = newData.find((newTask) => {
+      const oldTask = tasks.find((t) => t.id === newTask.id);
+      return oldTask && oldTask.status !== newTask.column;
+    });
 
+    if (!changedTask) {
+      return; // No status change, just reordering
+    }
+
+    const oldTask = tasks.find((t) => t.id === changedTask.id);
+    if (!oldTask) return;
+
+    const newStatus = changedTask.column;
+
+    // Optimistically update UI
+    const updatedTasks = tasks.map((task) =>
+      task.id === changedTask.id
+        ? { ...task, status: newStatus, updatedAt: new Date().toISOString() }
+        : task
+    );
     setTasks(updatedTasks);
+
+    try {
+      // Update status on server
+      const result = await updateTaskStatus(changedTask.id, newStatus);
+
+      if (result.success) {
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to update task status");
+        setTasks(tasks); // Revert to original state
+      }
+    } catch (error) {
+      toast.error("Failed to update task status");
+      setTasks(tasks); // Revert to original state
+    }
   };
 
   const handleCreateDefaultTasks = async () => {
@@ -259,80 +279,18 @@ export function TasksClient({
         )}
       </div>
 
-      {/* Archive Filter Bar */}
       {tasksData.length > 0 && (
         <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border/50">
-          <Tabs
-            value={archiveFilter}
-            onValueChange={(value: string) =>
-              setArchiveFilter(value as "active" | "archived" | "all")
-            }
-            className="gap-0"
-          >
-            <TabsList className="bg-transparent p-0 gap-2 h-auto">
-              <TabsTab
-                value="active"
-                className="data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5" />
-                Active
-                <span
-                  className={`ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
-                    archiveFilter === "active"
-                      ? "bg-primary/10 text-primary"
-                      : "bg-muted-foreground/10 text-muted-foreground"
-                  }`}
-                >
-                  {activeCount}
-                </span>
-              </TabsTab>
-
-              <TabsTab
-                value="archived"
-                className="data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all"
-              >
-                <Archive className="h-3.5 w-3.5" />
-                Archived
-                <span
-                  className={`ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
-                    archiveFilter === "archived"
-                      ? "bg-primary/10 text-primary"
-                      : "bg-muted-foreground/10 text-muted-foreground"
-                  }`}
-                >
-                  {archivedCount}
-                </span>
-              </TabsTab>
-
-              <TabsTab
-                value="all"
-                className="data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all"
-              >
-                All
-                <span
-                  className={`ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
-                    archiveFilter === "all"
-                      ? "bg-primary/10 text-primary"
-                      : "bg-muted-foreground/10 text-muted-foreground"
-                  }`}
-                >
-                  {tasksData.length}
-                </span>
-              </TabsTab>
-            </TabsList>
-          </Tabs>
-
-          {archiveFilter === "archived" && archivedCount > 0 && (
-            <div className="ml-auto text-xs text-muted-foreground flex items-center gap-1.5">
-              <Archive className="h-3.5 w-3.5" />
-              Viewing archived tasks
-            </div>
-          )}
+          <TaskTabs
+            counts={tasksCount}
+            archiveFilter={archiveFilter}
+            setArchiveFilter={setArchiveFilter}
+          />
         </div>
       )}
 
       {/* Tasks Content */}
-      {filteredTasks.length === 0 && tasksData.length > 0 ? (
+      {tasks.length === 0 && tasksData.length > 0 ? (
         <div className="flex flex-col items-center justify-center py-20 min-h-[400px]">
           <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
             <Archive className="h-8 w-8 text-muted-foreground" />
@@ -351,7 +309,7 @@ export function TasksClient({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setArchiveFilter("active")}
+              onClick={() => setArchiveFilter && setArchiveFilter("active")}
               className="mt-4"
             >
               View Active Tasks

@@ -56,7 +56,10 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
             )}
           </div>
 
-          <TaskActions />
+          <TaskActions
+            taskId={task.id}
+            isArchived={task.is_archived ?? false}
+          />
         </div>
 
         {/* Title */}

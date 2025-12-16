@@ -24,19 +24,13 @@ const updateTaskSchema = z.object({
     .max(1000, "Description must be under 1000 characters")
     .optional()
     .nullable(),
-  type_id: z
-    .string()
-    .uuid("Invalid task type ID format")
-    .optional(),
+  type_id: z.string().uuid("Invalid task type ID format").optional(),
   status: z
     .enum(["pending", "in_progress", "completed", "on_hold"], {
       errorMap: () => ({ message: "Invalid status value" }),
     })
     .optional(),
-  assigned_to: z
-    .string()
-    .uuid("Invalid user ID format")
-    .optional(),
+  assigned_to: z.string().uuid("Invalid user ID format").optional(),
   university_id: z
     .string()
     .uuid("Invalid university ID format")
@@ -90,7 +84,7 @@ export async function updateTask(
 
       // Validate input data using Zod schema
       const validationResult = updateTaskSchema.safeParse(data);
-      
+
       if (!validationResult.success) {
         const errors = validationResult.error.errors
           .map((err) => `${err.path.join(".")}: ${err.message}`)
@@ -127,7 +121,10 @@ export async function updateTask(
       }
 
       // University: if provided, must exist in database
-      if (validatedData.university_id !== undefined && validatedData.university_id !== null) {
+      if (
+        validatedData.university_id !== undefined &&
+        validatedData.university_id !== null
+      ) {
         const university = await db
           .select()
           .from(schema.universities)
@@ -144,13 +141,20 @@ export async function updateTask(
         updatedAt: new Date().toISOString(),
       };
 
-      if (validatedData.title !== undefined) updateData.title = validatedData.title;
-      if (validatedData.description !== undefined) updateData.description = validatedData.description;
-      if (validatedData.type_id !== undefined) updateData.typeId = validatedData.type_id;
-      if (validatedData.status !== undefined) updateData.status = validatedData.status;
-      if (validatedData.assigned_to !== undefined) updateData.assignedTo = validatedData.assigned_to;
-      if (validatedData.university_id !== undefined) updateData.universityId = validatedData.university_id;
-      if (validatedData.due_date !== undefined) updateData.dueDate = validatedData.due_date;
+      if (validatedData.title !== undefined)
+        updateData.title = validatedData.title;
+      if (validatedData.description !== undefined)
+        updateData.description = validatedData.description;
+      if (validatedData.type_id !== undefined)
+        updateData.typeId = validatedData.type_id;
+      if (validatedData.status !== undefined)
+        updateData.status = validatedData.status;
+      if (validatedData.assigned_to !== undefined)
+        updateData.assignedTo = validatedData.assigned_to;
+      if (validatedData.university_id !== undefined)
+        updateData.universityId = validatedData.university_id;
+      if (validatedData.due_date !== undefined)
+        updateData.dueDate = validatedData.due_date;
 
       // update the task
       const updatedTask = await db
@@ -171,8 +175,8 @@ export async function updateTask(
     return { success: false as const, error: result.error.message };
   }
 
-  // Revalidate the taskboard page to show the new task
-  revalidatePath("/taskboard");
+  // Note: Revalidation removed to support optimistic updates in client
+  // Client components will handle UI updates immediately
 
   return result.data;
 }

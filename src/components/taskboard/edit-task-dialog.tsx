@@ -313,17 +313,30 @@ export function EditTaskDialog({
 
     startTransition(async () => {
       try {
+        // Optimistically update the UI through parent callback
+        if (onOptimisticUpdate) {
+          onOptimisticUpdate(task.id, { status: "completed" });
+        }
+
         const result = await updateTaskStatus(task.id, "completed");
 
         if (result.success) {
           toast.success("Task marked as completed!");
           onOpenChange(false);
-          router.refresh();
+          // No router.refresh() needed - optimistic update already applied
         } else {
           toast.error(result.error || "Failed to update task status");
+          // Revert optimistic update on error
+          if (onOptimisticUpdate) {
+            onOptimisticUpdate(task.id, { status: task.status });
+          }
         }
       } catch (error) {
         toast.error("Failed to update task status");
+        // Revert optimistic update on error
+        if (onOptimisticUpdate) {
+          onOptimisticUpdate(task.id, { status: task.status });
+        }
       }
     });
   };

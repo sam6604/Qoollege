@@ -8,17 +8,22 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArchiveIcon, EllipsisIcon, Loader2 } from "lucide-react";
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  EllipsisIcon,
+  Loader2,
+} from "lucide-react";
 import { toggleArchive } from "@/app/(dashboard)/taskboard/actions/toggle-archive";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
 
 interface TaskActionsProps {
   taskId: string;
-  isArchived?: boolean;
+  isArchived: boolean;
 }
 
-export function TaskActions({ taskId, isArchived = false }: TaskActionsProps) {
+export function TaskActions({ taskId, isArchived }: TaskActionsProps) {
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
@@ -60,7 +65,7 @@ export function TaskActions({ taskId, isArchived = false }: TaskActionsProps) {
         align="start"
       >
         <DropdownMenuItem onSelect={handleArchiveToggle} disabled={isLoading}>
-          <ArchiveIcon />
+          {isArchived ? <ArchiveRestoreIcon /> : <ArchiveIcon />}
           {isArchived ? "Unarchive" : "Archive"}
         </DropdownMenuItem>
       </DropdownMenuContent>
