@@ -165,7 +165,10 @@ export const KanbanCards = <T extends KanbanItemProps = KanbanItemProps>({
     <ScrollArea className="overflow-hidden">
       <SortableContext items={items}>
         <div
-          className={cn("flex flex-grow flex-col gap-2 p-2", className)}
+          className={cn(
+            "flex flex-grow flex-col gap-2 p-2 min-h-[200px]",
+            className
+          )}
           {...props}
         >
           {filteredData.map(children)}
@@ -213,7 +216,11 @@ export const KanbanProvider = <
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
 
   const sensors = useSensors(
-    useSensor(MouseSensor),
+    useSensor(MouseSensor, {
+      activationConstraint: {
+        distance: 5,
+      },
+    }),
     useSensor(TouchSensor),
     useSensor(KeyboardSensor)
   );

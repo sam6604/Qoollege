@@ -92,11 +92,11 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
           config: tt.config,
           category: tt.categoryId
             ? {
-              id: tt.categoryId,
-              name: tt.categoryName,
-              description: tt.categoryDescription,
-              config: tt.categoryConfig,
-            }
+                id: tt.categoryId,
+                name: tt.categoryName,
+                description: tt.categoryDescription,
+                config: tt.categoryConfig,
+              }
             : undefined,
         });
       });
