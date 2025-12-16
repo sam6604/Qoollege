@@ -532,9 +532,27 @@ export function TasksClient({
                         <div
                           className="relative cursor-pointer"
                           onMouseDown={(e) => {
+                            // Don't track mouse position if clicking on dropdown menu
+                            const target = e.target as HTMLElement;
+                            if (
+                              target.closest('[role="button"]') ||
+                              target.closest('[role="menu"]')
+                            ) {
+                              return;
+                            }
                             setMouseDownPos({ x: e.clientX, y: e.clientY });
                           }}
                           onMouseUp={(e) => {
+                            // Don't handle click if clicking on dropdown menu
+                            const target = e.target as HTMLElement;
+                            if (
+                              target.closest('[role="button"]') ||
+                              target.closest('[role="menu"]')
+                            ) {
+                              setMouseDownPos(null);
+                              return;
+                            }
+
                             if (mouseDownPos) {
                               const deltaX = Math.abs(
                                 e.clientX - mouseDownPos.x

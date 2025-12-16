@@ -67,7 +67,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
           {task.title}
         </h4>
 
-        {/* DesonClick={(e) => e.stopPropagation()}
+        {/* Description */}
         {task.description && (
           <p className="text-sm text-muted-foreground line-clamp-2">
             {task.description}
