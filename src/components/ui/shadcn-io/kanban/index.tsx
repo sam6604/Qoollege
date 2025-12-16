@@ -166,7 +166,7 @@ export const KanbanCards = <T extends KanbanItemProps = KanbanItemProps>({
       <SortableContext items={items}>
         <div
           className={cn(
-            "flex flex-grow flex-col gap-2 p-2 min-h-[200px]",
+            "flex grow flex-col gap-2 p-2 min-h-[200px]",
             className
           )}
           {...props}

@@ -49,7 +49,7 @@ export function PreviewWrapper({
   return (
     <>
       {/* Top Banner */}
-      <div className="bg-gradient-to-r from-primary/10 via-primary/5 to-primary/10 border-b border-primary/20 mb-6">
+      <div className="bg-linear-to-r from-primary/10 via-primary/5 to-primary/10 border-b border-primary/20 mb-6">
         <div className="container mx-auto px-6 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
