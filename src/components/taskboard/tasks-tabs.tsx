@@ -20,6 +20,18 @@ export default function TaskTabs({
   archiveFilter?: "active" | "archived" | "all";
   setArchiveFilter?: (value: "active" | "archived" | "all") => void;
 }) {
+  const getBadgeClassName = (isSelected: boolean) =>
+    `ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
+      isSelected
+        ? "bg-primary/10 text-primary"
+        : "bg-muted-foreground/10 text-muted-foreground"
+    }`;
+
+  const getTabClassName = (isSelected: boolean) =>
+    `data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all ${
+      isSelected ? "text-primary" : ""
+    }`;
+
   return (
     <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border/50">
       <Tabs
@@ -34,50 +46,32 @@ export default function TaskTabs({
         <TabsList className="bg-transparent p-0 gap-2 h-auto">
           <TabsTab
             value="active"
-            className="data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all"
+            className={getTabClassName(archiveFilter === "active")}
           >
             <CheckCircle2Icon className="h-3.5 w-3.5" />
             Active
-            <span
-              className={`ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
-                archiveFilter === "active"
-                  ? "bg-primary/10 text-primary"
-                  : "bg-muted-foreground/10 text-muted-foreground"
-              }`}
-            >
+            <span className={getBadgeClassName(archiveFilter === "active")}>
               {counts.active}
             </span>
           </TabsTab>
 
           <TabsTab
             value="archived"
-            className="data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all"
+            className={getTabClassName(archiveFilter === "archived")}
           >
             <Archive className="h-3.5 w-3.5" />
             Archived
-            <span
-              className={`ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
-                archiveFilter === "archived"
-                  ? "bg-primary/10 text-primary"
-                  : "bg-muted-foreground/10 text-muted-foreground"
-              }`}
-            >
+            <span className={getBadgeClassName(archiveFilter === "archived")}>
               {counts.archived}
             </span>
           </TabsTab>
 
           <TabsTab
             value="all"
-            className="data-selected:bg-background data-selected:shadow-sm rounded-full px-3 py-1.5 h-auto bg-muted/50 hover:bg-muted transition-all"
+            className={getTabClassName(archiveFilter === "all")}
           >
             All
-            <span
-              className={`ml-0.5 px-1.5 py-0.5 text-xs font-semibold rounded-md transition-colors ${
-                archiveFilter === "all"
-                  ? "bg-primary/10 text-primary"
-                  : "bg-muted-foreground/10 text-muted-foreground"
-              }`}
-            >
+            <span className={getBadgeClassName(archiveFilter === "all")}>
               {counts.all}
             </span>
           </TabsTab>
