@@ -359,11 +359,17 @@ export function EditTaskDialog({
         <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             {taskType && <span className="font-medium">{taskType.name}</span>}
-            {taskType && task.dueDate && <span>•</span>}
+            {taskType && (task.dueDate || task.created_at) && <span>•</span>}
             {task.dueDate && (
               <span className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                {dayjs(task.dueDate).format("MMM D, YYYY")}
+                Due {dayjs(task.dueDate).format("MMM D, YYYY")}
+              </span>
+            )}
+            {task.dueDate && task.created_at && <span>•</span>}
+            {task.created_at && (
+              <span className="flex items-center gap-1">
+                Created {dayjs(task.created_at).format("MMM D, YYYY")}
               </span>
             )}
           </div>
