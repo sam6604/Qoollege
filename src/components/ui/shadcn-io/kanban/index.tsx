@@ -6,6 +6,7 @@ import type {
   DragEndEvent,
   DragOverEvent,
   DragStartEvent,
+  CollisionDetection,
 } from "@dnd-kit/core";
 import {
   closestCenter,
@@ -17,6 +18,9 @@ import {
   useDroppable,
   useSensor,
   useSensors,
+  pointerWithin,
+  rectIntersection,
+  getFirstCollision,
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -25,6 +29,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
   useContext,
+  useEffect,
   useState,
 } from "react";
 import { createPortal } from "react-dom";
@@ -161,10 +166,15 @@ export const KanbanCards = <T extends KanbanItemProps = KanbanItemProps>({
   const filteredData = data.filter((item) => item.column === props.id);
   const items = filteredData.map((item) => item.id);
 
+  const { setNodeRef } = useDroppable({
+    id: `droppable-${props.id}`,
+  });
+
   return (
     <ScrollArea className="overflow-hidden">
       <SortableContext items={items}>
         <div
+          ref={setNodeRef}
           className={cn(
             "flex grow flex-col gap-2 p-2 min-h-[200px]",
             className
@@ -214,6 +224,31 @@ export const KanbanProvider = <
   ...props
 }: KanbanProviderProps<T, C>) => {
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Custom collision detection that prioritizes droppable containers (columns)
+  const collisionDetectionStrategy: CollisionDetection = (args) => {
+    // First, check for pointer-based collisions with droppable zones
+    const pointerCollisions = pointerWithin(args);
+
+    if (pointerCollisions.length > 0) {
+      return pointerCollisions;
+    }
+
+    // Fall back to rectangle intersection for better empty column detection
+    const intersectionCollisions = rectIntersection(args);
+
+    if (intersectionCollisions.length > 0) {
+      return intersectionCollisions;
+    }
+
+    // Finally, use closest center as last resort
+    return closestCenter(args);
+  };
 
   const sensors = useSensors(
     useSensor(MouseSensor, {
@@ -234,6 +269,16 @@ export const KanbanProvider = <
   };
 
   const handleDragOver = (event: DragOverEvent) => {
+    // Only call the optional onDragOver callback, don't update data during drag
+    // Data updates should happen only on dragEnd to prevent infinite loops
+    onDragOver?.(event);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveCardId(null);
+
+    onDragEnd?.(event);
+
     const { active, over } = event;
 
     if (!over) {
@@ -247,45 +292,48 @@ export const KanbanProvider = <
       return;
     }
 
+    let newData = [...data];
+    const activeIndex = newData.findIndex((item) => item.id === active.id);
+    const overIndex = newData.findIndex((item) => item.id === over.id);
+
+    // Extract column ID from droppable ID (format: "droppable-{columnId}" or just columnId)
+    const getColumnId = (id: string | number): string => {
+      const idStr = String(id);
+      if (idStr.startsWith("droppable-")) {
+        return idStr.replace("droppable-", "");
+      }
+      return idStr;
+    };
+
+    // Check if dropping on a column or on another card
     const activeColumn = activeItem.column;
     const overColumn =
       overItem?.column ||
       columns.find((col) => col.id === over.id)?.id ||
-      columns[0]?.id;
+      columns.find((col) => col.id === getColumnId(over.id))?.id ||
+      activeColumn;
 
+    // Update column if changed
     if (activeColumn !== overColumn) {
-      let newData = [...data];
-      const activeIndex = newData.findIndex((item) => item.id === active.id);
-      const overIndex = newData.findIndex((item) => item.id === over.id);
+      newData[activeIndex] = { ...newData[activeIndex], column: overColumn };
+    }
 
-      newData[activeIndex].column = overColumn;
+    // Reorder if dropped on a different position (but not on a droppable container)
+    if (
+      active.id !== over.id &&
+      overIndex !== -1 &&
+      !String(over.id).startsWith("droppable-")
+    ) {
       newData = arrayMove(newData, activeIndex, overIndex);
+    }
 
+    // Only call onDataChange if something actually changed
+    if (
+      activeColumn !== overColumn ||
+      (active.id !== over.id && overIndex !== -1)
+    ) {
       onDataChange?.(newData);
     }
-
-    onDragOver?.(event);
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    setActiveCardId(null);
-
-    onDragEnd?.(event);
-
-    const { active, over } = event;
-
-    if (!over || active.id === over.id) {
-      return;
-    }
-
-    let newData = [...data];
-
-    const oldIndex = newData.findIndex((item) => item.id === active.id);
-    const newIndex = newData.findIndex((item) => item.id === over.id);
-
-    newData = arrayMove(newData, oldIndex, newIndex);
-
-    onDataChange?.(newData);
   };
 
   const announcements: Announcements = {
@@ -317,7 +365,7 @@ export const KanbanProvider = <
     <KanbanContext.Provider value={{ columns, data, activeCardId }}>
       <DndContext
         accessibility={{ announcements }}
-        collisionDetection={closestCenter}
+        collisionDetection={collisionDetectionStrategy}
         onDragEnd={handleDragEnd}
         onDragOver={handleDragOver}
         onDragStart={handleDragStart}
@@ -335,7 +383,7 @@ export const KanbanProvider = <
           </div>
           <ScrollBar orientation="horizontal" className="md:hidden" />
         </ScrollArea>
-        {typeof window !== "undefined" &&
+        {isMounted &&
           createPortal(
             <DragOverlay>
               <t.Out />
