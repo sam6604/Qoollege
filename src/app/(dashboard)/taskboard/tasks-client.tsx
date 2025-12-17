@@ -279,7 +279,7 @@ export function TasksClient({
       )}
 
       {/* Tasks Content */}
-      {tasks.length === 0 && tasksData.length > 0 ? (
+      {filteredTasks.length === 0 && tasksData.length > 0 ? (
         <div className="flex flex-col items-center justify-center py-20 min-h-[400px]">
           <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
             <Archive className="h-8 w-8 text-muted-foreground" />
@@ -298,7 +298,7 @@ export function TasksClient({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setArchiveFilter && setArchiveFilter("active")}
+              onClick={() => setArchiveFilter("active")}
               className="mt-4"
             >
               View Active Tasks
