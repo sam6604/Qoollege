@@ -84,7 +84,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
           </div>
           {task.dueDate && (
             <div
-              className={`flex items-center gap-1 text-xs leading-0 ${
+              className={`flex shrink-0 items-center gap-1 text-xs leading-0 ${
                 isOverdue(task.dueDate)
                   ? "text-red-600 font-semibold"
                   : "text-muted-foreground"
