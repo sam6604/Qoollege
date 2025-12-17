@@ -136,6 +136,27 @@ export async function updateTask(
         }
       }
 
+      // Verify the task exists and user has access to it
+      const existingTask = await db
+        .select()
+        .from(schema.tasks)
+        .where(eq(schema.tasks.id, id))
+        .limit(1);
+
+      if (existingTask.length === 0) {
+        throw new Error("Task not found");
+      }
+
+      const task = existingTask[0];
+
+      // Check if user has access to this task (assigned to them or created by them)
+      if (
+        task.assignedTo !== session.user.id &&
+        task.assignedBy !== session.user.id
+      ) {
+        throw new Error("Not authorized to update this task");
+      }
+
       // Prepare update data with proper field mapping
       const updateData: any = {
         updatedAt: new Date().toISOString(),
