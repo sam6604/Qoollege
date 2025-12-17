@@ -29,7 +29,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Check, Calendar, User as UserIcon } from "lucide-react";
+import {
+  Loader2,
+  Check,
+  Calendar,
+  Clock,
+  User as UserIcon,
+} from "lucide-react";
 import { toast } from "react-hot-toast";
 import dayjs from "dayjs";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
@@ -357,19 +363,20 @@ export function EditTaskDialog({
 
         {/* Header with subtle background */}
         <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
             {taskType && <span className="font-medium">{taskType.name}</span>}
             {taskType && (task.dueDate || task.created_at) && <span>•</span>}
             {task.dueDate && (
               <span className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                Due {dayjs(task.dueDate).format("MMM D, YYYY")}
+                Due: {dayjs(task.dueDate).format("MMM D, YYYY")}
               </span>
             )}
             {task.dueDate && task.created_at && <span>•</span>}
             {task.created_at && (
               <span className="flex items-center gap-1">
-                Created {dayjs(task.created_at).format("MMM D, YYYY")}
+                <Clock className="h-3 w-3" />
+                Created: {dayjs(task.created_at).format("MMM D, YYYY")}
               </span>
             )}
           </div>
