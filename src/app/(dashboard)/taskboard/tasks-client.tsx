@@ -101,15 +101,6 @@ export function TasksClient({
     }
   }, [tasks, archiveFilter]);
 
-  // Count archived and active tasks
-  const archivedCount = useMemo(() => {
-    return tasks.filter((task) => task.is_archived).length;
-  }, [tasks]);
-
-  const activeCount = useMemo(() => {
-    return tasks.filter((task) => !task.is_archived).length;
-  }, [tasks]);
-
   // Prepare columns with task counts
   const columns = useMemo(() => {
     const cols = STATUS_COLUMNS.map((col) => ({
@@ -280,13 +271,11 @@ export function TasksClient({
       </div>
 
       {tasksData.length > 0 && (
-        <div className="flex items-center gap-2 mb-6 pb-4 border-b border-border/50">
-          <TaskTabs
-            counts={tasksCount}
-            archiveFilter={archiveFilter}
-            setArchiveFilter={setArchiveFilter}
-          />
-        </div>
+        <TaskTabs
+          counts={tasksCount}
+          archiveFilter={archiveFilter}
+          setArchiveFilter={setArchiveFilter}
+        />
       )}
 
       {/* Tasks Content */}

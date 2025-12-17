@@ -82,7 +82,7 @@ export const KanbanBoard = ({ id, children, className }: KanbanBoardProps) => {
   return (
     <div
       className={cn(
-        "flex size-full min-h-40 min-w-[320px] flex-col divide-y overflow-hidden rounded-md border bg-sidebar text-xs shadow-sm ring-2 transition-all",
+        "flex size-full min-h-40 min-w-[320px] flex-col rounded-md border bg-sidebar text-xs shadow-sm ring-2 transition-all",
         isOver ? "ring-primary" : "ring-transparent",
         className
       )}
@@ -192,7 +192,13 @@ export const KanbanCards = <T extends KanbanItemProps = KanbanItemProps>({
 export type KanbanHeaderProps = HTMLAttributes<HTMLDivElement>;
 
 export const KanbanHeader = ({ className, ...props }: KanbanHeaderProps) => (
-  <div className={cn("m-0 p-2 font-semibold text-sm", className)} {...props} />
+  <div
+    className={cn(
+      "sticky top-0 z-10 m-0 p-2 font-semibold text-sm bg-sidebar border-b border-border",
+      className
+    )}
+    {...props}
+  />
 );
 
 export type KanbanProviderProps<
@@ -372,7 +378,7 @@ export const KanbanProvider = <
         sensors={sensors}
         {...props}
       >
-        <ScrollArea className="w-full h-full">
+        <div className="w-full h-full overflow-x-auto">
           <div
             className={cn(
               "grid h-full auto-cols-[minmax(320px,1fr)] grid-flow-col gap-3 md:gap-4 pb-4",
@@ -381,8 +387,7 @@ export const KanbanProvider = <
           >
             {columns.map((column) => children(column))}
           </div>
-          <ScrollBar orientation="horizontal" className="md:hidden" />
-        </ScrollArea>
+        </div>
         {isMounted &&
           createPortal(
             <DragOverlay>
