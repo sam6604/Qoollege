@@ -617,7 +617,7 @@ export const recommendeduniversity = pgTable(
       columns: [table.recommendationId],
       foreignColumns: [recommendation.id],
       name: "recommendeduniversity_recommendation_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 

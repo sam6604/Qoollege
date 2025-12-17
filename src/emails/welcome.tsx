@@ -1,4 +1,4 @@
-import { Heading, Preview, Text } from "@react-email/components";
+import { Heading, Link, Img, Preview, Text } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -78,6 +78,35 @@ export const WelcomeEmail = ({
       <br />
       <strong>The Qoollege Team</strong>
     </Text>
+    <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
+      Check out our introduction video to get started:
+    </Text>
+
+    <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+      <Link
+        href="https://www.youtube.com/watch?v=fp5ndqN0lwg&feature=share"
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ display: 'inline-block' }}
+      >
+        <Img
+          // src="https://img.youtube.com/vi/fp5ndqN0lwg/hqdefault.jpg"
+          src={`${baseUrl}/welcome-email-thumbnail.png`}
+          alt="Watch Qoollege introduction video"
+          width={560}
+          style={{
+            display: 'block',
+            borderRadius: '8px',
+            maxWidth: '100%',
+            height: 'auto',
+          }}
+        />
+      </Link>
+    </div>
+
+    <EmailButton href="https://www.youtube.com/watch?v=fp5ndqN0lwg">
+      Watch video on YouTube
+    </EmailButton>
 
     <EmailFooter customText="Need help? Reply to this email and our support team will assist you." />
   </EmailLayout>
