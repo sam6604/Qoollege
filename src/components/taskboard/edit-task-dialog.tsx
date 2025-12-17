@@ -34,6 +34,7 @@ import {
   Check,
   Calendar,
   Clock,
+  X,
   User as UserIcon,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
@@ -47,6 +48,7 @@ import type { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import type { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
 import { TaskStatus } from "@/app/(dashboard)/taskboard/types";
 import type { User } from "@/types/task";
+import { TaskActions } from "./task-actions";
 
 interface EditTaskDialogProps {
   open: boolean;
@@ -356,14 +358,17 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(95vw,700px)] sm:max-w-[1000px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent
+        className="w-[min(95vw,700px)] sm:max-w-[1000px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0"
+        showClose={false}
+      >
         <DialogTitle className="sr-only">
           {canEdit ? "Edit Task" : "View Task"}
         </DialogTitle>
 
         {/* Header with subtle background */}
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b relative">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap pr-8">
             {taskType && <span className="font-medium">{taskType.name}</span>}
             {taskType && (task.dueDate || task.created_at) && <span>•</span>}
             {task.dueDate && (
@@ -379,6 +384,13 @@ export function EditTaskDialog({
                 Created: {dayjs(task.created_at).format("MMM D, YYYY")}
               </span>
             )}
+          </div>
+
+          <div className="absolute right-4 top-3">
+            <TaskActions
+              taskId={task.id}
+              isArchived={task.is_archived ?? false}
+            />
           </div>
         </div>
 
