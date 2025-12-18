@@ -77,13 +77,6 @@ export default function TaskTabs({
           </TabsTab>
         </TabsList>
       </Tabs>
-
-      {/* {archiveFilter === "archived" && archivedCount > 0 && (
-        <div className="ml-auto text-xs text-muted-foreground flex items-center gap-1.5">
-          <Archive className="h-3.5 w-3.5" />
-          Viewing archived tasks
-        </div>
-      )} */}
     </div>
   );
 }
