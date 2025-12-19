@@ -301,7 +301,7 @@ export const universityComments = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "university_comments_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -426,7 +426,7 @@ export const piqs = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "piqs_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
@@ -483,7 +483,7 @@ export const pricingRules = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "pricing_rules_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
     unique("uq_university_designation").on(
       table.universityId,
       table.designation
@@ -618,6 +618,11 @@ export const recommendeduniversity = pgTable(
       foreignColumns: [recommendation.id],
       name: "recommendeduniversity_recommendation_id_fkey",
     }),
+    foreignKey({
+      columns: [table.universityId],
+      foreignColumns: [universities.id],
+      name: "recommendeduniversity_university_id_fkey",
+    }).onDelete("cascade"),
   ]
 );
 
@@ -781,7 +786,7 @@ export const tasks = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "tasks_university_id_fkey",
-    }),
+    }).onDelete("cascade"),
   ]
 );
 
