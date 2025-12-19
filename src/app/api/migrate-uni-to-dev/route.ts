@@ -9,7 +9,10 @@ import { inArray, eq, sql, getTableColumns } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 // Dev user ID to use for all user ID fields during migration
-const DEV_USER_ID = "0f2ba5f6-da13-4d38-9d75-ae1920a43b05";
+const DEV_USER_ID = env.MIGRATION_DEV_USER_ID;
+if (!DEV_USER_ID) {
+  throw new Error("MIGRATION_DEV_USER_ID is not set in the environment variables");
+}
 
 /**
  * Batch insert helper function with onConflictDoUpdate support
@@ -228,9 +231,16 @@ export async function GET(req: Request) {
       5000
     );
 
-    // Get database URLs from env
-    const sourceUrl = env[sourceEnv as keyof typeof env] as string;
-    const targetUrl = env[targetEnv as keyof typeof env] as string;
+    function getEnvUrl(key: string): string {
+      const value = env[key as keyof typeof env];
+      if (!value || typeof value !== "string") {
+        throw new Error(`Invalid or missing env var: ${key}`);
+      }
+      return value;
+    }
+    
+    const sourceUrl = getEnvUrl(sourceEnv);
+    const targetUrl = getEnvUrl(targetEnv);
 
     if (!sourceUrl || !targetUrl) {
       return new Response(
@@ -244,8 +254,15 @@ export async function GET(req: Request) {
     }
 
     // Initialize database connections
-    const sourceDb = drizzle({ client: neon(sourceUrl), schema });
-    const targetDb = drizzle({ client: neon(targetUrl), schema });
+    let sourceDb, targetDb;
+
+    try {
+      sourceDb = drizzle({ client: neon(sourceUrl), schema });
+      targetDb = drizzle({ client: neon(targetUrl), schema });
+    } catch (err) {
+      console.error("Failed to initialize database connections", err);
+      throw new Error("Database connection initialization failed");
+    }
 
     console.log(`Starting migration from ${sourceEnv} to ${targetEnv}`);
 

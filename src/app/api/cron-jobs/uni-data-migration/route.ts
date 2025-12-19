@@ -35,10 +35,14 @@ export async function GET(request: NextRequest) {
       result,
     });
   } catch (err) {
-    console.error("Migration cron failed:", err);
-    return NextResponse.json(
-      { error: "Migration cron failed", details: String(err) },
+    console.error("Migration error:", err);
+    return new Response(
+      JSON.stringify({
+        success: false,
+        error: "Migration failed",
+      }),
       { status: 500 }
     );
+
   }
 }
