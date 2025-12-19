@@ -15,6 +15,8 @@ interface WelcomeEmailProps {
 }
 
 const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
+// Add to environment variables
+const WELCOME_VIDEO_URL = env.WELCOME_VIDEO_URL || "https://www.youtube.com/watch?v=fp5ndqN0lwg";
 
 export const WelcomeEmail = ({
   userFirstname = "there",
@@ -84,13 +86,12 @@ export const WelcomeEmail = ({
 
     <div style={{ textAlign: 'center', marginBottom: '24px' }}>
       <Link
-        href="https://www.youtube.com/watch?v=fp5ndqN0lwg&feature=share"
+        href={WELCOME_VIDEO_URL}
         target="_blank"
         rel="noopener noreferrer"
         style={{ display: 'inline-block' }}
       >
         <Img
-          // src="https://img.youtube.com/vi/fp5ndqN0lwg/hqdefault.jpg"
           src={`${baseUrl}/welcome-email-thumbnail.png`}
           alt="Watch Qoollege introduction video"
           width={560}
@@ -98,15 +99,27 @@ export const WelcomeEmail = ({
             display: 'block',
             borderRadius: '8px',
             maxWidth: '100%',
+            width: '100%',
             height: 'auto',
           }}
         />
       </Link>
     </div>
 
-    <EmailButton href="https://www.youtube.com/watch?v=fp5ndqN0lwg">
-      Watch video on YouTube
-    </EmailButton>
+    <Text style={{ ...commonStyles.text, textAlign: "center" }}>
+      <Link
+        href={WELCOME_VIDEO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          color: "emailTheme.colors.primary",
+          fontWeight: 600,
+          textDecoration: "underline",
+        }}
+      >
+        Watch our introduction video on YouTube
+      </Link>
+    </Text>
 
     <EmailFooter customText="Need help? Reply to this email and our support team will assist you." />
   </EmailLayout>
