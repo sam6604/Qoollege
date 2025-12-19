@@ -210,7 +210,7 @@ function HelpSupportMenuItem() {
   );
 }
 
-function UpgradePrompt() {
+function UpgradePrompt({ studentId }: { studentId?: string }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
   const router = useRouter();
@@ -271,6 +271,7 @@ function UpgradePrompt() {
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
+        studentId={studentId}
       />
     </div>
   );
@@ -429,6 +430,13 @@ export function AppSidebar({
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
   const effectiveScid = scid;
+  const shouldShowUpgrade =
+  !effectiveSubscriptionActive &&
+  (
+    (!isViewingAsLinkedAccount && hasStudentRole) ||
+    (isViewingAsLinkedAccount && isLinked)
+  );
+
 
   return (
     <Sidebar variant="inset" className="backdrop-blur-md p-0">
@@ -592,8 +600,11 @@ export function AppSidebar({
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem> */}
-          {/* TODO: Allow linked users to upgrade on behalf of the student */}
-          {!effectiveSubscriptionActive && !isViewingAsLinkedAccount && <UpgradePrompt />}
+
+        {shouldShowUpgrade && (
+          <UpgradePrompt studentId={effectiveStudentId as string} />
+        )}
+
           <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>

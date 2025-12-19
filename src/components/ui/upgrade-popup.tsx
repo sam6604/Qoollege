@@ -48,6 +48,7 @@ interface UpgradePopupProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  studentId?: string;
 }
 
 // Internal status to know if the dialog is locked (cannot be closed)
@@ -117,6 +118,7 @@ export function UpgradePopup({
   isOpen,
   onClose,
   onSuccess,
+  studentId,
 }: UpgradePopupProps) {
   // Router and pathname
   const router = useRouter();
@@ -309,6 +311,7 @@ export function UpgradePopup({
               ? "subscription"
               : "payment",
           grade: selectedGrade,
+          studentId: studentId,
           returnPath: pathname, // Use current pathname for return
         }),
       });

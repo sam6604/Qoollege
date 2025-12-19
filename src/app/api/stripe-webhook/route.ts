@@ -73,14 +73,20 @@ export async function POST(req: NextRequest) {
         // Recurring subscription payment succeeded
         const invoice = dataObject as Stripe.Invoice;
         const stripeCustomerId = invoice.customer as string;
-        const customerEmail = invoice.customer_email;
+        const beneficiaryStudentId = invoice.metadata?.beneficiary_student_id;
+        const paidByUserId = invoice.metadata?.paid_by_user_id;
+        console.log("beneficiaryStudentId", beneficiaryStudentId);
+        console.log("paidByUserId", paidByUserId);
+        console.log("invoice metadata", invoice.metadata);
 
-        if (customerEmail) {
+        // this will check if paid by user id exists or not if yes then will check for the beneficiary student id then update db for the beneficiary student id
+        if(paidByUserId) {
           const users = await db
             .select()
             .from(schema.user)
-            .where(eq(schema.user.email, customerEmail));
-
+            .where(eq(schema.user.id, beneficiaryStudentId as string));
+          
+          // this updates db for 
           if (users.length > 0) {
             const user = users[0];
             await db
@@ -149,125 +155,77 @@ export async function POST(req: NextRequest) {
       }
 
       case "checkout.session.completed": {
-        // Handle both subscription and one-time payments
         const session = dataObject as Stripe.Checkout.Session;
-        const customerEmail = session.customer_email;
-        const stripeCustomerId = session.customer as string;
-        const paymentStatus = session.payment_status;
-        const amountTotal = (session.amount_total || 0) / 100; // Convert from cents to dollars
+      
+        if (session.payment_status !== "paid") break;
+      
+        const beneficiaryStudentId = session.metadata?.beneficiary_student_id;
+        console.log("beneficiaryStudentId", beneficiaryStudentId);
+        console.log("session metadata", session.metadata);
 
-        if (paymentStatus === "paid" && customerEmail) {
-          const users = await db
-            .select()
-            .from(schema.user)
-            .where(eq(schema.user.email, customerEmail));
-
-          if (users.length > 0) {
-            const user = users[0];
-            const updateData: Partial<typeof schema.user.$inferInsert> = {
-              stripeCustomerId: stripeCustomerId,
-              updatedAt: new Date().toISOString(),
-            };
-
-            // Check if it's a subscription or one-time payment
-            if (session.mode === "subscription") {
-              // Handle subscription
-              updateData.stripeSubscriptionId = session.subscription as string;
-              updateData.stripeSubscriptionStatus = "active";
-
-              // Get subscription details for period end
-              if (session.subscription) {
-                const subscription = await stripe.subscriptions.retrieve(
-                  session.subscription as string
-                );
-                updateData.currentPeriodEnd = new Date(
-                  subscription.current_period_end * 1000
-                ).toISOString();
-              }
-            } else if (session.mode === "payment") {
-              // Handle one-time payment
-              const purchaseData = {
-                session_id: session.id,
-                amount: amountTotal,
-                currency: session.currency || "usd",
-                timestamp: session.created,
-                payment_intent: session.payment_intent,
-              };
-
-              // Update one-time purchases
-              let existingPurchases: any[] = [];
-              if (user.oneTimePurchases) {
-                try {
-                  existingPurchases = JSON.parse(user.oneTimePurchases);
-                } catch (e) {
-                  console.error("Error parsing existing purchases:", e);
-                }
-              }
-              existingPurchases.push(purchaseData);
-              updateData.oneTimePurchases = JSON.stringify(existingPurchases);
-
-              // Update total spent
-              updateData.totalSpent = (user.totalSpent || 0) + amountTotal;
-
-              // Set subscription status to active for one-time purchases (bundle)
-              updateData.stripeSubscriptionStatus = "active";
-            }
-
-            await db
-              .update(schema.user)
-              .set(updateData)
-              .where(eq(schema.user.id, user.id));
-
-            console.log(
-              `Updated user ${user.email} - checkout completed (${session.mode})`
-            );
-            // checkout.session.completed used to set isAffiliate to true :if promotekit_referral is present in metadata 
-            // cause it is fired first when checkout is completed 
-            //  has direct access to checkout session metadata
-            // works for both subscriptions and one time payments
-            const promotekitReferralFound = await detectAffiliateReferral(
-              stripeCustomerId,
-              stripe,
-              session.metadata
-            );
-            
-            if (promotekitReferralFound) {
-              try {
-                await db.update(schema.user)
-                  .set({ isAffiliate: true })
-                  .where(eq(schema.user.stripeCustomerId, stripeCustomerId));
-                console.log("Updated user isAffiliate to true");
-              } catch(e) {
-                console.error("Failed to update isAffiliate:", e);
-              }
-            }
-          }
-
+        if (!beneficiaryStudentId) {
+          throw new Error("Missing beneficiary_student_id in session metadata");
         }
+        
+        const users = await db
+          .select()
+          .from(schema.user)
+          .where(eq(schema.user.id, beneficiaryStudentId));
+      
+        if (!users.length) {
+          throw new Error("Beneficiary student not found");
+        }
+      
+        const user = users[0];
+      
+        const updateData: Partial<typeof schema.user.$inferInsert> = {
+          stripeCustomerId: session.customer as string,
+          updatedAt: new Date().toISOString(),
+        };
+      
+        if (session.mode === "subscription") {
+          updateData.stripeSubscriptionId =
+            session.subscription as string;
+          updateData.stripeSubscriptionStatus = "active";
+      
+          const subscription = await stripe.subscriptions.retrieve(
+            session.subscription as string
+          );
+      
+          updateData.currentPeriodEnd = new Date(
+            subscription.current_period_end * 1000
+          ).toISOString();
+        }
+      
+        await db
+          .update(schema.user)
+          .set(updateData)
+          .where(eq(schema.user.id, beneficiaryStudentId));
+      
         break;
       }
+      
 
       case "payment_intent.succeeded": {
         // Backup handler for one-time payments
         const paymentIntent = dataObject as Stripe.PaymentIntent;
-        const customerEmail = paymentIntent.receipt_email;
+        const beneficiaryStudentId = paymentIntent.metadata?.beneficiary_student_id;
+        const paidByUserId = paymentIntent.metadata?.paid_by_user_id;
+        console.log("beneficiaryStudentId", beneficiaryStudentId);
+        console.log("paidByUserId", paidByUserId);
+        console.log("payment intent metadata", paymentIntent.metadata);
         const stripeCustomerId = paymentIntent.customer as string;
-        console.log("customerEmail", customerEmail);
         console.log("Payment intent triggered")
         console.log("Payment intent succeeded metadata", paymentIntent.metadata);
 
-        if (customerEmail || stripeCustomerId) {
+        // if (customerEmail || stripeCustomerId) {
+        if(paidByUserId) {
           let users;
-          if (customerEmail) {
+          if(beneficiaryStudentId) {
             users = await db
               .select()
               .from(schema.user)
-              .where(eq(schema.user.email, customerEmail));
-          } else {
-            users = await db
-              .select()
-              .from(schema.user)
-              .where(eq(schema.user.stripeCustomerId, stripeCustomerId));
+              .where(eq(schema.user.id, beneficiaryStudentId as string));
           }
 
           if (users && users.length > 0) {

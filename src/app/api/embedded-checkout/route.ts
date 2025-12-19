@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { stripe } from "@/lib/stripe";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { getLinkageBetweenUsers } from "@/lib/actions/user/get-user-linkage";
 
 export async function POST(request: Request) {
   try {
@@ -21,9 +22,29 @@ export async function POST(request: Request) {
     }
     // extracting promotekit referral from the request body
     // const { priceId, promotekitReferral="TestPromotekitReferral", paymentMode, grade, returnPath } =
-    const { priceId, promotekitReferral, paymentMode, grade, returnPath } =
+    const { priceId, promotekitReferral, paymentMode, grade, returnPath, studentId } =
       body;
-
+      const payerId = authSession.user.id;
+      const beneficiaryStudentId = studentId || payerId; // if studentId is not present, then use payerId as beneficiaryStudentId
+      // which means student itself is paying for the upgrade
+      console.log("beneficiaryStudentId", beneficiaryStudentId);
+      console.log("payerId", payerId);
+      console.log("body", body);
+      // 🔐 AUTHORIZATION CHECK (ADD HERE)
+      if (beneficiaryStudentId !== payerId) {
+        const linkage = await getLinkageBetweenUsers(
+          payerId,
+          beneficiaryStudentId
+        );
+      
+        if (!linkage || linkage.linkageType !== "GENERAL") {
+          return NextResponse.json(
+            { message: "Not allowed to upgrade this student" },
+            { status: 403 }
+          );
+        }
+      }
+      
     // Use email from the authenticated session
     const email = authSession.user.email;
 
@@ -76,7 +97,10 @@ export async function POST(request: Request) {
         grade: grade || "",
         payment_type: mode,
         return_path: returnPath || "/onboarding",
-        
+        studentId: studentId || "", //add condition to check 
+        beneficiary_student_id: beneficiaryStudentId,
+        paid_by_user_id: payerId,
+        paid_by_email: authSession.user.email,
       },
 
       mode: mode,
@@ -92,12 +116,40 @@ export async function POST(request: Request) {
             },
           }
         : {}),
+        ...(mode === "payment"
+          ? {
+              payment_intent_data: {
+                metadata: {
+                  userName: "Test User",
+                  beneficiary_student_id: beneficiaryStudentId,
+                  paid_by_user_id: payerId,
+                  paid_by_email: authSession.user.email,
+                },
+              },
+            }
+          : {}),
+          ...(mode === "subscription"
+            ? {
+                subscription_data: {
+                  metadata: {
+                    userName: "Test User",
+                    beneficiary_student_id: beneficiaryStudentId,
+                    paid_by_user_id: payerId,
+                    paid_by_email: authSession.user.email,
+                  },
+                },
+              }
+            : {}),
+        
       ...(mode === "subscription" && promotekitReferral
         ? {
             subscription_data: {
               metadata: {
                 promotekit_referral: promotekitReferral,
                 userName: "Test User",
+                beneficiary_student_id: beneficiaryStudentId,
+                paid_by_user_id: payerId,
+                paid_by_email: authSession.user.email,
               },
             },
           }
