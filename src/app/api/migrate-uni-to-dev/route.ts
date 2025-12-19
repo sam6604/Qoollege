@@ -6,226 +6,10 @@ import { neon } from "@neondatabase/serverless";
 import * as schema from "@/db/schema";
 import { env } from "@/env";
 import { inArray, eq, sql, getTableColumns } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
 
-// ============================================================================
-// OLD SCRIPT - COMMENTED OUT
-// ============================================================================
-/*
-const dbVdev = drizzle({ client: neon(env.DATABASE_URL_VDEV), schema });
-const dbDatamg = drizzle({ client: neon(env.DATABASE_URL_DATAMG), schema });
-
-export async function GET(req: Request) {
-  // const url = new URL(req.url);
-  // const highSchoolId = url.searchParams.get("id") || "";
-
-  try {
-    // Commented out existing high school migration code
-    // // for single high school migration via id from url
-    // // const [highSchool] = await dbVdev
-    // //   .select()
-    // //   .from(schema.highschool)
-    // //   .where(eq(schema.highschool.id, highSchoolId));
-
-    // // if (!highSchool) {
-    // //   console.log("High School not found in production");
-    // //   return new Response(JSON.stringify({ message: "High School not found" }), { status: 404 });
-    // // }
-
-    // // await dbDatamg
-    // //   .insert(schema.highschool)
-    // //   .values(highSchool)
-    // //   .onConflictDoUpdate({
-    // //     target: schema.highschool.id,
-    // //     set: { ...highSchool,
-    // //       name : "Huthinson High School",
-    // //      },
-    // //   });
-
-    // // console.log(`High School ${highSchoolId} synced to dev DB!`);
-    // // return new Response(JSON.stringify({ message: `High School ${highSchoolId} synced!` }), { status: 200 });
-
-    // // for all high schools migration in bulk from vdev to datamg
-    // const highSchools = await dbVdev
-    //   .select()
-    //   .from(schema.highschool);
-    
-    //   if (!highSchools.length) {
-    //     console.log("No high schools found in vdev DB");
-    //     return new Response(JSON.stringify({ message: "No high schools found in vdev DB" }), { status: 404 });
-    //   }
-    // for (const hs of highSchools) {
-    //   await dbDatamg
-    //     .insert(schema.highschool)
-    //     .values(hs)
-    //     .onConflictDoUpdate({
-    //       target: schema.highschool.id,
-    //       set: { ...hs },
-    //     });
-    // }
-
-    // console.log("All high schools synced to datamg DB!");
-    // return new Response(JSON.stringify({ message: "All high schools synced to datamg DB!" }), { status: 200 });
-
-    // Sync universities (main table)
-    const universities = await dbVdev.select().from(schema.universities);
-
-    console.log("Universities length:", universities.length);
-    if (!universities.length) {
-      console.log("No universities found in VDEV");
-      return new Response(
-        JSON.stringify({ message: "No universities found in VDEV" }),
-        { status: 404 }
-      );
-    }
-    console.log("Starting to sync universities to datamg DB...");
-    // Bulk upsert universities
-    for (const uni of universities) {
-      await dbDatamg
-        .insert(schema.universities)
-        .values(uni)
-        .onConflictDoUpdate({
-          target: schema.universities.id,
-          set: { ...uni },
-        });
-    }
-
-    console.log("Universities synced to datamg DB!");
-
-    const universityIds = universities.map((u) => u.id);
-    console.log("University IDs:", universityIds);
-
-    // Sync related tables in bulk
-    const [athletics, extracurriculars, programs, flatFeeRules, pricingRules] =
-      await Promise.all([
-        dbVdev
-          .select()
-          .from(schema.athletics)
-          .where(inArray(schema.athletics.universityId, universityIds)),
-        dbVdev
-          .select()
-          .from(schema.extracurriculars)
-          .where(inArray(schema.extracurriculars.universityId, universityIds)),
-        dbVdev
-          .select()
-          .from(schema.programs)
-          .where(inArray(schema.programs.universityId, universityIds)),
-        dbVdev
-          .select()
-          .from(schema.flatFeePricingRules)
-          .where(
-            inArray(schema.flatFeePricingRules.universityId, universityIds)
-          ),
-        dbVdev
-          .select()
-          .from(schema.pricingRules)
-          .where(inArray(schema.pricingRules.universityId, universityIds)),
-      ]);
-
-    console.log("Athletics:", athletics);
-    console.log("Extracurriculars:", extracurriculars);
-    console.log("Programs:", programs);
-    console.log("FlatFeeRules:", flatFeeRules);
-    console.log("PricingRules:", pricingRules);
-
-    // Bulk upsert related tables
-    if (athletics.length > 0) {
-      for (const athletic of athletics) {
-        await dbDatamg
-          .insert(schema.athletics)
-          .values(athletic)
-          .onConflictDoUpdate({
-            target: schema.athletics.id,
-            set: { ...athletic },
-          });
-      }
-    }
-
-    console.log("Athletics synced to datamg DB!");
-
-    if (extracurriculars.length > 0) {
-      for (const extracurricular of extracurriculars) {
-        await dbDatamg
-          .insert(schema.extracurriculars)
-          .values(extracurricular)
-          .onConflictDoUpdate({
-            target: schema.extracurriculars.id,
-            set: { ...extracurricular },
-          });
-      }
-    }
-
-    console.log("Extracurriculars synced to datamg DB!");
-
-    if (programs.length > 0) {
-      for (const program of programs) {
-        await dbDatamg
-          .insert(schema.programs)
-          .values(program)
-          .onConflictDoUpdate({
-            target: schema.programs.id,
-            set: { ...program },
-          });
-      }
-    }
-
-    console.log("Programs synced to datamg DB!");
-
-    if (flatFeeRules.length > 0) {
-      for (const rule of flatFeeRules) {
-        await dbDatamg
-          .insert(schema.flatFeePricingRules)
-          .values(rule)
-          .onConflictDoUpdate({
-            target: schema.flatFeePricingRules.id,
-            set: { ...rule },
-          });
-      }
-    }
-
-    console.log("FlatFeeRules synced to datamg DB!");
-
-    if (pricingRules.length > 0) {
-      for (const rule of pricingRules) {
-        await dbDatamg
-          .insert(schema.pricingRules)
-          .values(rule)
-          .onConflictDoUpdate({
-            target: schema.pricingRules.id,
-            set: { ...rule },
-          });
-      }
-    }
-
-    console.log("PricingRules synced to datamg DB!");
-
-    return new Response(
-      JSON.stringify({
-        message: "Universities and related data synced successfully",
-        counts: {
-          universities: universities.length,
-          athletics: athletics.length,
-          extracurriculars: extracurriculars.length,
-          programs: programs.length,
-          flatFeeRules: flatFeeRules.length,
-          pricingRules: pricingRules.length,
-        },
-      }),
-      { status: 200 }
-    );
-  } catch (err) {
-    console.error(err);
-    console.log("Error syncing data");
-    return new Response(
-      JSON.stringify({ message: "Error syncing data", error: String(err) }),
-      { status: 500 }
-    );
-  }
-}
-*/
-
-// ============================================================================
-// NEW MIGRATION SCRIPT
-// ============================================================================
+// Dev user ID to use for all user ID fields during migration
+const DEV_USER_ID = "0f2ba5f6-da13-4d38-9d75-ae1920a43b05";
 
 /**
  * Batch insert helper function with onConflictDoUpdate support
@@ -243,32 +27,62 @@ async function batchUpsert<T extends Record<string, any>>(
 ): Promise<number> {
   if (records.length === 0) return 0;
 
+    // Get all columns from the table to construct the set object
+    const columns = getTableColumns(table);
+  // Hardcode all user ID fields to dev user ID to prevent foreign key errors
+  const processedRecords = records.map((record) => {
+    const processed: any = { ...record };
+
+    if ("id" in columns && !processed.id) {
+      processed.id = randomUUID();
+    }
+    if ("created_by" in processed || "createdBy" in processed) {
+      processed.created_by = DEV_USER_ID;
+      processed.createdBy = DEV_USER_ID;
+    }
+    if ("updated_by" in processed || "updatedBy" in processed) {
+      processed.updated_by = DEV_USER_ID;
+      processed.updatedBy = DEV_USER_ID;
+    }
+    if ("assigned_to" in processed || "assignedTo" in processed) {
+      processed.assigned_to = DEV_USER_ID;
+      processed.assignedTo = DEV_USER_ID;
+    }
+    if ("approved_by" in processed || "approvedBy" in processed) {
+      processed.approved_by = DEV_USER_ID;
+      processed.approvedBy = DEV_USER_ID;
+    }
+    return processed;
+  });
+
   let processed = 0;
   let currentBatchSize = batchSize;
-  const totalBatches = Math.ceil(records.length / currentBatchSize);
+  const totalBatches = Math.ceil(processedRecords.length / currentBatchSize);
 
-  // Get all columns from the table to construct the set object
-  const columns = getTableColumns(table);
+
   const setObject: Record<string, any> = {};
   
-  // Map each column to reference the excluded value using sql template
-  for (const [key, column] of Object.entries(columns)) {
-    // Skip the conflict target column(s) as they shouldn't be updated
-    if (Array.isArray(conflictTarget)) {
-      const conflictKeys = conflictTarget.map((t: any) => t.name);
-      if (conflictKeys.includes(key)) continue;
-    } else if (conflictTarget.name === key) {
-      continue;
-    }
-    
-    // Reference the excluded column value using sql.raw
-    // The column name is the database column name (may differ from TypeScript key)
-    const columnName = (column as { name: string }).name;
-    setObject[key] = sql.raw(`excluded."${columnName}"`);
-  }
+ // Map each column to reference the excluded value using sql template
+for (const [key, column] of Object.entries(columns)) {
+  const columnName = (column as { name: string }).name;
 
-  for (let i = 0; i < records.length; ) {
-    const batch = records.slice(i, i + currentBatchSize);
+  // Determine conflict keys
+  const conflictKeys = Array.isArray(conflictTarget)
+    ? conflictTarget.map((c: any) => c.name)
+    : [conflictTarget.name];
+
+  // Skip conflict keys and primary key 'id'
+  if (conflictKeys.includes(columnName) || columnName === "id") continue;
+
+  // Optionally skip assigned_to if you want it fixed to DEV_USER_ID
+  if (columnName === "assigned_to") continue;
+
+  setObject[key] = sql.raw(`excluded."${columnName}"`);
+}
+
+
+  for (let i = 0; i < processedRecords.length; ) {
+    const batch = processedRecords.slice(i, i + currentBatchSize);
     const batchNum = Math.floor(i / currentBatchSize) + 1;
     
     // Helper to check if error is "value too large" - checks multiple error properties
@@ -312,8 +126,8 @@ async function batchUpsert<T extends Record<string, any>>(
         console.log(`  Batch size restored to ${currentBatchSize} for ${tableName}`);
       }
       
-      if (totalBatches > 1 && (batchNum % 10 === 0 || i >= records.length)) {
-        console.log(`  Progress: ${processed}/${records.length} ${tableName} (batch ${batchNum})`);
+      if (totalBatches > 1 && (batchNum % 10 === 0 || i >= processedRecords.length)) {
+        console.log(`  Progress: ${processed}/${processedRecords.length} ${tableName} (batch ${batchNum})`);
       }
     } catch (error: any) {
       // Check if this is a "value too large" error
@@ -322,7 +136,7 @@ async function batchUpsert<T extends Record<string, any>>(
       // If error is "value too large", try with smaller batch
       if (isTooLarge && currentBatchSize > minBatchSize) {
         const newBatchSize = Math.max(minBatchSize, Math.floor(currentBatchSize / 2));
-        console.log(`  ⚠️  Batch too large for ${tableName} (batch ${batchNum}, size ${currentBatchSize}), reducing to ${newBatchSize} and retrying...`);
+        console.log(` Batch too large for ${tableName} (batch ${batchNum}, size ${currentBatchSize}), reducing to ${newBatchSize} and retrying...`);
         currentBatchSize = newBatchSize;
         // Don't increment i, retry the same batch with smaller size
         continue;
@@ -330,7 +144,7 @@ async function batchUpsert<T extends Record<string, any>>(
       
       // If it's a "too large" error but we're already at minimum batch size, log and skip
       if (isTooLarge && currentBatchSize <= minBatchSize) {
-        console.error(`  ❌ Batch ${batchNum} for ${tableName} is too large even at minimum batch size (${minBatchSize}). Skipping batch.`);
+        console.error(`Error in batch ${batchNum} for ${tableName} is too large even at minimum batch size (${minBatchSize}). Skipping batch.`);
         // Try individual inserts as last resort
       } else {
         console.error(`Error in batch ${batchNum} for ${tableName}:`, error);
@@ -338,21 +152,48 @@ async function batchUpsert<T extends Record<string, any>>(
       
       // Fallback to individual inserts for this batch
       console.log(`  Falling back to individual inserts for batch ${batchNum}...`);
-      for (const record of batch) {
-        try {
-          await db
-            .insert(table)
-            .values(record as any)
-            .onConflictDoUpdate({
-              target: conflictTarget,
-              set: { ...record },
-            });
-          processed++;
-        } catch (individualError) {
-          console.error(`  Failed to insert individual record:`, individualError);
-        }
-      }
-      i += currentBatchSize;
+
+for (const record of batch) {
+  const { assigned_to, created_by, updated_by, approved_by, assignedTo, createdBy, updatedBy, approvedBy, ...rest } = record;
+
+  const insertValues = {
+    ...rest,
+    id:record.id ?? randomUUID(),
+    assigned_to: DEV_USER_ID,
+    created_by: DEV_USER_ID,
+    updated_by: DEV_USER_ID,
+    approved_by: DEV_USER_ID,
+    assignedTo: DEV_USER_ID,
+    createdBy: DEV_USER_ID,
+    updatedBy: DEV_USER_ID,
+    approvedBy: DEV_USER_ID,
+  };
+
+  const updateValues = {
+    ...rest,
+    assigned_to: DEV_USER_ID,
+    created_by: DEV_USER_ID,
+    updated_by: DEV_USER_ID,
+    approved_by: DEV_USER_ID,
+    assignedTo: DEV_USER_ID,
+    createdBy: DEV_USER_ID,
+    updatedBy: DEV_USER_ID,
+    approvedBy: DEV_USER_ID,
+  };
+
+  if ("id" in updateValues) {
+    throw new Error("BUG: id must never be updated in onConflictDoUpdate");
+  }
+
+  await db.insert(table)
+    .values(insertValues)
+    .onConflictDoUpdate({
+      target: conflictTarget,
+      set: updateValues,
+    });
+}
+
+      i +=  batch.length;
     }
   }
 
@@ -365,8 +206,8 @@ async function batchUpsert<T extends Record<string, any>>(
  * Migrates university data and all related tables from source DB to target DB.
  * 
  * Query Parameters:
- * - source: Source database URL env var name (default: "DATABASE_URL_VDEV")
- * - target: Target database URL env var name (default: "DATABASE_URL_DATAMG")
+ * - source: Source database URL env var name (default: "DATABASE_URL_PROD")
+ * - target: Target database URL env var name (default: "DATABASE_URL_DEV")
  * - universityId: Optional - migrate specific university by ID
  * - includeUserData: Optional - include user-related data (savedUniversities, tasks) - default: false
  * - includeHistory: Optional - include edit history - default: false
@@ -377,8 +218,8 @@ export async function GET(req: Request) {
   
   try {
     const url = new URL(req.url);
-    const sourceEnv = url.searchParams.get("source") || "DATABASE_URL_VDEV";
-    const targetEnv = url.searchParams.get("target") || "DATABASE_URL_DATAMG";
+    const sourceEnv = url.searchParams.get("source") || "DATABASE_URL_PROD";
+    const targetEnv = url.searchParams.get("target") || "DATABASE_URL_DEV";
     const universityId = url.searchParams.get("universityId");
     const includeUserData = url.searchParams.get("includeUserData") === "true";
     const includeHistory = url.searchParams.get("includeHistory") === "true";
@@ -427,6 +268,16 @@ export async function GET(req: Request) {
       universities = await sourceDb.select().from(schema.universities);
       console.log(`Migrating ${universities.length} universities`);
     }
+    
+    // Hardcode all user ID fields to dev user ID to prevent foreign key errors
+    // Some user IDs exist in prod but not in dev, so using this fixed value ensures inserts/updates succeed
+    universities = universities.map(u => ({
+      ...u,
+      assigned_to: DEV_USER_ID,
+      created_by: DEV_USER_ID,
+      updated_by: DEV_USER_ID,
+      approved_by: DEV_USER_ID,
+    }));
 
     if (universities.length === 0) {
       return new Response(
@@ -495,7 +346,8 @@ export async function GET(req: Request) {
         .from(schema.universitiesExtraData)
         .where(inArray(schema.universitiesExtraData.universityId, universityIds)),
     ]);
-
+    const flatFeeRulesNoId = flatFeeRules.map(({ id, ...rest }) => rest);
+    const pricingRulesNoId = pricingRules.map(({ id, ...rest }) => rest);
     // Migrate athletics - BATCHED
     if (athletics.length > 0) {
       console.log(`Migrating ${athletics.length} athletics in batches...`);
@@ -544,8 +396,8 @@ export async function GET(req: Request) {
       counts.flatFeePricingRules = await batchUpsert(
         targetDb,
         schema.flatFeePricingRules,
-        flatFeeRules,
-        schema.flatFeePricingRules.id,
+        flatFeeRulesNoId,
+        [schema.flatFeePricingRules.universityId, schema.flatFeePricingRules.designation],
         batchSize,
         "flat fee pricing rules"
       );
@@ -558,8 +410,8 @@ export async function GET(req: Request) {
       counts.pricingRules = await batchUpsert(
         targetDb,
         schema.pricingRules,
-        pricingRules,
-        schema.pricingRules.id,
+        pricingRulesNoId,
+        [schema.pricingRules.universityId, schema.pricingRules.designation],
         batchSize,
         "pricing rules"
       );
@@ -628,7 +480,7 @@ export async function GET(req: Request) {
           targetDb,
           schema.savedUniversities,
           savedUniversities,
-          schema.savedUniversities.id,
+          [schema.savedUniversities.universityId, schema.savedUniversities.userId],
           batchSize,
           "saved universities"
         );
