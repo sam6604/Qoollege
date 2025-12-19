@@ -562,7 +562,6 @@ export async function GET(req: Request) {
       JSON.stringify({
         success: false,
         error: "Migration failed",
-        details: err instanceof Error ? err.message : String(err),
       }),
       { status: 500, headers: { "Content-Type": "application/json" } }
     );

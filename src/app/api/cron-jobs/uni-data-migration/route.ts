@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
-  // Verify Vercel Cron
+  // 1. Verify Vercel Cron
   const authHeader = request.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -9,9 +9,8 @@ export async function GET(request: NextRequest) {
 
   try {
     const baseUrl =
-      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+      process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
-    // Call migration API
     const res = await fetch(
       `${baseUrl}/api/migrate-uni-to-dev?batchSize=500`,
       {
@@ -23,26 +22,31 @@ export async function GET(request: NextRequest) {
     );
 
     if (!res.ok) {
-      const text = await res.text();
-      throw new Error(`Migration failed: ${text}`);
-    }
+      const body = await res.text();
 
-    const result = await res.json();
+      // Log detailed error internally only
+      console.error("Migration API failed", {
+        status: res.status,
+        body,
+      });
+
+      return NextResponse.json(
+        { error: "Migration failed" },
+        { status: 500 }
+      );
+    }
 
     return NextResponse.json({
       success: true,
       message: "University migration triggered via cron",
-      result,
     });
   } catch (err) {
-    console.error("Migration error:", err);
-    return new Response(
-      JSON.stringify({
-        success: false,
-        error: "Migration failed",
-      }),
+    // Internal logging only
+    console.error("Migration cron execution error", err);
+
+    return NextResponse.json(
+      { error: "Migration failed" },
       { status: 500 }
     );
-
   }
 }
