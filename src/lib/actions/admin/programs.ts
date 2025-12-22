@@ -245,8 +245,7 @@ function repairJSON(jsonString: string): string {
 export interface RefetchProgramsResult {
   success: boolean;
   totalInserted: number;
-  skippedDuplicates: number;
-  totalExisting: number;
+  totalDeleted: number;
   validatedCount: number;
   invalidCount: number;
   error?: string;
@@ -254,11 +253,11 @@ export interface RefetchProgramsResult {
 }
 
 /**
- * Refetch programs for a university using AI with Google Gemini (Upsert Mode)
- * - Keeps all existing programs in the database
- * - Only adds NEW programs found by AI
- * - Skips duplicates (based on title + level combination)
- * - Returns counts of inserted, skipped, and total programs
+ * Refetch programs for a university using AI with Google Gemini (Replace Mode)
+ * - DELETES all existing programs in the database
+ * - Fetches fresh program data from AI
+ * - Inserts all programs found by AI
+ * - Returns counts of deleted, inserted, and validated programs
  */
 export async function refetchUniversityPrograms(
   universityId: string,
@@ -272,8 +271,7 @@ export async function refetchUniversityPrograms(
     return {
       success: false,
       totalInserted: 0,
-      skippedDuplicates: 0,
-      totalExisting: 0,
+      totalDeleted: 0,
       validatedCount: 0,
       invalidCount: 0,
       error: "Unauthorized",
@@ -288,8 +286,7 @@ export async function refetchUniversityPrograms(
     return {
       success: false,
       totalInserted: 0,
-      skippedDuplicates: 0,
-      totalExisting: 0,
+      totalDeleted: 0,
       validatedCount: 0,
       invalidCount: 0,
       error: "Not authorized to refetch programs",
@@ -297,7 +294,7 @@ export async function refetchUniversityPrograms(
   }
 
   try {
-    // Fetch existing programs count first to optimize token limits
+    // Fetch existing programs count for deletion tracking
     const existingPrograms = await db
       .select()
       .from(programs)
@@ -305,33 +302,43 @@ export async function refetchUniversityPrograms(
     
     const existingProgramCount = existingPrograms.length;
     
-    // Calculate dynamic maxTokens based on existing program count
-    // Be more generous with limits to prevent JSON truncation
-    // For small universities (< 50 programs): 12000 tokens
-    // For medium universities (50-100): 24000 tokens (increased from 16000)
-    // For large universities (100+): 32000 tokens (maximum)
-    // This prevents wasting tokens on small universities while ensuring large ones don't get truncated
-    const maxTokens = existingProgramCount === 0 
-      ? 20000 // Default for new universities (unknown size)
-      : existingProgramCount < 50 
-        ? 12000 
-        : existingProgramCount < 100 
-          ? 24000 // Increased to prevent truncation for medium-sized universities
-          : 32000;
+    console.log(`[Replace Mode] Found ${existingProgramCount} existing programs - will be deleted`);
+
+    // Delete all existing programs for this university (Replace Mode)
+    if (existingProgramCount > 0) {
+      await db.delete(programs).where(eq(programs.universityId, universityId));
+      console.log(`[Replace Mode] Deleted ${existingProgramCount} existing programs`);
+      
+      // Track bulk deletion in history
+      await createBulkHistoryEntries([{
+        universityId,
+        userId: userData.id,
+        changeType: "PROGRAM_BULK_DELETE" as any,
+        entityType: "PROGRAM" as const,
+        fieldChanges: {
+          deletedCount: { old: existingProgramCount, new: 0 }
+        },
+        entityId: universityId,
+        metadata: {
+          source: "AI_REFETCH_REPLACE",
+          deletedCount: existingProgramCount
+        }
+      }]);
+    }
     
-    console.log(`[Token Config] Existing programs: ${existingProgramCount}, Setting maxTokens: ${maxTokens}`);
+    // Set token limit for comprehensive search (default 24000 for most universities)
+    const maxTokens = 24000;
+    
+    console.log(`[Token Config] Setting maxTokens: ${maxTokens}`);
 
     // Create detailed prompt for AI
     const levelDescriptions = Object.entries(LEVEL_DESIGNATION_MAPPING)
       .map(([level, name]) => `   - ${level}: ${name}`)
       .join("\n");
 
-    // Build context about expected program count
-    const programCountContext = existingProgramCount > 0 
-      ? `\nIMPORTANT: This university currently has ${existingProgramCount} programs in our database. You must find ALL programs offered by this university - search thoroughly across multiple pages of the university website, including undergraduate programs, graduate programs, certificate programs, doctoral programs, online programs, and specialized programs. We will add any NEW programs you find to our existing database (duplicates will be automatically skipped).`
-      : `\nIMPORTANT: Search thoroughly across the entire university website, including all program pages, degree listings, and academic catalogs to build a comprehensive list of all programs.`;
+    const prompt = `Search the web comprehensively and find ALL academic programs currently offered by ${universityName} in ${location}.
 
-    const prompt = `Search the web comprehensively and find ALL academic programs currently offered by ${universityName} in ${location}.${programCountContext}
+IMPORTANT: Search thoroughly across the entire university website, including all program pages, degree listings, and academic catalogs to build a comprehensive list of all programs.
 
 CRITICAL REQUIREMENTS:
 - You MUST include EVERY program offered by this university, regardless of how many there are.
@@ -427,8 +434,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
         return {
           success: false,
           totalInserted: 0,
-          skippedDuplicates: 0,
-          totalExisting: existingProgramCount,
+          totalDeleted: existingProgramCount,
           validatedCount: 0,
           invalidCount: 0,
           error: "AI returned invalid response structure",
@@ -448,8 +454,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
         return {
           success: false,
           totalInserted: 0,
-          skippedDuplicates: 0,
-          totalExisting: existingProgramCount,
+          totalDeleted: existingProgramCount,
           validatedCount: 0,
           invalidCount: 0,
           error:
@@ -475,8 +480,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       return {
         success: false,
         totalInserted: 0,
-        skippedDuplicates: 0,
-        totalExisting: existingProgramCount,
+        totalDeleted: existingProgramCount,
         validatedCount: 0,
         invalidCount: 0,
         error: `Failed to parse AI response: ${
@@ -489,25 +493,14 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
       return {
         success: false,
         totalInserted: 0,
-        skippedDuplicates: 0,
-        totalExisting: existingProgramCount,
+        totalDeleted: existingProgramCount,
         validatedCount: 0,
         invalidCount: 0,
         error: "No programs found by AI",
       };
     }
 
-    console.log(`AI found ${aiPrograms.length} programs`);
-
-    // Use existing programs fetched earlier for deduplication
-    // Create a Set of existing program keys for fast lookup (title + level)
-    const existingProgramKeys = new Set(
-      existingPrograms.map((p) => `${p.title.toLowerCase().trim()}|${p.level}`)
-    );
-
-    console.log(
-      `Current database has ${existingProgramCount} programs. Checking for duplicates...`
-    );
+    console.log(`[Replace Mode] AI found ${aiPrograms.length} programs - inserting all`);
 
     // Track history entries and inserted programs
     const historyEntries: Array<{
@@ -521,23 +514,10 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     }> = [];
 
     const insertedPrograms = [];
-    let skippedDuplicates = 0;
 
-    // Insert only new programs (upsert logic - skip duplicates)
+    // Insert all programs (replace mode - no duplicate checking)
     for (const aiProgram of aiPrograms) {
-      // Create a key for this AI program (normalized title + level)
-      const programKey = `${aiProgram.title.toLowerCase().trim()}|${aiProgram.level}`;
-
-      // Check if this program already exists
-      if (existingProgramKeys.has(programKey)) {
-        skippedDuplicates++;
-        console.log(
-          `[Duplicate] Skipping program "${aiProgram.title}" (Level ${aiProgram.level}) - already exists`
-        );
-        continue;
-      }
-
-      // Insert new program
+      // Insert program
       const programId = crypto.randomUUID();
 
       const [insertedProgram] = await db
@@ -553,6 +533,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
           pricingType: aiProgram.pricing_type,
           flatFeeInState: aiProgram.flat_fee_in_state,
           flatFeeOutOfState: aiProgram.flat_fee_out_of_state,
+          isEstimated: false,
         })
         .returning();
 
@@ -572,12 +553,12 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
         entityId: programId,
         metadata: {
           title: aiProgram.title,
-          source: "AI_REFETCH_UPSERT",
+          source: "AI_REFETCH_REPLACE",
         },
       });
 
       console.log(
-        `[New Program] Inserted "${aiProgram.title}" (Level ${aiProgram.level})`
+        `[Replace Mode] Inserted "${aiProgram.title}" (Level ${aiProgram.level})`
       );
     }
 
@@ -587,7 +568,7 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     }
 
     console.log(
-      `✓ Upsert complete: ${insertedPrograms.length} new programs added, ${skippedDuplicates} duplicates skipped, ${existingProgramCount} existing programs retained`
+      `✓ Replace complete: ${existingProgramCount} programs deleted, ${insertedPrograms.length} programs inserted`
     );
 
     // Validate inserted programs
@@ -625,34 +606,28 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     revalidatePath(`/admin/universities/${universityId}`);
     revalidatePath("/admin/universities");
 
-    // Build informational message about the upsert operation
-    const finalTotalCount = existingProgramCount + insertedPrograms.length;
-    let warning: string | undefined;
-    
-    if (insertedPrograms.length === 0 && aiPrograms.length > 0) {
-      // All programs were duplicates - this might indicate the AI found the same programs
-      warning = `No new programs added - all ${aiPrograms.length} programs found by AI already exist in the database. This is normal if the university's programs haven't changed.`;
-    } else if (insertedPrograms.length > 0 && skippedDuplicates > insertedPrograms.length * 2) {
-      // Many duplicates relative to new inserts - AI may be finding old programs
-      warning = `Added ${insertedPrograms.length} new programs, but ${skippedDuplicates} duplicates were found. The AI may be re-discovering existing programs. Total programs now: ${finalTotalCount}.`;
-    }
-
+    // Return success - client will handle navigation
     return {
       success: true,
       totalInserted: insertedPrograms.length,
-      skippedDuplicates,
-      totalExisting: finalTotalCount,
+      totalDeleted: existingProgramCount,
       validatedCount,
       invalidCount,
-      ...(warning && { warning }),
     };
   } catch (error) {
+    // Re-throw redirect errors - they are expected and handled by Next.js
+    if (error && typeof error === "object" && "digest" in error) {
+      const digest = (error as any).digest;
+      if (typeof digest === "string" && digest.startsWith("NEXT_REDIRECT")) {
+        throw error;
+      }
+    }
+    
     console.error("Error refetching programs:", error);
     return {
       success: false,
       totalInserted: 0,
-      skippedDuplicates: 0,
-      totalExisting: 0,
+      totalDeleted: 0,
       validatedCount: 0,
       invalidCount: 0,
       error: error instanceof Error ? error.message : "Failed to refetch programs",

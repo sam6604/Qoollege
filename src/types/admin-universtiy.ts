@@ -46,6 +46,7 @@ export interface Program {
   pricing_type?: PricingType;
   flat_fee_in_state?: number | null;
   flat_fee_out_of_state?: number | null;
+  is_estimated?: boolean;
   // Make optional since not present in API response but used in UI
   cost_per_credit?: {
     in_state: number;
@@ -64,6 +65,7 @@ export interface EmptyProgram {
   pricing_type: PricingType;
   flat_fee_in_state: number | null;
   flat_fee_out_of_state: number | null;
+  is_estimated?: boolean;
   cost_per_credit: {
     in_state: number;
     out_of_state: number;

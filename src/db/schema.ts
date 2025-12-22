@@ -445,6 +445,7 @@ export const programs = pgTable(
       .notNull(),
     flatFeeInState: doublePrecision("flat_fee_in_state"),
     flatFeeOutOfState: doublePrecision("flat_fee_out_of_state"),
+    isEstimated: boolean("is_estimated").default(false).notNull(),
   },
   (table) => [
     index("ix_programs_id").using(
