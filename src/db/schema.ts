@@ -60,7 +60,6 @@ export const userteststatus = pgEnum("userteststatus", [
   "EXPIRED",
 ]);
 
-
 // Better-auth Tables
 
 export const user = pgTable(
@@ -141,7 +140,7 @@ export const session = pgTable(
       .references(() => user.id, { onDelete: "cascade" }),
     impersonatedBy: text("impersonated_by"),
   },
-  (table) => [index("session_userId_idx").on(table.userId)],
+  (table) => [index("session_userId_idx").on(table.userId)]
 );
 
 export const account = pgTable(
@@ -165,7 +164,7 @@ export const account = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [index("account_userId_idx").on(table.userId)],
+  (table) => [index("account_userId_idx").on(table.userId)]
 );
 
 export const verification = pgTable(
@@ -181,7 +180,7 @@ export const verification = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
-  (table) => [index("verification_identifier_idx").on(table.identifier)],
+  (table) => [index("verification_identifier_idx").on(table.identifier)]
 );
 
 export const userRelations = relations(user, ({ many }) => ({
@@ -219,7 +218,6 @@ export const notificationEntityType = pgEnum("notification_entity_type", [
   "TEST_SHARED",
   "SYSTEM_ANNOUNCEMENT",
 ]);
-
 
 export const chatMessage = pgTable(
   "chat_message",
@@ -734,6 +732,8 @@ export const tasks = pgTable(
     assignedTo: uuid("assigned_to"),
     universityId: uuid("university_id"),
     dueDate: timestamp("due_date", { mode: "string" }),
+    isArchived: boolean("is_archived").default(false),
+    archivedAt: timestamp("archived_at", { mode: "string" }),
     createdAt: timestamp("created_at", { mode: "string" }).notNull(),
     updatedAt: timestamp("updated_at", { mode: "string" }).notNull(),
   },

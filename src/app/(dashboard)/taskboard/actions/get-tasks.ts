@@ -3,7 +3,7 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db/db";
 import * as schema from "@/db/schema";
-import { eq, inArray, desc } from "drizzle-orm";
+import { eq, inArray, desc, and, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { tryCatch } from "@/lib/try-catch";
 
@@ -17,6 +17,8 @@ export interface SimpleTask {
   assigned_by: string;
   university_id: string | null;
   dueDate?: string | null;
+  is_archived?: boolean;
+  archived_at?: string | null;
   created_at: string;
   updated_at: string;
   task_type?: {
@@ -33,7 +35,18 @@ export interface SimpleTask {
   };
 }
 
-export async function getTasks(userId?: string): Promise<SimpleTask[]> {
+type TaskCounts = {
+  all: number;
+  active: number;
+  archived: number;
+};
+
+export type GetTasksResponse = {
+  tasks: SimpleTask[];
+  counts: TaskCounts;
+};
+
+export async function getTasks(userId?: string): Promise<GetTasksResponse> {
   const result = await tryCatch(
     (async () => {
       // Get the current session using Better Auth
@@ -50,15 +63,47 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
       // Use provided userId or default to current user
       const targetUserId = userId || session.user.id;
 
+      const [allCount, activeCount, archivedCount] = await Promise.all([
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(schema.tasks)
+          .where(eq(schema.tasks.assignedTo, targetUserId)),
+
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(schema.tasks)
+          .where(
+            and(
+              eq(schema.tasks.assignedTo, targetUserId),
+              eq(schema.tasks.isArchived, false)
+            )
+          ),
+
+        db
+          .select({ count: sql<number>`count(*)` })
+          .from(schema.tasks)
+          .where(
+            and(
+              eq(schema.tasks.assignedTo, targetUserId),
+              eq(schema.tasks.isArchived, true)
+            )
+          ),
+      ]);
+
+      const counts = {
+        all: Number(allCount[0].count),
+        active: Number(activeCount[0].count),
+        archived: Number(archivedCount[0].count),
+      };
+
       // Query tasks assigned to the target user, ordered by creation date (newest first)
       const tasks = await db
         .select()
         .from(schema.tasks)
         .where(eq(schema.tasks.assignedTo, targetUserId))
         .orderBy(desc(schema.tasks.createdAt));
-
       if (tasks.length === 0) {
-        return [];
+        return { tasks: [], counts };
       }
 
       // Get task types and categories for the tasks
@@ -92,11 +137,11 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
           config: tt.config,
           category: tt.categoryId
             ? {
-              id: tt.categoryId,
-              name: tt.categoryName,
-              description: tt.categoryDescription,
-              config: tt.categoryConfig,
-            }
+                id: tt.categoryId,
+                name: tt.categoryName,
+                description: tt.categoryDescription,
+                config: tt.categoryConfig,
+              }
             : undefined,
         });
       });
@@ -112,19 +157,28 @@ export async function getTasks(userId?: string): Promise<SimpleTask[]> {
         assigned_by: task.assignedBy,
         university_id: task.universityId,
         dueDate: task.dueDate,
+        is_archived: task.isArchived || false,
+        archived_at: task.archivedAt || null,
         created_at: task.createdAt,
         updated_at: task.updatedAt,
         task_type: taskTypeMap.get(task.typeId),
       }));
 
-      return transformedTasks;
+      return { tasks: transformedTasks, counts };
     })()
   );
-
   if (result.error) {
     console.error("Error fetching tasks:", result.error);
-    return [];
+    return {
+      tasks: [],
+      counts: { all: 0, active: 0, archived: 0 },
+    };
   }
 
-  return result.data || [];
+  return (
+    result.data ?? {
+      tasks: [],
+      counts: { all: 0, active: 0, archived: 0 },
+    }
+  );
 }

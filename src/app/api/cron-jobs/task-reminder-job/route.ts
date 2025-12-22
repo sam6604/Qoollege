@@ -42,6 +42,7 @@ export async function GET(request: Request) {
       assignedToLastName: assignedToUser.lastName,
       assignedToEmail: assignedToUser.email,
       dueDate: tasks.dueDate,
+      isArchived: tasks.isArchived,
     })
     .from(tasks)
     .leftJoin(user, eq(tasks.assignedBy, user.id))
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
     .where(
       and(
         lt(tasks.dueDate, threeDaysFromNow),
+        eq(tasks.isArchived, false),
         gt(tasks.dueDate, now),
         not(eq(tasks.status, "completed")),
         not(isNull(tasks.dueDate))

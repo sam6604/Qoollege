@@ -25,6 +25,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -50,6 +52,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -76,6 +80,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -103,6 +109,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -127,6 +135,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -151,6 +161,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -177,6 +189,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -202,6 +216,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -226,6 +242,8 @@ const SAMPLE_TASKS: SimpleTask[] = [
     assigned_to: "sample-user",
     assigned_by: "sample-user",
     university_id: null,
+    is_archived: false,
+    archived_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
     task_type: {
@@ -332,7 +350,6 @@ export default async function StudentTasksPage({
     columns: {
       id: true,
       email: true,
-    
     },
   });
 
@@ -347,7 +364,14 @@ export default async function StudentTasksPage({
   // Fetch tasks assigned to the effective user (student) or use sample data for preview
   try {
     const tasks = isPreviewMode
-      ? SAMPLE_TASKS
+      ? {
+          tasks: SAMPLE_TASKS,
+          counts: {
+            all: SAMPLE_TASKS.length,
+            active: SAMPLE_TASKS.filter((t) => t.status !== "completed").length,
+            archived: 0,
+          },
+        }
       : await getTasks(effectiveUserId);
 
     // Determine if user can edit tasks/comments for the currently viewed student
