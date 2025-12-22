@@ -81,7 +81,7 @@ export const WelcomeEmail = ({
       <strong>The Qoollege Team</strong>
     </Text>
     <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
-    Here's a quick overview of Qoollege    </Text>
+    Here's a quick overview of Qoollege</Text>
 
     <div style={{ textAlign: 'center', marginBottom: '24px' }}>
       <Link
@@ -90,9 +90,9 @@ export const WelcomeEmail = ({
         rel="noopener noreferrer"
         style={{ display: 'inline-block' }}
       >
-        <Img
+        {/* <Img
           src={`${baseUrl}/welcome-email-thumbnail.png`}
-          alt="Watch Qoollege introduction video"
+          alt="Intro video for students using Qoollege"
           width={560}
           style={{
             display: 'block',
@@ -101,25 +101,20 @@ export const WelcomeEmail = ({
             width: '100%',
             height: 'auto',
           }}
-        />
+        /> */}
+        <Img
+  src={`${baseUrl}/welcome-email-thumbnail.png`}
+  alt="Qoollege overview video"
+  style={{
+    display: "block",
+    borderRadius: "8px",
+    maxWidth: "100%",
+    width: "100%",
+    height: "auto",
+  }}
+/>
       </Link>
     </div>
-
-    <Text style={{ ...commonStyles.text, textAlign: "center" }}>
-      <Link
-        href={WELCOME_VIDEO_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          color: "emailTheme.colors.primary",
-          fontWeight: 600,
-          textDecoration: "underline",
-        }}
-      >
-        Watch our introduction video on YouTube
-      </Link>
-    </Text>
-
     <EmailFooter customText="Need help? Reply to this email and our support team will assist you." />
   </EmailLayout>
 );

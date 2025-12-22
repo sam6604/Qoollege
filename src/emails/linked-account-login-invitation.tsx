@@ -76,33 +76,17 @@ export const LinkedAccountLoginInvitationEmail = ({
       >
         <Img
           src={`${baseUrl}/welcome-email-thumbnail.png`}
-          alt="Watch Qoollege introduction video"
-          width={560}
+          alt="Qoollege overview video"
           style={{
-            display: 'block',
-            borderRadius: '8px',
-            maxWidth: '100%',
-            width: '100%',
-            height: 'auto',
+            display: "block",
+            borderRadius: "8px",
+            maxWidth: "100%",
+            width: "100%",
+            height: "auto",
           }}
         />
       </Link>
     </div>
-
-    <Text style={{ ...commonStyles.text, textAlign: "center" }}>
-      <Link
-        href={WELCOME_VIDEO_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          color: "emailTheme.colors.primary",
-          fontWeight: 600,
-          textDecoration: "underline",
-        }}
-      >
-        Watch our introduction video on YouTube
-      </Link>
-    </Text>
       <EmailFooter customText="This access is read-only - you can view progress but cannot make changes to their account. If you have any questions, please contact our support team." />
     </EmailLayout>
   );
