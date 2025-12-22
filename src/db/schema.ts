@@ -617,6 +617,11 @@ export const recommendeduniversity = pgTable(
       foreignColumns: [recommendation.id],
       name: "recommendeduniversity_recommendation_id_fkey",
     }).onDelete("cascade"),
+    foreignKey({
+      columns: [table.universityId],
+      foreignColumns: [universities.id],
+      name: "recommendeduniversity_university_id_fkey",
+    }).onDelete("cascade"),
   ]
 );
 
@@ -782,7 +787,7 @@ export const tasks = pgTable(
       columns: [table.universityId],
       foreignColumns: [universities.id],
       name: "tasks_university_id_fkey",
-    }).onDelete("set null"),
+    }).onDelete("cascade"),
   ]
 );
 
