@@ -210,7 +210,7 @@ function HelpSupportMenuItem() {
   );
 }
 
-function UpgradePrompt({ studentId }: { studentId?: string }) {
+function UpgradePrompt({ studentId, linkageType }: { studentId?: string, linkageType?: "GENERAL" | "COUNSELOR" }) {
   const { isMobile, setOpenMobile } = useSidebar();
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
   const router = useRouter();
@@ -272,6 +272,7 @@ function UpgradePrompt({ studentId }: { studentId?: string }) {
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
         studentId={studentId}
+        linkageType={linkageType}
       />
     </div>
   );
@@ -390,6 +391,7 @@ interface AppSidebarProps {
   subscriptionActive?: boolean;
   userRoles: string[];
   scid?: string;
+  linkageType?: "GENERAL" | "COUNSELOR";
   currentUser?: {
     id: string;
     name: string;
@@ -402,11 +404,12 @@ export function AppSidebar({
   subscriptionActive = true,
   userRoles,
   scid,
+  linkageType,
   currentUser,
 }: AppSidebarProps) {
   const searchParams = useSearchParams();
   const { selectedStudentId } = useLinkedAccount();
-
+  console.log("linkageType in sidebar", linkageType);
   const isParent = userRoles.includes("PARENT");
   const isLinked = userRoles.includes("LINKED");
   const isCounselor = userRoles.includes("COUNSELOR");
@@ -434,8 +437,9 @@ export function AppSidebar({
   !effectiveSubscriptionActive &&
   (
     (!isViewingAsLinkedAccount && hasStudentRole) ||
-    (isViewingAsLinkedAccount && isLinked)
+    (isViewingAsLinkedAccount && isLinked && linkageType === "GENERAL") 
   );
+  
 
 
   return (
@@ -602,7 +606,10 @@ export function AppSidebar({
           </SidebarMenuItem> */}
 
         {shouldShowUpgrade && (
-          <UpgradePrompt studentId={effectiveStudentId as string} />
+          <UpgradePrompt 
+            studentId={isViewingAsLinkedAccount ? (effectiveStudentId as string) : undefined} 
+            linkageType={linkageType}
+          />
         )}
 
           <HelpSupportMenuItem />

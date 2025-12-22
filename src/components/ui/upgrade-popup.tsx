@@ -49,6 +49,7 @@ interface UpgradePopupProps {
   onClose: () => void;
   onSuccess?: () => void;
   studentId?: string;
+  linkageType?: "GENERAL" | "COUNSELOR";
 }
 
 // Internal status to know if the dialog is locked (cannot be closed)
@@ -119,7 +120,9 @@ export function UpgradePopup({
   onClose,
   onSuccess,
   studentId,
+  linkageType,
 }: UpgradePopupProps) {
+  console.log("linkageType in upgrade popup", linkageType);
   // Router and pathname
   const router = useRouter();
   const pathname = usePathname();
@@ -217,9 +220,10 @@ export function UpgradePopup({
       const data = await response.json();
 
       setIsProcessing(false);
-
+      console.log("data in upgrade popup", data);
       if (data.status === "complete") {
         setPaymentStatus("success");
+        console.log("paymentStatus in upgrade popup", paymentStatus);
         toast.success("Payment successful! Welcome to Premium!");
 
         // The webhook will handle updating the user's subscription status in the database
@@ -977,7 +981,7 @@ export function UpgradePopup({
                       <span>Start Your Success Journey</span>
                     </div>
                   )}
-                </Button>
+                </Button> 
               </motion.div>
 
               {/* Subtle Thank You */}
