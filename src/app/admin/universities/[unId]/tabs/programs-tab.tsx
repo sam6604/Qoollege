@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Pencil, Plus, Trash2, Search, Check, AlertCircle } from "lucide-react";
+import { Pencil, Plus, Trash2, Search, Check, AlertCircle, Sparkles, Info } from "lucide-react";
 import type {
   University,
   Program,
@@ -36,8 +37,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { toast } from "react-hot-toast";
-import { useRouter } from "next/navigation";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { Badge } from "@/components/ui/badge";
+import { fillProgramDetails } from "@/lib/actions/admin/fill-program-details";
 import { PricingOverride } from "@/types/admin-universtiy";
 import { PricingType } from "@/types/pricing";
 import { DynamicPricingSection } from "@/components/admin/universities/programs/DynamicPricingSection";
@@ -128,6 +130,7 @@ export default function ProgramsTab({
   onHelpClick,
 }: ProgramsTabProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   // Keep a local copy of programs to ensure UI consistency
   const [localPrograms, setLocalPrograms] = useState<Program[]>(
@@ -149,6 +152,8 @@ export default function ProgramsTab({
   const [searchQuery, setSearchQuery] = useState("");
   const [cipCodeError, setCipCodeError] = useState<string | null>(null);
   const [cipCodeInput, setCipCodeInput] = useState<string>(""); // Store raw input string
+  const [isFillingDetails, setIsFillingDetails] = useState(false);
+  const [fillDetailsDialogOpen, setFillDetailsDialogOpen] = useState(false);
 
   // Fetch flat fee rules for validation using server actions
   const [defaultFlatFeeRule, setDefaultFlatFeeRule] = useState<any>(null);
@@ -160,6 +165,26 @@ export default function ProgramsTab({
       getFlatFeePricingOverrides(university.id).then(setFlatFeeOverrides);
     }
   }, [university.id]);
+
+  // Handle success query parameters from server actions
+  useEffect(() => {
+    const refetchSuccess = searchParams.get("refetchSuccess");
+    const validatedCount = searchParams.get("validatedCount");
+    
+    if (refetchSuccess === "true") {
+      // Clean up the URL by removing the query params
+      const newSearchParams = new URLSearchParams(searchParams.toString());
+      newSearchParams.delete("refetchSuccess");
+      newSearchParams.delete("validatedCount");
+      newSearchParams.delete("refetchedCount");
+      
+      const newUrl = `${window.location.pathname}${newSearchParams.toString() ? `?${newSearchParams.toString()}` : ""}`;
+      router.replace(newUrl);
+      
+      // Refresh the page data
+      router.refresh();
+    }
+  }, [searchParams, router]);
 
   // Check if a program has all required fields based on its pricing type
   const isProgramComplete = (program: Program): boolean => {
@@ -545,6 +570,59 @@ export default function ProgramsTab({
     setIsFormDirty(true);
   };
 
+  // Fill missing details for the currently editing program
+  const handleFillDetails = async () => {
+    if (!editingProgramId) return;
+    
+    setFillDetailsDialogOpen(false);
+    setIsFillingDetails(true);
+    
+    const program = localPrograms.find(p => p.id === editingProgramId);
+    if (!program) {
+      toast.error("Program not found");
+      setIsFillingDetails(false);
+      return;
+    }
+    
+    try {
+      const result = await fillProgramDetails(
+        editingProgramId,
+        university.name,
+        program.title,
+        program.level
+      );
+      
+      if (result.success) {
+        if (result.updatedFields.length > 0) {
+          // Clear loading state first
+          setIsFillingDetails(false);
+          
+          // Show success message
+          toast.success(
+            `Updated ${result.updatedFields.length} field${result.updatedFields.length !== 1 ? 's' : ''}\n` +
+            (result.estimatedFields.length > 0 
+              ? `⚠️ ${result.estimatedFields.length} field${result.estimatedFields.length !== 1 ? 's' : ''} estimated` 
+              : "All from official sources"),
+            { duration: 5000 }
+          );
+          
+          // Use window.location for full page reload to ensure data is refreshed
+          window.location.href = `/admin/universities/${university.id}?tab=programs&refetchSuccess=true`;
+        } else {
+          toast.success("All fields already complete!", { duration: 3000 });
+          setIsFillingDetails(false);
+        }
+      } else {
+        toast.error(result.error || "Failed to fill details");
+        setIsFillingDetails(false);
+      }
+    } catch (error) {
+      console.error("Fill details error:", error);
+      toast.error("An unexpected error occurred");
+      setIsFillingDetails(false);
+    }
+  };
+
   // Save all changes (used by the Save & Continue button)
   const handleSaveAll = async () => {
     setIsSaving(true);
@@ -787,11 +865,38 @@ export default function ProgramsTab({
           {showAddForm && (
             <Card className="w-[70%]">
               <CardContent className="pt-4 space-y-4">
-                <h3 className="text-md font-medium">
-                  {editingProgramId !== null
-                    ? "Edit Program"
-                    : "Add New Program"}
-                </h3>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <h3 className="text-md font-medium">
+                      {editingProgramId !== null
+                        ? "Edit Program"
+                        : "Add New Program"}
+                    </h3>
+                    {editingProgramId !== null && (() => {
+                      const program = localPrograms.find(p => p.id === editingProgramId);
+                      return program?.is_estimated && (
+                        <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-300">
+                          <Info className="h-3 w-3 mr-1" />
+                          Contains Estimated Data
+                        </Badge>
+                      );
+                    })()}
+                  </div>
+                  
+                  {editingProgramId !== null && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setFillDetailsDialogOpen(true)}
+                      disabled={isFillingDetails || isSaving}
+                      className="h-7 text-xs gap-1.5 bg-white hover:bg-purple-50 border-purple-200 text-purple-700 hover:text-purple-800"
+                    >
+                      <Sparkles className={`h-3 w-3 ${isFillingDetails ? "animate-spin" : ""}`} />
+                      {isFillingDetails ? "Filling..." : "Fill Missing Details"}
+                    </Button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
                     <InputGroup
@@ -927,6 +1032,32 @@ export default function ProgramsTab({
                 disabled={isSaving}
               >
                 {isSaving ? "Deleting..." : "Delete"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Fill Details Confirmation Dialog */}
+        <AlertDialog open={fillDetailsDialogOpen} onOpenChange={setFillDetailsDialogOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Fill Missing Program Details?</AlertDialogTitle>
+              <AlertDialogDescription className="space-y-2">
+                <p>
+                  AI will search for missing information about this program using official sources.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  If official data isn't available, reasonable estimates will be made and marked accordingly.
+                </p>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isFillingDetails}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleFillDetails}
+                disabled={isFillingDetails}
+              >
+                {isFillingDetails ? "Filling..." : "Continue"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

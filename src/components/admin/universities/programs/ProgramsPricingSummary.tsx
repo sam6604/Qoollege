@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,8 +41,8 @@ import {
   getFlatFeePricingOverrides,
 } from "@/lib/actions/admin/pricing";
 import { refetchUniversityPrograms } from "@/lib/actions/admin/programs";
+import { validateInvalidPrograms } from "@/lib/actions/admin/validate-invalid-programs";
 import { toast } from "react-hot-toast";
-import { useRouter } from "next/navigation";
 
 interface ProgramsPricingSummaryProps {
   university: University;
@@ -61,6 +62,7 @@ export function ProgramsPricingSummary({
   onHelpClick,
 }: ProgramsPricingSummaryProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [defaultFlatFeeRule, setDefaultFlatFeeRule] =
     useState<FlatFeePricingRule | null>(null);
   const [flatFeeOverridesData, setFlatFeeOverridesData] = useState<{
@@ -69,6 +71,8 @@ export function ProgramsPricingSummary({
   } | null>(null);
   const [isRefetching, setIsRefetching] = useState(false);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [isValidating, setIsValidating] = useState(false);
+  const [showValidateDialog, setShowValidateDialog] = useState(false);
 
   // Fetch flat fee data for validation using server actions
   useEffect(() => {
@@ -146,9 +150,10 @@ export function ProgramsPricingSummary({
       );
 
       if (result.success) {
-        const message = result.totalInserted > 0
-          ? `Successfully refetched programs!\n${result.totalInserted} new programs added\n${result.skippedDuplicates} duplicates skipped\nTotal programs: ${result.totalExisting}\n${result.validatedCount} validated, ${result.invalidCount} need attention`
-          : `Programs check complete!\nNo new programs found\n${result.skippedDuplicates} existing programs confirmed\nTotal programs: ${result.totalExisting}`;
+        // Clear loading state first
+        setIsRefetching(false);
+        
+        const message = `Successfully refetched programs!\n${result.totalInserted} programs fetched\n${result.totalDeleted} programs deleted\n${result.validatedCount} validated, ${result.invalidCount} need attention`;
         
         toast.success(message, { duration: 6000 });
         
@@ -159,15 +164,56 @@ export function ProgramsPricingSummary({
           });
         }
         
-        router.refresh();
+        // Use window.location for full page reload to ensure data is refreshed
+        window.location.href = `/admin/universities/${university.id}?tab=programs&refetchSuccess=true&refetchedCount=${result.totalInserted}`;
       } else {
         toast.error(result.error || "Failed to refetch programs");
+        setIsRefetching(false);
       }
     } catch (error) {
       console.error("Error refetching programs:", error);
       toast.error("An unexpected error occurred");
-    } finally {
       setIsRefetching(false);
+    }
+  };
+
+  // Handle validate invalid programs
+  const handleValidateClick = () => {
+    if (invalidPrograms > 0) {
+      setShowValidateDialog(true);
+    }
+  };
+
+  const handleValidateConfirm = async () => {
+    setShowValidateDialog(false);
+    setIsValidating(true);
+
+    try {
+      const result = await validateInvalidPrograms(
+        university.id,
+        university.name
+      );
+
+      if (result.success) {
+        // Clear loading state first
+        setIsValidating(false);
+        
+        const message = result.totalUpdated > 0
+          ? `Validation complete!\n${result.totalUpdated} programs updated\n${result.totalEstimated} with estimated data\n${result.failures} failures`
+          : `All ${result.totalProcessed} programs checked - no updates needed`;
+        
+        toast.success(message, { duration: 6000 });
+        
+        // Use window.location for full page reload to ensure data is refreshed
+        window.location.href = `/admin/universities/${university.id}?tab=programs&refetchSuccess=true&validatedCount=${result.totalUpdated}`;
+      } else {
+        toast.error(result.error || "Failed to validate programs");
+        setIsValidating(false);
+      }
+    } catch (error) {
+      console.error("Error validating programs:", error);
+      toast.error("An unexpected error occurred");
+      setIsValidating(false);
     }
   };
 
@@ -181,13 +227,25 @@ export function ProgramsPricingSummary({
             {/* Refetch Programs Button */}
             <Button
               onClick={handleRefetchClick}
-              disabled={isRefetching}
+              disabled={isRefetching || isValidating}
               variant="outline"
               size="sm"
               className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
             >
               <RefreshCw className={`h-3 w-3 ${isRefetching ? "animate-spin" : ""}`} />
               {isRefetching ? "Refetching..." : "Refetch Programs"}
+            </Button>
+
+            {/* Validate Invalid Programs Button */}
+            <Button
+              onClick={handleValidateClick}
+              disabled={isValidating || isRefetching || invalidPrograms === 0}
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs gap-1.5 bg-white hover:bg-green-50 border-green-200 text-green-700 hover:text-green-800"
+            >
+              <CheckCircle className={`h-3 w-3 ${isValidating ? "animate-spin" : ""}`} />
+              {isValidating ? "Validating..." : `Validate Invalid (${invalidPrograms})`}
             </Button>
 
             <div className="h-4 w-px bg-slate-300" />
@@ -286,24 +344,19 @@ export function ProgramsPricingSummary({
       </CardContent>
     </Card>
 
-    {/* Confirmation Dialog */}
+    {/* Refetch Confirmation Dialog */}
     <AlertDialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Search for New Programs with AI?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will search for new programs at <strong>{university.name}</strong> using AI with Google Search.
-            <br />
-            <br />
-            <strong>Existing programs will be preserved</strong> - only new programs will be added. 
-            Duplicates will be automatically skipped.
-            {programs.length > 0 && (
-              <>
-                <br />
-                <br />
-                ({programs.length} existing program{programs.length !== 1 ? "s" : ""} will remain unchanged)
-              </>
-            )}
+          <AlertDialogTitle className="text-destructive">⚠️ Replace All Programs with Fresh Data?</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-2">
+            <p className="font-semibold text-destructive">
+              This will DELETE all {programs.length} existing programs and fetch fresh data using AI.
+            </p>
+            <p>This action cannot be undone. All program data will be lost.</p>
+            <p className="text-sm text-muted-foreground">
+              Consider using "Validate Invalid Programs" to preserve existing data.
+            </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -311,9 +364,39 @@ export function ProgramsPricingSummary({
           <AlertDialogAction
             onClick={handleRefetchConfirm}
             disabled={isRefetching}
-            className="bg-blue-600 hover:bg-blue-700"
+            className="bg-destructive hover:bg-destructive/90"
           >
-            {isRefetching ? "Refetching..." : "Continue"}
+            {isRefetching ? "Deleting & Refetching..." : "Delete & Refetch"}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    {/* Validate Invalid Programs Dialog */}
+    <AlertDialog open={showValidateDialog} onOpenChange={setShowValidateDialog}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Validate Invalid Programs?</AlertDialogTitle>
+          <AlertDialogDescription className="space-y-2">
+            <p>
+              This will use AI to fill missing details for <strong>{invalidPrograms} invalid program{invalidPrograms !== 1 ? "s" : ""}</strong> at {university.name}.
+            </p>
+            <p className="text-sm">
+              AI will search for official data first. If not available, reasonable estimates will be made and marked accordingly.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              This process may take a few minutes depending on the number of programs.
+            </p>
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={isValidating}>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleValidateConfirm}
+            disabled={isValidating}
+            className="bg-green-600 hover:bg-green-700"
+          >
+            {isValidating ? "Processing..." : "Continue"}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

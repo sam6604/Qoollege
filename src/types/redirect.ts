@@ -1,0 +1,1 @@
+export type RedirectParam = string | null | undefined;

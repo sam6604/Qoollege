@@ -31,12 +31,14 @@ import { loginSchema, LoginFormValues } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
 import posthog from "posthog-js";
 import { tryCatch } from "@/lib/try-catch";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   // Check if user is coming from an invitation
   const fromInvitation = searchParams.get("from") === "invitation";
@@ -99,8 +101,9 @@ export function LoginForm() {
       }
 
       // Clean up query params before redirecting
-      const redirectUrl = isNewUser ? "/?isNewUser=true" : "/";
+      const redirectUrl = getSafeRedirectUrl(redirect, isNewUser ? "/?isNewUser=true" : "/")
       router.push(redirectUrl);
+
     } catch (error) {
       console.error("Login error:", error);
       const errorMessage = "An unexpected error occurred. Please try again.";

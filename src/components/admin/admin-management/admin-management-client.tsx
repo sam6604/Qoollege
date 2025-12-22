@@ -291,14 +291,14 @@ export default function AdminManagementClient() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex flex-col gap-4 p-4">
-        <div className="flex justify-between items-center">
+      <div className="flex-1 flex flex-col gap-4 p-4 min-h-0">
+        <div className="flex justify-between items-center shrink-0">
           <Skeleton className="h-8 w-48" />
           <Skeleton className="h-10 w-32" />
         </div>
-        <Skeleton className="h-10 w-64" />
-        <div className="flex-1 border rounded-lg">
-          <div className="p-4 space-y-4">
+        <Skeleton className="h-10 w-64 shrink-0" />
+        <div className="flex-1 min-h-0 border rounded-lg overflow-hidden">
+          <div className="p-4 space-y-4 overflow-auto h-full">
             {[...Array(5)].map((_, i) => (
               <Skeleton key={i} className="h-16 w-full" />
             ))}
@@ -309,9 +309,9 @@ export default function AdminManagementClient() {
   }
 
   return (
-    <div className="flex-1 flex flex-col gap-4 p-4">
+    <div className="flex-1 flex flex-col gap-4 p-4 min-h-0">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-center shrink-0">
         <div className="flex items-center gap-2">
           <Users className="h-6 w-6" />
           <h1 className="text-2xl font-bold">Admin Management</h1>
@@ -389,7 +389,7 @@ export default function AdminManagementClient() {
       </div>
 
       {/* Search */}
-      <div className="flex gap-4">
+      <div className="flex gap-4 shrink-0">
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
@@ -408,7 +408,7 @@ export default function AdminManagementClient() {
       </div>
 
       {/* Users Table */}
-      <div className="flex-1 border rounded-lg overflow-auto">
+      <div className="flex-1 min-h-0 border rounded-lg overflow-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -486,7 +486,7 @@ export default function AdminManagementClient() {
       </div>
 
       {/* Pagination */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between shrink-0">
         <p className="text-sm text-muted-foreground">
           Showing {users.length} of {totalUsers} users
         </p>

@@ -72,9 +72,8 @@ export async function createDefaultTasks(
       );
 
       // Generate personalized tasks using AI
-      const { tasks: generatedTasks, error: aiError } = await generatePersonalizedTasks(
-        session.user.id
-      );
+      const { tasks: generatedTasks, error: aiError } =
+        await generatePersonalizedTasks(session.user.id);
 
       if (aiError) {
         throw new Error(`Failed to generate personalized tasks: ${aiError}`);
@@ -100,7 +99,9 @@ export async function createDefaultTasks(
         .map((task) => {
           const taskTypeId = taskTypeMap.get(task.taskTypeName);
           if (!taskTypeId) {
-            console.warn(`Task type not found: ${task.taskTypeName} for task: ${task.title}`);
+            console.warn(
+              `Task type not found: ${task.taskTypeName} for task: ${task.title}`
+            );
             return null;
           }
 
@@ -156,7 +157,7 @@ export async function createDefaultTasks(
   }
 
   // Revalidate the taskboard page to show the new tasks
-  revalidatePath("/taskboard");
+  revalidatePath("/taskboard", "page");
 
   return result.data;
 }

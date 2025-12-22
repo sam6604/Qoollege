@@ -7,6 +7,7 @@ import { CheckCircle, XCircle, Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,7 @@ import toast from "react-hot-toast";
 import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
 import { handlePostSignup } from "@/lib/actions/post-signup";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 const passwordRequirements = [
   { label: "At least 8 characters", test: (val: string) => val.length >= 8 },
@@ -87,6 +89,8 @@ const signUpApi = async (
 };
 
 export function SignUpForm() {
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
@@ -123,7 +127,10 @@ export function SignUpForm() {
       toast.success("Your account has been created successfully!");
 
       // Redirect to the sign-in page with isNewUser flag
-      router.push("/sign-in?isNewUser=true");
+      const redirectUrl = getSafeRedirectUrl(redirect);
+      const params = new URLSearchParams({ isNewUser: "true" });
+      if (redirect) params.set("redirect", redirect);
+      router.push(`/sign-in?${params.toString()}`);
     },
     onError: (error: Error) => {
       toast.error(error.message);

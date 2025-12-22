@@ -29,7 +29,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Loader2, Check, Calendar, User as UserIcon } from "lucide-react";
+import {
+  Loader2,
+  Check,
+  Calendar,
+  Clock,
+  X,
+  User as UserIcon,
+} from "lucide-react";
 import { toast } from "react-hot-toast";
 import dayjs from "dayjs";
 import { updateTask } from "@/app/(dashboard)/taskboard/actions/update-task";
@@ -41,6 +48,7 @@ import type { SimpleTask } from "@/app/(dashboard)/taskboard/actions/get-tasks";
 import type { CreateTaskResult } from "@/app/(dashboard)/taskboard/types";
 import { TaskStatus } from "@/app/(dashboard)/taskboard/types";
 import type { User } from "@/types/task";
+import { TaskActions } from "./task-actions";
 
 interface EditTaskDialogProps {
   open: boolean;
@@ -313,17 +321,30 @@ export function EditTaskDialog({
 
     startTransition(async () => {
       try {
+        // Optimistically update the UI through parent callback
+        if (onOptimisticUpdate) {
+          onOptimisticUpdate(task.id, { status: "completed" });
+        }
+
         const result = await updateTaskStatus(task.id, "completed");
 
         if (result.success) {
           toast.success("Task marked as completed!");
           onOpenChange(false);
-          router.refresh();
+          // No router.refresh() needed - optimistic update already applied
         } else {
           toast.error(result.error || "Failed to update task status");
+          // Revert optimistic update on error
+          if (onOptimisticUpdate) {
+            onOptimisticUpdate(task.id, { status: task.status });
+          }
         }
       } catch (error) {
         toast.error("Failed to update task status");
+        // Revert optimistic update on error
+        if (onOptimisticUpdate) {
+          onOptimisticUpdate(task.id, { status: task.status });
+        }
       }
     });
   };
@@ -337,22 +358,39 @@ export function EditTaskDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[min(95vw,700px)] sm:max-w-[1000px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent
+        className="w-[min(95vw,700px)] sm:max-w-[1000px] max-h-[95vh] sm:max-h-[90vh] overflow-hidden flex flex-col p-0"
+        showClose={false}
+      >
         <DialogTitle className="sr-only">
           {canEdit ? "Edit Task" : "View Task"}
         </DialogTitle>
 
         {/* Header with subtle background */}
-        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+        <div className="px-4 sm:px-6 pt-4 sm:pt-6 pb-2 bg-muted/30 border-b relative">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap pr-8">
             {taskType && <span className="font-medium">{taskType.name}</span>}
-            {taskType && task.dueDate && <span>•</span>}
+            {taskType && (task.dueDate || task.created_at) && <span>•</span>}
             {task.dueDate && (
               <span className="flex items-center gap-1">
                 <Calendar className="h-3 w-3" />
-                {dayjs(task.dueDate).format("MMM D, YYYY")}
+                Due: {dayjs(task.dueDate).format("MMM D, YYYY")}
               </span>
             )}
+            {task.dueDate && task.created_at && <span>•</span>}
+            {task.created_at && (
+              <span className="flex items-center gap-1">
+                <Clock className="h-3 w-3" />
+                Created: {dayjs(task.created_at).format("MMM D, YYYY")}
+              </span>
+            )}
+          </div>
+
+          <div className="absolute right-4 top-3">
+            <TaskActions
+              taskId={task.id}
+              isArchived={task.is_archived ?? false}
+            />
           </div>
         </div>
 

@@ -1,5 +1,5 @@
 {
-  "id": "0ffdf77c-383b-49aa-95e3-dfd6d6c2c461",
+  "id": "0c989d9f-ab91-4267-9b17-82f2815d804d",
   "prevId": "e0ce1eef-90b4-43d6-a633-b43fb0ce11fc",
   "version": "7",
   "dialect": "postgresql",
@@ -379,6 +379,125 @@
           "tableTo": "tasks",
           "columnsFrom": [
             "task_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.counselor_students": {
+      "name": "counselor_students",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "counselor_id": {
+          "name": "counselor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "student_id": {
+          "name": "student_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "ix_counselor_students_counselor_id": {
+          "name": "ix_counselor_students_counselor_id",
+          "columns": [
+            {
+              "expression": "counselor_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_counselor_students_id": {
+          "name": "ix_counselor_students_id",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "ix_counselor_students_student_id": {
+          "name": "ix_counselor_students_student_id",
+          "columns": [
+            {
+              "expression": "student_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last",
+              "opclass": "uuid_ops"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "counselor_students_counselor_id_fkey": {
+          "name": "counselor_students_counselor_id_fkey",
+          "tableFrom": "counselor_students",
+          "tableTo": "user",
+          "columnsFrom": [
+            "counselor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "counselor_students_student_id_fkey": {
+          "name": "counselor_students_student_id_fkey",
+          "tableFrom": "counselor_students",
+          "tableTo": "user",
+          "columnsFrom": [
+            "student_id"
           ],
           "columnsTo": [
             "id"
@@ -789,14 +908,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": true
-        },
-        "linkage_type": {
-          "name": "linkage_type",
-          "type": "linkage_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'GENERAL'"
         },
         "created_at": {
           "name": "created_at",
@@ -1714,6 +1825,13 @@
           "type": "double precision",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_estimated": {
+          "name": "is_estimated",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {
@@ -4759,14 +4877,6 @@
         "ACCEPTED",
         "EXPIRED",
         "REJECTED"
-      ]
-    },
-    "public.linkage_type": {
-      "name": "linkage_type",
-      "schema": "public",
-      "values": [
-        "GENERAL",
-        "COUNSELOR"
       ]
     },
     "public.questionstatus": {
