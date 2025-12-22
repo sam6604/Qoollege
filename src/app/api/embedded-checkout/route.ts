@@ -247,16 +247,6 @@ export async function POST(request: Request) {
       mode: mode,
 
       // adding metadata for payment intent metadata and invoice metadata
-      ...(mode === "payment" && sanitizedPromotekitReferral
-        ? {
-            payment_intent_data: {
-              metadata: {
-                promotekit_referral: sanitizedPromotekitReferral,
-                userName: "Test User",
-              },
-            },
-          }
-        : {}),
       ...(mode === "payment"
         ? {
             payment_intent_data: {
@@ -265,10 +255,14 @@ export async function POST(request: Request) {
                 beneficiary_student_id: beneficiaryStudentId,
                 paid_by_user_id: payerId,
                 paid_by_email: email,
+                ...(sanitizedPromotekitReferral && {
+                  promotekit_referral: sanitizedPromotekitReferral,
+                }),
               },
             },
           }
         : {}),
+      // if mode is subscription, add metadata for subscription data
       ...(mode === "subscription"
         ? {
             subscription_data: {
@@ -277,23 +271,14 @@ export async function POST(request: Request) {
                 beneficiary_student_id: beneficiaryStudentId,
                 paid_by_user_id: payerId,
                 paid_by_email: email,
+                ...(sanitizedPromotekitReferral && {
+                  promotekit_referral: sanitizedPromotekitReferral,
+                }),
               },
             },
           }
         : {}),
-      ...(mode === "subscription" && sanitizedPromotekitReferral
-        ? {
-            subscription_data: {
-              metadata: {
-                promotekit_referral: sanitizedPromotekitReferral,
-                userName: "Test User",
-                beneficiary_student_id: beneficiaryStudentId,
-                paid_by_user_id: payerId,
-                paid_by_email: email,
-              },
-            },
-          }
-        : {}),
+      
 
       // if promotekit referral is present,no promotion codes allowed
       // else promotion code is allowed
