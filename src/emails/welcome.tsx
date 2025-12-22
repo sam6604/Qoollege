@@ -9,14 +9,14 @@ import {
   commonStyles,
 } from "./components";
 import { env } from "@/env";
+import { WELCOME_VIDEO_URL } from "@/constants/email-config";
 
 interface WelcomeEmailProps {
   userFirstname?: string;
 }
 
 const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
-// Add to environment variables
-const WELCOME_VIDEO_URL = env.WELCOME_VIDEO_URL || "https://www.youtube.com/watch?v=fp5ndqN0lwg";
+
 
 export const WelcomeEmail = ({
   userFirstname = "there",
@@ -81,8 +81,7 @@ export const WelcomeEmail = ({
       <strong>The Qoollege Team</strong>
     </Text>
     <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
-      Check out our introduction video to get started:
-    </Text>
+    Here's a quick overview of Qoollege    </Text>
 
     <div style={{ textAlign: 'center', marginBottom: '24px' }}>
       <Link
