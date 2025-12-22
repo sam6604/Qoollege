@@ -11,10 +11,6 @@
     {
       "path": "/api/cron-jobs/task-reminder-job",
       "schedule": "0 0 * * *"
-    },
-    {
-      "path": "/api/cron-jobs/uni-data-migration",
-      "schedule": "0 0 * * *" 
     }
   ]
 }
