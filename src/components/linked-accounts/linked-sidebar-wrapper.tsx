@@ -25,12 +25,14 @@ export function LinkedSidebarWrapper({
   currentUserId,
   currentUser,
 }: LinkedSidebarWrapperProps) {
+  type LinkageType = "GENERAL" | "COUNSELOR";
   const searchParams = useSearchParams();
   const { selectedStudentId } = useLinkedAccount();
   const [effectiveSubscriptionActive, setEffectiveSubscriptionActive] =
     useState(defaultSubscriptionActive);
   const [effectiveScid, setEffectiveScid] = useState(scid);
-  const isLinked = userRoles.includes("LINKED");
+  const [effectiveLinkageType, setEffectiveLinkageType] =
+    useState<LinkageType | undefined>(undefined);  const isLinked = userRoles.includes("LINKED");
   const isCounselor = userRoles.includes("COUNSELOR");
   const hasStudentRole = userRoles.includes("STUDENT");
 
@@ -61,6 +63,7 @@ export function LinkedSidebarWrapper({
             const data = await response.json();
             setEffectiveSubscriptionActive(data.subscriptionActive);
             setEffectiveScid(data.scid);
+            setEffectiveLinkageType(data.linkageType);
           }
         } catch (error) {
           console.error("Failed to fetch student subscription:", error);
@@ -72,6 +75,7 @@ export function LinkedSidebarWrapper({
       // Reset to default if viewing own account or not viewing linked account
       setEffectiveSubscriptionActive(defaultSubscriptionActive);
       setEffectiveScid(scid);
+      setEffectiveLinkageType(undefined);
     }
   }, [
     searchParams,
@@ -88,6 +92,7 @@ export function LinkedSidebarWrapper({
       subscriptionActive={effectiveSubscriptionActive}
       userRoles={userRoles}
       scid={effectiveScid}
+      linkageType={effectiveLinkageType as LinkageType}
       currentUser={currentUser}
     />
   );

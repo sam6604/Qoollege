@@ -249,11 +249,10 @@ export function UpgradePopup({
   // update the session.
   useEffect(() => {
     const sessionId = searchParams.get("session_id");
-
-    if (sessionId && !processedSessionIds.current.has(sessionId)) {
+    if (sessionId) {
       checkPaymentCompletion(sessionId);
     }
-  }, [searchParams, checkPaymentCompletion]);
+  }, [searchParams.toString(), checkPaymentCompletion]);
 
   // Save grade to backend when changed
   const handleGradeChange = async (newGrade: string) => {
