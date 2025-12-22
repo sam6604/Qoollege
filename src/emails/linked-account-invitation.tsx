@@ -1,5 +1,4 @@
 import { Heading, Preview, Text, Link, Img } from "@react-email/components";
-import { Heading, Preview, Text, Link, Img } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -8,8 +7,6 @@ import {
   BulletList,
   commonStyles,
 } from "./components";
-import { env } from "@/env";
-import { WELCOME_VIDEO_URL } from "@/constants/email-config";
 import { env } from "@/env";
 import { WELCOME_VIDEO_URL } from "@/constants/email-config";
 
@@ -24,8 +21,6 @@ export const LinkedAccountInvitationEmail = ({
   inviteeName = "Parent",
   invitationLink = "https://qoollege.com/sign-up/invited?token=...",
 }: LinkedAccountInvitationEmailProps) => {
-  const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
-
   const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
 
   return (

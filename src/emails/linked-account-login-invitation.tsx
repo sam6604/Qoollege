@@ -1,5 +1,4 @@
 import { Heading, Img, Link, Preview, Text } from "@react-email/components";
-import { Heading, Img, Link, Preview, Text } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -11,9 +10,6 @@ import {
 } from "./components";
 import { WELCOME_VIDEO_URL } from "@/constants/email-config";
 import { env } from "@/env";
-import { WELCOME_VIDEO_URL } from "@/constants/email-config";
-import { env } from "@/env";
-
 interface LinkedAccountLoginInvitationEmailProps {
   inviterName: string;
   inviteeName: string;
@@ -25,8 +21,6 @@ export const LinkedAccountLoginInvitationEmail = ({
   inviteeName,
   loginLink,
 }: LinkedAccountLoginInvitationEmailProps) => {
-  const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
-
   const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
 
   return (
