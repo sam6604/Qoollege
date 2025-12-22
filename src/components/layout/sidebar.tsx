@@ -409,7 +409,6 @@ export function AppSidebar({
 }: AppSidebarProps) {
   const searchParams = useSearchParams();
   const { selectedStudentId } = useLinkedAccount();
-  console.log("linkageType in sidebar", linkageType);
   const isParent = userRoles.includes("PARENT");
   const isLinked = userRoles.includes("LINKED");
   const isCounselor = userRoles.includes("COUNSELOR");

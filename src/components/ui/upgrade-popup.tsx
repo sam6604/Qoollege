@@ -122,7 +122,6 @@ export function UpgradePopup({
   studentId,
   linkageType,
 }: UpgradePopupProps) {
-  console.log("linkageType in upgrade popup", linkageType);
   // Router and pathname
   const router = useRouter();
   const pathname = usePathname();
@@ -199,7 +198,6 @@ export function UpgradePopup({
   const checkPaymentCompletion = useCallback(async (sessionId: string) => {
     // Prevent duplicate processing of the same session ID
     if (processedSessionIds.current.has(sessionId)) {
-      console.log(`Session ${sessionId} already processed, skipping...`);
       return;
     }
 
@@ -220,10 +218,8 @@ export function UpgradePopup({
       const data = await response.json();
 
       setIsProcessing(false);
-      console.log("data in upgrade popup", data);
       if (data.status === "complete") {
         setPaymentStatus("success");
-        console.log("paymentStatus in upgrade popup", paymentStatus);
         toast.success("Payment successful! Welcome to Premium!");
 
         // The webhook will handle updating the user's subscription status in the database

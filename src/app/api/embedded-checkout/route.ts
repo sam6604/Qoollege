@@ -234,7 +234,7 @@ export async function POST(request: Request) {
       metadata: {
         // Sanitized values in metadata
         promotekit_referral: sanitizedPromotekitReferral || "",
-        userName: "Test User",
+        user_name: authSession.user.name || "",
         grade: sanitizedGrade,
         payment_type: mode,
         return_path: sanitizedReturnPath,
@@ -251,7 +251,7 @@ export async function POST(request: Request) {
         ? {
             payment_intent_data: {
               metadata: {
-                userName: "Test User",
+                user_name: authSession.user.name || "",
                 beneficiary_student_id: beneficiaryStudentId,
                 paid_by_user_id: payerId,
                 paid_by_email: email,
@@ -267,7 +267,7 @@ export async function POST(request: Request) {
         ? {
             subscription_data: {
               metadata: {
-                userName: "Test User",
+                user_name: authSession.user.name || "",
                 beneficiary_student_id: beneficiaryStudentId,
                 paid_by_user_id: payerId,
                 paid_by_email: email,
