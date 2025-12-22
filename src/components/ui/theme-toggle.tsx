@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useThemeStore, type ThemeMode } from "@/store/themeStore";
 import { Moon, Sun, Laptop } from "lucide-react";
 
@@ -21,20 +22,29 @@ function applyThemeClass(mode: ThemeMode) {
 }
 
 export default function ThemeToggle() {
+  const pathname = usePathname();
   const { mode, setMode } = useThemeStore();
   const [mounted, setMounted] = useState(false);
+  
+  // Check if current route is an admin route
+  const isAdminRoute = pathname?.includes("/admin");
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
+  // Force light mode on admin routes
   useEffect(() => {
     if (!mounted) return;
-    applyThemeClass(mode);
-  }, [mode, mounted]);
+    if (isAdminRoute) {
+      applyThemeClass("light");
+    } else {
+      applyThemeClass(mode);
+    }
+  }, [mode, mounted, isAdminRoute]);
 
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || isAdminRoute) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = () => {
       const current = useThemeStore.getState().mode;
@@ -44,7 +54,7 @@ export default function ThemeToggle() {
     };
     media.addEventListener("change", handler);
     return () => media.removeEventListener("change", handler);
-  }, [mounted]);
+  }, [mounted, isAdminRoute]);
 
   const options = useMemo(
     () => [
@@ -67,7 +77,8 @@ export default function ThemeToggle() {
     []
   );
 
-  if (!mounted) return null;
+  // Don't render theme toggle on admin routes
+  if (!mounted || isAdminRoute) return null;
 
   return (
     <div className="fixed bottom-4 right-4 z-50">

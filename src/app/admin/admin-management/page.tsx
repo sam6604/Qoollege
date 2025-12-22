@@ -29,20 +29,20 @@ export default async function AdminManagementPage() {
   }
 
   return (
-    <div className="h-[calc(100vh-5rem)] w-full flex flex-col overflow-hidden mt-4">
+    <div className="h-[calc(100vh-5rem)] w-full flex flex-col mt-4">
       <Suspense
         fallback={
-          <div className="flex-1 flex flex-col gap-4 p-4">
-            <div className="flex justify-between items-center">
+          <div className="flex-1 flex flex-col gap-4 p-4 min-h-0">
+            <div className="flex justify-between items-center shrink-0">
               <Skeleton className="h-8 w-48" />
               <Skeleton className="h-10 w-32" />
             </div>
-            <div className="flex gap-4">
+            <div className="flex gap-4 shrink-0">
               <Skeleton className="h-10 w-64" />
               <Skeleton className="h-10 w-32" />
             </div>
-            <div className="flex-1 border rounded-lg">
-              <div className="p-4 space-y-4">
+            <div className="flex-1 min-h-0 border rounded-lg overflow-hidden">
+              <div className="p-4 space-y-4 overflow-auto h-full">
                 {[...Array(5)].map((_, i) => (
                   <Skeleton key={i} className="h-16 w-full" />
                 ))}
