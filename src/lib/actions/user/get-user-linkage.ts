@@ -12,6 +12,12 @@ export async function getLinkageBetweenUsers(userId: string, studentId: string) 
     });
     return linkage;
   } catch (error) {
-    throw new Error("Error getting linkage between users");
+    console.error("Error getting linkage between users:", error);
+
+    if (error instanceof Error) {
+      throw new Error(`Failed to get linkage between users: ${error.message}`);
+    }
+
+    throw new Error("Failed to get linkage between users: unknown error");
   }
 }
