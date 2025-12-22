@@ -101,13 +101,13 @@ export async function GET() {
         continue; // skip this task, already notified
       }
 
-      const assignedByName = `${task.assignedByFirstName} ${task.assignedByLastName}`;
+      const assignedByName = `${task.assignedByFirstName ?? ""} ${task.assignedByLastName ?? ""}`.trim();
 
       const notificationResult = await notifyTaskOverDue({
         userId: task.assignedTo,
         taskId: task.taskId,
-        taskTitle: task.title,
-        assignedById: task.assignedById,
+        taskTitle: task.title ?? "",
+        assignedById: task.assignedById ?? "",
         assignedByName,
         dueDate: task.dueDate ?? "",
       });
@@ -118,10 +118,10 @@ export async function GET() {
           await sendEmail({
             from: "Ollie <ollie@qoollege.com>",
             to: task.assignedToEmail,
-            subject: `Reminder: Task "${task.title}" is overdue`,
+            subject: `Reminder: Task "${task.title ?? "Untitled"}" is overdue`,
             template: OverdueTaskEmail({
-              username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
-              taskTitle: task.title,
+              username: `${task.assignedToFirstName ?? ""} ${task.assignedToLastName ?? ""}`.trim(),
+              taskTitle: task.title ?? "Untitled",
               taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
               dueDate: task.dueDate ?? "",
             }),

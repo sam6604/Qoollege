@@ -14,7 +14,7 @@ export interface SimpleTask {
   type_id: string;
   status: string;
   assigned_to: string | null;
-  assigned_by: string;
+  assigned_by: string | null;
   university_id: string | null;
   dueDate?: string | null;
   is_archived?: boolean;

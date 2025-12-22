@@ -111,9 +111,9 @@ export async function GET(request: Request) {
 
       const notificationResult = await notifyFewDaysToOverDue({
         userId: task.assignedTo,
-        taskId: task.taskId,
-        taskTitle: task.title,
-        assignedById: task.assignedById,
+        taskId: task.taskId ?? "",
+        taskTitle: task.title ?? "",
+        assignedById: task.assignedById ?? "",
         assignedByName,
         dueDate: task.dueDate ?? "",
       });
@@ -124,11 +124,11 @@ export async function GET(request: Request) {
           await sendEmail({
             from: "Ollie <ollie@qoollege.com>",
             to: task.assignedToEmail,
-            subject: `Reminder: Task "${task.title}" is due soon`,
+            subject: `Reminder: Task "${task.title ?? "Untitled"}" is due soon`,
             template: TaskReminderEmail({
               username: `${task.assignedToFirstName} ${task.assignedToLastName}`,
-              taskTitle: task.title,
-              taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId}`,
+              taskTitle: task.title ?? "",
+              taskLink: `${env.NEXT_PUBLIC_PORTAL_URL}/taskboard?id=${task.taskId ?? ""}`,
               dueDate: task.dueDate ?? "",
             }),
           });
