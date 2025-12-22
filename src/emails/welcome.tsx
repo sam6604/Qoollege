@@ -90,16 +90,16 @@ export const WelcomeEmail = ({
         rel="noopener noreferrer"
         style={{ display: 'inline-block' }}
       >
-        <Img
-  src={`${baseUrl}/welcome-email-thumbnail.png`}
-  alt="Qoollege overview video"
-  style={{
-    display: "block",
-    borderRadius: "8px",
-    maxWidth: "100%",
-    width: "100%",
-    height: "auto",
-  }}
+      <Img
+        src={`${baseUrl}/welcome-email-thumbnail.png`}
+        alt="Qoollege overview video"
+        style={{
+          display: "block",
+          borderRadius: "8px",
+          maxWidth: "100%",
+          width: "100%",
+          height: "auto",
+        }}
 />
       </Link>
     </div>

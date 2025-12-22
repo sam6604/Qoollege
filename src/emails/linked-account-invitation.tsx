@@ -69,7 +69,7 @@ export const LinkedAccountInvitationEmail = ({
       </Text>
 
       <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
-      Here's a quick overview of Qoollege    </Text>
+      Here's a quick overview of Qoollege</Text>
 
     <div style={{ textAlign: 'center', marginBottom: '24px' }}>
       <Link
@@ -81,6 +81,7 @@ export const LinkedAccountInvitationEmail = ({
       <Img
         src={`${baseUrl}/welcome-email-thumbnail.png`}
         alt="Qoollege overview video"
+        aria-label="Qoollege overview video"
         style={{
           display: "block",
           borderRadius: "8px",

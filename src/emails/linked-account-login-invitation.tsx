@@ -76,6 +76,7 @@ export const LinkedAccountLoginInvitationEmail = ({
         <Img
           src={`${baseUrl}/welcome-email-thumbnail.png`}
           alt="Qoollege overview video"
+          aria-label="Qoollege overview video"
           style={{
             display: "block",
             borderRadius: "8px",
