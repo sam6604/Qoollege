@@ -433,12 +433,18 @@ export function AppSidebar({
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
   const effectiveScid = scid;
-  const shouldShowUpgrade =
-  !effectiveSubscriptionActive &&
-  (
-    (!isViewingAsLinkedAccount && hasStudentRole) ||
-    (isViewingAsLinkedAccount && isLinked && linkageType === "GENERAL") 
-  );
+  const shouldShowUpgrade = (
+    subscriptionActive: boolean,
+    isViewingAsLinked: boolean,
+    hasStudentRole: boolean,
+    isLinked: boolean,
+    linkageType?: string
+  ) => {
+    return !subscriptionActive && (
+      (!isViewingAsLinked && hasStudentRole) ||
+      (isViewingAsLinked && isLinked && linkageType === "GENERAL")
+    );
+  };
   
 
 
@@ -605,7 +611,7 @@ export function AppSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem> */}
 
-        {shouldShowUpgrade && (
+        {shouldShowUpgrade(effectiveSubscriptionActive, isViewingAsLinkedAccount, hasStudentRole, isLinked, linkageType) && (
           <UpgradePrompt 
             studentId={isViewingAsLinkedAccount ? (effectiveStudentId as string) : undefined} 
             linkageType={linkageType}

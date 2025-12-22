@@ -6,12 +6,14 @@ import * as schema from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { env } from "@/env";
 import { detectAffiliateReferral } from "@/lib/stripe-webhook-utils";
+import { getLinkageBetweenUsers } from "@/lib/actions/user/get-user-linkage";
 
 const stripe = new Stripe(env.STRIPE_SECRET_KEY, {
   apiVersion: "2025-02-24.acacia",
 });
 
 const webhookSecret = env.STRIPE_WEBHOOK_SECRET;
+
 
 /**
  * Maps Stripe subscription status to our database allowed values.
@@ -35,6 +37,45 @@ function mapStripeSubscriptionStatus(
 // Map stripe subscription status to our db allowed subscription status values
 // stripe has many statuses but our db only allows active, inactive and canceled
 
+/**
+ * Validates authorization for paid_by_user_id → beneficiary_student_id linkage.
+ * Allows self-payment (paid_by_user_id === beneficiary_student_id) or GENERAL linkage type only.
+ * @returns true if authorized, false otherwise
+ */
+async function validateLinkageAuthorization(
+  paidByUserId: string,
+  beneficiaryStudentId: string | undefined
+): Promise<boolean> {
+  // If beneficiary is not specified, cannot validate
+  if (!beneficiaryStudentId) {
+    return false;
+  }
+
+  // Allow self-payment (user paying for themselves)
+  if (paidByUserId === beneficiaryStudentId) {
+    return true;
+  }
+
+  // For linked accounts, check if linkage exists and is GENERAL type
+  try {
+    const linkage = await getLinkageBetweenUsers(paidByUserId, beneficiaryStudentId);
+    
+    // No linkage found
+    if (!linkage) {
+      return false;
+    }
+
+    // Only allow GENERAL linkage type
+    if (linkage.linkageType !== "GENERAL") {
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("Error validating linkage authorization:", error);
+    return false;
+  }
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -81,10 +122,29 @@ export async function POST(req: NextRequest) {
 
         // this will check if paid by user id exists or not if yes then will check for the beneficiary student id then update db for the beneficiary student id
         if(paidByUserId) {
+          // 🔐 Re-validate linkage authorization before DB updates
+          const isAuthorized = await validateLinkageAuthorization(
+            paidByUserId,
+            beneficiaryStudentId
+          );
+
+          if (!isAuthorized) {
+            console.error("Unauthorized payment attempt - linkage validation failed", {
+              eventType: "invoice.payment_succeeded",
+              eventId: event.id,
+              paidByUserId,
+              beneficiaryStudentId,
+            });
+            // Return 200 to Stripe without making changes
+            break;
+          }
+
           const users = await db
-            .select()
-            .from(schema.user)
-            .where(eq(schema.user.id, beneficiaryStudentId as string));
+          .select({ 
+            id: schema.user.id, 
+            stripeCustomerId: schema.user.stripeCustomerId })
+          .from(schema.user)
+          .where(eq(schema.user.id, beneficiaryStudentId as string));
           
           // this updates db for 
           if (users.length > 0) {
@@ -220,6 +280,23 @@ export async function POST(req: NextRequest) {
 
         // if (customerEmail || stripeCustomerId) {
         if(paidByUserId) {
+          // 🔐 Re-validate linkage authorization before DB updates
+          const isAuthorized = await validateLinkageAuthorization(
+            paidByUserId,
+            beneficiaryStudentId
+          );
+
+          if (!isAuthorized) {
+            console.error("Unauthorized payment attempt - linkage validation failed", {
+              eventType: "payment_intent.succeeded",
+              eventId: event.id,
+              paidByUserId,
+              beneficiaryStudentId,
+            });
+            // Return 200 to Stripe without making changes
+            break;
+          }
+
           let users;
           if(beneficiaryStudentId) {
             users = await db
