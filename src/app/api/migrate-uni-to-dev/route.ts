@@ -9,7 +9,7 @@ import { inArray, eq, sql, getTableColumns } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 // Dev user ID to use for all user ID fields during migration
-const DEV_USER_ID = env.MIGRATION_DEV_USER_ID;
+const DEV_USER_ID = env.MIGRATION_DEV_USER_ID ?? "00000000-0000-0000-0000-000000000000";
 if (!DEV_USER_ID) {
   throw new Error("MIGRATION_DEV_USER_ID is not set in the environment variables");
 }
