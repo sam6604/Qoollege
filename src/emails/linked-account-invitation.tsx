@@ -1,4 +1,4 @@
-import { Heading, Preview, Text, Link } from "@react-email/components";
+import { Heading, Preview, Text, Link, Img } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -7,6 +7,8 @@ import {
   BulletList,
   commonStyles,
 } from "./components";
+import { env } from "@/env";
+import { WELCOME_VIDEO_URL } from "@/constants/email-config";
 
 interface LinkedAccountInvitationEmailProps {
   inviterName: string;
@@ -19,6 +21,8 @@ export const LinkedAccountInvitationEmail = ({
   inviteeName = "Parent",
   invitationLink = "https://qoollege.com/sign-up/invited?token=...",
 }: LinkedAccountInvitationEmailProps) => {
+  const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
+
   return (
     <EmailLayout
       preview={`${inviterName} has invited you to access their Qoollege account`}
@@ -63,6 +67,46 @@ export const LinkedAccountInvitationEmail = ({
         This invitation will expire in 7 days. If you have any questions, please
         contact {inviterName} directly.
       </Text>
+
+      <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
+      Here's a quick overview of Qoollege    </Text>
+
+    <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+      <Link
+        href={WELCOME_VIDEO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ display: 'inline-block' }}
+      >
+        <Img
+          src={`${baseUrl}/welcome-email-thumbnail.png`}
+          alt="Watch Qoollege introduction video"
+          width={560}
+          style={{
+            display: 'block',
+            borderRadius: '8px',
+            maxWidth: '100%',
+            width: '100%',
+            height: 'auto',
+          }}
+        />
+      </Link>
+    </div>
+
+    <Text style={{ ...commonStyles.text, textAlign: "center" }}>
+      <Link
+        href={WELCOME_VIDEO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{
+          color: "emailTheme.colors.primary",
+          fontWeight: 600,
+          textDecoration: "underline",
+        }}
+      >
+        Watch our introduction video on YouTube
+      </Link>
+    </Text>
 
       <EmailFooter />
     </EmailLayout>
