@@ -227,7 +227,7 @@ export async function POST(req: NextRequest) {
         console.log("session metadata", session.metadata);
 
         if (!beneficiaryStudentId) {
-          throw new Error("Missing beneficiary_student_id in session metadata");
+          throw new Error(`Missing beneficiary_student_id in session metadata for event ${event.id}`);
         }
         
         const users = await db
@@ -306,7 +306,10 @@ export async function POST(req: NextRequest) {
           let users;
           if(beneficiaryStudentId) {
             users = await db
-              .select()
+              .select({ 
+                id: schema.user.id, 
+                stripeCustomerId: schema.user.stripeCustomerId 
+              })
               .from(schema.user)
               .where(eq(schema.user.id, beneficiaryStudentId as string));
           }
