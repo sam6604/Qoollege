@@ -46,8 +46,6 @@ export async function GET(request: NextRequest) {
         stripeCustomerId: true,
       },
     });
-    console.log(access);
-    console.log("linkageType", access?.linkageType);
     if (!student) {
       return NextResponse.json({ error: "Student not found" }, { status: 404 });
     }

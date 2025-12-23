@@ -197,7 +197,10 @@ export async function POST(req: NextRequest) {
         const stripeCustomerId = subscription.customer as string;
 
         const users = await db
-          .select()
+          .select({ 
+            id: schema.user.id, 
+            stripeCustomerId: schema.user.stripeCustomerId 
+          })
           .from(schema.user)
           .where(eq(schema.user.stripeCustomerId, stripeCustomerId));
 
@@ -228,7 +231,10 @@ export async function POST(req: NextRequest) {
         }
         
         const users = await db
-          .select()
+          .select({ 
+            id: schema.user.id, 
+            stripeCustomerId: schema.user.stripeCustomerId 
+          })
           .from(schema.user)
           .where(eq(schema.user.id, beneficiaryStudentId));
       
@@ -352,7 +358,11 @@ export async function POST(req: NextRequest) {
         const stripeCustomerId = subscription.customer as string;
 
         const users = await db
-          .select()
+          .select({ 
+            id: schema.user.id, 
+            stripeCustomerId: schema.user.stripeCustomerId,
+            email: schema.user.email
+          })
           .from(schema.user)
           .where(eq(schema.user.stripeCustomerId, stripeCustomerId));
 
