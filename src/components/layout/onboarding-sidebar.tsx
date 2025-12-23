@@ -35,7 +35,7 @@ export function OnboardingSidebar({
   }, []);
 
   return (
-    <Sidebar>
+    <Sidebar variant="floating" collapsible="none">
       <SidebarHeader className="">
         {/* {userData.user?.state !== "basic-info" && (
           <Link

@@ -431,7 +431,7 @@ export function AppSidebar({
   const effectiveScid = scid;
 
   return (
-    <Sidebar variant="inset" className="backdrop-blur-md p-0">
+    <Sidebar variant="floating" collapsible="icon" className="backdrop-blur-md">
       <SidebarHeader className="p-1 h-auto">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           {/* <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" /> */}
@@ -459,7 +459,7 @@ export function AppSidebar({
           />
         )}
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent >
         <SidebarGroup>
           {/* <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel> */}
           <SidebarGroupContent>

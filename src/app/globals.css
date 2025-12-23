@@ -65,14 +65,17 @@
     from {
       height: 0;
     }
+
     to {
       height: var(--radix-accordion-content-height);
     }
   }
+
   @keyframes accordion-up {
     from {
       height: var(--radix-accordion-content-height);
     }
+
     to {
       height: 0;
     }
@@ -88,6 +91,7 @@
   color utility to any element that depends on these defaults.
 */
 @layer base {
+
   *,
   ::after,
   ::before,
@@ -134,7 +138,7 @@
   --sidebar-primary-foreground: oklch(0.9842 0.0034 247.8575);
   --sidebar-accent: oklch(0.9683 0.0069 247.8956);
   --sidebar-accent-foreground: oklch(0.2077 0.0398 265.7549);
-  --sidebar-border: oklch(0.9288 0.0126 255.5078);
+  --sidebar-border: oklch(1 0 0 / 0.1);
   --sidebar-ring: oklch(0.5939 0.1747 264.3322);
   --font-sans: Inter;
   --font-serif: serif;
@@ -158,7 +162,7 @@
 }
 
 .dark {
-  --background: oklch(0.1977 0.0341 265.4287);
+  --background: oklch(26.898% 0.11294 264.179);
   --foreground: oklch(0.9842 0.0034 247.8575);
   --card: oklch(0.2348 0.0314 262.5561);
   --card-foreground: oklch(0.9842 0.0034 247.8575);
@@ -277,6 +281,7 @@ body {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }
@@ -287,7 +292,7 @@ body {
   @apply text-sm leading-relaxed;
 }
 
-.markdown-content > * + * {
+.markdown-content>*+* {
   @apply mt-6;
 }
 
