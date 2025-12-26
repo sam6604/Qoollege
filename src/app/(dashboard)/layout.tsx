@@ -5,6 +5,7 @@ import getUserServer from "@/utils/get-user-server";
 import { LinkedAccountProvider } from "@/contexts/linked-account-context";
 import { LinkedSidebarWrapper } from "@/components/linked-accounts/linked-sidebar-wrapper";
 import { handlePostSignup } from "@/lib/actions/post-signup";
+import Image from "next/image";
 
 // Force dynamic rendering for all dashboard pages
 export const dynamic = "force-dynamic";
@@ -135,22 +136,33 @@ export default async function RootLayout({
   };
 
   return (
-    <LinkedAccountProvider>
-      <SidebarProvider>
-        <Header user={headerUser} userAccess={userAccess} />
-        <LinkedSidebarWrapper
-          defaultSubscriptionActive={subscriptionActive}
-          userRoles={roles}
-          scid={userData.stripeCustomerId || ""}
-          currentUserId={userData.id}
-          currentUser={currentUser}
+    <div className="relative">
+      <LinkedAccountProvider>
+        <SidebarProvider>
+          <Header user={headerUser} userAccess={userAccess} />
+          <LinkedSidebarWrapper
+            defaultSubscriptionActive={subscriptionActive}
+            userRoles={roles}
+            scid={userData.stripeCustomerId || ""}
+            currentUserId={userData.id}
+            currentUser={currentUser}
+          />
+          <SidebarInset>
+            <main className="h-full p-2 md:px-4 md:py-2 mt-16 bg-transparent">
+              {children}
+            </main>
+          </SidebarInset>
+        </SidebarProvider>
+      </LinkedAccountProvider>
+      <div className="fixed -bottom-10 -left-40 h-150 w-150 -z-10">
+        <Image
+          alt="Ollie"
+          src="/ollie.png"
+          height={50}
+          width={50}
+          className="w-full h-full object-contain grayscale-100 opacity-20 rotate-12"
         />
-        <SidebarInset>
-          <main className="h-full p-2 md:px-4 md:py-2 mt-16 bg-linear-to-tr from-white/1 to-background">
-            {children}
-          </main>
-        </SidebarInset>
-      </SidebarProvider>
-    </LinkedAccountProvider>
+      </div>
+    </div>
   );
 }

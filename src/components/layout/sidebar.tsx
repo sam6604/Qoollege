@@ -431,7 +431,7 @@ export function AppSidebar({
   const effectiveScid = scid;
 
   return (
-    <Sidebar variant="floating" collapsible="icon" className="backdrop-blur-md">
+    <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader className="p-1 h-auto">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           {/* <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" /> */}
@@ -459,7 +459,7 @@ export function AppSidebar({
           />
         )}
       </SidebarHeader>
-      <SidebarContent >
+      <SidebarContent>
         <SidebarGroup>
           {/* <SidebarGroupLabel>NAVIGATION</SidebarGroupLabel> */}
           <SidebarGroupContent>
@@ -593,7 +593,9 @@ export function AppSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem> */}
           {/* TODO: Allow linked users to upgrade on behalf of the student */}
-          {!effectiveSubscriptionActive && !isViewingAsLinkedAccount && <UpgradePrompt />}
+          {!effectiveSubscriptionActive && !isViewingAsLinkedAccount && (
+            <UpgradePrompt />
+          )}
           <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>
