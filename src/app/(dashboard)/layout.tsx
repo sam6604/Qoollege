@@ -133,10 +133,11 @@ export default async function RootLayout({
     name: headerUser.name,
     email: userData.email,
     image: userData.image,
+    currentGrade: userData.currentGrade,
   };
 
   return (
-    <div className="relative">
+    <div className="relative dark:bg-linear-to-t dark:from-[#AF91FF]/30 dark:via-[#092262] dark:to-[#011246]">
       <LinkedAccountProvider>
         <SidebarProvider>
           <Header user={headerUser} userAccess={userAccess} />
@@ -148,19 +149,17 @@ export default async function RootLayout({
             currentUser={currentUser}
           />
           <SidebarInset>
-            <main className="h-full p-2 md:px-4 md:py-2 mt-16 bg-transparent">
-              {children}
-            </main>
+            <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
           </SidebarInset>
         </SidebarProvider>
       </LinkedAccountProvider>
-      <div className="fixed -bottom-10 -left-40 h-150 w-150 -z-10">
+      <div className="fixed -bottom-10 -left-40 h-150 w-150  p-2 rotate-24">
         <Image
           alt="Ollie"
           src="/ollie.png"
           height={50}
           width={50}
-          className="w-full h-full object-contain grayscale-100 opacity-20 rotate-12"
+          className="w-full h-full object-contain dark:grayscale-100 opacity-20 "
         />
       </div>
     </div>

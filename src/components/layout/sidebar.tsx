@@ -46,6 +46,7 @@ import { UpgradePopup } from "@/components/ui/upgrade-popup";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { NavItem as NavItemType } from "@/types/settings";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 
 // Define the type for NavItem props
 interface NavItemProps {
@@ -113,6 +114,7 @@ function NavItem({
       <SidebarMenuButton
         asChild={!isDisabled}
         isActive={isActiveRoute && !isDisabled}
+        size={"lg"}
         className={isDisabled ? "opacity-60 cursor-not-allowed" : ""}
       >
         {isDisabled ? (
@@ -394,6 +396,7 @@ interface AppSidebarProps {
     name: string;
     email: string;
     image: string | null;
+    currentGrade: string | null;
   };
 }
 
@@ -429,10 +432,10 @@ export function AppSidebar({
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
   const effectiveScid = scid;
-
+  console.log(currentUser);
   return (
     <Sidebar variant="floating" collapsible="icon">
-      <SidebarHeader className="p-1 h-auto">
+      <SidebarHeader className="p-1 h-auto items-center">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           {/* <img src="/logo.svg" alt="Logo" className="h-4/6 p-2 my-auto" /> */}
           <>
@@ -458,6 +461,30 @@ export function AppSidebar({
             currentUser={currentUser}
           />
         )}
+        <div className="bg-gray-400/50 rounded-md p-2 w-[95%] mx-4 flex items-center gap-2">
+          <Avatar className="h-8 w-8">
+            <AvatarImage
+              src={currentUser?.image || undefined}
+              alt={currentUser?.name}
+            />
+            <AvatarFallback>
+              {currentUser?.name
+                ?.split(" ")
+                .slice(0, 2)
+                .map((n) => n[0])
+                .join("")
+                .toUpperCase() || ""}
+            </AvatarFallback>
+          </Avatar>
+          <div className="flex flex-col">
+            <h3 className="text-sm">
+              Hi, {currentUser?.name.split(" ")[0] ?? ""}
+            </h3>
+            <p className="text-xs text-primary">
+              Grade {currentUser?.currentGrade ?? ""}
+            </p>
+          </div>
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
