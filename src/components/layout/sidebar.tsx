@@ -126,7 +126,9 @@ function NavItem({
         <div className="flex items-center justify-between w-full">
           <div className="flex items-center gap-2">
             <Icon className="h-4 w-4" />
-            <span className="group-data-[collapsible=icon]:sr-only">{title}</span>
+            <span className="group-data-[collapsible=icon]:sr-only">
+              {title}
+            </span>
           </div>
           <LockIcon className="h-4 w-4 group-data-[collapsible=icon]:hidden" />
         </div>
@@ -145,9 +147,7 @@ function NavItem({
       <SidebarMenuItem>
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>
-              {menuButton}
-            </TooltipTrigger>
+            <TooltipTrigger asChild>{menuButton}</TooltipTrigger>
             <TooltipContent side="right">
               <p>{title}</p>
             </TooltipContent>
@@ -157,11 +157,7 @@ function NavItem({
     );
   }
 
-  return (
-    <SidebarMenuItem>
-      {menuButton}
-    </SidebarMenuItem>
-  );
+  return <SidebarMenuItem>{menuButton}</SidebarMenuItem>;
 }
 
 interface BillingMenuItemProps {
@@ -213,9 +209,7 @@ function BillingMenuItem({ scid }: BillingMenuItemProps) {
       {state === "collapsed" ? (
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>
-              {menuButton}
-            </TooltipTrigger>
+            <TooltipTrigger asChild>{menuButton}</TooltipTrigger>
             <TooltipContent side="right">
               <p>Billing</p>
             </TooltipContent>
@@ -244,7 +238,9 @@ function HelpSupportMenuItem() {
   const menuButton = (
     <SidebarMenuButton onClick={handleHelpClick}>
       <MessageCircleQuestion className="h-4 w-4" />
-      <span className="group-data-[collapsible=icon]:sr-only">Help & Support</span>
+      <span className="group-data-[collapsible=icon]:sr-only">
+        Help & Support
+      </span>
     </SidebarMenuButton>
   );
 
@@ -254,9 +250,7 @@ function HelpSupportMenuItem() {
         {state === "collapsed" ? (
           <TooltipProvider>
             <Tooltip>
-              <TooltipTrigger asChild>
-                {menuButton}
-              </TooltipTrigger>
+              <TooltipTrigger asChild>{menuButton}</TooltipTrigger>
               <TooltipContent side="right">
                 <p>Help & Support</p>
               </TooltipContent>
@@ -414,7 +408,9 @@ function CollapsibleNavItem({
     >
       <div className="flex items-center gap-2">
         <ParentIcon className="h-4 w-4" />
-        <span className="group-data-[collapsible=icon]:sr-only">{item.title}</span>
+        <span className="group-data-[collapsible=icon]:sr-only">
+          {item.title}
+        </span>
       </div>
       <div className="group-data-[collapsible=icon]:hidden">
         {isOpen ? (
@@ -431,9 +427,7 @@ function CollapsibleNavItem({
       {state === "collapsed" ? (
         <TooltipProvider>
           <Tooltip>
-            <TooltipTrigger asChild>
-              {menuButton}
-            </TooltipTrigger>
+            <TooltipTrigger asChild>{menuButton}</TooltipTrigger>
             <TooltipContent side="right">
               <p>{item.title}</p>
             </TooltipContent>
@@ -443,54 +437,57 @@ function CollapsibleNavItem({
         menuButton
       )}
 
-      {isOpen && state === "expanded" && item.children && item.children.length > 0 && (
-        <SidebarMenuSub className="mx-2 px-1 border-l border-muted">
-          {item.children.map((child) => {
-            const ChildIcon = child.icon;
-            const href = child.href;
-            const title = child.title;
-            // Automatically append studentId for linked users
-            const finalHref =
-              isLinked && selectedStudentId
-                ? `${href}${href.includes("?") ? "&" : "?"}studentId=${selectedStudentId}`
-                : href;
-            const isActive = pathname === href;
-            const isChildPremium = PREMIUM_FEATURES.includes(href);
-            const isDisabled = isChildPremium && !subscriptionActive;
+      {isOpen &&
+        state === "expanded" &&
+        item.children &&
+        item.children.length > 0 && (
+          <SidebarMenuSub className="mx-2 px-1 border-l border-muted">
+            {item.children.map((child) => {
+              const ChildIcon = child.icon;
+              const href = child.href;
+              const title = child.title;
+              // Automatically append studentId for linked users
+              const finalHref =
+                isLinked && selectedStudentId
+                  ? `${href}${href.includes("?") ? "&" : "?"}studentId=${selectedStudentId}`
+                  : href;
+              const isActive = pathname === href;
+              const isChildPremium = PREMIUM_FEATURES.includes(href);
+              const isDisabled = isChildPremium && !subscriptionActive;
 
-            return (
-              <SidebarMenuSubItem key={href}>
-                <SidebarMenuSubButton
-                  size="md"
-                  asChild={!isDisabled}
-                  isActive={isActive && !isDisabled}
-                  className={
-                    "" + (isDisabled ? " opacity-60 cursor-not-allowed" : "")
-                  }
-                >
-                  {isDisabled ? (
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2">
+              return (
+                <SidebarMenuSubItem key={href}>
+                  <SidebarMenuSubButton
+                    size="md"
+                    asChild={!isDisabled}
+                    isActive={isActive && !isDisabled}
+                    className={
+                      "" + (isDisabled ? " opacity-60 cursor-not-allowed" : "")
+                    }
+                  >
+                    {isDisabled ? (
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-2">
+                          <ChildIcon className="h-4 w-4" />
+                          <span>{title}</span>
+                        </div>
+                        <LockIcon className="h-4 w-4" />
+                      </div>
+                    ) : (
+                      <Link
+                        href={finalHref}
+                        onClick={(e) => handleChildClick(e, href, title)}
+                      >
                         <ChildIcon className="h-4 w-4" />
                         <span>{title}</span>
-                      </div>
-                      <LockIcon className="h-4 w-4" />
-                    </div>
-                  ) : (
-                    <Link
-                      href={finalHref}
-                      onClick={(e) => handleChildClick(e, href, title)}
-                    >
-                      <ChildIcon className="h-4 w-4" />
-                      <span>{title}</span>
-                    </Link>
-                  )}
-                </SidebarMenuSubButton>
-              </SidebarMenuSubItem>
-            );
-          })}
-        </SidebarMenuSub>
-      )}
+                      </Link>
+                    )}
+                  </SidebarMenuSubButton>
+                </SidebarMenuSubItem>
+              );
+            })}
+          </SidebarMenuSub>
+        )}
     </SidebarMenuItem>
   );
 }
@@ -667,7 +664,9 @@ export function AppSidebar({
         </SidebarGroup>
         {!isViewingAsLinkedAccount && (
           <SidebarGroup>
-            <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">ACCOUNT</SidebarGroupLabel>
+            <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">
+              ACCOUNT
+            </SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {(() => {
