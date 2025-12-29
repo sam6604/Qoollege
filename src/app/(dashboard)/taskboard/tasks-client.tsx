@@ -261,8 +261,7 @@ export function TasksClient({
               setSelectedTask(null);
               setIsCreateTaskOpen(true);
             }}
-            className="flex items-center gap-2 whitespace-nowrap shrink-0  bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 
-"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Create Task</span>
