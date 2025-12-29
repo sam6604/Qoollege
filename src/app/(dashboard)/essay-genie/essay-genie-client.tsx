@@ -192,7 +192,7 @@ export default function EssayGenieClient({
               <div className="grid md:grid-cols-2 gap-6">
                 {/* General Essays Option - Enhanced */}
                 <div
-                  className="relative p-6 border-2 border-primary/50 rounded-xl hover:border-primary transition-all hover:shadow-lg cursor-pointer group bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 overflow-hidden"
+                  className="relative p-6 border-2 border-primary/50 rounded-xl hover:border-primary transition-all hover:shadow-lg cursor-pointer group overflow-hidden"
                   onClick={() => {
                     router.push("/essay-genie/standalone");
                     setShowNewEssayOptions(false);
@@ -273,7 +273,7 @@ export default function EssayGenieClient({
 
                 {/* University-Specific Essays Option */}
                 <div
-                  className="relative p-6 border-2 border-dashed border-primary/30 rounded-lg hover:border-primary/50 transition-colors cursor-pointer group bg-gradient-to-br from-green-50/50 to-blue-50/50"
+                  className="relative p-6 border-2 border-dashed border-primary/30 rounded-lg hover:border-primary/50 transition-colors cursor-pointer group "
                   onClick={() => {
                     router.push("/essay-genie/university-specific");
                     setShowNewEssayOptions(false);

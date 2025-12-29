@@ -243,7 +243,7 @@ export default function PiqWorkspaceClient({ user }: PiqWorkspaceClientProps) {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50/30 via-purple-50/30 to-pink-50/30 dark:from-gray-900 dark:via-purple-900/10 dark:to-blue-900/10">
+    <div className="min-h-screen">
       <div className="container mx-auto px-4 py-6 h-screen flex flex-col">
         {/* Header */}
         <div className="mb-6 p-4 bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 text-white rounded-lg shadow-lg flex-shrink-0">
@@ -280,7 +280,7 @@ export default function PiqWorkspaceClient({ user }: PiqWorkspaceClientProps) {
         {/* Main Content - Using flex-1 to take remaining height */}
         <div className="grid lg:grid-cols-2 gap-6 flex-1 min-h-0">
           {/* Questions Side */}
-          <Card className="shadow-xl border-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm flex flex-col">
+          <Card className="shadow-xl border-0 flex flex-col">
             <CardHeader className="pb-3 pt-4 flex-shrink-0">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <Sparkles className="h-4 w-4 text-blue-600" />
@@ -378,7 +378,7 @@ export default function PiqWorkspaceClient({ user }: PiqWorkspaceClientProps) {
           </Card>
 
           {/* Drafts Side */}
-          <Card className="shadow-xl border-0 bg-white/90 dark:bg-gray-900/90 backdrop-blur-sm flex flex-col">
+          <Card className="shadow-xl border-0 flex flex-col">
             <CardHeader className="pb-3 pt-4 flex-shrink-0">
               <CardTitle className="flex items-center gap-2 text-lg">
                 <FileText className="h-4 w-4 text-purple-600" />
@@ -451,8 +451,8 @@ export default function PiqWorkspaceClient({ user }: PiqWorkspaceClientProps) {
                 <div className="flex-1 flex items-center justify-center text-center">
                   <div className="space-y-4 max-w-sm mx-auto">
                     <div className="relative">
-                      <div className="absolute -inset-4 bg-gradient-to-r from-blue-200/50 via-purple-200/50 to-pink-200/50 rounded-full blur-xl animate-pulse"></div>
-                      <div className="relative p-4 bg-gradient-to-r from-blue-100 to-purple-100 dark:from-gray-800 dark:to-gray-700 rounded-full">
+                      {/* <div className="absolute -inset-4 bg-gradient-to-r from-blue-200/50 via-purple-200/50 to-pink-200/50 rounded-full blur-xl animate-pulse"></div> */}
+                      <div className="relative p-4 rounded-full">
                         <Sparkles className="h-12 w-12 text-primary mx-auto" />
                       </div>
                     </div>
