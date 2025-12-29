@@ -236,7 +236,7 @@ export default function Interests() {
                         key={tag.id}
                         variant="outline"
                         onClick={() => toggleTag(tag)}
-                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-background hover:bg-muted"
+                        className="rounded-full h-auto py-2 px-4 text-sm font-normal bg-background "
                         disabled={isPending}
                       >
                         {tag.name} <Plus className="ml-2 h-4 w-4" />

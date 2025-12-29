@@ -578,8 +578,8 @@ export default function StatsContent({
                       <div className="text-muted-foreground">
                         {format(
                           parseBackendTimestamp(
-                            (history as PracticeStatsData["history"]).most_recent!
-                              .session_date
+                            (history as PracticeStatsData["history"])
+                              .most_recent!.session_date
                           ),
                           "MMM d, yyyy p"
                         )}
@@ -620,7 +620,8 @@ export default function StatsContent({
                         <TableCell>{t.percentile_rank ?? "-"}</TableCell>
                         <TableCell>
                           <div className="flex flex-wrap gap-1">
-                            {Object.entries(t.subject_breakdown || {}).length ? (
+                            {Object.entries(t.subject_breakdown || {})
+                              .length ? (
                               Object.entries(t.subject_breakdown).map(
                                 ([k, v]) => (
                                   <Badge
@@ -656,65 +657,63 @@ export default function StatsContent({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {((history as PracticeStatsData["history"]).sessions ?? []).map(
-                    (s) => (
-                      <TableRow key={s.session_id}>
-                        <TableCell className="whitespace-nowrap">
-                          {format(
-                            parseBackendTimestamp(s.session_date),
-                            "MMM d, yyyy p"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          {s.accuracy_percentage.toFixed(1)}%
-                        </TableCell>
-                        <TableCell>
-                          <DeltaBadge
-                            delta={
-                              s.improvement_from_previous !== null
-                                ? Math.round(s.improvement_from_previous * 10) /
-                                  10
-                                : null
-                            }
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <div className="text-sm">
-                            <div>
-                              Attempted: {s.questions_attempted} · Correct:{" "}
-                              {s.questions_correct}
+                  {(
+                    (history as PracticeStatsData["history"]).sessions ?? []
+                  ).map((s) => (
+                    <TableRow key={s.session_id}>
+                      <TableCell className="whitespace-nowrap">
+                        {format(
+                          parseBackendTimestamp(s.session_date),
+                          "MMM d, yyyy p"
+                        )}
+                      </TableCell>
+                      <TableCell>{s.accuracy_percentage.toFixed(1)}%</TableCell>
+                      <TableCell>
+                        <DeltaBadge
+                          delta={
+                            s.improvement_from_previous !== null
+                              ? Math.round(s.improvement_from_previous * 10) /
+                                10
+                              : null
+                          }
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          <div>
+                            Attempted: {s.questions_attempted} · Correct:{" "}
+                            {s.questions_correct}
+                          </div>
+                          {s.questions_skipped > 0 && (
+                            <div className="text-muted-foreground">
+                              Skipped: {s.questions_skipped}
                             </div>
-                            {s.questions_skipped > 0 && (
-                              <div className="text-muted-foreground">
-                                Skipped: {s.questions_skipped}
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {Object.entries(s.subject_breakdown || {}).length ? (
-                              Object.entries(s.subject_breakdown).map(
-                                ([k, v]) => (
-                                  <Badge
-                                    key={k}
-                                    variant="outline"
-                                    className="capitalize"
-                                  >
-                                    {k}: {v}%
-                                  </Badge>
-                                )
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap gap-1">
+                          {Object.entries(s.subject_breakdown || {}).length ? (
+                            Object.entries(s.subject_breakdown).map(
+                              ([k, v]) => (
+                                <Badge
+                                  key={k}
+                                  variant="outline"
+                                  className="capitalize"
+                                >
+                                  {k}: {v}%
+                                </Badge>
                               )
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                —
-                              </span>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  )}
+                            )
+                          ) : (
+                            <span className="text-xs text-muted-foreground">
+                              —
+                            </span>
+                          )}
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             )}
