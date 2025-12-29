@@ -10,6 +10,7 @@ import Script from "next/script";
 import ThemeToggle from "@/components/ui/theme-toggle";
 import { Suspense } from "react";
 import { ImpersonationBar } from "@/components/layout/impersonation-bar";
+import Image from "next/image";
 
 const figtree = Inter({
   subsets: ["latin"],
@@ -44,7 +45,20 @@ export default function RootLayout({
             <PostHogIdentifySession />
           </Suspense>
           <Toaster />
-          <QueryProvider>{children}</QueryProvider>
+          <QueryProvider>
+            <div className="relative dark:bg-linear-to-t dark:from-[#AF91FF]/30 dark:via-[#092262] dark:to-[#011246]">
+              {children}
+              <div className="fixed -bottom-10 -left-40 h-150 w-150 p-2 rotate-24 -z-1">
+                <Image
+                  alt="Ollie"
+                  src="/ollie.png"
+                  height={50}
+                  width={50}
+                  className="w-full h-full object-contain dark:grayscale-100 opacity-20 "
+                />
+              </div>
+            </div>
+          </QueryProvider>
           <ThemeToggle />
           {/* this script tag loads the promotekit script */}
           <Script

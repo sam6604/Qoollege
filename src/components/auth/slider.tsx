@@ -146,7 +146,7 @@ export function AuthSlider({
 
   return (
     <ScrollArea className="max-h-screen w-full relative">
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-gray-900 to-slate-900 h-full" />
+      <div className="absolute inset-0 dark:bg-transparent bg-gradient-to-br from-slate-900 dark:from-transparent via-gray-900 dark:via-transparent to-slate-900 dark:to-transparent h-full" />
       <div className={cn(" hidden lg:block h-screen w-full", className)}>
         {/* Force dark background regardless of theme */}
 

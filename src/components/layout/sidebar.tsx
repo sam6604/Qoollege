@@ -324,6 +324,7 @@ function CollapsibleNavItem({
         onClick={handleParentClick}
         className="w-full justify-between"
         isActive={isParentActive}
+        size={"lg"}
       >
         <div className="flex items-center gap-2">
           <ParentIcon className="h-4 w-4" />
@@ -354,6 +355,7 @@ function CollapsibleNavItem({
             return (
               <SidebarMenuSubItem key={href}>
                 <SidebarMenuSubButton
+                  size="md"
                   asChild={!isDisabled}
                   isActive={isActive && !isDisabled}
                   className={

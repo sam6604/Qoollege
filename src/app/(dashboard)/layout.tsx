@@ -137,31 +137,20 @@ export default async function RootLayout({
   };
 
   return (
-    <div className="relative dark:bg-linear-to-t dark:from-[#AF91FF]/30 dark:via-[#092262] dark:to-[#011246]">
-      <LinkedAccountProvider>
-        <SidebarProvider>
-          <Header user={headerUser} userAccess={userAccess} />
-          <LinkedSidebarWrapper
-            defaultSubscriptionActive={subscriptionActive}
-            userRoles={roles}
-            scid={userData.stripeCustomerId || ""}
-            currentUserId={userData.id}
-            currentUser={currentUser}
-          />
-          <SidebarInset>
-            <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
-          </SidebarInset>
-        </SidebarProvider>
-      </LinkedAccountProvider>
-      <div className="fixed -bottom-10 -left-40 h-150 w-150  p-2 rotate-24">
-        <Image
-          alt="Ollie"
-          src="/ollie.png"
-          height={50}
-          width={50}
-          className="w-full h-full object-contain dark:grayscale-100 opacity-20 "
+    <LinkedAccountProvider>
+      <SidebarProvider>
+        <Header user={headerUser} userAccess={userAccess} />
+        <LinkedSidebarWrapper
+          defaultSubscriptionActive={subscriptionActive}
+          userRoles={roles}
+          scid={userData.stripeCustomerId || ""}
+          currentUserId={userData.id}
+          currentUser={currentUser}
         />
-      </div>
-    </div>
+        <SidebarInset>
+          <main className="h-full p-2 md:px-4 md:py-2 mt-16">{children}</main>
+        </SidebarInset>
+      </SidebarProvider>
+    </LinkedAccountProvider>
   );
 }
