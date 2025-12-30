@@ -313,7 +313,7 @@ function UpgradePrompt() {
       <div className="relative bg-card rounded-lg p-4">
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <Crown className="h-5 w-5 text-primary" />
+          <Crown className="h-5 w-5 dark:text-white text-primary" />
           <h3 className="font-bold text-foreground">Unlock Premium</h3>
         </div>
 
@@ -322,9 +322,9 @@ function UpgradePrompt() {
           {features.map((feature, index) => (
             <div
               key={index}
-              className="flex items-center gap-2 text-sm text-muted-foreground"
+              className="flex items-center gap-2 text-sm dark:text-white text-muted-foreground"
             >
-              <feature.icon className="h-3.5 w-3.5 text-primary" />
+              <feature.icon className="h-3.5 w-3.5 dark:text-white text-primary" />
               <span>{feature.text}</span>
             </div>
           ))}
@@ -339,7 +339,7 @@ function UpgradePrompt() {
         </Button>
 
         {/* Fun copy */}
-        <p className="text-xs text-muted-foreground text-center mt-2">
+        <p className="text-xs dark:text-white text-muted-foreground text-center mt-2">
           Join hundreds of students crushing their college dreams! 🚀
         </p>
       </div>
@@ -537,7 +537,7 @@ export function AppSidebar({
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
   const effectiveScid = scid;
-  console.log(currentUser);
+
   return (
     <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader className="p-1 h-auto items-center">
@@ -576,30 +576,6 @@ export function AppSidebar({
             />
           </div>
         )}
-        <div className="bg-gray-400/50 rounded-md p-2 w-[95%] mx-4 flex items-center gap-2 group-data-[collapsible=icon]:w-auto group-data-[collapsible=icon]:mx-1">
-          <Avatar className="h-8 w-8">
-            <AvatarImage
-              src={currentUser?.image || undefined}
-              alt={currentUser?.name}
-            />
-            <AvatarFallback>
-              {currentUser?.name
-                ?.split(" ")
-                .slice(0, 2)
-                .map((n) => n[0])
-                .join("")
-                .toUpperCase() || ""}
-            </AvatarFallback>
-          </Avatar>
-          <div className="flex flex-col group-data-[collapsible=icon]:hidden">
-            <h3 className="text-sm">
-              Hi, {currentUser?.name.split(" ")[0] ?? ""}
-            </h3>
-            <p className="text-xs text-primary">
-              Grade {currentUser?.currentGrade ?? ""}
-            </p>
-          </div>
-        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>
