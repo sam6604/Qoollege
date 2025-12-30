@@ -2,7 +2,7 @@
 
 import { UniversityLogo } from "@/components/ui/university-logo";
 import { UniversityBanner } from "@/components/ui/university-banner";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import {
   Building2,
   MapPin,
@@ -22,7 +22,9 @@ import {
   UniversityIcon,
   Search,
   Filter,
+  Heart,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -51,15 +53,20 @@ import type {
   DefaultPricingRules,
   PricingOverride,
 } from "@/lib/actions/university/university-service";
+import { toggleSaveUniversity } from "@/lib/actions/university/saved-universities";
 
 export default function UniversityProfile({
   university,
+  initialIsSaved = false,
 }: {
   university: UniversityWithPricing;
+  initialIsSaved?: boolean;
 }) {
   const [programSearch, setProgramSearch] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
   const [sportsSearch, setSportsSearch] = useState("");
+  const [isSaved, setIsSaved] = useState(initialIsSaved);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Keep local safeGet to avoid conflicts with imported one
   const safeGet = saflyGet;
@@ -120,6 +127,47 @@ export default function UniversityProfile({
   );
 
   const websiteUrl = ensureUrlProtocol(university.website);
+
+  // Handle save toggle
+  const handleSaveToggle = async () => {
+    if (isSaving) return;
+
+    setIsSaving(true);
+
+    // Optimistically update UI
+    const wasAlreadySaved = isSaved;
+    setIsSaved(!wasAlreadySaved);
+
+    try {
+      const result = await toggleSaveUniversity(university.id);
+
+      if (result.success) {
+        const successResult = result as {
+          success: true;
+          isSaved: boolean;
+          message: string;
+        };
+        toast.success(successResult.message || "Success");
+        // Update state to match server response
+        setIsSaved(successResult.isSaved);
+      } else {
+        // Revert optimistic update on error
+        setIsSaved(wasAlreadySaved);
+        const errorResult = result as {
+          success: false;
+          message: string;
+        };
+        toast.error(errorResult.message || "Something went wrong");
+      }
+    } catch (error) {
+      // Revert optimistic update on error
+      setIsSaved(wasAlreadySaved);
+      toast.error("Failed to update favorites");
+      console.error("Error toggling save state:", error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const LEVEL_CPC_API_MAPPING = useMemo(
     () => ({
@@ -262,6 +310,23 @@ export default function UniversityProfile({
                     ? address
                     : "Location not available"}
               </span>
+              {websiteUrl && (
+                <Link
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button
+                    size="lg"
+                    variant="link"
+                    className="text-primary hover:text-primary/80 underline-offset-4 flex items-center gap-2 h-12 px-4"
+                  >
+                    <Globe className="w-4 h-4" />
+                    Visit Website
+                    <ExternalLink className="w-4 h-4" />
+                  </Button>
+                </Link>
+              )}
             </div>
             {description && (
               <div className="bg-linear-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
@@ -272,18 +337,28 @@ export default function UniversityProfile({
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
-            {websiteUrl && (
-              <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
-                <Button
-                  size="lg"
-                  className="bg-linear-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2"
-                >
-                  <Globe className="w-4 h-4" />
-                  Visit Website
-                  <ExternalLink className="w-4 h-4" />
-                </Button>
-              </Link>
-            )}
+            {/* Favorites Button */}
+            <Button
+              size="lg"
+              className={`shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2 ${
+                isSaved
+                  ? "bg-red-500 hover:bg-red-600 text-white border-red-500"
+                  : "bg-primary hover:bg-primary/90 text-primary-foreground"
+              }`}
+              onClick={handleSaveToggle}
+              disabled={isSaving}
+            >
+              <Heart
+                className={`w-4 h-4 transition-all ${
+                  isSaved ? "fill-white" : "fill-primary-foreground"
+                } ${isSaving ? "animate-pulse" : ""}`}
+              />
+              {isSaving
+                ? "Updating..."
+                : isSaved
+                  ? "Favorited"
+                  : "Add to Favorites"}
+            </Button>
           </div>
         </div>
 

@@ -6,6 +6,7 @@ import {
   getUniversityById,
   type UniversityWithPricing,
 } from "@/lib/actions/university/university-service";
+import { getSavedUniversityIds } from "@/lib/actions/university/saved-universities";
 
 export default async function UniversityPage({
   params,
@@ -27,6 +28,15 @@ export default async function UniversityPage({
     return notFound();
   }
 
+  // Get saved university IDs for the current user
+  const savedResult = await getSavedUniversityIds();
+  const savedUniversityIds = savedResult.success
+    ? (savedResult as { success: true; data: string[] }).data
+    : [];
+
+  // Check if this university is saved
+  const isUniversitySaved = savedUniversityIds.includes(id);
+
   return (
     <Suspense
       fallback={
@@ -35,7 +45,10 @@ export default async function UniversityPage({
         </div>
       }
     >
-      <UniversityProfile university={university as UniversityWithPricing} />
+      <UniversityProfile
+        university={university as UniversityWithPricing}
+        initialIsSaved={isUniversitySaved}
+      />
     </Suspense>
   );
 }
