@@ -2,7 +2,6 @@ import { Crown, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Card } from "../ui/card";
 
 interface MessageLimitIndicatorProps {
   currentMessages: number;
