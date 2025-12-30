@@ -786,7 +786,7 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
   const router = useRouter();
   return (
     <header
-      className="fixed top-0 right-0 flex h-16 items-center justify-between border-b px-4 border-b-sidebar-border/80 transition-all duration-200 ease-linear z-50  rounded-tl-2xl"
+      className="fixed top-0 right-0 flex h-16 items-center justify-between  bg-background border-b px-4 border-b-sidebar-border/80 transition-all duration-200 ease-linear z-50  rounded-none"
       style={{
         left: isExpanded && !isMobile ? "var(--sidebar-width)" : "0",
         width:
@@ -795,7 +795,7 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
             : "100%",
       }}
     >
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 ">
         <SidebarTrigger />
         {/* {!onboarding && (
          <div className="relative w-9/12 max-w-sm">

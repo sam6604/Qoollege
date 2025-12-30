@@ -2,6 +2,7 @@ import { Crown, Sparkles } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Card } from "../ui/card";
 
 interface MessageLimitIndicatorProps {
   currentMessages: number;
@@ -57,7 +58,7 @@ export const MessageLimitIndicator = ({
   }
 
   return (
-    <Alert className="mb-4">
+    <Alert className="mb-4 bg-card">
       <Sparkles className="h-4 w-4 text-primary" />
       <AlertTitle className="text-foreground">Free Plan</AlertTitle>
       <AlertDescription className="text-muted-foreground">
