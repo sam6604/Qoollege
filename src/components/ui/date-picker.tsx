@@ -151,7 +151,7 @@ export function DatePicker({
               : "Pick a date"}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-auto p-0" align="start">
+      <PopoverContent className="w-auto p-0 bg-background" align="start">
         <div className="flex justify-between p-2">
           <Select
             onValueChange={handleMonthChange}
