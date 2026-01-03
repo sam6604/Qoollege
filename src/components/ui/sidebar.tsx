@@ -237,7 +237,7 @@ const Sidebar = React.forwardRef<
         />
         <div
           className={cn(
-            "duration-200 fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] ease-linear md:flex",
+            "duration-200 fixed inset-y-0 z-[60] hidden h-svh w-(--sidebar-width) transition-[left,right,width] ease-linear md:flex",
             side === "left"
               ? "left-0 group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]"
               : "right-0 group-data-[collapsible=offcanvas]:right-[calc(var(--sidebar-width)*-1)]",
@@ -784,16 +784,32 @@ function Header({ user, onboarding = false, userAccess }: HeaderProps) {
   const { state, isMobile } = useSidebar();
   const isExpanded = state === "expanded";
   const router = useRouter();
+
+  // Calculate left position and width for header
+  // For floating sidebar, always leave space for the sidebar (expanded or collapsed)
+  const getHeaderStyles = () => {
+    if (isMobile) {
+      return { left: "0", width: "100%" };
+    }
+
+    if (isExpanded) {
+      return {
+        left: "var(--sidebar-width)",
+        width: "calc(100% - var(--sidebar-width))",
+      };
+    }
+
+    // When collapsed, leave space for icon sidebar + padding
+    return {
+      left: "calc(var(--sidebar-width-icon) + 1rem + 4px)",
+      width: "calc(100% - var(--sidebar-width-icon) - 1rem - 4px)",
+    };
+  };
+
   return (
     <header
       className="fixed top-0 right-0 flex h-16 items-center justify-between  bg-background border-b px-4 border-b-sidebar-border/80 transition-all duration-200 ease-linear z-50  rounded-none"
-      style={{
-        left: isExpanded && !isMobile ? "var(--sidebar-width)" : "0",
-        width:
-          isExpanded && !isMobile
-            ? "calc(100% - var(--sidebar-width))"
-            : "100%",
-      }}
+      style={getHeaderStyles()}
     >
       <div className="flex items-center gap-2 ">
         <SidebarTrigger />
