@@ -7,7 +7,9 @@ import { format } from "date-fns";
 import toast from "react-hot-toast";
 import dynamic from "next/dynamic";
 
-const CreatableSelect = dynamic(() => import("react-select/creatable"), { ssr: false });
+const CreatableSelect = dynamic(() => import("react-select/creatable"), {
+  ssr: false,
+});
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -961,7 +963,7 @@ export default function Education({
                     classNames={{
                       control: ({ isFocused }) =>
                         cn(
-                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+                          "dark:bg-background/40 bg-background flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
                           "placeholder:text-muted-foreground focus-visible:outline-hidden",
                           "disabled:cursor-not-allowed disabled:opacity-50",
                           isFocused && "ring-1 ring-ring",

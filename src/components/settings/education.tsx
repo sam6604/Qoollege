@@ -19,7 +19,9 @@ import {
 } from "@/lib/actions/education";
 import dynamic from "next/dynamic";
 
-const CreatableSelect = dynamic(() => import("react-select/creatable"), { ssr: false });
+const CreatableSelect = dynamic(() => import("react-select/creatable"), {
+  ssr: false,
+});
 import { type EducationData, educationSchema } from "@/types/onboarding";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
@@ -641,7 +643,7 @@ export default function EducationContent({ userData }: EducationProps) {
                     classNames={{
                       control: ({ isFocused }) =>
                         cn(
-                          "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+                          "dark:bg-background/40 bg-background flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
                           "placeholder:text-muted-foreground focus-visible:outline-hidden",
                           "disabled:cursor-not-allowed disabled:opacity-50",
                           isFocused && "ring-1 ring-ring",
