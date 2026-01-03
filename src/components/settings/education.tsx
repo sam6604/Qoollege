@@ -844,9 +844,7 @@ export default function EducationContent({ userData }: EducationProps) {
                   <Button
                     onClick={handleAdd}
                     className={
-                      isFormModified && !isPending
-                        ? ""
-                        : "bg-muted text-muted-foreground cursor-not-allowed rounded-full"
+                      isFormModified && !isPending ? "" : "cursor-not-allowed"
                     }
                     disabled={!isFormModified || isPending}
                   >
