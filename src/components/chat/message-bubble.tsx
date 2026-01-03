@@ -71,7 +71,7 @@ export const MessageBubble = ({
           className={`rounded-2xl px-4 py-3 break-words overflow-wrap-anywhere ${
             message.role === "user"
               ? "bg-primary text-primary-foreground rounded-br-sm"
-              : "bg-muted text-foreground rounded-bl-sm border border-border"
+              : "bg-background/80 text-foreground rounded-bl-sm border border-border"
           }`}
         >
           <div className="text-sm leading-relaxed min-w-0 max-w-full overflow-hidden">

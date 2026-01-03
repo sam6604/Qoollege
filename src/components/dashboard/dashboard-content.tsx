@@ -1061,12 +1061,12 @@ export function DashboardContent({
       {/* Handle "NEW" status */}
       {status === "NEW" && (
         <>
-          <Alert className="border-blue-200 bg-blue-50">
-            <Clock className="h-4 w-4 text-blue-600" />
-            <AlertTitle className="text-blue-800">
+          <Alert className="border-blue-200 bg-card">
+            <Clock className="h-4 w-4" />
+            <AlertTitle className="">
               {status_details?.title || "Starting Recommendations"}
             </AlertTitle>
-            <AlertDescription className="text-blue-700">
+            <AlertDescription className="">
               {status_details?.message ||
                 "We're beginning to analyze your profile and generate recommendations."}
             </AlertDescription>

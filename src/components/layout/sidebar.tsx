@@ -441,7 +441,7 @@ function CollapsibleNavItem({
         state === "expanded" &&
         item.children &&
         item.children.length > 0 && (
-          <SidebarMenuSub className="mx-2 px-1 border-l border-muted">
+          <SidebarMenuSub className="mx-2 px-1 border-l border-white/10">
             {item.children.map((child) => {
               const ChildIcon = child.icon;
               const href = child.href;
