@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
   deleteNotification,
+  getUserNotifications,
   type NotificationResponse,
 } from "@/lib/services/notification-service";
 import { Button } from "@/components/ui/button";
@@ -32,6 +33,7 @@ interface NotificationsPageClientProps {
   total: number;
   limit: number;
   offset: number;
+  initialTab?: string;
 }
 
 export function NotificationsPageClient({
@@ -42,23 +44,64 @@ export function NotificationsPageClient({
   total,
   limit,
   offset,
+  initialTab = "all",
 }: NotificationsPageClientProps) {
-  const [notifications, setNotifications] =
-    useState<NotificationResponse[]>(initialNotifications);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const currentPage = initialPage;
-  const totalPages = Math.ceil(total / limit) || 1;
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  // Separate state for "all" notifications
+  const [allNotifications, setAllNotifications] = useState<
+    NotificationResponse[]
+  >(initialTab === "all" ? initialNotifications : []);
+  const [allPage, setAllPage] = useState(
+    initialTab === "all" ? initialPage : 1
+  );
+  const [allTotal, setAllTotal] = useState(initialTab === "all" ? total : 0);
+  const [allHasMore, setAllHasMore] = useState(
+    initialTab === "all" ? hasMore : false
+  );
+  const [allLoading, setAllLoading] = useState(false);
+
+  // Separate state for "unread" notifications
+  const [unreadNotifications, setUnreadNotifications] = useState<
+    NotificationResponse[]
+  >(initialTab === "unread" ? initialNotifications : []);
+  const [unreadPage, setUnreadPage] = useState(
+    initialTab === "unread" ? initialPage : 1
+  );
+  const [unreadTotal, setUnreadTotal] = useState(
+    initialTab === "unread" ? total : 0
+  );
+  const [unreadHasMore, setUnreadHasMore] = useState(
+    initialTab === "unread" ? hasMore : false
+  );
+  const [unreadLoading, setUnreadLoading] = useState(false);
+
+  const [totalUnreadCount, setTotalUnreadCount] = useState(totalUnread);
+
+  const currentPage = activeTab === "all" ? allPage : unreadPage;
+  const currentTotal = activeTab === "all" ? allTotal : unreadTotal;
+  const currentHasMore = activeTab === "all" ? allHasMore : unreadHasMore;
+  const notifications =
+    activeTab === "all" ? allNotifications : unreadNotifications;
+  const isLoading = activeTab === "all" ? allLoading : unreadLoading;
+  const totalPages = Math.ceil(currentTotal / limit) || 1;
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
       const response = await markNotificationAsRead(notificationId);
       if (response.success) {
-        setNotifications((prev) =>
+        // Update both all and unread notifications
+        setAllNotifications((prev) =>
           prev.map((n) =>
             n.id === notificationId ? { ...n, isRead: true } : n
           )
         );
+        setUnreadNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId)
+        );
+        setTotalUnreadCount((prev) => Math.max(0, prev - 1));
       }
     } catch (error) {
       console.error("Failed to mark notification as read:", error);
@@ -68,7 +111,9 @@ export function NotificationsPageClient({
   const handleMarkAllAsRead = async () => {
     try {
       await markAllNotificationsAsRead();
-      setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setAllNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+      setUnreadNotifications([]);
+      setTotalUnreadCount(0);
     } catch (error) {
       console.error("Failed to mark all as read:", error);
     }
@@ -76,39 +121,100 @@ export function NotificationsPageClient({
 
   const handleDelete = async (notificationId: string) => {
     try {
-      const success = await deleteNotification(notificationId);
-      if (success) {
-        setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      const response = await deleteNotification(notificationId);
+      if (response.success) {
+        const wasUnread = notifications.find(
+          (n) => n.id === notificationId && !n.isRead
+        );
+        setAllNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId)
+        );
+        setUnreadNotifications((prev) =>
+          prev.filter((n) => n.id !== notificationId)
+        );
+        if (wasUnread) {
+          setTotalUnreadCount((prev) => Math.max(0, prev - 1));
+        }
       }
     } catch (error) {
       console.error("Failed to delete notification:", error);
     }
   };
 
-  const unreadNotifications = useMemo(
-    () => notifications.filter((n) => !n.isRead),
-    [notifications]
-  );
+  const fetchNotifications = async (tab: string, page: number) => {
+    const isUnread = tab === "unread";
+    const setLoading = isUnread ? setUnreadLoading : setAllLoading;
 
-  const unreadCount = unreadNotifications.length;
+    setLoading(true);
+    try {
+      const offset = (page - 1) * limit;
+      const result = await getUserNotifications(limit, offset, isUnread);
+
+      if (result.success) {
+        if (isUnread) {
+          setUnreadNotifications(result.data.notifications);
+          setUnreadPage(result.data.page);
+          setUnreadTotal(result.data.total);
+          setUnreadHasMore(result.data.hasMore);
+        } else {
+          setAllNotifications(result.data.notifications);
+          setAllPage(result.data.page);
+          setAllTotal(result.data.total);
+          setAllHasMore(result.data.hasMore);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch notifications:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", tab);
+
+    // Fetch data for the new tab if not already loaded
+    if (tab === "unread" && unreadNotifications.length === 0) {
+      params.set("page", "1");
+      fetchNotifications("unread", 1);
+    } else if (tab === "all" && allNotifications.length === 0) {
+      params.set("page", "1");
+      fetchNotifications("all", 1);
+    } else {
+      // Set page to current page for the tab
+      params.set("page", (tab === "all" ? allPage : unreadPage).toString());
+    }
+
+    router.push(`/notifications?${params.toString()}`, { scroll: false });
+  };
 
   const handlePageChange = (newPage: number) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("page", newPage.toString());
+    params.set("tab", activeTab);
     router.push(`/notifications?${params.toString()}`);
+    fetchNotifications(activeTab, newPage);
   };
 
   return (
     <div className="space-y-4">
-      <Tabs defaultValue="all" className="w-full">
+      <Tabs
+        value={activeTab}
+        onValueChange={handleTabChange}
+        className="w-full"
+      >
         {/* Actions Bar */}
         <div className="flex items-center justify-between gap-4 flex-wrap mb-4">
           <TabsList>
             <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="unread">Unread ({totalUnread})</TabsTrigger>
+            <TabsTrigger value="unread">
+              Unread ({totalUnreadCount})
+            </TabsTrigger>
           </TabsList>
 
-          {unreadCount > 0 && (
+          {totalUnreadCount > 0 && (
             <Button
               variant="outline"
               size="sm"
@@ -123,7 +229,16 @@ export function NotificationsPageClient({
 
         {/* All Notifications Tab */}
         <TabsContent value="all" className="mt-0 space-y-4">
-          {notifications.length === 0 ? (
+          {allLoading ? (
+            <div className="space-y-2">
+              {[...Array(5)].map((_, i) => (
+                <div
+                  key={i}
+                  className="h-24 bg-muted animate-pulse rounded-lg"
+                />
+              ))}
+            </div>
+          ) : notifications.length === 0 ? (
             <EmptyState message="We'll notify you when something happens" />
           ) : (
             <>
@@ -134,7 +249,7 @@ export function NotificationsPageClient({
               />
 
               {/* Pagination Controls */}
-              {(currentPage > 1 || hasMore) && (
+              {(currentPage > 1 || currentHasMore) && (
                 <div className="flex items-center justify-between pt-4 border-t">
                   <Button
                     variant="outline"
@@ -155,7 +270,7 @@ export function NotificationsPageClient({
                     variant="outline"
                     size="sm"
                     onClick={() => handlePageChange(currentPage + 1)}
-                    disabled={!hasMore}
+                    disabled={!currentHasMore}
                     className="gap-2"
                   >
                     Next
@@ -168,15 +283,57 @@ export function NotificationsPageClient({
         </TabsContent>
 
         {/* Unread Notifications Tab */}
-        <TabsContent value="unread" className="mt-0">
-          {unreadNotifications.length === 0 ? (
+        <TabsContent value="unread" className="mt-0 space-y-4">
+          {unreadLoading ? (
+            <div className="space-y-2">
+              {[...Array(5)].map((_, i) => (
+                <div
+                  key={i}
+                  className="h-24 bg-muted animate-pulse rounded-lg"
+                />
+              ))}
+            </div>
+          ) : notifications.length === 0 ? (
             <EmptyState message="You're all caught up!" />
           ) : (
-            <NotificationsList
-              notifications={unreadNotifications}
-              onMarkAsRead={handleMarkAsRead}
-              onDelete={handleDelete}
-            />
+            <>
+              <NotificationsList
+                notifications={notifications}
+                onMarkAsRead={handleMarkAsRead}
+                onDelete={handleDelete}
+              />
+
+              {/* Pagination Controls */}
+              {(currentPage > 1 || currentHasMore) && (
+                <div className="flex items-center justify-between pt-4 border-t">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage - 1)}
+                    disabled={currentPage === 1}
+                    className="gap-2"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </Button>
+
+                  <span className="text-sm text-muted-foreground">
+                    Page {currentPage} of {totalPages}
+                  </span>
+
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handlePageChange(currentPage + 1)}
+                    disabled={!currentHasMore}
+                    className="gap-2"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              )}
+            </>
           )}
         </TabsContent>
       </Tabs>

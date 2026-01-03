@@ -196,7 +196,7 @@ export function NotificationsPopover({
         {isFetching ? (
           <div className="p-4">
             {[...Array(4)].map((_, i) => (
-              <Skeleton key={i} className="h-12 w-full mb-3 rounded" />
+              <Skeleton key={i} className="h-12 w-full mb-3 rounded bg-card" />
             ))}
           </div>
         ) : notifications.length === 0 ? (
