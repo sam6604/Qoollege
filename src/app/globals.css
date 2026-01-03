@@ -194,7 +194,7 @@
   --sidebar-foreground: oklch(0.9842 0.0034 247.8575);
   --sidebar-primary: oklch(0.9683 0.0269 285.8956);
   --sidebar-primary-foreground: oklch(0.9842 0.0034 247.8575);
-  --sidebar-accent: oklch(0.2795 0.0368 260.031);
+  --sidebar-accent: oklch(1 0 0 / 0.1);
   --sidebar-accent-foreground: oklch(0.9842 0.0034 247.8575);
   --sidebar-border: hsl(0 0% 100% / 0.1);
   --sidebar-ring: oklch(0.5939 0.1747 264.3322);
