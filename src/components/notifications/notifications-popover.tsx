@@ -220,8 +220,8 @@ export function NotificationsPopover({
                   <div
                     key={notification.id}
                     className={cn(
-                      "group relative flex items-start gap-3 p-4 hover:bg-gray-50 transition-colors border-b last:border-b-0",
-                      !notification.isRead && "bg-blue-50/50"
+                      "group relative flex items-start gap-3 p-4 bg-background/70 hover:bg-background transition-colors border-b last:border-b-0",
+                      !notification.isRead && "bg-background"
                     )}
                   >
                     {!notification.isRead && (

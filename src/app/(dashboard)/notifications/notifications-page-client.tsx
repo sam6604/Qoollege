@@ -203,11 +203,11 @@ function NotificationsList({
 function EmptyState({ message }: { message: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
-      <Bell className="h-16 w-16 text-gray-300 mb-4" />
-      <h3 className="text-lg font-medium text-gray-900 mb-1">
+      <Bell className="h-16 w-16  mb-4" />
+      <h3 className="text-lg font-medium text-foreground mb-1">
         No notifications
       </h3>
-      <p className="text-sm text-gray-500">{message}</p>
+      <p className="text-sm text-muted-foreground">{message}</p>
     </div>
   );
 }
@@ -238,10 +238,10 @@ function NotificationCard({
       {/* Avatar */}
       {/* Unread indicator */}
       {!notification.isRead && (
-        <div className="mt-4 w-2 h-2 bg-blue-500 rounded-full" />
+        <div className="mt-4 w-2 h-2 bg-primary rounded-full" />
       )}
 
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         <Avatar className="h-12 w-12">
           {notification.actor?.image ? (
             <AvatarImage
@@ -261,16 +261,16 @@ function NotificationCard({
       {/* Content */}
       <div className="flex-1 min-w-0 py-1">
         <div className="flex items-start justify-between gap-2 mb-1">
-          <h4 className="text-sm font-semibold text-gray-900 leading-tight">
+          <h4 className="text-sm font-semibold text-foreground leading-tight">
             {notification.title}
           </h4>
-          <span className="text-xs text-gray-500 flex-shrink-0">
+          <span className="text-xs text-muted-foreground shrink-0">
             {dayjs.utc(notification.createdAt).local().fromNow()}
           </span>
         </div>
 
         {notification.message && (
-          <p className="text-sm text-gray-600 leading-snug mb-2">
+          <p className="text-sm text-muted-foreground leading-snug mb-2">
             {notification.message}
           </p>
         )}
@@ -285,8 +285,8 @@ function NotificationCard({
   return (
     <div
       className={cn(
-        "group relative rounded-lg border bg-white p-4 transition-all hover:shadow-md",
-        !notification.isRead && "border-blue-200 bg-blue-50/30"
+        "group relative rounded-lg border bg-card p-4 transition-all hover:shadow-md",
+        !notification.isRead && "border-primary/30 bg-primary/5"
       )}
     >
       <div className="flex items-start gap-3 pl-4">
@@ -315,7 +315,7 @@ function NotificationCard({
               }}
               title="Mark as read"
             >
-              <Check className="h-4 w-4 text-gray-500" />
+              <Check className="h-4 w-4 text-muted-foreground" />
             </Button>
           )}
         </div>
@@ -325,75 +325,75 @@ function NotificationCard({
 }
 
 function NotificationBadge({ entityType }: { entityType: string }) {
-  const badges: Record<string, { label: string; color: string }> = {
+  const badges: Record<string, { label: string; className: string }> = {
     ADMIN_COLLEGE_COMMENT_MENTION: {
       label: "Mention",
-      color: "bg-purple-100 text-purple-700",
+      className: "bg-accent text-accent-foreground",
     },
     ADMIN_COLLEGE_COMMENT_REPLY: {
       label: "Reply",
-      color: "bg-purple-100 text-purple-700",
+      className: "bg-accent text-accent-foreground",
     },
     UNIVERSITY_ASSIGNED: {
       label: "University",
-      color: "bg-blue-100 text-blue-700",
+      className: "bg-primary/10 text-primary",
     },
     UNIVERSITY_UNASSIGNED: {
       label: "University",
-      color: "bg-blue-100 text-blue-700",
+      className: "bg-muted text-muted-foreground",
     },
     TASK_ASSIGNED: {
       label: "Task",
-      color: "bg-green-100 text-green-700",
+      className: "bg-secondary text-secondary-foreground",
     },
     TASK_UPDATED: {
       label: "Task",
-      color: "bg-green-100 text-green-700",
+      className: "bg-secondary text-secondary-foreground",
     },
     TASK_COMPLETED: {
       label: "Task",
-      color: "bg-green-100 text-green-700",
+      className: "bg-muted text-muted-foreground",
     },
     TASK_OVERDUE: {
       label: "Overdue",
-      color: "bg-red-100 text-red-700",
+      className: "bg-destructive text-destructive-foreground",
     },
     TASK_DUE_SOON: {
       label: "Due Soon",
-      color: "bg-orange-100 text-orange-700",
+      className: "bg-primary/10 text-primary",
     },
     STAFF_INVITATION: {
       label: "Invitation",
-      color: "bg-indigo-100 text-indigo-700",
+      className: "bg-accent text-accent-foreground",
     },
     UNIVERSITY_APPROVED: {
       label: "Approved",
-      color: "bg-emerald-100 text-emerald-700",
+      className: "bg-primary/10 text-primary",
     },
     UNIVERSITY_REJECTED: {
       label: "Rejected",
-      color: "bg-red-100 text-red-700",
+      className: "bg-destructive text-destructive-foreground",
     },
     TEST_SHARED: {
       label: "Test",
-      color: "bg-cyan-100 text-cyan-700",
+      className: "bg-muted text-muted-foreground",
     },
     SYSTEM_ANNOUNCEMENT: {
       label: "Announcement",
-      color: "bg-gray-100 text-gray-700",
+      className: "bg-muted text-muted-foreground",
     },
   };
 
   const badge = badges[entityType] || {
     label: "Notification",
-    color: "bg-gray-100 text-gray-700",
+    className: "bg-muted text-muted-foreground",
   };
 
   return (
     <span
       className={cn(
         "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
-        badge.color
+        badge.className
       )}
     >
       {badge.label}
