@@ -4,6 +4,7 @@ import { NotificationsPageClient } from "./notifications-page-client";
 import {
   getUserNotifications,
   getUnreadNotificationCount,
+  type NotificationResponse,
 } from "@/lib/services/notification-service";
 import { NOTIFICATIONS_PER_PAGE } from "@/lib/constants/notifications";
 
@@ -26,19 +27,35 @@ async function NotificationsData({
     getUnreadNotificationCount(),
   ]);
 
-  const notifications = notificationsResult.success
-    ? notificationsResult.data
-    : [];
+  let notifications: NotificationResponse[] = [];
+  let pagination = {
+    total: 0,
+    page,
+    limit: NOTIFICATIONS_PER_PAGE,
+    offset,
+    hasMore: false,
+  };
+  if (notificationsResult.success) {
+    notifications = notificationsResult.data.notifications;
+    pagination = {
+      total: notificationsResult.data.total,
+      page: notificationsResult.data.page,
+      limit: notificationsResult.data.limit,
+      offset: notificationsResult.data.offset,
+      hasMore: notificationsResult.data.hasMore,
+    };
+  }
   const totalUnread = totalUnreadResult.success ? totalUnreadResult.data : 0;
-
-  const hasMore = notifications.length === NOTIFICATIONS_PER_PAGE;
 
   return (
     <NotificationsPageClient
       initialNotifications={notifications}
-      initialPage={page}
-      hasMore={hasMore}
+      initialPage={pagination.page}
+      hasMore={pagination.hasMore}
       totalUnread={totalUnread}
+      total={pagination.total}
+      limit={pagination.limit}
+      offset={pagination.offset}
     />
   );
 }

@@ -57,9 +57,10 @@ export function NotificationsPopover({
       ]);
 
       if (notifsResult.success && countResult.success) {
-        setNotifications(notifsResult.data);
+        // paginated response
+        setNotifications(notifsResult.data.notifications);
         // Only count notifications that are actually displayed and unread
-        const newUnreadCount = notifsResult.data.filter(
+        const newUnreadCount = notifsResult.data.notifications.filter(
           (n) => !n.isRead
         ).length;
         const hadNewNotifications = newUnreadCount > unreadCount;
@@ -200,9 +201,11 @@ export function NotificationsPopover({
           </div>
         ) : notifications.length === 0 ? (
           <div className="flex flex-col items-center justify-center p-8 text-center">
-            <Bell className="h-12 w-12 text-gray-300 mb-3" />
-            <p className="text-gray-500 font-medium">No notifications yet</p>
-            <p className="text-sm text-gray-400 mt-1">
+            <Bell className="h-12 w-12 text-muted mb-3" />
+            <p className="text-muted-foreground font-medium">
+              No notifications yet
+            </p>
+            <p className="text-sm text-muted-foreground mt-1">
               We'll notify you when something happens
             </p>
           </div>
@@ -220,12 +223,12 @@ export function NotificationsPopover({
                   <div
                     key={notification.id}
                     className={cn(
-                      "group relative flex items-start gap-3 p-4 bg-background/70 hover:bg-background transition-colors border-b last:border-b-0",
-                      !notification.isRead && "bg-background"
+                      "group relative flex items-start gap-3 p-4 bg-card/80 hover:bg-card transition-colors border-b last:border-b-0",
+                      !notification.isRead && "border-primary/30 bg-primary/5"
                     )}
                   >
                     {!notification.isRead && (
-                      <div className=" w-2 h-2 bg-blue-500 rounded-full mt-4" />
+                      <div className="w-2 h-2 bg-primary rounded-full mt-4" />
                     )}
                     {actionUrl ? (
                       <Link
@@ -269,7 +272,7 @@ function NotificationContent({
 }) {
   return (
     <>
-      <div className="flex-shrink-0">
+      <div className="shrink-0">
         <div className="h-10 w-10">
           <Avatar>
             {notification.actor?.image ? (
@@ -288,14 +291,14 @@ function NotificationContent({
         </div>
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-muted-foreground">
           {dayjs.utc(notification.createdAt).local().fromNow()}
         </p>
-        <p className="text-sm font-medium leading-tight mb-1">
+        <p className="text-sm font-medium leading-tight mb-1 text-foreground">
           {notification.title}
         </p>
         {notification.message && (
-          <p className="text-sm text-gray-600 leading-snug">
+          <p className="text-sm text-muted-foreground leading-snug">
             {notification.message}
           </p>
         )}

@@ -26,6 +26,15 @@ function isValidMetadata(
 // Standardized result pattern for all operations
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 
+export interface PaginatedNotifications {
+  notifications: NotificationResponse[];
+  total: number;
+  page: number;
+  limit: number;
+  offset: number;
+  hasMore: boolean;
+}
+
 export interface CreateNotificationParams {
   userId: string;
   entityType: NotificationEntityType;
@@ -216,7 +225,7 @@ export async function getUserNotifications(
   limit: number = NOTIFICATION_CONFIG.PAGINATION.DEFAULT_LIMIT,
   offset: number = 0,
   unreadOnly: boolean = false
-): Promise<Result<NotificationResponse[]>> {
+): Promise<Result<PaginatedNotifications>> {
   try {
     const headersList = await headers();
     const currentUser = await getUserServer(headersList);
@@ -233,6 +242,12 @@ export async function getUserNotifications(
     if (unreadOnly) {
       conditions.push(eq(notifications.isRead, false));
     }
+
+    // Get total count for pagination
+    const [{ count: total }] = await db
+      .select({ count: count() })
+      .from(notifications)
+      .where(and(...conditions));
 
     const results = await db
       .select({
@@ -294,9 +309,19 @@ export async function getUserNotifications(
           : null,
       }));
 
+    const page = Math.floor(offset / safeLimit) + 1;
+    const hasMore = offset + safeLimit < total;
+
     return {
       success: true,
-      data: validResults,
+      data: {
+        notifications: validResults,
+        total: total ?? 0,
+        page,
+        limit: safeLimit,
+        offset,
+        hasMore,
+      },
     };
   } catch (error) {
     return {

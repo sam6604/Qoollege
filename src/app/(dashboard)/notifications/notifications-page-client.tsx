@@ -29,6 +29,9 @@ interface NotificationsPageClientProps {
   initialPage: number;
   hasMore: boolean;
   totalUnread: number;
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export function NotificationsPageClient({
@@ -36,12 +39,16 @@ export function NotificationsPageClient({
   initialPage,
   hasMore,
   totalUnread,
+  total,
+  limit,
+  offset,
 }: NotificationsPageClientProps) {
   const [notifications, setNotifications] =
     useState<NotificationResponse[]>(initialNotifications);
   const router = useRouter();
   const searchParams = useSearchParams();
   const currentPage = initialPage;
+  const totalPages = Math.ceil(total / limit) || 1;
 
   const handleMarkAsRead = async (notificationId: string) => {
     try {
@@ -140,8 +147,8 @@ export function NotificationsPageClient({
                     Previous
                   </Button>
 
-                  <span className="text-sm text-gray-600">
-                    Page {currentPage}
+                  <span className="text-sm text-muted-foreground">
+                    Page {currentPage} of {totalPages}
                   </span>
 
                   <Button
