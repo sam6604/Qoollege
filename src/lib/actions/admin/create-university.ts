@@ -4,6 +4,7 @@ import { db } from "@/db/db";
 import { universities } from "@/db/schema";
 import { eq, sql, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getUniversitiesWithSlugs } from "@/lib/actions/university/university-slug";
 import getUserServer, {
   getAdminUserServer,
 } from "@/utils/get-user-server";
@@ -22,6 +23,7 @@ import { refetchUniversityPrograms } from "./programs";
 import { refetchUniversityAthletics } from "./athletics";
 import { refetchUniversityExtracurriculars } from "./extracurriculars";
 import { refetchCostPerCreditPricing, refetchFlatFeePricing } from "./pricing";
+import { slugify } from "@/lib/actions/university/university-slug";
 
 const US_STATE_CODES = [
   "AL",
@@ -422,9 +424,19 @@ async function createMinimalUniversityRecord(options: {
   const nextSCardId = (maxSCardIdResult?.maxId || 0) + 1;
   const universityId = crypto.randomUUID();
   const now = new Date().toISOString();
-
+  
+  // Use proper slug generation with collision checking
+  const { generateSlugForUniversity } = await import("@/lib/actions/university/university-slug");
+  const slug = await generateSlugForUniversity(
+    options.collegeName.trim(),
+    options.state.toUpperCase(),
+    null, // city not available at creation time
+    universityId
+  );
+  
   await db.insert(universities).values({
     id: universityId,
+    slug,
     sCardId: nextSCardId,
     name: options.collegeName.trim(),
     state: options.state.toUpperCase(),
@@ -560,7 +572,11 @@ export async function createUniversity(
     );
 
     revalidatePath("/admin/universities");
-    revalidatePath(`/admin/universities/${universityId}`);
+    const { getUniversitySlugById } = await import("./universities");
+    const slug = await getUniversitySlugById(universityId);
+    if (slug) {
+      revalidatePath(`/admin/universities/${slug}`);
+    }
 
     return {
       success: true,

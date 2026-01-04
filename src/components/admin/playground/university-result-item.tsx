@@ -41,7 +41,7 @@ export function UniversityResultItem({
         <div className="flex-1">
           <h3 className="font-semibold text-lg text-gray-900 mb-1">
             <a
-              href={`/admin/universities/${university.id}`}
+              href={`/admin/universities/${university.slug || university.id}`}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-blue-600 hover:underline cursor-pointer"

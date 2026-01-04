@@ -1,6 +1,7 @@
 // University Types for Filter Results
 export interface UniversityFilterResult {
   id: string;
+  slug?: string;
   name: string;
   website: string;
   type: string;

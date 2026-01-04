@@ -19,9 +19,12 @@ export function generateNotificationUrl(params: NotificationUrlParams) {
       url = `/taskboard?id=${entityId}`;
       break;
     case NotificationEntityType.ADMIN_COLLEGE_COMMENT_MENTION:
-      // Use universityId from metadata for navigation
+      // Use universitySlug from metadata for navigation, fallback to universityId
+      const universitySlug = metadata?.universitySlug as string | undefined;
       const universityId = metadata?.universityId as string | undefined;
-      url = universityId
+      url = universitySlug
+        ? `/admin/universities/${universitySlug}?notification-redirect=true`
+        : universityId
         ? `/admin/universities/${universityId}?notification-redirect=true`
         : "/";
       break;

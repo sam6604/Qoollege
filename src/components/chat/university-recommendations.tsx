@@ -15,6 +15,7 @@ import Link from "next/link";
 
 interface UniversityRecommendation {
   id?: string;
+  slug?: string;
   recommendation_id?: string;
   name: string;
   location?: string;
@@ -497,6 +498,7 @@ export default function UniversityRecommendations({
                 >
                   <Link
                     href={`/universities/${
+                      university.slug ||
                       university.id ||
                       encodeURIComponent(
                         university.name.toLowerCase().replace(/\s+/g, "-")

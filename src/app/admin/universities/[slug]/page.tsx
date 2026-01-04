@@ -13,27 +13,21 @@ import ApproveRejectButton from "@/components/admin/universities/approve-reject-
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
 import {
   getComments,
-  getUniversityById,
+  getUniversityBySlug,
   getUniversitySources,
 } from "@/lib/actions/admin/universities";
 import { CommentsPanel } from "./comments-panel";
 
 type PageProps = {
-  unId: string;
+  slug: string;
 };
-
-// export default async function UniversityPage({
-//   params,
-// }: {
-//   params: Promise<{ id: string }>;
-// })
 
 export default async function University({
   params,
 }: {
   params: Promise<PageProps>;
 }) {
-  const { unId } = await params;
+  const { slug } = await params;
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
@@ -46,8 +40,9 @@ export default async function University({
       : numericValue;
   };
 
-  const university = (await getUniversityById(unId)) as any;
-  const rawComments = await getComments(unId);
+  const university = (await getUniversityBySlug(slug)) as any;
+  const universityId = university?.id || "";
+  const rawComments = await getComments(universityId);
   const comments = rawComments.map((comment: any) => ({
     ...comment,
     author: comment.author
@@ -63,10 +58,11 @@ export default async function University({
         },
   }));
 
-  const universitySources = await getUniversitySources(unId);
+  const universitySources = await getUniversitySources(universityId);
 
   const universityData = {
     id: university?.id || "",
+    slug: university?.slug || slug,
     version: university?.version || "",
     unid: university?.unid || "",
     s_card_id: university?.s_card_id || 0,
@@ -141,7 +137,7 @@ export default async function University({
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
       <UniversityStoreUpdater
-        universityId={unId}
+        universityId={universityId}
         universityName={university?.name || ""}
         universityStatus={university?.status || ""}
       />
@@ -163,7 +159,7 @@ export default async function University({
           <CommentsPanel university={university} comments={comments} />
           <Button variant="outline" size="sm" asChild>
             <Link
-              href={`/admin/universities/${unId}/history`}
+              href={`/admin/universities/${slug}/history`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -193,3 +189,4 @@ export default async function University({
     </main>
   );
 }
+

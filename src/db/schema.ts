@@ -909,6 +909,7 @@ export const universities = pgTable(
     id: uuid().primaryKey().notNull(),
     sCardId: integer("s_card_id").notNull(),
     name: varchar().notNull(),
+    slug: varchar("slug").notNull().unique(),
     version: varchar(),
     website: varchar(),
     contactPhone: varchar("contact_phone"),

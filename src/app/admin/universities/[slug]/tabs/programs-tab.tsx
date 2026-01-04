@@ -607,7 +607,7 @@ export default function ProgramsTab({
           );
           
           // Use window.location for full page reload to ensure data is refreshed
-          window.location.href = `/admin/universities/${university.id}?tab=programs&refetchSuccess=true`;
+          window.location.href = `/admin/universities/${university.slug}?tab=programs&refetchSuccess=true`;
         } else {
           toast.success("All fields already complete!", { duration: 3000 });
           setIsFillingDetails(false);

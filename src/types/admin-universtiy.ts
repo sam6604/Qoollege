@@ -89,6 +89,7 @@ export interface Extracurricular {
 
 export interface University {
   id: string;
+  slug: string;
   version: string;
   unid?: string; // Add unid field that exists in API response
   s_card_id: number;

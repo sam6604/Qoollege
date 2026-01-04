@@ -3,19 +3,19 @@ import { notFound } from "next/navigation";
 import Loader from "@/components/ui/loader";
 import UniversityProfile from "@/components/dashboard/universities/university-profile";
 import {
-  getUniversityById,
+  getUniversityBySlug,
   type UniversityWithPricing,
 } from "@/lib/actions/university/university-service";
 
 export default async function UniversityPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const { id } = await params;
+  const { slug } = await params;
 
   // Get university using Drizzle ORM
-  const { data: university, error } = await getUniversityById(id);
+  const { data: university, error } = await getUniversityBySlug(slug);
 
   // Handle error or not found
   if (error) {

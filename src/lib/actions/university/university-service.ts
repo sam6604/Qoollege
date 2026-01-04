@@ -294,6 +294,170 @@ export async function getUniversityById(id: string) {
   );
 }
 
+export async function getUniversityBySlug(slug: string) {
+  return tryCatch(
+    (async () => {
+      // Validate slug is not empty
+      if (!slug || !slug.trim()) {
+        throw new Error("Invalid slug format. Slug cannot be empty.");
+      }
+
+      // First, get the university by slug to retrieve its id
+      const [university] = await db
+        .select()
+        .from(universities)
+        .where(eq(universities.slug, slug.trim()))
+        .limit(1);
+
+      if (!university) {
+        return null;
+      }
+
+      // Now use the existing fetchUniversityData helper with the university id
+      const data = await fetchUniversityData(university.id);
+      if (!data) {
+        return null;
+      }
+
+      const {
+        university: uni,
+        programs: universityPrograms,
+        athletics: universityAthletics,
+        extracurriculars: universityExtracurriculars,
+        defaultPricing,
+        pricingOverrides,
+      } = data;
+
+      // Transform to match the expected University type (following Python's transform_university_data logic)
+      const transformedUniversity: University = {
+        version: uni.version || "1.0",
+        id: uni.id,
+        s_card_id: uni.sCardId,
+        name: uni.name,
+        description: "", // Not available in schema, using empty string
+        website: uni.website || "",
+        campus_setting: uni.campusSetting,
+        school_size: uni.schoolSize?.toString() || null,
+        university_group: uni.universityGroup,
+        contact: {
+          phone: uni.contactPhone || "",
+          email: uni.contactEmail || "",
+        },
+        media: {
+          logo_url: uni.logoUrl || "",
+          banner_image_url: uni.bannerImageUrl || "",
+        },
+        location: {
+          latitude: uni.latitude || 0.0,
+          longitude: uni.longitude || 0.0,
+          address: uni.address || "",
+          city: uni.city || "",
+          state: uni.state || "",
+          region: uni.region || "",
+          division: uni.division || "",
+        },
+        academics: {
+          ownership: uni.ownership || "",
+          application_methods: {
+            common_app_url: uni.commonAppUrl || "",
+            institution_url: uni.institutionUrl || "",
+          },
+          deadline: {
+            early_action: uni.earlyActionDeadline || "",
+            regular: uni.regularDeadline || "",
+            transfer: uni.transferDeadline || "",
+          },
+          admission_rate: uni.admissionRate || 0,
+          graduation_rate: uni.graduationRate || 0,
+          cost_per_credit: {
+            in_state: null, // Would need to calculate from pricing rules
+            out_of_state: null, // Would need to calculate from pricing rules
+          },
+        },
+        admissions: {
+          optional: uni.satOptional ?? true, // Default to true like Python
+          SAT: {
+            min: uni.satMin || 0,
+            max: 1600, // Standard SAT max
+            avg: uni.satAvg || 0,
+            perc25: uni.satPerc25 || 0,
+            perc50: uni.satPerc50 || 0,
+            perc75: uni.satPerc75 || 0,
+          },
+          ACT: {
+            min: uni.actMin || 0,
+            max: 36, // Standard ACT max
+            avg: uni.actAvg || 0,
+            perc25: uni.actPerc25 || 0,
+            perc50: uni.actPerc50 || 0,
+            perc75: uni.actPerc75 || 0,
+          },
+          CGPA: {
+            min: uni.cgpaMin || 0.0,
+            avg: uni.cgpaAvg || 0.0,
+            perc25: uni.cgpaPerc25 || 0.0,
+            perc50: uni.cgpaPerc50 || 0.0,
+            perc75: uni.cgpaPerc75 || 0.0,
+          },
+        },
+        // Transform programs to match Python's structure
+        programs: universityPrograms.map((program) => ({
+          id: program.id,
+          title: program.title || "",
+          cip_code: program.cipCode || 0,
+          level: program.level || 0,
+          duration: program.duration,
+          credits: program.credits,
+          pricing_type:
+            (program.pricingType as "CREDIT_BASED" | "FLAT_FEE" | "UNKNOWN") ||
+            "UNKNOWN",
+          flat_fee_in_state: program.flatFeeInState,
+          flat_fee_out_of_state: program.flatFeeOutOfState,
+          cost_per_credit: {
+            in_state: program.flatFeeInState || 0,
+            out_of_state: program.flatFeeOutOfState || 0,
+          },
+        })),
+        // Transform athletics to match Python's structure
+        athletics: universityAthletics.map((athletic) => ({
+          title: athletic.title || "",
+          gender: athletic.gender || "",
+          division: athletic.division || "",
+          div_num: 1, // Default division number (Python doesn't include div_num)
+        })),
+        // Transform extracurriculars to match Python's structure
+        extracurriculars: universityExtracurriculars.map((extra) => ({
+          title: extra.title || "",
+          type: "activity", // Default type since not in schema
+        })),
+      };
+
+      // Create the university with pricing data
+      const universityWithPricing: UniversityWithPricing = {
+        ...transformedUniversity,
+        defaultPricing: defaultPricing
+          ? {
+              id: defaultPricing.id,
+              universityId: defaultPricing.universityId,
+              designation: defaultPricing.designation,
+              costPerCreditInState: defaultPricing.costPerCreditInState,
+              costPerCreditOutOfState: defaultPricing.costPerCreditOutOfState,
+            }
+          : null,
+        pricingOverrides: pricingOverrides.map((override) => ({
+          id: override.id,
+          universityId: override.universityId,
+          designation: override.designation,
+          costPerCreditInState: override.costPerCreditInState,
+          costPerCreditOutOfState: override.costPerCreditOutOfState,
+        })),
+      };
+
+      return universityWithPricing;
+    })()
+  );
+}
+
 export async function getFilteredUniversities(params: UniversityFilterParams) {
   return tryCatch(
     (async () => {
@@ -555,6 +719,7 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
       const results = await db
         .select({
           id: universities.id,
+          slug: universities.slug,
           name: universities.name,
           website: universities.website,
           city: universities.city,
@@ -605,6 +770,7 @@ export async function getFilteredUniversities(params: UniversityFilterParams) {
       const transformedResults: UniversityFilterResult[] = results.map(
         (uni) => ({
           id: uni.id,
+          slug: uni.slug || undefined,
           name: uni.name,
           website: uni.website || "",
           type: uni.ownership || "",

@@ -74,6 +74,7 @@ export type UniversityUpdatePayload = {
 // Transformed DTO returned to clients from universities actions
 export type UniversityDTO = {
   id: string;
+  slug: string;
   version?: string | null;
   unid: string;
   s_card_id?: number | null;
