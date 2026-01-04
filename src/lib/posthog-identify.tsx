@@ -31,13 +31,9 @@ export function PostHogIdentifySession() {
       // Check if we've already identified this user
       // This prevents calling identify on every page navigation
       const lastIdentifiedUserId = localStorage.getItem(POSTHOG_IDENTIFIED_KEY);
-      
+
       // If a different user is logged in, clear the stored ID
       if (lastIdentifiedUserId && lastIdentifiedUserId !== user.id) {
-        console.log(" [PostHog] User switch detected:", {
-          previousUserId: lastIdentifiedUserId,
-          newUserId: user.id,
-        });
         posthog.reset();
         localStorage.removeItem(POSTHOG_IDENTIFIED_KEY);
       }
@@ -48,11 +44,6 @@ export function PostHogIdentifySession() {
       //   return;
       // }
 
-      console.log("Identifying user with PostHog:", user.id);
-      console.log("Name:", user.name);
-      console.log("Email:", user.email);
-      console.log("First Name:", (user as any).firstName);
-      console.log("Last Name:", (user as any).lastName);
       const { error } = await tryCatch(
         Promise.resolve(
           posthog.identify(user.id, {
@@ -67,11 +58,6 @@ export function PostHogIdentifySession() {
       if (error) {
         console.error("[PostHog] Failed to identify user:", error);
       } else {
-        console.log(" [PostHog] User identified/updated:", {
-          userId: user.id,
-          email: user.email,
-        });
-        
         // Store the user ID in localStorage to track that we've identified them
         localStorage.setItem(POSTHOG_IDENTIFIED_KEY, user.id);
         hasIdentifiedRef.current = true;
