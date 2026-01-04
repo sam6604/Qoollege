@@ -313,7 +313,7 @@ function UpgradePrompt() {
       <div className="relative bg-card rounded-lg p-4">
         {/* Header */}
         <div className="flex items-center gap-2 mb-3">
-          <Crown className="h-5 w-5 dark:text-white text-primary" />
+          <Crown className="h-5 w-5 text-primary" />
           <h3 className="font-bold text-foreground">Unlock Premium</h3>
         </div>
 
@@ -322,9 +322,9 @@ function UpgradePrompt() {
           {features.map((feature, index) => (
             <div
               key={index}
-              className="flex items-center gap-2 text-sm dark:text-white text-muted-foreground"
+              className="flex items-center gap-2 text-sm text-muted-foreground"
             >
-              <feature.icon className="h-3.5 w-3.5 dark:text-white text-primary" />
+              <feature.icon className="h-3.5 w-3.5 text-primary" />
               <span>{feature.text}</span>
             </div>
           ))}
@@ -339,7 +339,7 @@ function UpgradePrompt() {
         </Button>
 
         {/* Fun copy */}
-        <p className="text-xs dark:text-white text-muted-foreground text-center mt-2">
+        <p className="text-xs text-muted-foreground text-center mt-2">
           Join hundreds of students crushing their college dreams! 🚀
         </p>
       </div>
