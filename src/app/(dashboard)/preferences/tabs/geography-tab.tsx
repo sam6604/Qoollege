@@ -24,11 +24,7 @@ import { cn } from "@/lib/utils";
 import Loader from "@/components/ui/loader";
 import type { PreferencesState } from "@/types/preferences";
 import toast from "react-hot-toast";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 // Constants for dropdown options
 const STATES = [
@@ -165,9 +161,7 @@ export default function GeographyTab({
   return (
     <div className="space-y-6">
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-semibold">
-          Personal Preferences
-        </h2>
+        <h2 className="text-xl font-semibold">Personal Preferences</h2>
         <Button
           className="rounded-full"
           onClick={onSave}
@@ -185,11 +179,12 @@ export default function GeographyTab({
         </Button>
       </div>
 
-      <Alert>
+      <Alert className="bg-card ">
         <Info className="h-4 w-4" />
         {/* <AlertTitle>Optional Preferences</AlertTitle> */}
         <AlertDescription>
-        These preferences are optional. If you choose not to select any, they won’t be factored into your recommendations.
+          These preferences are optional. If you choose not to select any, they
+          won’t be factored into your recommendations.
         </AlertDescription>
       </Alert>
 
@@ -214,6 +209,7 @@ export default function GeographyTab({
             maxSelections={STATE_SELECTION_LIMIT}
             onValidationError={setStateValidationError}
             className="min-h-10 h-auto rounded-md"
+            variant={"secondary"}
             animationConfig={{
               badgeAnimation: "fade",
               popoverAnimation: "scale",
@@ -230,14 +226,14 @@ export default function GeographyTab({
               <Button
                 variant="outline"
                 role="combobox"
-                className="w-full justify-between text-sm h-10"
+                className="w-full justify-between text-sm h-10 rounded-md dark:bg-background/40 bg-background border-0"
               >
                 {preferences.campusSetting || "Select campus setting..."}
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="p-0" align="start">
-              <Command className="w-full">
+            <PopoverContent className="p-0 bg-background" align="start">
+              <Command className="w-full bg-background ">
                 <CommandInput placeholder="Search campus setting..." />
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
@@ -296,7 +292,7 @@ export default function GeographyTab({
               <Button
                 variant="outline"
                 role="combobox"
-                className="w-full justify-between text-sm h-10"
+                className="w-full justify-between text-sm h-10 rounded-md dark:bg-background/40 bg-background border-0"
               >
                 {preferences.schoolSize
                   ? SCHOOL_SIZE_OPTIONS.find(
@@ -306,8 +302,8 @@ export default function GeographyTab({
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="p-0" align="start">
-              <Command className="w-full">
+            <PopoverContent className="p-0 bg-background" align="start">
+              <Command className="w-full bg-background ">
                 <CommandInput placeholder="Search school size..." />
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
@@ -364,7 +360,7 @@ export default function GeographyTab({
               <Button
                 variant="outline"
                 role="combobox"
-                className="w-full justify-between text-sm h-10"
+                className="w-full justify-between text-sm h-10 rounded-md dark:bg-background/40 bg-background border-0"
               >
                 {preferences.schoolType
                   ? SCHOOL_TYPE_OPTIONS.find(
@@ -374,8 +370,8 @@ export default function GeographyTab({
                 <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
               </Button>
             </PopoverTrigger>
-            <PopoverContent className="p-0" align="start">
-              <Command className="w-full">
+            <PopoverContent className="p-0 bg-background" align="start">
+              <Command className="w-full bg-background  ">
                 <CommandInput placeholder="Search school type..." />
                 <CommandList>
                   <CommandEmpty>No option found.</CommandEmpty>
@@ -485,8 +481,8 @@ export default function GeographyTab({
               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="p-0" align="start">
-              <Command className="w-full">
+          <PopoverContent className="p-0 bg-background" align="start">
+              <Command className="w-full bg-background ">
               <CommandInput placeholder="Search campus size..." />
               <CommandList>
                 <CommandEmpty>No option found.</CommandEmpty>

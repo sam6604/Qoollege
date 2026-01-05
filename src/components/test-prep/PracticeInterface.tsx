@@ -10,7 +10,14 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { LaTeXRenderer } from "@/components/latex-renderer";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CheckCircle2, XCircle, ChevronLeft, ChevronRight, Keyboard, CheckCircle } from "lucide-react";
+import {
+  CheckCircle2,
+  XCircle,
+  ChevronLeft,
+  ChevronRight,
+  Keyboard,
+  CheckCircle,
+} from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -48,10 +55,12 @@ interface PracticeInterfaceProps {
   practiceSessionId: string;
 }
 
-export default function PracticeInterface({ practiceSessionId }: PracticeInterfaceProps) {
+export default function PracticeInterface({
+  practiceSessionId,
+}: PracticeInterfaceProps) {
   const router = useRouter();
   const { isMobile, setOpenMobile, setOpen } = useSidebar();
-  
+
   const [currentQuestion, setCurrentQuestion] = useState<any>(null);
   const [progress, setProgress] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -62,14 +71,16 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
   const [skipped, setSkipped] = useState(false);
   const [feedback, setFeedback] = useState<any>(null);
   const [revealedHint, setRevealedHint] = useState<string | null>(null);
-  const [revealedExplanation, setRevealedExplanation] = useState<string | null>(null);
+  const [revealedExplanation, setRevealedExplanation] = useState<string | null>(
+    null
+  );
   const [isMarkingUnpublished, setIsMarkingUnpublished] = useState(false);
   const [showUnpublishDialog, setShowUnpublishDialog] = useState(false);
   const [isPaidUser, setIsPaidUser] = useState<boolean | null>(null);
-  
+
   // Track if initial question has been loaded to prevent double-loading in Strict Mode
   const initialLoadDone = useRef(false);
-  
+
   // Close sidebar when practice interface loads for maximum focus during practice
   // Runs ONLY ONCE on mount, then sidebar is freely toggle-able
   useEffect(() => {
@@ -80,7 +91,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty array = runs only once on mount
-  
+
   const loadNextQuestion = useCallback(async () => {
     setLoading(true);
     setSelectedOption(null);
@@ -89,22 +100,23 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     setFeedback(null);
     setRevealedHint(null);
     setRevealedExplanation(null);
-    
-    const { data: result, error } = await getNextPracticeQuestion(practiceSessionId);
-    
+
+    const { data: result, error } =
+      await getNextPracticeQuestion(practiceSessionId);
+
     if (error) {
       toast.error("Failed to load question");
       setLoading(false);
       return;
     }
-    
+
     if (result?.done) {
       // Practice complete
       await completePracticeSession(practiceSessionId);
       router.push(`/test-prep/practice/${practiceSessionId}/results`);
       return;
     }
-    
+
     setCurrentQuestion(result?.question);
     setProgress(result?.progress);
     setIsLastQuestion(result?.isLastQuestion || false);
@@ -114,24 +126,25 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     }
     setLoading(false);
   }, [practiceSessionId, router]);
-  
+
   const loadCurrentQuestion = useCallback(async () => {
     setLoading(true);
-    
-    const { data: result, error } = await getCurrentPracticeQuestion(practiceSessionId);
-    
+
+    const { data: result, error } =
+      await getCurrentPracticeQuestion(practiceSessionId);
+
     if (error) {
       toast.error("Failed to load question");
       setLoading(false);
       return;
     }
-    
+
     // If no current question, load next one
     if (!result?.hasCurrent && result?.shouldLoadNext) {
       await loadNextQuestion();
       return;
     }
-    
+
     // If practice is done
     if (result?.done) {
       // If already completed, just redirect (don't call completePracticeSession again)
@@ -144,12 +157,12 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
       router.push(`/test-prep/practice/${practiceSessionId}/results`);
       return;
     }
-    
+
     // Restore current question and user state
     if (result?.hasCurrent && result?.question) {
       setCurrentQuestion(result.question);
       setProgress(result.progress);
-      
+
       // Restore user state if available
       if (result.userState) {
         setSelectedOption(result.userState.selectedOption);
@@ -160,10 +173,10 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
         setRevealedExplanation(result.userState.revealedExplanation);
       }
     }
-    
+
     setLoading(false);
   }, [practiceSessionId, router, loadNextQuestion]);
-  
+
   // Fetch user subscription status on mount
   useEffect(() => {
     const fetchUserStatus = async () => {
@@ -183,90 +196,94 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Empty dependency array - only run on mount
-  
+
   const handleRevealHint = async () => {
     if (!currentQuestion) return;
-    
+
     const { data: result, error } = await revealPracticeContent(
       practiceSessionId,
       currentQuestion.question_id,
       "hint"
     );
-    
+
     if (error) {
       toast.error("Failed to reveal hint");
       return;
     }
-    
+
     setRevealedHint(result?.content || null);
   };
-  
+
   const handleRevealExplanation = async () => {
     if (!currentQuestion) return;
-    
+
     const { data: result, error } = await revealPracticeContent(
       practiceSessionId,
       currentQuestion.question_id,
       "explanation"
     );
-    
+
     if (error) {
       toast.error("Failed to reveal explanation");
       return;
     }
-    
+
     setRevealedExplanation(result?.explanation || null);
     if (result?.correctAnswer) {
-      setFeedback((prev: any) => ({ 
-        ...(prev || {}), 
+      setFeedback((prev: any) => ({
+        ...(prev || {}),
         correctAnswer: result.correctAnswer,
         explanation: result.explanation || null,
       }));
     }
-    
+
     // Only mark as skipped if NOT already answered
     if (!answered && result?.isSkipped) {
       setSkipped(true);
-      
+
       setProgress((prev: any) => ({
         ...prev,
         skipped: (prev.skipped || 0) + 1,
       }));
     }
   };
-  
+
   const handleSubmit = async () => {
     if (selectedOption === null || !currentQuestion) return;
-    
+
     const { data: result, error } = await submitPracticeAnswer(
       practiceSessionId,
       currentQuestion.question_id,
       [selectedOption]
     );
-    
+
     if (error) {
       toast.error("Failed to submit answer");
       return;
     }
-    
+
     setFeedback(result);
     setAnswered(true);
-    
+
     // Update progress immediately
     setProgress((prev: any) => ({
       ...prev,
       attempted: (prev.attempted || 0) + 1,
-      correct: result.isCorrect ? (prev.correct || 0) + 1 : (prev.correct || 0),
-      incorrect: !result.isCorrect ? (prev.incorrect || 0) + 1 : (prev.incorrect || 0),
+      correct: result.isCorrect ? (prev.correct || 0) + 1 : prev.correct || 0,
+      incorrect: !result.isCorrect
+        ? (prev.incorrect || 0) + 1
+        : prev.incorrect || 0,
     }));
   };
-  
+
   const handleMarkUnpublished = async () => {
     if (!currentQuestion || isMarkingUnpublished) return;
-    
+
     setIsMarkingUnpublished(true);
     try {
-      const { error } = await markQuestionUnpublished(currentQuestion.question_id);
+      const { error } = await markQuestionUnpublished(
+        currentQuestion.question_id
+      );
       if (error) {
         toast.error("Failed to mark question as unpublished");
       } else {
@@ -278,10 +295,10 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
       setIsMarkingUnpublished(false);
     }
   };
-  
+
   const handleFinish = async () => {
     if (isFinishing) return; // Prevent double-clicks
-    
+
     setIsFinishing(true);
     try {
       // completePracticeSession will mark all unanswered questions as skipped
@@ -292,7 +309,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
       setIsFinishing(false);
     }
   };
-  
+
   if (loading || !currentQuestion || !progress) {
     return (
       <div className="space-y-3">
@@ -317,13 +334,13 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
           <CardContent className="pt-6 print:hidden">
             <div className="space-y-3">
               <Skeleton className="h-4 w-32" />
-              
+
               {/* Non-paragraph question layout (most common) */}
               <div className="space-y-4">
                 {/* Question text skeleton */}
                 <Skeleton className="h-6 w-full" />
                 <Skeleton className="h-6 w-3/4" />
-                
+
                 {/* Answer options skeleton */}
                 <div className="space-y-2">
                   <Skeleton className="h-12 w-full rounded-lg" />
@@ -332,7 +349,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                   <Skeleton className="h-12 w-full rounded-lg" />
                 </div>
               </div>
-              
+
               {/* Action buttons skeleton */}
               <div className="flex flex-wrap gap-2 pt-4">
                 <Skeleton className="h-10 w-24" />
@@ -346,16 +363,17 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
       </div>
     );
   }
-  
+
   const content = currentQuestion.content;
   const options = content.options || [];
   const isParagraphQuestion = "paragraph" in content && content.paragraph;
   const promptText = content.question_text || content.question;
-  
+
   // Calculate progress percentage
   const totalServed = progress.served || 0;
-  const percent = totalServed > 0 ? Math.round((progress.current / totalServed) * 100) : 0;
-  
+  const percent =
+    totalServed > 0 ? Math.round((progress.current / totalServed) * 100) : 0;
+
   return (
     <div
       className="space-y-3 select-none"
@@ -369,7 +387,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
       }}
     >
       {/* Sticky Header - Same as TestInterface */}
-      <div className="sticky top-16 z-10 bg-background p-3 rounded-md border flex items-center justify-between">
+      <Card className="sticky top-16 z-10 p-3 rounded-md border flex items-center justify-between">
         <div className="flex items-center gap-3">
           <Badge variant="secondary">
             Question {currentQuestion.question_number}
@@ -424,7 +442,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
             </span>
           </div>
         </div>
-      </div>
+      </Card>
 
       {/* Question Card - Same structure as TestInterface */}
       <Card>
@@ -440,7 +458,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
               <div className="text-sm text-muted-foreground">
                 Question {currentQuestion.question_number}
               </div>
-              
+
               {/* Check if this is a paragraph-based question */}
               {isParagraphQuestion ? (
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -458,8 +476,12 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                           {content.paragraph.map(
                             (line: string, lineIndex: number) => (
                               <span key={lineIndex}>
-                                <LaTeXRenderer content={line} className="inline" />
-                                {lineIndex < content.paragraph.length - 1 && " "}
+                                <LaTeXRenderer
+                                  content={line}
+                                  className="inline"
+                                />
+                                {lineIndex < content.paragraph.length - 1 &&
+                                  " "}
                               </span>
                             )
                           )}
@@ -493,16 +515,22 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                       </div>
                       <RadioGroup
                         value={selectedOption?.toString()}
-                        onValueChange={(val) => !answered && !skipped && setSelectedOption(Number(val))}
+                        onValueChange={(val) =>
+                          !answered &&
+                          !skipped &&
+                          setSelectedOption(Number(val))
+                        }
                         disabled={answered || skipped}
                         className="space-y-3"
                       >
                         {options.map((opt: string, i: number) => {
                           const isSelected = selectedOption === i;
-                          const isCorrect = feedback && feedback.correctAnswer?.includes(i);
-                          const isIncorrect = answered && feedback && isSelected && !isCorrect;
+                          const isCorrect =
+                            feedback && feedback.correctAnswer?.includes(i);
+                          const isIncorrect =
+                            answered && feedback && isSelected && !isCorrect;
                           const showCorrect = feedback && isCorrect;
-                          
+
                           return (
                             <label
                               key={i}
@@ -513,12 +541,26 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                                   ? "cursor-not-allowed"
                                   : "cursor-pointer hover:border-primary/30",
                                 // Color coding after answer or when explanation revealed
-                                isCorrect && isSelected && "border-green-500 bg-green-50 dark:bg-green-950/20",
-                                answered && isIncorrect && "border-red-500 bg-red-50 dark:bg-red-950/20",
-                                isCorrect && !isSelected && "border-green-500 bg-white dark:bg-gray-900",
+                                isCorrect &&
+                                  isSelected &&
+                                  "border-green-500 bg-green-50 dark:bg-green-950/20",
+                                answered &&
+                                  isIncorrect &&
+                                  "border-red-500 bg-red-50 dark:bg-red-950/20",
+                                isCorrect &&
+                                  !isSelected &&
+                                  "border-green-500 bg-white dark:bg-gray-900",
                                 // Default state
-                                !answered && !skipped && !isCorrect && isSelected && "border-primary bg-primary/5 shadow-sm",
-                                !answered && !skipped && !isCorrect && !isSelected && "border-border hover:bg-muted/50"
+                                !answered &&
+                                  !skipped &&
+                                  !isCorrect &&
+                                  isSelected &&
+                                  "border-primary bg-primary/5 shadow-sm",
+                                !answered &&
+                                  !skipped &&
+                                  !isCorrect &&
+                                  !isSelected &&
+                                  "border-border hover:bg-muted/50"
                               )}
                             >
                               <div className="flex items-center gap-3 w-full">
@@ -563,15 +605,19 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                   <div className="space-y-2">
                     <RadioGroup
                       value={selectedOption?.toString()}
-                      onValueChange={(val) => !answered && !skipped && setSelectedOption(Number(val))}
+                      onValueChange={(val) =>
+                        !answered && !skipped && setSelectedOption(Number(val))
+                      }
                       disabled={answered || skipped}
                     >
                       {options.map((opt: string, i: number) => {
                         const isSelected = selectedOption === i;
-                        const isCorrect = feedback && feedback.correctAnswer?.includes(i);
-                        const isIncorrect = answered && feedback && isSelected && !isCorrect;
+                        const isCorrect =
+                          feedback && feedback.correctAnswer?.includes(i);
+                        const isIncorrect =
+                          answered && feedback && isSelected && !isCorrect;
                         const showCorrect = feedback && isCorrect;
-                        
+
                         return (
                           <label
                             key={i}
@@ -582,12 +628,26 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                                 ? "cursor-not-allowed"
                                 : "cursor-pointer hover:border-primary/30",
                               // Color coding after answer or when explanation revealed
-                              isCorrect && isSelected && "border-green-500 bg-green-50 dark:bg-green-950/20",
-                              answered && isIncorrect && "border-red-500 bg-red-50 dark:bg-red-950/20",
-                              isCorrect && !isSelected && "border-green-500 bg-white dark:bg-gray-900",
+                              isCorrect &&
+                                isSelected &&
+                                "border-green-500 bg-green-50 dark:bg-green-950/20",
+                              answered &&
+                                isIncorrect &&
+                                "border-red-500 bg-red-50 dark:bg-red-950/20",
+                              isCorrect &&
+                                !isSelected &&
+                                "border-green-500 bg-white dark:bg-gray-900",
                               // Default state
-                              !answered && !skipped && !isCorrect && isSelected && "border-primary bg-primary/5",
-                              !answered && !skipped && !isCorrect && !isSelected && "border-border hover:bg-muted/50"
+                              !answered &&
+                                !skipped &&
+                                !isCorrect &&
+                                isSelected &&
+                                "border-primary bg-primary/5",
+                              !answered &&
+                                !skipped &&
+                                !isCorrect &&
+                                !isSelected &&
+                                "border-border hover:bg-muted/50"
                             )}
                           >
                             <RadioGroupItem
@@ -595,7 +655,10 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                               id={`q-${currentQuestion.question_id}-${i}`}
                               disabled={answered || skipped}
                             />
-                            <LaTeXRenderer content={opt} className="text-sm flex-1" />
+                            <LaTeXRenderer
+                              content={opt}
+                              className="text-sm flex-1"
+                            />
                             <div className="flex items-center gap-2 flex-shrink-0">
                               {showCorrect && (
                                 <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
@@ -616,26 +679,28 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
               {revealedHint && (
                 <Alert>
                   <AlertDescription>
-                    <strong>Hint:</strong> <LaTeXRenderer content={revealedHint} />
+                    <strong>Hint:</strong>{" "}
+                    <LaTeXRenderer content={revealedHint} />
                   </AlertDescription>
                 </Alert>
               )}
-              
+
               {/* Skip Message */}
               {skipped && !answered && (
                 <Alert className="border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20">
                   <AlertDescription>
-                    Question skipped - you revealed the explanation before attempting.
-                    This question will not count toward your score.
+                    Question skipped - you revealed the explanation before
+                    attempting. This question will not count toward your score.
                   </AlertDescription>
                 </Alert>
               )}
-              
+
               {/* Revealed Explanation */}
               {revealedExplanation && (
                 <Alert>
                   <AlertDescription>
-                    <strong>Explanation:</strong> <LaTeXRenderer content={revealedExplanation} />
+                    <strong>Explanation:</strong>{" "}
+                    <LaTeXRenderer content={revealedExplanation} />
                   </AlertDescription>
                 </Alert>
               )}
@@ -649,7 +714,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                 >
                   Show Hint
                 </Button>
-                
+
                 <Button
                   variant="outline"
                   onClick={handleRevealExplanation}
@@ -657,7 +722,7 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                 >
                   Show Explanation
                 </Button>
-                
+
                 <div className="flex gap-2">
                   <Button
                     onClick={handleSubmit}
@@ -665,13 +730,13 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                   >
                     Submit Answer
                   </Button>
-                  
+
                   {(answered || skipped) && !isLastQuestion && (
                     <Button onClick={loadNextQuestion}>
                       Next Question <ChevronRight className="h-4 w-4 ml-1" />
                     </Button>
                   )}
-                  
+
                   {(answered || skipped) && isLastQuestion && (
                     <div className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-green-500/30 bg-green-500/10 text-green-700 dark:text-green-300">
                       <CheckCircle className="h-5 w-5 flex-shrink-0" />
@@ -679,13 +744,13 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
                         {isPaidUser === false
                           ? "You've reached the maximum question limit for the free plan! Please submit for a complete session review!"
                           : isPaidUser === true
-                          ? "You've reached the maximum question limit! Please submit for a complete session review, and feel free to start a new session again."
-                          : "All questions completed! Click \"Finish Practice\" to review."}
+                            ? "You've reached the maximum question limit! Please submit for a complete session review, and feel free to start a new session again."
+                            : 'All questions completed! Click "Finish Practice" to review.'}
                       </span>
                     </div>
                   )}
                 </div>
-                
+
                 <Button
                   variant="outline"
                   onClick={handleFinish}
@@ -699,10 +764,13 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
           )}
         </CardContent>
       </Card>
-      
+
       {/* Development-only: Mark question as unpublished - Below question card */}
       {IS_DEVELOPMENT && (
-        <AlertDialog open={showUnpublishDialog} onOpenChange={setShowUnpublishDialog}>
+        <AlertDialog
+          open={showUnpublishDialog}
+          onOpenChange={setShowUnpublishDialog}
+        >
           <AlertDialogTrigger asChild>
             <Button
               variant="outline"
@@ -715,8 +783,9 @@ export default function PracticeInterface({ practiceSessionId }: PracticeInterfa
             <AlertDialogHeader>
               <AlertDialogTitle>Mark Question as Unpublished?</AlertDialogTitle>
               <AlertDialogDescription>
-                This will mark the current question as DRAFT (unpublished) in the database. 
-                The question will no longer be served in practice sessions. This action is only available in development.
+                This will mark the current question as DRAFT (unpublished) in
+                the database. The question will no longer be served in practice
+                sessions. This action is only available in development.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>

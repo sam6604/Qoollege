@@ -139,7 +139,7 @@ export function UniversityComparisonModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-[95vw] w-full lg:w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col">
+      <DialogContent className="max-w-[95vw] w-full lg:w-[1200px] h-[90vh] p-0 overflow-hidden flex flex-col z-100">
         <div className="flex flex-col h-full">
           {/* Header */}
           <div className="p-4 border-b sticky top-0 bg-background z-10 flex items-center justify-between">
@@ -324,7 +324,7 @@ function UniversityComparisonCard({
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
+        <div className="h-12 w-12 relative rounded-lg overflow-hidden bg-linear-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
           {!logoError && logoUrl && logoUrl.trim() !== "" ? (
             <Image
               src={logoUrl}
@@ -576,7 +576,7 @@ function UniversityComparisonCard({
           <div className="grid grid-cols-3 gap-3">
             {/* SAT Card */}
             {satScores ? (
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
+              <div className="bg-linear-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-4 rounded-lg border border-blue-200 dark:border-blue-800">
                 <div className="text-center">
                   <h4 className="font-semibold text-sm text-blue-900 dark:text-blue-100 mb-2">
                     SAT
@@ -596,7 +596,7 @@ function UniversityComparisonCard({
                 </div>
               </div>
             ) : (
-              <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
+              <div className="bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
                 <div className="text-center">
                   <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">
                     SAT
@@ -610,7 +610,7 @@ function UniversityComparisonCard({
 
             {/* ACT Card */}
             {actScores ? (
-              <div className="bg-gradient-to-br from-purple-50 to-violet-100 dark:from-purple-950/50 dark:to-violet-900/50 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+              <div className="bg-linear-to-br from-purple-50 to-violet-100 dark:from-purple-950/50 dark:to-violet-900/50 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
                 <div className="text-center">
                   <h4 className="font-semibold text-sm text-purple-900 dark:text-purple-100 mb-2">
                     ACT
@@ -630,7 +630,7 @@ function UniversityComparisonCard({
                 </div>
               </div>
             ) : (
-              <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
+              <div className="bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
                 <div className="text-center">
                   <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">
                     ACT
@@ -644,7 +644,7 @@ function UniversityComparisonCard({
 
             {/* GPA Card */}
             {cgpaScores ? (
-              <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-lg border border-emerald-200 dark:border-emerald-800">
+              <div className="bg-linear-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-lg border border-emerald-200 dark:border-emerald-800">
                 <div className="text-center">
                   <h4 className="font-semibold text-sm text-emerald-900 dark:text-emerald-100 mb-2">
                     GPA
@@ -664,7 +664,7 @@ function UniversityComparisonCard({
                 </div>
               </div>
             ) : (
-              <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
+              <div className="bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-4 rounded-lg border border-gray-200 dark:border-gray-800 opacity-60">
                 <div className="text-center">
                   <h4 className="font-semibold text-sm text-gray-600 dark:text-gray-400 mb-2">
                     GPA
@@ -678,7 +678,7 @@ function UniversityComparisonCard({
           </div>
 
           {/* Additional Info */}
-          <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+          <div className="bg-linear-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
             <div className="text-center">
               <h4 className="font-medium mb-2">About Test Scores</h4>
               <p className="text-sm text-muted-foreground max-w-2xl mx-auto">

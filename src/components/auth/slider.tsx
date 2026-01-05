@@ -146,10 +146,8 @@ export function AuthSlider({
 
   return (
     <ScrollArea className="max-h-screen w-full relative">
-      <div className="absolute inset-0 bg-gradient-to-br from-slate-900 via-gray-900 to-slate-900 h-full" />
+      <div className="absolute inset-0 bg-linear-to-t from-[#092262] via-[#092262] to-[#011246] dark:bg-transparent dark:from-transparent dark:via-transparent dark:to-transparent h-full" />
       <div className={cn(" hidden lg:block h-screen w-full", className)}>
-        {/* Force dark background regardless of theme */}
-
         {/* Animated background elements */}
         <div className="absolute inset-0 opacity-20">
           <motion.div
@@ -262,7 +260,7 @@ export function AuthSlider({
                 {/* Glowing progress line at top */}
                 <div className="absolute top-0 left-0 right-0 h-1 bg-white/10 overflow-hidden rounded-t-3xl">
                   <div
-                    className="h-full bg-gradient-to-r from-blue-400 to-blue-500 shadow-lg shadow-blue-500/50 transition-all duration-75 ease-linear"
+                    className="h-full bg-linear-to-r from-blue-400 to-blue-500 shadow-lg shadow-blue-500/50 transition-all duration-75 ease-linear"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
@@ -271,7 +269,7 @@ export function AuthSlider({
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
                     <div
-                      className={`w-10 h-10 rounded-xl bg-gradient-to-br ${currentSlide.color} flex items-center justify-center`}
+                      className={`w-10 h-10 rounded-xl bg-linear-to-br ${currentSlide.color} flex items-center justify-center`}
                     >
                       {React.createElement(currentSlide.icon, {
                         className: "text-white w-5 h-5",
@@ -324,7 +322,7 @@ export function AuthSlider({
                       fill
                       priority
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+                    <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent" />
                   </motion.div>
                 </AnimatePresence>
 
@@ -385,7 +383,7 @@ export function AuthSlider({
                 transition={{ duration: 0.8, delay: 0.9 }}
                 className="text-left"
               >
-                <div className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-500/10 to-purple-500/10 border border-blue-400/20 px-6 py-3 rounded-xl backdrop-blur-sm">
+                <div className="inline-flex items-center gap-2 bg-linear-to-r from-blue-500/10 to-purple-500/10 border border-blue-400/20 px-6 py-3 rounded-xl backdrop-blur-sm">
                   <Sparkles className="text-white/80 w-4 h-4" />
                   <span className="text-white/80 font-medium">
                     Join thousands of students already succeeding

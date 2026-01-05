@@ -290,7 +290,7 @@ export default function UniversityRecommendations({
                       Cost/Credit:
                     </span>
                   </div>
-                  <p className="text-foreground pl-5 break-words">
+                  <p className="text-foreground pl-5 wrap-break-word">
                     {formatTuition(
                       university.tuitionInState,
                       university.tuitionOutState,
@@ -439,7 +439,7 @@ export default function UniversityRecommendations({
                     {university.reasons.slice(0, 2).map((reason, idx) => (
                       <li key={idx} className="flex items-start gap-2">
                         <span className="text-primary mt-0.5 shrink-0">•</span>
-                        <span className="break-words">{reason}</span>
+                        <span className="wrap-break-word">{reason}</span>
                       </li>
                     ))}
                   </ul>
@@ -460,7 +460,7 @@ export default function UniversityRecommendations({
                           <span className="text-amber-600 mt-0.5 shrink-0">
                             💡
                           </span>
-                          <span className="break-words">{suggestion}</span>
+                          <span className="wrap-break-word">{suggestion}</span>
                         </li>
                       ))}
                   </ul>
@@ -535,7 +535,7 @@ export default function UniversityRecommendations({
 
       {profileSummary?.interests && profileSummary.interests.length > 0 && (
         <div className="mt-4 p-3 bg-primary/5 rounded-lg border border-primary/20">
-          <p className="text-sm text-primary break-words">
+          <p className="text-sm text-primary wrap-break-word">
             <span className="font-medium">Based on your interests:</span>{" "}
             {profileSummary.interests.join(", ")}
           </p>

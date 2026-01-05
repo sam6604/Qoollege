@@ -64,7 +64,7 @@ interface AdminSidebarProps {
 
 export function AdminSidebar({ isSuperuser }: AdminSidebarProps) {
   return (
-    <Sidebar>
+    <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader className="border-b p-1 h-16">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           <Image
