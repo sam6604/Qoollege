@@ -2,6 +2,8 @@ import type {
   University,
   UniversityFieldSource,
 } from "@/types/admin-universtiy";
+import type { UniversityDTO } from "@/types/admin/universities";
+import type { UniversityFilterResult } from "@/types/university";
 
 import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft, History, MessageCircle } from "lucide-react";
@@ -40,8 +42,8 @@ export default async function University({
       : numericValue;
   };
 
-  const university = (await getUniversityBySlug(slug)) as any;
-  const universityId = university?.id || "";
+  const university: UniversityDTO = await getUniversityBySlug(slug);
+  const universityId = university.id;
   const rawComments = await getComments(universityId);
   const comments = rawComments.map((comment: any) => ({
     ...comment,
@@ -59,6 +61,39 @@ export default async function University({
   }));
 
   const universitySources = await getUniversitySources(universityId);
+
+  // Create a minimal UniversityFilterResult for CommentsPanel (only needs id and name)
+  const universityForComments: UniversityFilterResult = {
+    id: university.id,
+    name: university.name,
+    slug: university.slug,
+    website: university.website || "",
+    type: university.academics?.ownership || "",
+    location: {
+      city: university.location?.city || "",
+      state: university.location?.state || "",
+    },
+    admission_rate: university.academics?.admission_rate || null,
+    graduation_rate: university.academics?.graduation_rate || null,
+    sat_min: university.admissions?.SAT?.min || null,
+    sat_avg: university.admissions?.SAT?.avg || null,
+    sat_perc25: university.admissions?.SAT?.perc25 || null,
+    sat_perc50: university.admissions?.SAT?.perc50 || null,
+    sat_perc75: university.admissions?.SAT?.perc75 || null,
+    act_min: university.admissions?.ACT?.min || null,
+    act_avg: university.admissions?.ACT?.avg || null,
+    act_perc25: university.admissions?.ACT?.perc25 || null,
+    act_perc50: university.admissions?.ACT?.perc50 || null,
+    act_perc75: university.admissions?.ACT?.perc75 || null,
+    cgpa_min: university.admissions?.CGPA?.min || null,
+    cgpa_avg: university.admissions?.CGPA?.avg || null,
+    cgpa_perc25: university.admissions?.CGPA?.perc25 || null,
+    cgpa_perc50: university.admissions?.CGPA?.perc50 || null,
+    cgpa_perc75: university.admissions?.CGPA?.perc75 || null,
+    in_state_tuition: university.academics?.cost_per_credit?.in_state || 0,
+    school_size: university.school_size || undefined,
+    logo_url: university.media?.logo_url || "",
+  };
 
   const universityData = {
     id: university?.id || "",
@@ -156,7 +191,7 @@ export default async function University({
         </div>
 
         <div className="ml-auto space-x-2">
-          <CommentsPanel university={university} comments={comments} />
+          <CommentsPanel university={universityForComments} comments={comments} />
           <Button variant="outline" size="sm" asChild>
             <Link
               href={`/admin/universities/${slug}/history`}

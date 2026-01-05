@@ -119,7 +119,7 @@ async function fetchUniversityData(id: string) {
   ]);
 
   if (!university) {
-    return null;
+    throw new Error("University not found");
   }
 
   return {

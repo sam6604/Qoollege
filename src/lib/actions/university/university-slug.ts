@@ -20,6 +20,7 @@ type UniWithSlug = UniRow & {
    Slugify
 ========================= */
 export function slugify(input: string): string {
+  const maxSlugLength = 150;
   return input
     .toLowerCase()
     .normalize("NFKD") // Handle accented characters
@@ -28,7 +29,7 @@ export function slugify(input: string): string {
     .trim()
     .replace(/[\s-]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 150); // Safeguard against massive URLs
+    .slice(0, maxSlugLength); // Safeguard against massive URLs
 }
 
 /* =========================
