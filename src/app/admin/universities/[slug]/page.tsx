@@ -19,6 +19,8 @@ import {
   getUniversitySources,
 } from "@/lib/actions/admin/universities";
 import { CommentsPanel } from "./comments-panel";
+import { notFound } from "next/navigation";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 type PageProps = {
   slug: string;
@@ -30,6 +32,11 @@ export default async function University({
   params: Promise<PageProps>;
 }) {
   const { slug } = await params;
+
+  // Validate slug format server-side
+  if (!isValidSlug(slug)) {
+    return notFound();
+  }
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
@@ -43,7 +50,7 @@ export default async function University({
   }; 
   const university = await getUniversityBySlug(slug);
   if (!university) {
-    throw new Error("University not found");
+    return notFound();
   }
 
   const universityId = university.id;

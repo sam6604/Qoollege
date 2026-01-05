@@ -27,6 +27,7 @@ import {
 } from "drizzle-orm";
 import { tryCatch } from "@/lib/try-catch";
 import { validateUniversityFilters } from "@/lib/validations/university-filters";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 import type {
   University,
   UniversityFilterResult,
@@ -297,8 +298,8 @@ export async function getUniversityById(id: string) {
 export async function getUniversityBySlug(slug: string) {
   return tryCatch(
     (async () => {
-      // Validate slug is not empty
-      if (!slug || !slug.trim()) {
+      // Validate slug format to prevent injection and info leakage
+      if (!slug || !slug.trim() || !isValidSlug(slug.trim())) {
         throw new Error("Invalid slug format. Slug cannot be empty.");
       }
 

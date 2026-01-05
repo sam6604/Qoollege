@@ -50,6 +50,7 @@ import type {
 import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
 import { notifyCommentMention } from "@/lib/services/notifications/comment-notifications";
 import { NotificationEntityType } from "@/constants/notification-entity-type";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -639,8 +640,13 @@ export async function getUniversityById(
  */
 export async function getUniversityBySlug(
   slug: string
-): Promise<UniversityDTO> {
+): Promise<UniversityDTO | null> {
   try {
+    // Validate slug format to prevent injection and info leakage
+    if (!isValidSlug(slug)) {
+      return null;
+    }
+
     const [university] = await db
       .select()
       .from(universities)
@@ -648,7 +654,7 @@ export async function getUniversityBySlug(
       .limit(1);
 
     if (!university) {
-      throw new Error("University not found");
+      return null;
     }
 
     const universityId = university.id;
@@ -696,7 +702,7 @@ export async function getUniversityBySlug(
     });
   } catch (error) {
     console.error("Error fetching university by slug:", error);
-    throw error;
+    return null;
   }
 }
 

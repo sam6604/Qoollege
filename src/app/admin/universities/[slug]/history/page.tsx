@@ -4,6 +4,8 @@ import CardIdDisplay from "@/components/admin/universities/card-id-display";
 import { ChevronLeft, History } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 type PageProps = {
   slug: string;
@@ -16,8 +18,16 @@ export default async function UniversityHistoryPage({
 }) {
   const { slug } = await params;
 
+  // Validate slug format server-side
+  if (!isValidSlug(slug)) {
+    return notFound();
+  }
+
   const university = await getUniversityBySlug(slug);
-  const universityId = university?.id || "";
+  if (!university) {
+    return notFound();
+  }
+  const universityId = university.id;
 
   return (
     <main className="w-full max-h-screen mt-4">
@@ -43,6 +53,7 @@ export default async function UniversityHistoryPage({
     </main>
   );
 }
+
 
 
 

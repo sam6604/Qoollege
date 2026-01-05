@@ -6,6 +6,7 @@ import {
   getUniversityBySlug,
   type UniversityWithPricing,
 } from "@/lib/actions/university/university-service";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 export default async function UniversityPage({
   params,
@@ -13,6 +14,11 @@ export default async function UniversityPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+
+  // Validate slug format server-side
+  if (!isValidSlug(slug)) {
+    return notFound();
+  }
 
   // Get university using Drizzle ORM
   const { data: university, error } = await getUniversityBySlug(slug);
