@@ -1,6 +1,5 @@
 import { db } from "@/db/db";
 import { universities } from "@/db/schema";
-import { and, eq, ilike, or, sql } from "drizzle-orm";
 
 /* =========================
    Types
@@ -50,21 +49,22 @@ async function fetchUniversities(): Promise<UniRow[]> {
    Shared slug generation logic
 ========================= */
 /**
- * Generate a slug for a single university, following the same logic as bulk generation.
- * This ensures consistent slug generation between single inserts and bulk operations.
+ * Generate a base slug for a university optimistically, without database checks.
+ * This function generates slugs based on input parameters only. Uniqueness is
+ * enforced by the database unique constraint, with retry logic handling collisions.
  * 
  * @param name - University name
  * @param state - State abbreviation (e.g., "CA")
  * @param city - City name (optional)
- * @param universityId - University ID (for stable sorting when determining numeric suffix)
- * @returns Unique slug for the university
+ * @param suffix - Optional numeric suffix (e.g., 1, 2, 3) for collision resolution
+ * @returns Base slug for the university
  */
-export async function generateSlugForUniversity(
+export function generateSlugForUniversity(
   name: string,
   state: string,
   city: string | null | undefined,
-  universityId: string
-): Promise<string> {
+  suffix?: number
+): string {
   if (!name || !name.trim()) {
     throw new Error("University name is required");
   }
@@ -74,84 +74,75 @@ export async function generateSlugForUniversity(
     throw new Error("Unable to generate base slug from university name");
   }
 
-  // Normalize city and state for slug generation
-  const citySlug = city ? slugify(city) : "unknown-city";
-  const stateSlug = (state && state.trim()) ? slugify(state) : "unknown-state";
-  const cityStateSlug = `${baseSlug}-${citySlug}-${stateSlug}`;
-
-  // Query universities with slugs that match the base slug or start with it
-  // This efficiently finds potential collisions. We'll verify by name to ensure correctness.
-  // Exclude the current university to avoid self-collision when updating
-  const potentialMatches = await db
-    .select({
-      id: universities.id,
-      name: universities.name,
-      city: universities.city,
-      state: universities.state,
-      slug: universities.slug,
-    })
-    .from(universities)
-    .where(
-      and(
-        or(
-          eq(universities.slug, baseSlug),
-          ilike(universities.slug, `${baseSlug}-%`)
-        ),
-        // Exclude current university to prevent self-collision during updates
-        sql`${universities.id} != ${universityId}`
-      )
-    );
-
-  // Filter to universities that actually have the same base slug (verify by name)
-  // This handles edge cases where slugs might have been manually changed
-  const universitiesWithSameBase = potentialMatches.filter((uni) => {
-    if (!uni.name) return false;
-    const uniBaseSlug = slugify(uni.name);
-    return uniBaseSlug === baseSlug;
-  });
-
-  // If no collisions with base slug, return it
-  if (universitiesWithSameBase.length === 0) {
-    return baseSlug;
+  // If city is provided, use city-state slug format
+  if (city) {
+    const citySlug = slugify(city);
+    const stateSlug = (state && state.trim()) ? slugify(state) : "unknown-state";
+    const cityStateSlug = `${baseSlug}-${citySlug}-${stateSlug}`;
+    
+    // Append suffix if provided
+    return suffix !== undefined ? `${cityStateSlug}-${suffix}` : cityStateSlug;
   }
 
-  // Filter to universities with the same city-state combination
-  const matchingCityState = universitiesWithSameBase.filter((uni) => {
-    const uniCitySlug = uni.city ? slugify(uni.city) : "unknown-city";
-    const uniStateSlug = uni.state ? slugify(uni.state) : "unknown-state";
-    const uniCityStateSlug = `${baseSlug}-${uniCitySlug}-${uniStateSlug}`;
-    return uniCityStateSlug === cityStateSlug;
-  });
+  // No city: use base slug with optional suffix
+  return suffix !== undefined ? `${baseSlug}-${suffix}` : baseSlug;
+}
 
-  // If no city-state collision, return city-state slug
-  if (matchingCityState.length === 0) {
-    return cityStateSlug;
+/**
+ * Check if an error is a PostgreSQL unique constraint violation
+ */
+function isUniqueConstraintError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  
+  const err = error as { code?: string; message?: string };
+  return (
+    err.code === "23505" ||
+    (typeof err.message === "string" && (
+      err.message.includes("unique constraint") ||
+      err.message.includes("duplicate key")
+    ))
+  );
+}
+
+/**
+ * Maximum number of retry attempts for slug generation
+ */
+const MAX_SLUG_RETRIES = 10;
+
+/**
+ * Retry wrapper for database operations that may fail due to slug collisions.
+ * On unique constraint violation, retries with incremented suffix (-1, -2, etc.).
+ * 
+ * @param generateSlug - Function that generates a slug given a suffix number
+ * @param operation - Async function that performs the database operation with the given slug
+ * @returns The result of the operation
+ */
+export async function generateSlugWithRetry<T>(
+  generateSlug: (suffix?: number) => string,
+  operation: (slug: string) => Promise<T>
+): Promise<T> {
+  let lastError: unknown;
+  
+  for (let attempt = 0; attempt <= MAX_SLUG_RETRIES; attempt++) {
+    const suffix = attempt === 0 ? undefined : attempt;
+    const slug = generateSlug(suffix);
+    
+    try {
+      return await operation(slug);
+    } catch (error) {
+      // If it's a unique constraint violation and we haven't exceeded retry limit, retry
+      if (isUniqueConstraintError(error) && attempt < MAX_SLUG_RETRIES) {
+        lastError = error;
+        continue;
+      }
+      
+      // Re-throw if it's not a unique constraint error, or we've exceeded retries
+      throw error;
+    }
   }
-
-  // Create list including the new university, then sort by ID (stable sort)
-  const allUniversities = [
-    ...matchingCityState,
-    {
-      id: universityId,
-      name,
-      city: city || null,
-      state: state || null,
-      slug: null as string | null,
-    },
-  ];
-
-  const sorted = allUniversities.sort((a, b) => a.id.localeCompare(b.id));
-
-  // Find the index of our new university in the sorted list
-  const index = sorted.findIndex((u) => u.id === universityId);
-
-  // First one (index 0) gets no suffix, others get -2, -3, etc. (index + 1)
-  // This matches the logic in getUniversitiesWithSlugs
-  if (index === 0) {
-    return cityStateSlug;
-  }
-
-  return `${cityStateSlug}-${index + 1}`;
+  
+  // This should never be reached, but TypeScript needs it
+  throw lastError || new Error("Failed to generate unique slug after maximum retries");
 }
 
 /* =========================

@@ -23,7 +23,10 @@ import { refetchUniversityPrograms } from "./programs";
 import { refetchUniversityAthletics } from "./athletics";
 import { refetchUniversityExtracurriculars } from "./extracurriculars";
 import { refetchCostPerCreditPricing, refetchFlatFeePricing } from "./pricing";
-import { slugify } from "@/lib/actions/university/university-slug";
+import {
+  generateSlugForUniversity,
+  generateSlugWithRetry,
+} from "@/lib/actions/university/university-slug";
 import { tryCatch } from "@/lib/try-catch";
 
 const US_STATE_CODES = [
@@ -426,27 +429,31 @@ async function createMinimalUniversityRecord(options: {
   const universityId = crypto.randomUUID();
   const now = new Date().toISOString();
   
-  // Use proper slug generation with collision checking
-  const { generateSlugForUniversity } = await import("@/lib/actions/university/university-slug");
-  const slug = await generateSlugForUniversity(
-    options.collegeName.trim(),
-    options.state.toUpperCase(),
-    null, // city not available at creation time
-    universityId
+  // Generate slug optimistically with retry on collision
+  const slug = await generateSlugWithRetry(
+    (suffix) =>
+      generateSlugForUniversity(
+        options.collegeName.trim(),
+        options.state.toUpperCase(),
+        null, // city not available at creation time
+        suffix
+      ),
+    async (slug) => {
+      await db.insert(universities).values({
+        id: universityId,
+        slug,
+        sCardId: nextSCardId,
+        name: options.collegeName.trim(),
+        state: options.state.toUpperCase(),
+        satOptional: false,
+        isRigor: false,
+        status: "DRAFT",
+        createdBy: options.userId,
+        createdAt: now,
+      });
+      return slug;
+    }
   );
-  
-  await db.insert(universities).values({
-    id: universityId,
-    slug,
-    sCardId: nextSCardId,
-    name: options.collegeName.trim(),
-    state: options.state.toUpperCase(),
-    satOptional: false,
-    isRigor: false,
-    status: "DRAFT",
-    createdBy: options.userId,
-    createdAt: now,
-  });
 
   console.log(
     `Created university: ${options.collegeName} (${options.state}) with ID: ${universityId}`

@@ -26,6 +26,7 @@ type PageProps = {
   slug: string;
 };
 
+
 export default async function University({
   params,
 }: {
@@ -55,8 +56,10 @@ export default async function University({
 
   const universityId = university.id;
   const rawComments = await getComments(universityId);
-  const comments = rawComments.map((comment: any) => ({
-    ...comment,
+  const comments = rawComments.map((comment) => ({
+    id: comment.id,
+    content: comment.content,
+    createdAt: new Date(comment.createdAt),
     author: comment.author
       ? {
           id: comment.author.id,
@@ -68,6 +71,7 @@ export default async function University({
           firstName: "",
           lastName: "",
         },
+    mentions: comment.mentions || [],
   }));
 
   const universitySources = await getUniversitySources(universityId);

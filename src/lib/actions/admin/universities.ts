@@ -1,7 +1,10 @@
 "use server";
 
 import { db } from "@/db/db";
-import {generateSlugForUniversity} from "@/lib/actions/university/university-slug";
+import {
+  generateSlugForUniversity,
+  generateSlugWithRetry,
+} from "@/lib/actions/university/university-slug";
 import {
   universities,
   programs,
@@ -850,27 +853,9 @@ export async function updateUniversity(
           existingUni.city !== universityData.city ||
           existingUni.state !== universityData.state;
     
-        let newSlug: string | undefined;
-        if (needsSlugUpdate) {
-          // Ensure state is provided (required for slug generation)
-          if (!universityData.name || !universityData.state) {
-            throw new Error("Name and state are required to generate slug");
-          }
-          newSlug = await generateSlugForUniversity(
-            universityData.name,
-            universityData.state,
-            universityData.city,
-            universityId
-          );
-        }
-
-    // 1. Update university main fields
-    operations.push(
-      db
-        .update(universities)
-        .set({
+        // Prepare update data
+        const updateData = {
           name: universityData.name,
-          ...(newSlug ? { slug: newSlug } : {}),
           website: universityData.website,
           contactPhone: universityData.contact_phone,
           contactEmail: universityData.contact_email,
@@ -915,9 +900,40 @@ export async function updateUniversity(
           internalTags: universityData.internal_tags || [],
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
-        } as Partial<UniversityInsert>)
-        .where(eq(universities.id, universityId))
-    );
+        } as Partial<UniversityInsert>;
+
+        // 1. Update university main fields (with retry if slug needs update)
+        if (needsSlugUpdate) {
+          // Ensure state is provided (required for slug generation)
+          if (!universityData.name || !universityData.state) {
+            throw new Error("Name and state are required to generate slug");
+          }
+          // Generate slug optimistically with retry on collision
+          await generateSlugWithRetry(
+            (suffix) =>
+              generateSlugForUniversity(
+                universityData.name ?? "",
+                universityData.state ?? "",
+                universityData.city,
+                suffix
+              ),
+            async (slug) => {
+              await db
+                .update(universities)
+                .set({ ...updateData, slug })
+                .where(eq(universities.id, universityId));
+              return slug;
+            }
+          );
+        } else {
+          // No slug update needed, proceed with normal update
+          operations.push(
+            db
+              .update(universities)
+              .set(updateData)
+              .where(eq(universities.id, universityId))
+          );
+        }
 
     // 2. Batch delete programs
     if (programsToDelete.length > 0) {
