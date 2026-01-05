@@ -40,9 +40,12 @@ export default async function University({
           (_match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
         )
       : numericValue;
-  };
+  }; 
+  const university = await getUniversityBySlug(slug);
+  if (!university) {
+    throw new Error("University not found");
+  }
 
-  const university: UniversityDTO = await getUniversityBySlug(slug);
   const universityId = university.id;
   const rawComments = await getComments(universityId);
   const comments = rawComments.map((comment: any) => ({

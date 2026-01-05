@@ -310,13 +310,13 @@ export async function getUniversityBySlug(slug: string) {
         .limit(1);
 
       if (!university) {
-        return null;
+        throw new Error("University not found");
       }
 
       // Now use the existing fetchUniversityData helper with the university id
       const data = await fetchUniversityData(university.id);
       if (!data) {
-        return null;
+        throw new Error("University not found");
       }
 
       const {

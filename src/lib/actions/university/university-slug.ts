@@ -20,7 +20,7 @@ type UniWithSlug = UniRow & {
    Slugify
 ========================= */
 export function slugify(input: string): string {
-  const maxSlugLength = 150;
+  const MAX_SLUG_LENGTH = 150;
   return input
     .toLowerCase()
     .normalize("NFKD") // Handle accented characters
@@ -29,7 +29,7 @@ export function slugify(input: string): string {
     .trim()
     .replace(/[\s-]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, maxSlugLength); // Safeguard against massive URLs
+    .slice(0, MAX_SLUG_LENGTH); // Safeguard against massive URLs
 }
 
 /* =========================
@@ -220,6 +220,12 @@ export async function getUniversitiesWithSlugs(): Promise<{
 
       stableList.forEach((row, index) => {
         const finalSlug = index === 0 ? slug : `${slug}-${index + 1}`;
+
+        const VALID_SLUG_REGEX = /^[a-z0-9-]+$/;
+        if (!VALID_SLUG_REGEX.test(finalSlug)) {
+          throw new Error(`Invalid slug format generated for university: ${finalSlug}`);
+        }
+
 
         const uni = {
           ...row,

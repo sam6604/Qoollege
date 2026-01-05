@@ -978,6 +978,10 @@ export const universities = pgTable(
       "gin",
       table.internalTags
     ),
+    index("universities_slug_prefix_idx").using(
+      "btree",
+      table.slug.op("varchar_pattern_ops")
+    ),
     foreignKey({
       columns: [table.approvedBy],
       foreignColumns: [user.id],
@@ -999,6 +1003,7 @@ export const universities = pgTable(
       name: "universities_updated_by_fkey",
     }).onDelete("set null"),
     unique("universities_s_card_id_key").on(table.sCardId),
+    unique("universities_slug_uidx").on(table.slug),
   ]
 );
 
