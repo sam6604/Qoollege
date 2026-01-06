@@ -15,6 +15,7 @@ interface LinkedSidebarWrapperProps {
     name: string;
     email: string;
     image: string | null;
+    currentGrade: string | null;
   };
 }
 
