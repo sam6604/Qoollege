@@ -268,7 +268,7 @@ function HelpSupportMenuItem() {
   );
 }
 
-function UpgradePrompt() {
+function UpgradePrompt({ studentId, linkageType }: { studentId?: string, linkageType?: "GENERAL" | "COUNSELOR" }) {
   const { isMobile, setOpenMobile, state } = useSidebar();
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
   const router = useRouter();
@@ -301,6 +301,8 @@ function UpgradePrompt() {
         <UpgradePopup
           isOpen={isUpgradePopupOpen}
           onClose={() => setIsUpgradePopupOpen(false)}
+          studentId={studentId}
+          linkageType={linkageType}
         />
       </SidebarMenuItem>
     );
@@ -348,6 +350,8 @@ function UpgradePrompt() {
       <UpgradePopup
         isOpen={isUpgradePopupOpen}
         onClose={() => setIsUpgradePopupOpen(false)}
+        studentId={studentId}
+        linkageType={linkageType}
       />
     </div>
   );
@@ -496,6 +500,7 @@ interface AppSidebarProps {
   subscriptionActive?: boolean;
   userRoles: string[];
   scid?: string;
+  linkageType?: "GENERAL" | "COUNSELOR";
   currentUser?: {
     id: string;
     name: string;
@@ -509,11 +514,11 @@ export function AppSidebar({
   subscriptionActive = true,
   userRoles,
   scid,
+  linkageType,
   currentUser,
 }: AppSidebarProps) {
   const searchParams = useSearchParams();
   const { selectedStudentId } = useLinkedAccount();
-
   const isParent = userRoles.includes("PARENT");
   const isLinked = userRoles.includes("LINKED");
   const isCounselor = userRoles.includes("COUNSELOR");
@@ -537,6 +542,20 @@ export function AppSidebar({
   // Prefer server-provided values, but fall back to client session for immediate updates
   const effectiveSubscriptionActive = subscriptionActive;
   const effectiveScid = scid;
+  const shouldShowUpgrade = (
+    subscriptionActive: boolean,
+    isViewingAsLinked: boolean,
+    hasStudentRole: boolean,
+    isLinked: boolean,
+    linkageType?: string
+  ) => {
+    return !subscriptionActive && (
+      (!isViewingAsLinked && hasStudentRole) ||
+      (isViewingAsLinked && isLinked && linkageType === "GENERAL")
+    );
+  };
+  
+
 
   return (
     <Sidebar variant="floating" collapsible="icon">
@@ -712,10 +731,15 @@ export function AppSidebar({
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem> */}
-          {/* TODO: Allow linked users to upgrade on behalf of the student */}
-          {!effectiveSubscriptionActive && !isViewingAsLinkedAccount && (
-            <UpgradePrompt />
-          )}
+
+        {shouldShowUpgrade(effectiveSubscriptionActive, isViewingAsLinkedAccount, hasStudentRole, isLinked, linkageType) && (
+          <UpgradePrompt 
+            studentId={isViewingAsLinkedAccount ? (effectiveStudentId as string) : undefined} 
+            linkageType={linkageType}
+          />
+        )}
+
+
           <HelpSupportMenuItem />
         </SidebarMenu>
       </SidebarFooter>

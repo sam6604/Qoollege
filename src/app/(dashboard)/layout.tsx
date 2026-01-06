@@ -133,7 +133,7 @@ export default async function RootLayout({
     name: headerUser.name,
     email: userData.email,
     image: userData.image,
-    currentGrade: userData.currentGrade,
+    currentGrade: userData.currentGrade ? String(userData.currentGrade) : null,
   };
 
   return (
