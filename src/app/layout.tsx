@@ -54,6 +54,7 @@ export default function RootLayout({
                   src="/ollie.png"
                   height={50}
                   width={50}
+                  unoptimized
                   className="w-full h-full object-contain dark:grayscale-100 opacity-20 "
                 />
               </div>
