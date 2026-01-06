@@ -339,7 +339,7 @@ function UpgradePrompt({
           </h3>
         </div>
 
-        {/* Features list with better styling */}
+        {/* Features list*/}
         <div className="px-4 pb-3 space-y-2.5">
           {features.map((feature, index) => (
             <div
@@ -356,7 +356,7 @@ function UpgradePrompt({
           ))}
         </div>
 
-        {/* CTA Button with enhanced styling */}
+        {/* CTA Button */}
         <div className="px-2 pb-4">
           <Button
             onClick={handleUpgradeClick}
@@ -371,7 +371,7 @@ function UpgradePrompt({
           </Button>
         </div>
 
-        {/* Fun copy with better styling */}
+        {/* Fun copy */}
         <div className="px-2 pb-4 pt-2 border-t border-primary/10 dark:border-primary/20">
           <p className="text-xs text-center text-foreground/60 dark:text-foreground/70 font-medium">
             Join hundreds of students crushing their goals! 🚀
