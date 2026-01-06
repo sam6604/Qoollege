@@ -298,12 +298,12 @@ export function UpgradePopup({
           // Email will be fetched from the session on the server side
           // Pass PromoteKit referral if available (parity with onboarding finalize)
           promotekitReferral:
-          // checks if promotekit is loaded and if it is, uses the referral code
-          // if present sends to embedded-checkout route.ts
+            // checks if promotekit is loaded and if it is, uses the referral code
+            // if present sends to embedded-checkout route.ts
             typeof window !== "undefined" && (window as any).promotekit_referral
               ? (window as any).promotekit_referral
               : undefined,
-              // : "TestPromotekitReferral",
+          // : "TestPromotekitReferral",
           paymentMode:
             currentPaymentOption === "subscription"
               ? "subscription"
@@ -341,6 +341,7 @@ export function UpgradePopup({
     setPaymentStatus("idle");
     setPaymentError(null);
     setClientSecret(null);
+    setLockState({ isLocked: false });
     setDialogOpen(false);
     onClose();
   };
