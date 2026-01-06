@@ -346,7 +346,7 @@ function UpgradePrompt({
               key={index}
               className="flex items-center gap-2.5 text-sm group/item"
             >
-              <div className="flex-shrink-0 w-6 h-6 rounded-lg bg-primary/10 dark:bg-primary/100 flex items-center justify-center group-hover/item:bg-primary/20 dark:group-hover/item:bg-primary/30 transition-colors">
+              <div className="flex-shrink-0 w-6 h-6 rounded-lg bg-primary/10 dark:bg-primary flex items-center justify-center group-hover/item:bg-primary/20 dark:group-hover/item:bg-primary/30 transition-colors">
                 <feature.icon className="h-3.5 w-3.5 dark:text-white text-primary" />
               </div>
               <span className="text-foreground/80 dark:text-foreground/90 font-medium text-sm">
@@ -590,7 +590,7 @@ export function AppSidebar({
   };
 
   return (
-    <Sidebar variant="floating" collapsible="icon" className="">
+    <Sidebar variant="floating" collapsible="icon">
       <SidebarHeader className="p-1 h-auto items-center">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           <div className="group-data-[collapsible=icon]:hidden">
