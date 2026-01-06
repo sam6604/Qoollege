@@ -268,7 +268,13 @@ function HelpSupportMenuItem() {
   );
 }
 
-function UpgradePrompt({ studentId, linkageType }: { studentId?: string, linkageType?: "GENERAL" | "COUNSELOR" }) {
+function UpgradePrompt({
+  studentId,
+  linkageType,
+}: {
+  studentId?: string;
+  linkageType?: "GENERAL" | "COUNSELOR";
+}) {
   const { isMobile, setOpenMobile, state } = useSidebar();
   const [isUpgradePopupOpen, setIsUpgradePopupOpen] = useState(false);
   const router = useRouter();
@@ -309,41 +315,68 @@ function UpgradePrompt({ studentId, linkageType }: { studentId?: string, linkage
   }
 
   return (
-    <div className="p-1 rounded-xl bg-primary/10 border border-primary/20 relative overflow-hidden group hover:shadow-lg transition-all duration-300">
-      {/* Animated glow effect */}
-      <div className="absolute -inset-0.5 bg-primary rounded-xl opacity-75 group-hover:opacity-100 animate-pulse"></div>
-      <div className="relative bg-card rounded-lg p-4">
-        {/* Header */}
-        <div className="flex items-center gap-2 mb-3">
-          <Crown className="h-5 w-5 text-primary" />
-          <h3 className="font-bold text-foreground">Unlock Premium</h3>
+    <div className="relative mb-2">
+      {/* Gradient background glow */}
+      <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-primary/10 to-primary/5 dark:from-primary/30 dark:via-primary/20 dark:to-primary/10 rounded-2xl blur-xl transition-all duration-500 group-hover:blur-2xl" />
+
+      {/* Main card */}
+      <div className="relative bg-gradient-to-br from-card via-card to-primary/5 dark:to-primary/10 rounded-2xl border border-primary/20 dark:border-primary/30 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
+        {/* Subtle shine effect */}
+        <div className="absolute inset-0 bg-gradient-to-br from-white/5 to-transparent dark:from-white/10 pointer-events-none" />
+
+        {/* Crown icon with glow */}
+        <div className="relative pt-4 pb-3 px-4">
+          <div className="flex items-center justify-center mb-2">
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary/30 dark:bg-primary/40 blur-md rounded-full animate-pulse" />
+              <div className="relative bg-gradient-to-br from-primary to-primary/80 p-2.5 rounded-xl shadow-lg">
+                <Crown className="h-5 w-5 text-primary-foreground" />
+              </div>
+            </div>
+          </div>
+          <h3 className="text-center font-bold text-base bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
+            Unlock Premium
+          </h3>
         </div>
 
-        {/* Features list */}
-        <div className="space-y-2 mb-4">
+        {/* Features list with better styling */}
+        <div className="px-4 pb-3 space-y-2.5">
           {features.map((feature, index) => (
             <div
               key={index}
-              className="flex items-center gap-2 text-sm text-muted-foreground"
+              className="flex items-center gap-2.5 text-sm group/item"
             >
-              <feature.icon className="h-3.5 w-3.5 text-primary" />
-              <span>{feature.text}</span>
+              <div className="flex-shrink-0 w-6 h-6 rounded-lg bg-primary/10 dark:bg-primary/100 flex items-center justify-center group-hover/item:bg-primary/20 dark:group-hover/item:bg-primary/30 transition-colors">
+                <feature.icon className="h-3.5 w-3.5 dark:text-white text-primary" />
+              </div>
+              <span className="text-foreground/80 dark:text-foreground/90 font-medium text-sm">
+                {feature.text}
+              </span>
             </div>
           ))}
         </div>
 
-        {/* CTA Button */}
-        <Button
-          onClick={handleUpgradeClick}
-          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2 px-4 rounded-lg transition-all duration-200 transform hover:scale-[1.02] shadow-md hover:shadow-lg"
-        >
-          ✨ Upgrade Now
-        </Button>
+        {/* CTA Button with enhanced styling */}
+        <div className="px-2 pb-4">
+          <Button
+            onClick={handleUpgradeClick}
+            className="w-full bg-gradient-to-r from-primary via-primary to-primary/90 hover:from-primary/90 hover:via-primary hover:to-primary text-primary-foreground font-bold py-2.5 px-4 rounded-xl transition-all duration-300 transform hover:scale-[1.02] hover:shadow-lg shadow-md relative overflow-hidden group/btn"
+          >
+            <span className="relative z-10 flex items-center justify-center gap-2">
+              <Sparkles className="h-4 w-4 animate-pulse" />
+              Upgrade Now
+            </span>
+            {/* Button shine effect */}
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent translate-x-[-100%] group-hover/btn:translate-x-[100%] transition-transform duration-1000" />
+          </Button>
+        </div>
 
-        {/* Fun copy */}
-        <p className="text-xs text-muted-foreground text-center mt-2">
-          Join hundreds of students crushing their college dreams! 🚀
-        </p>
+        {/* Fun copy with better styling */}
+        <div className="px-2 pb-4 pt-2 border-t border-primary/10 dark:border-primary/20">
+          <p className="text-xs text-center text-foreground/60 dark:text-foreground/70 font-medium">
+            Join hundreds of students crushing their goals! 🚀
+          </p>
+        </div>
       </div>
 
       {/* Upgrade Popup */}
@@ -549,16 +582,15 @@ export function AppSidebar({
     isLinked: boolean,
     linkageType?: string
   ) => {
-    return !subscriptionActive && (
-      (!isViewingAsLinked && hasStudentRole) ||
-      (isViewingAsLinked && isLinked && linkageType === "GENERAL")
+    return (
+      !subscriptionActive &&
+      ((!isViewingAsLinked && hasStudentRole) ||
+        (isViewingAsLinked && isLinked && linkageType === "GENERAL"))
     );
   };
-  
-
 
   return (
-    <Sidebar variant="floating" collapsible="icon">
+    <Sidebar variant="floating" collapsible="icon" className="">
       <SidebarHeader className="p-1 h-auto items-center">
         <Link className="font-bold leading-relaxed tracking-wide" href="/">
           <div className="group-data-[collapsible=icon]:hidden">
@@ -588,7 +620,7 @@ export function AppSidebar({
           </div>
         </Link>
         {canViewStudentAccounts && (
-          <div className="group-data-[collapsible=icon]:hidden">
+          <div className="group-data-[collapsible=icon]:hidden w-full">
             <AccountSwitcher
               hasStudentRole={hasStudentRole}
               currentUser={currentUser}
@@ -732,13 +764,22 @@ export function AppSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem> */}
 
-        {shouldShowUpgrade(effectiveSubscriptionActive, isViewingAsLinkedAccount, hasStudentRole, isLinked, linkageType) && (
-          <UpgradePrompt 
-            studentId={isViewingAsLinkedAccount ? (effectiveStudentId as string) : undefined} 
-            linkageType={linkageType}
-          />
-        )}
-
+          {shouldShowUpgrade(
+            effectiveSubscriptionActive,
+            isViewingAsLinkedAccount,
+            hasStudentRole,
+            isLinked,
+            linkageType
+          ) && (
+            <UpgradePrompt
+              studentId={
+                isViewingAsLinkedAccount
+                  ? (effectiveStudentId as string)
+                  : undefined
+              }
+              linkageType={linkageType}
+            />
+          )}
 
           <HelpSupportMenuItem />
         </SidebarMenu>
