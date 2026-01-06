@@ -39,7 +39,10 @@ interface AccountSwitcherProps {
   };
 }
 
-export function AccountSwitcher({ hasStudentRole = false, currentUser }: AccountSwitcherProps) {
+export function AccountSwitcher({
+  hasStudentRole = false,
+  currentUser,
+}: AccountSwitcherProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -67,8 +70,10 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
       if (urlStudentId) {
         // Check if urlStudentId is the current user or a linked student
         const isCurrentUser = currentUser && urlStudentId === currentUser.id;
-        const isValidLinkedStudent = studentsData.some((s: Student) => s.id === urlStudentId);
-        
+        const isValidLinkedStudent = studentsData.some(
+          (s: Student) => s.id === urlStudentId
+        );
+
         if (isCurrentUser || isValidLinkedStudent) {
           setSelectedStudentId(urlStudentId);
         } else if (hasStudentRole && currentUser) {
@@ -102,11 +107,11 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
   // Build accounts list: current user (if has STUDENT role) + linked students
   // Filter out duplicates (in case user appears in both)
   const accounts: Student[] = [];
-  
+
   if (hasStudentRole && currentUser) {
     accounts.push(currentUser);
   }
-  
+
   // Add students that aren't already in the list (avoid duplicates)
   students.forEach((student) => {
     if (!accounts.some((acc) => acc.id === student.id)) {
@@ -130,7 +135,7 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
 
     // Update URL with new studentId
     const params = new URLSearchParams(searchParams.toString());
-    
+
     // If viewing as self (and user has STUDENT role), remove studentId from URL
     if (hasStudentRole && currentUser && studentId === currentUser.id) {
       params.delete("studentId");
@@ -139,7 +144,9 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
     }
 
     // Use replace to update URL and refresh to force server component re-render
-    const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+    const newUrl = params.toString()
+      ? `${pathname}?${params.toString()}`
+      : pathname;
     router.replace(newUrl);
     router.refresh();
   };
@@ -174,7 +181,11 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
                 </Avatar>
                 <span className="truncate">
                   {selectedAccount.name}
-                  {hasStudentRole && currentUser && selectedAccount.id === currentUser.id ? " (You)" : ""}
+                  {hasStudentRole &&
+                  currentUser &&
+                  selectedAccount.id === currentUser.id
+                    ? " (You)"
+                    : ""}
                 </span>
               </div>
             ) : (
@@ -183,16 +194,24 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+        <PopoverContent
+          className="w-[--radix-popover-trigger-width] p-0 z-100"
+          align="start"
+        >
           <Command>
             <CommandInput placeholder="Search accounts..." />
             <CommandList>
               <CommandEmpty>No accounts found.</CommandEmpty>
               <CommandGroup>
                 {accounts.map((account) => {
-                  const isYou = hasStudentRole && currentUser && account.id === currentUser.id;
-                  const displayName = isYou ? `${account.name} (You)` : account.name;
-                  
+                  const isYou =
+                    hasStudentRole &&
+                    currentUser &&
+                    account.id === currentUser.id;
+                  const displayName = isYou
+                    ? `${account.name} (You)`
+                    : account.name;
+
                   return (
                     <CommandItem
                       key={account.id}
@@ -219,7 +238,9 @@ export function AccountSwitcher({ hasStudentRole = false, currentUser }: Account
                       <Check
                         className={cn(
                           "ml-2 h-4 w-4 shrink-0",
-                          selectedStudentId === account.id ? "opacity-100" : "opacity-0"
+                          selectedStudentId === account.id
+                            ? "opacity-100"
+                            : "opacity-0"
                         )}
                       />
                     </CommandItem>
