@@ -2,7 +2,7 @@
 
 import { UniversityLogo } from "@/components/ui/university-logo";
 import { UniversityBanner } from "@/components/ui/university-banner";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import {
   Building2,
   MapPin,
@@ -22,7 +22,9 @@ import {
   UniversityIcon,
   Search,
   Filter,
+  Heart,
 } from "lucide-react";
+import toast from "react-hot-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -32,11 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -55,21 +53,20 @@ import type {
   DefaultPricingRules,
   PricingOverride,
 } from "@/lib/actions/university/university-service";
+import { toggleSaveUniversity } from "@/lib/actions/university/saved-universities";
 
 export default function UniversityProfile({
   university,
+  initialIsSaved = false,
 }: {
   university: UniversityWithPricing;
+  initialIsSaved?: boolean;
 }) {
-  const [contactInfoOpen, setContactInfoOpen] = useState(true);
-  const [admissionsOpen, setAdmissionsOpen] = useState(true);
-  // const [financialOpen, setFinancialOpen] = useState(true);
-  // const [academicOpen, setAcademicOpen] = useState(true);
-  const [programsOpen, setProgramsOpen] = useState(false);
-  const [athleticsOpen, setAthleticsOpen] = useState(false);
   const [programSearch, setProgramSearch] = useState("");
   const [selectedLevel, setSelectedLevel] = useState("all");
   const [sportsSearch, setSportsSearch] = useState("");
+  const [isSaved, setIsSaved] = useState(initialIsSaved);
+  const [isSaving, setIsSaving] = useState(false);
 
   // Keep local safeGet to avoid conflicts with imported one
   const safeGet = saflyGet;
@@ -130,6 +127,47 @@ export default function UniversityProfile({
   );
 
   const websiteUrl = ensureUrlProtocol(university.website);
+
+  // Handle save toggle
+  const handleSaveToggle = async () => {
+    if (isSaving) return;
+
+    setIsSaving(true);
+
+    // Optimistically update UI
+    const wasAlreadySaved = isSaved;
+    setIsSaved(!wasAlreadySaved);
+
+    try {
+      const result = await toggleSaveUniversity(university.id);
+
+      if (result.success) {
+        const successResult = result as {
+          success: true;
+          isSaved: boolean;
+          message: string;
+        };
+        toast.success(successResult.message || "Success");
+        // Update state to match server response
+        setIsSaved(successResult.isSaved);
+      } else {
+        // Revert optimistic update on error
+        setIsSaved(wasAlreadySaved);
+        const errorResult = result as {
+          success: false;
+          message: string;
+        };
+        toast.error(errorResult.message || "Something went wrong");
+      }
+    } catch (error) {
+      // Revert optimistic update on error
+      setIsSaved(wasAlreadySaved);
+      toast.error("Failed to update favorites");
+      console.error("Error toggling save state:", error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const LEVEL_CPC_API_MAPPING = useMemo(
     () => ({
@@ -211,7 +249,7 @@ export default function UniversityProfile({
             fallbackClassName="h-full"
           >
             {/* Overlay gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
+            <div className="absolute inset-0 bg-linear-to-t from-black/50 via-transparent to-transparent"></div>
           </UniversityBanner>
         </div>
 
@@ -258,7 +296,7 @@ export default function UniversityProfile({
       <div className="space-y-6">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
           <div className="flex-1">
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 bg-gradient-to-r from-gray-900 via-gray-800 to-gray-900 dark:from-white dark:via-gray-100 dark:to-white bg-clip-text text-transparent">
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-bold mb-4 bg-linear-to-r from-gray-900 via-gray-800 to-gray-900 dark:from-white dark:via-gray-100 dark:to-white bg-clip-text text-transparent">
               {universityName}
             </h1>
             <div className="flex items-center text-muted-foreground mb-4">
@@ -272,9 +310,26 @@ export default function UniversityProfile({
                     ? address
                     : "Location not available"}
               </span>
+              {websiteUrl && (
+                <Link
+                  href={websiteUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <Button
+                    size="lg"
+                    variant="link"
+                    className="text-primary hover:text-primary/80 underline-offset-4 flex items-center gap-2 h-12 px-4"
+                  >
+                    <Globe className="w-4 h-4" />
+                    Visit Website
+                    <ExternalLink className="w-4 h-4" />
+                  </Button>
+                </Link>
+              )}
             </div>
             {description && (
-              <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+              <div className="bg-linear-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
                 <p className="text-muted-foreground leading-relaxed">
                   {description}
                 </p>
@@ -282,24 +337,34 @@ export default function UniversityProfile({
             )}
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
-            {websiteUrl && (
-              <Link href={websiteUrl} target="_blank" rel="noopener noreferrer">
-                <Button
-                  size="lg"
-                  className="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-700 hover:to-purple-700 text-white shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2"
-                >
-                  <Globe className="w-4 h-4" />
-                  Visit Website
-                  <ExternalLink className="w-4 h-4" />
-                </Button>
-              </Link>
-            )}
+            {/* Favorites Button */}
+            <Button
+              size="lg"
+              className={`shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2 ${
+                isSaved
+                  ? "bg-red-500 hover:bg-red-600 text-white border-red-500"
+                  : "bg-primary hover:bg-primary/90 text-primary-foreground"
+              }`}
+              onClick={handleSaveToggle}
+              disabled={isSaving}
+            >
+              <Heart
+                className={`w-4 h-4 transition-all ${
+                  isSaved ? "fill-white" : "fill-primary-foreground"
+                } ${isSaving ? "animate-pulse" : ""}`}
+              />
+              {isSaving
+                ? "Updating..."
+                : isSaved
+                  ? "Favorited"
+                  : "Add to Favorites"}
+            </Button>
           </div>
         </div>
 
         {/* Quick Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 my-6">
-          <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800">
+          <div className="bg-linear-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-4 rounded-xl border border-emerald-200 dark:border-emerald-800">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-2 h-2 bg-emerald-500 rounded-full"></div>
               <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300">
@@ -318,7 +383,7 @@ export default function UniversityProfile({
               />
             )}
           </div>
-          <div className="bg-gradient-to-br from-orange-50 to-amber-100 dark:from-orange-950/50 dark:to-amber-900/50 p-4 rounded-xl border border-orange-200 dark:border-orange-800">
+          <div className="bg-linear-to-br from-orange-50 to-amber-100 dark:from-orange-950/50 dark:to-amber-900/50 p-4 rounded-xl border border-orange-200 dark:border-orange-800">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-2 h-2 bg-orange-500 rounded-full"></div>
               <p className="text-sm font-medium text-orange-700 dark:text-orange-300">
@@ -337,7 +402,7 @@ export default function UniversityProfile({
               />
             )}
           </div>
-          <div className="bg-gradient-to-br from-purple-50 to-pink-100 dark:from-purple-950/50 dark:to-pink-900/50 p-4 rounded-xl border border-purple-200 dark:border-purple-800">
+          <div className="bg-linear-to-br from-purple-50 to-pink-100 dark:from-purple-950/50 dark:to-pink-900/50 p-4 rounded-xl border border-purple-200 dark:border-purple-800">
             <div className="flex items-center gap-2 mb-2">
               <div className="w-2 h-2 bg-purple-500 rounded-full"></div>
               <p className="text-sm font-medium text-purple-700 dark:text-purple-300">
@@ -357,117 +422,136 @@ export default function UniversityProfile({
           </div>
         </div>
 
-        {/* Contact Info Collapsible */}
-        <Collapsible
-          open={contactInfoOpen}
-          onOpenChange={setContactInfoOpen}
-          className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
-        >
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-blue-50 hover:to-indigo-50 dark:hover:from-blue-950 dark:hover:to-indigo-950 rounded-2xl transition-all duration-200">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl flex items-center justify-center">
-                <Phone className="w-5 h-5 text-white" />
-              </div>
-              <span className="font-semibold text-xl">Contact Information</span>
-            </div>
-            <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  contactInfoOpen ? "transform rotate-180" : ""
-                }`}
-              />
-            </div>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="px-6 pb-6 pt-2 border-t border-gray-100 dark:border-gray-800 bg-gradient-to-b from-gray-50/50 to-white dark:from-gray-800/50 dark:to-gray-900">
-            <div className="space-y-4">
-              {contactPhone && (
-                <div className="flex items-center space-x-3">
-                  <p className="text-muted-foreground w-32">Phone Number:</p>
-                  <Phone className="w-5 h-5 text-primary" />
-                  <a
-                    href={`tel:${contactPhone}`}
-                    className="text-primary hover:underline"
-                  >
-                    {contactPhone}
-                  </a>
-                </div>
+        {/* University Information Tabs */}
+        <div className="transition-all duration-300 dark:bg-transparent bg-background">
+          <Tabs defaultValue="contact" className="w-full">
+            <TabsList className="grid w-full grid-cols-2 md:grid-cols-3 lg:grid-cols-5 h-auto p-2 bg-gray-50 dark:bg-transparent rounded-t-2xl">
+              <TabsTrigger
+                value="contact"
+                className="data-[state=active]:bg-transparent flex items-center gap-2 p-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none"
+              >
+                <Phone className="w-4 h-4" />
+                <span className="hidden sm:inline">Contact</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="admissions"
+                className="data-[state=active]:bg-transparent flex items-center gap-2 p-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none"
+              >
+                <GraduationCap className="w-4 h-4" />
+                <span className="hidden sm:inline">Admissions</span>
+              </TabsTrigger>
+              {university.programs && university.programs.length > 0 && (
+                <TabsTrigger
+                  value="programs"
+                  className="data-[state=active]:bg-transparent flex items-center gap-2 p-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span className="hidden sm:inline">Programs</span>
+                </TabsTrigger>
               )}
-
-              {contactEmail && (
-                <div className="flex items-center space-x-3">
-                  <p className="text-muted-foreground w-32">Email:</p>
-                  <Mail className="w-5 h-5 text-[hsl(var(--success))]" />
-                  <a
-                    href={`mailto:${contactEmail}`}
-                    className="text-primary hover:underline"
-                  >
-                    {contactEmail}
-                  </a>
-                </div>
+              {university.athletics && university.athletics.length > 0 && (
+                <TabsTrigger
+                  value="athletics"
+                  className="data-[state=active]:bg-transparent flex items-center gap-2 p-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none"
+                >
+                  <Trophy className="w-4 h-4" />
+                  <span className="hidden sm:inline">Athletics</span>
+                </TabsTrigger>
               )}
-
-              {address && (
-                <div className="flex items-start space-x-3">
-                  <p className="text-muted-foreground w-32">Address:</p>
-                  <MapPin className="w-5 h-5 text-destructive mt-1 shrink-0" />
-                  <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                      city && state ? `${address}, ${city}, ${state}` : address
-                    )}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="not-italic hover:text-primary hover:underline transition-colors flex items-start"
-                    aria-label={`Open ${universityName} location in Google Maps`}
+              {university.extracurriculars &&
+                university.extracurriculars.length > 0 && (
+                  <TabsTrigger
+                    value="extracurriculars"
+                    className="data-[state=active]:bg-transparent flex items-center gap-2 p-3 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none"
                   >
-                    <address className="not-italic">
-                      {city && state
-                        ? `${address}, ${city}, ${state}`
-                        : address}
-                    </address>
-                  </a>
-                </div>
-              )}
+                    <Users className="w-4 h-4" />
+                    <span className="hidden sm:inline">Activities</span>
+                  </TabsTrigger>
+                )}
+            </TabsList>
 
-              {!contactPhone && !contactEmail && !address && (
+            <TabsContent value="contact" className="p-6">
+              <div className="mb-6">
+                <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
+                  <Phone className="w-6 h-6 text-blue-600" />
+                  Contact Information
+                </h3>
                 <p className="text-muted-foreground">
-                  No contact information available
+                  Get in touch with the university
                 </p>
-              )}
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
-
-        {/* Admissions Information */}
-        <Collapsible
-          open={admissionsOpen}
-          onOpenChange={setAdmissionsOpen}
-          className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
-        >
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-emerald-50 hover:to-green-50 dark:hover:from-emerald-950 dark:hover:to-green-950 rounded-2xl transition-all duration-200">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-emerald-500 to-green-600 rounded-xl flex items-center justify-center">
-                <GraduationCap className="w-5 h-5 text-white" />
               </div>
-              <span className="font-semibold text-xl">
-                Admissions Information
-              </span>
-            </div>
-            <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-200 ${
-                  admissionsOpen ? "transform rotate-180" : ""
-                }`}
-              />
-            </div>
-          </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-card">
-            <Tabs defaultValue="scores" className="w-full">
-              <TabsList className="grid w-full grid-cols-2 mb-4">
-                <TabsTrigger value="scores">Test Scores</TabsTrigger>
-                <TabsTrigger value="deadlines">Deadlines</TabsTrigger>
-              </TabsList>
+              <div className="space-y-4">
+                {contactPhone && (
+                  <div className="flex items-center space-x-3">
+                    <p className="text-muted-foreground w-32">Phone Number:</p>
+                    <Phone className="w-5 h-5 text-primary" />
+                    <a
+                      href={`tel:${contactPhone}`}
+                      className="text-primary hover:underline"
+                    >
+                      {contactPhone}
+                    </a>
+                  </div>
+                )}
 
-              <TabsContent value="scores" className="space-y-6">
+                {contactEmail && (
+                  <div className="flex items-center space-x-3">
+                    <p className="text-muted-foreground w-32">Email:</p>
+                    <Mail className="w-5 h-5 text-[hsl(var(--success))]" />
+                    <a
+                      href={`mailto:${contactEmail}`}
+                      className="text-primary hover:underline"
+                    >
+                      {contactEmail}
+                    </a>
+                  </div>
+                )}
+
+                {address && (
+                  <div className="flex items-start space-x-3">
+                    <p className="text-muted-foreground w-32">Address:</p>
+                    <MapPin className="w-5 h-5 text-destructive mt-1 shrink-0" />
+                    <a
+                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                        city && state
+                          ? `${address}, ${city}, ${state}`
+                          : address
+                      )}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="not-italic hover:text-primary hover:underline transition-colors flex items-start"
+                      aria-label={`Open ${universityName} location in Google Maps`}
+                    >
+                      <address className="not-italic">
+                        {city && state
+                          ? `${address}, ${city}, ${state}`
+                          : address}
+                      </address>
+                    </a>
+                  </div>
+                )}
+
+                {!contactPhone && !contactEmail && !address && (
+                  <p className="text-muted-foreground">
+                    No contact information available
+                  </p>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="admissions" className="p-6">
+              <div className="mb-6">
+                <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
+                  <GraduationCap className="w-6 h-6 text-emerald-600" />
+                  Admissions Information
+                </h3>
+                <p className="text-muted-foreground">
+                  Requirements and deadlines for admission
+                </p>
+              </div>
+
+              {/* Test Score Ranges */}
+              <div className="space-y-6 mb-8">
                 <div className="mb-6">
                   <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
                     <BarChart3 className="w-6 h-6 text-indigo-600" />
@@ -482,7 +566,7 @@ export default function UniversityProfile({
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {/* SAT Card */}
                   {satScores ? (
-                    <div className="bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-6 rounded-2xl border border-blue-200 dark:border-blue-800 shadow-lg">
+                    <div className="bg-linear-to-br from-blue-50 to-indigo-100 dark:from-blue-950/50 dark:to-indigo-900/50 p-6 rounded-2xl border border-blue-200 dark:border-blue-800 shadow-lg">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 bg-blue-500 rounded-xl flex items-center justify-center">
                           <BarChart3 className="h-5 w-5 text-white" />
@@ -506,7 +590,7 @@ export default function UniversityProfile({
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
+                    <div className="bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 bg-gray-400 rounded-xl flex items-center justify-center">
                           <BarChart3 className="h-5 w-5 text-white" />
@@ -528,7 +612,7 @@ export default function UniversityProfile({
 
                   {/* ACT Card */}
                   {actScores ? (
-                    <div className="bg-gradient-to-br from-indigo-50 to-purple-100 dark:from-indigo-950/50 dark:to-purple-900/50 p-6 rounded-2xl border border-indigo-200 dark:border-indigo-800 shadow-lg">
+                    <div className="bg-linear-to-br from-indigo-50 to-purple-100 dark:from-indigo-950/50 dark:to-purple-900/50 p-6 rounded-2xl border border-indigo-200 dark:border-indigo-800 shadow-lg">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 bg-indigo-500 rounded-xl flex items-center justify-center">
                           <BarChart3 className="h-5 w-5 text-white" />
@@ -552,7 +636,7 @@ export default function UniversityProfile({
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
+                    <div className="bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 bg-gray-400 rounded-xl flex items-center justify-center">
                           <BarChart3 className="h-5 w-5 text-white" />
@@ -574,7 +658,7 @@ export default function UniversityProfile({
 
                   {/* GPA Card */}
                   {cgpaScores ? (
-                    <div className="bg-gradient-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-lg">
+                    <div className="bg-linear-to-br from-emerald-50 to-green-100 dark:from-emerald-950/50 dark:to-green-900/50 p-6 rounded-2xl border border-emerald-200 dark:border-emerald-800 shadow-lg">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 bg-emerald-500 rounded-xl flex items-center justify-center">
                           <School className="h-5 w-5 text-white" />
@@ -598,7 +682,7 @@ export default function UniversityProfile({
                       </div>
                     </div>
                   ) : (
-                    <div className="bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
+                    <div className="bg-linear-to-br from-gray-50 to-gray-100 dark:from-gray-950/50 dark:to-gray-900/50 p-6 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg opacity-60">
                       <div className="flex items-center gap-3 mb-4">
                         <div className="w-10 h-10 bg-gray-400 rounded-xl flex items-center justify-center">
                           <School className="h-5 w-5 text-white" />
@@ -620,7 +704,7 @@ export default function UniversityProfile({
                 </div>
 
                 {/* Additional Info */}
-                <div className="bg-gradient-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
+                <div className="bg-linear-to-r from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 rounded-2xl p-6 border border-gray-200 dark:border-gray-700">
                   <div className="text-center">
                     <h4 className="font-medium mb-2">About Test Scores</h4>
                     <p className="text-sm text-muted-foreground max-w-2xl mx-auto">
@@ -632,9 +716,10 @@ export default function UniversityProfile({
                     </p>
                   </div>
                 </div>
-              </TabsContent>
+              </div>
 
-              <TabsContent value="deadlines" className="space-y-8">
+              {/* Application Timeline */}
+              <div className="space-y-8">
                 {safeGet(() => university.academics?.deadline, null) !==
                 null ? (
                   <div className="space-y-8">
@@ -651,17 +736,17 @@ export default function UniversityProfile({
                     {/* Horizontal Timeline */}
                     <div className="relative">
                       {/* Timeline Line */}
-                      <div className="absolute top-1/2 left-0 right-0 h-1 bg-gradient-to-r from-red-200 via-orange-200 to-green-200 dark:from-red-800 dark:via-orange-800 dark:to-green-800 rounded-full transform -translate-y-1/2"></div>
+                      <div className="absolute top-1/2 left-0 right-0 h-1 bg-linear-to-r from-red-200 via-orange-200 to-green-200 dark:from-red-800 dark:via-orange-800 dark:to-green-800 rounded-full transform -translate-y-1/2"></div>
 
                       {/* Timeline Items */}
                       <div className="relative flex justify-between items-center py-8">
                         {/* Early Action */}
                         {university.academics?.deadline?.early_action && (
                           <div className="flex flex-col items-center group">
-                            <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
+                            <div className="w-16 h-16 bg-linear-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
                               <Calendar className="w-8 h-8 text-white" />
                             </div>
-                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-red-200 dark:border-red-800 shadow-xl min-w-[160px] text-center">
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-red-200 dark:border-red-800 shadow-xl min-w-40 text-center">
                               <h4 className="font-semibold text-red-700 dark:text-red-300 mb-1">
                                 Early Action
                               </h4>
@@ -678,10 +763,10 @@ export default function UniversityProfile({
                         {/* Regular Decision */}
                         {university.academics?.deadline?.regular && (
                           <div className="flex flex-col items-center group">
-                            <div className="w-16 h-16 bg-gradient-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
+                            <div className="w-16 h-16 bg-linear-to-br from-orange-500 to-orange-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
                               <GraduationCap className="w-8 h-8 text-white" />
                             </div>
-                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-orange-200 dark:border-orange-800 shadow-xl min-w-[160px] text-center">
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-orange-200 dark:border-orange-800 shadow-xl min-w-40 text-center">
                               <h4 className="font-semibold text-orange-700 dark:text-orange-300 mb-1">
                                 Regular Decision
                               </h4>
@@ -698,10 +783,10 @@ export default function UniversityProfile({
                         {/* Transfer */}
                         {university.academics?.deadline?.transfer && (
                           <div className="flex flex-col items-center group">
-                            <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
+                            <div className="w-16 h-16 bg-linear-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center mb-4 shadow-lg transform transition-transform group-hover:scale-110 z-10">
                               <Users className="w-8 h-8 text-white" />
                             </div>
-                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-green-200 dark:border-green-800 shadow-xl min-w-[160px] text-center">
+                            <div className="bg-white dark:bg-gray-900 rounded-2xl p-4 border border-green-200 dark:border-green-800 shadow-xl min-w-40 text-center">
                               <h4 className="font-semibold text-green-700 dark:text-green-300 mb-1">
                                 Transfer
                               </h4>
@@ -731,7 +816,7 @@ export default function UniversityProfile({
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {commonAppUrl && (
-                          <div className="bg-gradient-to-br from-indigo-50 to-blue-100 dark:from-indigo-950/50 dark:to-blue-900/50 rounded-2xl p-6 border border-indigo-200 dark:border-indigo-800 shadow-lg">
+                          <div className="bg-linear-to-br from-indigo-50 to-blue-100 dark:from-indigo-950/50 dark:to-blue-900/50 rounded-2xl p-6 border border-indigo-200 dark:border-indigo-800 shadow-lg">
                             <div className="flex items-center justify-between">
                               <div>
                                 <h5 className="font-semibold text-indigo-900 dark:text-indigo-100 mb-2">
@@ -759,7 +844,7 @@ export default function UniversityProfile({
                         )}
 
                         {institutionUrl && (
-                          <div className="bg-gradient-to-br from-purple-50 to-pink-100 dark:from-purple-950/50 dark:to-pink-900/50 rounded-2xl p-6 border border-purple-200 dark:border-purple-800 shadow-lg">
+                          <div className="bg-linear-to-br from-purple-50 to-pink-100 dark:from-purple-950/50 dark:to-pink-900/50 rounded-2xl p-6 border border-purple-200 dark:border-purple-800 shadow-lg">
                             <div className="flex items-center justify-between">
                               <div>
                                 <h5 className="font-semibold text-purple-900 dark:text-purple-100 mb-2">
@@ -809,510 +894,327 @@ export default function UniversityProfile({
                     </p>
                   </div>
                 )}
-              </TabsContent>
-            </Tabs>
-          </CollapsibleContent>
-        </Collapsible>
-
-        {/* Financial Information */}
-        {/* <Collapsible
-          open={financialOpen}
-          onOpenChange={setFinancialOpen}
-          className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200"
-        >
-          <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-            <div className="flex items-center gap-2">
-              <DollarSign className="w-5 h-5 text-green-500" />
-              <span className="font-medium text-lg">Financial Information</span>
-            </div>
-            <ChevronDown
-              className={`w-5 h-5 transition-transform duration-200 ${financialOpen ? "transform rotate-180" : ""
-                }`}
-            />
-          </CollapsibleTrigger>
-          <CollapsibleContent className="p-4 border-t bg-card">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-4">
-                <h3 className="font-medium">Tuition & Costs</h3>
-                <div className="space-y-4">
-                  <div className="bg-linear-to-r from-[hsl(var(--success)/0.08)] to-[hsl(var(--success)/0.16)] dark:from-[hsl(var(--success)/0.2)] dark:to-[hsl(var(--success)/0.3)] p-4 rounded-lg shadow-xs">
-                    <p className="text-sm text-muted-foreground">
-                      In-State Tuition
-                    </p>
-                    <p className="text-xl font-semibold">
-                      {formatCurrency(inStateTuition)}
-                    </p>
-                    <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-[hsl(var(--success))] w-full"></div>
-                    </div>
-                  </div>
-
-                  <div className="bg-linear-to-r from-[hsl(var(--primary)/0.08)] to-[hsl(var(--primary)/0.16)] dark:from-[hsl(var(--primary)/0.2)] dark:to-[hsl(var(--primary)/0.3)] p-4 rounded-lg shadow-xs">
-                    <p className="text-sm text-muted-foreground">
-                      Out-of-State Tuition
-                    </p>
-                    <p className="text-xl font-semibold">
-                      {formatCurrency(outStateTuition)}
-                    </p>
-                    <div className="mt-2 h-1 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-primary w-full"></div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <h3 className="font-medium mb-3">Cost Comparison</h3>
-                  <div className="relative pt-1">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-xs font-semibold inline-block text-primary">
-                          In-State
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-xs font-semibold inline-block text-[hsl(var(--success))]">
-                          Out-of-State
-                        </span>
-                      </div>
-                    </div>
-                    <div className="overflow-hidden h-2 mb-4 text-xs flex rounded bg-muted mt-1">
-                      {inStateTuition && outStateTuition && (
-                        <>
-                          <div
-                            style={{
-                              width: `${(inStateTuition /
-                                (inStateTuition + outStateTuition)) *
-                                100
-                                }%`,
-                            }}
-                            className="shadow-none flex flex-col text-center whitespace-nowrap justify-center bg-primary"
-                          ></div>
-                          <div
-                            style={{
-                              width: `${(outStateTuition /
-                                (inStateTuition + outStateTuition)) *
-                                100
-                                }%`,
-                            }}
-                            className="shadow-none flex flex-col text-center whitespace-nowrap justify-center bg-[hsl(var(--success))]"
-                          ></div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
               </div>
-
-              <div>
-                <h3 className="font-medium mb-4">Program Costs</h3>
-                {university.programs && university.programs.length > 0 ? (
-                  <div className="space-y-3">
-                    {university.programs.slice(0, 3).map((program, index) => (
-                      <div
-                        key={index}
-                        className="border rounded-lg p-3 hover:bg-muted/10 transition-colors"
-                      >
-                        <h4 className="font-medium text-sm">{program.title}</h4>
-                        {program.cost_per_credit && (
-                          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-                            <div>
-                              <p className="text-muted-foreground">
-                                In-State Cost per Credit
-                              </p>
-                              <p className="font-medium">
-                                {formatCurrency(
-                                  program.cost_per_credit.in_state
-                                )}
-                              </p>
-                            </div>
-                            <div>
-                              <p className="text-muted-foreground">
-                                Out-of-State Cost per Credit
-                              </p>
-                              <p className="font-medium">
-                                {formatCurrency(
-                                  program.cost_per_credit.out_of_state
-                                )}
-                              </p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    {university.programs.length > 3 && (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="w-full mt-2"
-                        onClick={() => setProgramsOpen(true)}
-                      >
-                        View All Programs ({university.programs.length})
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <p className="text-muted-foreground">
-                    No program cost information available
-                  </p>
-                )}
-              </div>
-            </div>
-          </CollapsibleContent>
-        </Collapsible> */}
-
-        {/* Programs */}
-        {university.programs && university.programs.length > 0 && (
-          <Collapsible
-            open={programsOpen}
-            onOpenChange={setProgramsOpen}
-            className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
-          >
-            <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-indigo-50 hover:to-blue-50 dark:hover:from-indigo-950 dark:hover:to-blue-950 rounded-2xl transition-all duration-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-blue-600 rounded-xl flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-white" />
-                </div>
-                <div className="text-left">
-                  <span className="font-semibold text-xl">
+            </TabsContent>
+            {/* Programs Tab */}
+            {university.programs && university.programs.length > 0 && (
+              <TabsContent value="programs" className="p-6">
+                <div className="mb-6">
+                  <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
+                    <BookOpen className="w-6 h-6 text-indigo-600" />
                     Academic Programs
-                  </span>
-                  <p className="text-sm text-muted-foreground">
+                  </h3>
+                  <p className="text-muted-foreground">
                     {university.programs.length} programs available
                   </p>
                 </div>
-              </div>
-              <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    programsOpen ? "transform rotate-180" : ""
-                  }`}
-                />
-              </div>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="px-6 pb-6 pt-2 border-t border-gray-100 dark:border-gray-800 bg-gradient-to-b from-gray-50/50 to-white dark:from-gray-800/50 dark:to-gray-900">
-              {/* Search and Filter */}
-              <div className="mb-6 space-y-4">
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                    <Input
-                      placeholder="Search programs..."
-                      value={programSearch}
-                      onChange={(e) => setProgramSearch(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                  <Select
-                    value={selectedLevel}
-                    onValueChange={setSelectedLevel}
-                  >
-                    <SelectTrigger className="w-full sm:w-[180px]">
-                      <Filter className="w-4 h-4 mr-2" />
-                      <SelectValue placeholder="Filter by level" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Levels</SelectItem>
-                      <SelectItem value="3">Bachelor's</SelectItem>
-                      <SelectItem value="5">Master's</SelectItem>
-                      <SelectItem value="6">Doctoral</SelectItem>
-                      <SelectItem value="1">Certificate</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              {/* Programs Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {university.programs
-                  .filter((program) => {
-                    const matchesSearch = program.title
-                      .toLowerCase()
-                      .includes(programSearch.toLowerCase());
-                    const matchesLevel =
-                      selectedLevel === "all" ||
-                      program.level.toString() === selectedLevel;
-                    return matchesSearch && matchesLevel;
-                  })
-                  .slice(0, 12) // Limit to 12 programs for better performance
-                  .map((program, index) => (
-                    <div
-                      key={index}
-                      className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-md transition-all duration-200 hover:border-indigo-300 dark:hover:border-indigo-600"
-                    >
-                      <div className="flex justify-between items-start mb-3">
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-sm leading-tight mb-1">
-                            {program.title}
-                          </h4>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <span>• {program.duration}</span>
-                            {program.credits !== null &&
-                              program.credits > 0 && (
-                                <span>• {program.credits} credits</span>
-                              )}
-                          </div>
-                        </div>
-                        <Badge variant="outline" className="ml-2 text-xs">
-                          {program.level === 3
-                            ? "Bachelor's"
-                            : program.level === 5
-                              ? "Master's"
-                              : program.level === 6
-                                ? "Doctoral"
-                                : program.level === 1
-                                  ? "Certificate"
-                                  : "Other"}
-                        </Badge>
-                      </div>
-
-                      {/* Pricing if available */}
-                      {program.credits &&
-                      program.credits !== null &&
-                      overrideCPC?.results &&
-                      defaultPricing?.costPerCreditInState !== null &&
-                      defaultPricing?.costPerCreditOutOfState !== null ? (
-                        <div className="pt-3 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3 text-xs">
-                          <div>
-                            <p className="text-muted-foreground mb-1">
-                              In-State
-                            </p>
-                            <p className="font-semibold text-emerald-600 dark:text-emerald-400">
-                              {formatCurrency(
-                                calculateTuition(
-                                  program.level,
-                                  program.credits,
-                                  overrideCPC?.results,
-                                  defaultPricing?.costPerCreditInState ?? null,
-                                  defaultPricing?.costPerCreditOutOfState ??
-                                    null,
-                                  "in"
-                                )
-                              )}
-                            </p>
-                          </div>
-                          <div>
-                            <p className="text-muted-foreground mb-1">
-                              Out-of-State
-                            </p>
-                            <p className="font-semibold text-orange-600 dark:text-orange-400">
-                              {formatCurrency(
-                                calculateTuition(
-                                  program.level,
-                                  program.credits,
-                                  overrideCPC?.results,
-                                  defaultPricing?.costPerCreditInState ?? null,
-                                  defaultPricing?.costPerCreditOutOfState ??
-                                    null,
-                                  "out"
-                                )
-                              )}
-                            </p>
-                          </div>
-                        </div>
-                      ) : (
-                        <p className="text-xs text-muted-foreground">
-                          No pricing information available as of now. Please
-                          refer the university{" "}
-                          <a
-                            href={`https://${university.website}`}
-                            target="_blank"
-                            rel="noopener noreferrer "
-                            className="text-primary"
-                          >
-                            website
-                          </a>{" "}
-                          for more information.
-                        </p>
-                      )}
+                {/* Search and Filter */}
+                <div className="mb-6 space-y-4">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="relative flex-1">
+                      <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                      <Input
+                        placeholder="Search programs..."
+                        value={programSearch}
+                        onChange={(e) => setProgramSearch(e.target.value)}
+                        className="pl-10"
+                      />
                     </div>
-                  ))}
-              </div>
-
-              {/* Show more indicator */}
-              {university.programs.filter((program) => {
-                const matchesSearch = program.title
-                  .toLowerCase()
-                  .includes(programSearch.toLowerCase());
-                const matchesLevel =
-                  selectedLevel === "all" ||
-                  program.level.toString() === selectedLevel;
-                return matchesSearch && matchesLevel;
-              }).length > 12 && (
-                <div className="mt-6 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    Showing 12 of{" "}
-                    {
-                      university.programs.filter((program) => {
-                        const matchesSearch = program.title
-                          .toLowerCase()
-                          .includes(programSearch.toLowerCase());
-                        const matchesLevel =
-                          selectedLevel === "all" ||
-                          program.level.toString() === selectedLevel;
-                        return matchesSearch && matchesLevel;
-                      }).length
-                    }{" "}
-                    programs. Use search to find specific programs.
-                  </p>
+                    <Select
+                      value={selectedLevel}
+                      onValueChange={setSelectedLevel}
+                    >
+                      <SelectTrigger className="w-full sm:w-[180px]">
+                        <Filter className="w-4 h-4 mr-2" />
+                        <SelectValue placeholder="Filter by level" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Levels</SelectItem>
+                        <SelectItem value="3">Bachelor's</SelectItem>
+                        <SelectItem value="5">Master's</SelectItem>
+                        <SelectItem value="6">Doctoral</SelectItem>
+                        <SelectItem value="1">Certificate</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
-              )}
 
-              {/* No results */}
-              {university.programs.filter((program) => {
-                const matchesSearch = program.title
-                  .toLowerCase()
-                  .includes(programSearch.toLowerCase());
-                const matchesLevel =
-                  selectedLevel === "all" ||
-                  program.level.toString() === selectedLevel;
-                return matchesSearch && matchesLevel;
-              }).length === 0 && (
-                <div className="text-center py-8">
-                  <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                {/* Programs Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {university.programs
+                    .filter((program) => {
+                      const matchesSearch = program.title
+                        .toLowerCase()
+                        .includes(programSearch.toLowerCase());
+                      const matchesLevel =
+                        selectedLevel === "all" ||
+                        program.level.toString() === selectedLevel;
+                      return matchesSearch && matchesLevel;
+                    })
+                    .slice(0, 12) // Limit to 12 programs for better performance
+                    .map((program, index) => (
+                      <div
+                        key={index}
+                        className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-md transition-all duration-200 hover:border-indigo-300 dark:hover:border-indigo-600"
+                      >
+                        <div className="flex justify-between items-start mb-3">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-sm leading-tight mb-1">
+                              {program.title}
+                            </h4>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <span>• {program.duration}</span>
+                              {program.credits !== null &&
+                                program.credits > 0 && (
+                                  <span>• {program.credits} credits</span>
+                                )}
+                            </div>
+                          </div>
+                          <Badge variant="outline" className="ml-2 text-xs">
+                            {program.level === 3
+                              ? "Bachelor's"
+                              : program.level === 5
+                                ? "Master's"
+                                : program.level === 6
+                                  ? "Doctoral"
+                                  : program.level === 1
+                                    ? "Certificate"
+                                    : "Other"}
+                          </Badge>
+                        </div>
+
+                        {/* Pricing if available */}
+                        {program.credits &&
+                        program.credits !== null &&
+                        overrideCPC?.results &&
+                        defaultPricing?.costPerCreditInState !== null &&
+                        defaultPricing?.costPerCreditOutOfState !== null ? (
+                          <div className="pt-3 border-t border-gray-100 dark:border-gray-700 grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                              <p className="text-muted-foreground mb-1">
+                                In-State
+                              </p>
+                              <p className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                {formatCurrency(
+                                  calculateTuition(
+                                    program.level,
+                                    program.credits,
+                                    overrideCPC?.results,
+                                    defaultPricing?.costPerCreditInState ??
+                                      null,
+                                    defaultPricing?.costPerCreditOutOfState ??
+                                      null,
+                                    "in"
+                                  )
+                                )}
+                              </p>
+                            </div>
+                            <div>
+                              <p className="text-muted-foreground mb-1">
+                                Out-of-State
+                              </p>
+                              <p className="font-semibold text-orange-600 dark:text-orange-400">
+                                {formatCurrency(
+                                  calculateTuition(
+                                    program.level,
+                                    program.credits,
+                                    overrideCPC?.results,
+                                    defaultPricing?.costPerCreditInState ??
+                                      null,
+                                    defaultPricing?.costPerCreditOutOfState ??
+                                      null,
+                                    "out"
+                                  )
+                                )}
+                              </p>
+                            </div>
+                          </div>
+                        ) : (
+                          <p className="text-xs text-muted-foreground">
+                            No pricing information available as of now. Please
+                            refer the university{" "}
+                            <a
+                              href={`https://${university.website}`}
+                              target="_blank"
+                              rel="noopener noreferrer "
+                              className="text-primary"
+                            >
+                              website
+                            </a>{" "}
+                            for more information.
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                </div>
+
+                {/* Show more indicator */}
+                {university.programs.filter((program) => {
+                  const matchesSearch = program.title
+                    .toLowerCase()
+                    .includes(programSearch.toLowerCase());
+                  const matchesLevel =
+                    selectedLevel === "all" ||
+                    program.level.toString() === selectedLevel;
+                  return matchesSearch && matchesLevel;
+                }).length > 12 && (
+                  <div className="mt-6 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Showing 12 of{" "}
+                      {
+                        university.programs.filter((program) => {
+                          const matchesSearch = program.title
+                            .toLowerCase()
+                            .includes(programSearch.toLowerCase());
+                          const matchesLevel =
+                            selectedLevel === "all" ||
+                            program.level.toString() === selectedLevel;
+                          return matchesSearch && matchesLevel;
+                        }).length
+                      }{" "}
+                      programs. Use search to find specific programs.
+                    </p>
+                  </div>
+                )}
+
+                {/* No results */}
+                {university.programs.filter((program) => {
+                  const matchesSearch = program.title
+                    .toLowerCase()
+                    .includes(programSearch.toLowerCase());
+                  const matchesLevel =
+                    selectedLevel === "all" ||
+                    program.level.toString() === selectedLevel;
+                  return matchesSearch && matchesLevel;
+                }).length === 0 && (
+                  <div className="text-center py-8">
+                    <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">
+                      No programs match your search criteria.
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+            )}
+
+            {/* Athletics Tab */}
+            {university.athletics && university.athletics.length > 0 && (
+              <TabsContent value="athletics" className="p-6">
+                <div className="mb-6">
+                  <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
+                    <Trophy className="w-6 h-6 text-amber-600" />
+                    Athletics
+                  </h3>
                   <p className="text-muted-foreground">
-                    No programs match your search criteria.
-                  </p>
-                </div>
-              )}
-            </CollapsibleContent>
-          </Collapsible>
-        )}
-
-        {/* Athletics */}
-        {university.athletics && university.athletics.length > 0 && (
-          <Collapsible
-            open={athleticsOpen}
-            onOpenChange={setAthleticsOpen}
-            className="border border-gray-200 dark:border-gray-700 rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 bg-white dark:bg-gray-900"
-          >
-            <CollapsibleTrigger className="flex items-center justify-between w-full p-6 hover:bg-gradient-to-r hover:from-amber-50 hover:to-orange-50 dark:hover:from-amber-950 dark:hover:to-orange-950 rounded-2xl transition-all duration-200">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl flex items-center justify-center">
-                  <Trophy className="w-5 h-5 text-white" />
-                </div>
-                <div className="text-left">
-                  <span className="font-semibold text-xl">Athletics</span>
-                  <p className="text-sm text-muted-foreground">
                     {university.athletics.length} sports offered
                   </p>
                 </div>
-              </div>
-              <div className="w-8 h-8 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${
-                    athleticsOpen ? "transform rotate-180" : ""
-                  }`}
-                />
-              </div>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="px-6 pb-6 pt-2 border-t border-gray-100 dark:border-gray-800 bg-gradient-to-b from-gray-50/50 to-white dark:from-gray-800/50 dark:to-gray-900">
-              {/* Search */}
-              <div className="mb-6">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                  <Input
-                    placeholder="Search sports..."
-                    value={sportsSearch}
-                    onChange={(e) => setSportsSearch(e.target.value)}
-                    className="pl-10"
-                  />
+                {/* Search */}
+                <div className="mb-6">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Input
+                      placeholder="Search sports..."
+                      value={sportsSearch}
+                      onChange={(e) => setSportsSearch(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Sports Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {university.athletics
-                  .filter((sport) =>
-                    sport.title
-                      .toLowerCase()
-                      .includes(sportsSearch.toLowerCase())
-                  )
-                  .slice(0, 12)
-                  .map((sport, index) => (
-                    <div
-                      key={index}
-                      className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-md hover:border-primary/20 transition-all duration-200"
-                    >
-                      <div className="flex items-center justify-between">
-                        <div className="flex-1">
-                          <h4 className="font-semibold text-sm mb-1">
-                            {sport.title}
-                          </h4>
-                          <p className="text-xs text-muted-foreground">
-                            {sport.gender}
-                          </p>
+                {/* Sports Grid */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {university.athletics
+                    .filter((sport) =>
+                      sport.title
+                        .toLowerCase()
+                        .includes(sportsSearch.toLowerCase())
+                    )
+                    .slice(0, 12)
+                    .map((sport, index) => (
+                      <div
+                        key={index}
+                        className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 hover:shadow-md hover:border-primary/20 transition-all duration-200"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-sm mb-1">
+                              {sport.title}
+                            </h4>
+                            <p className="text-xs text-muted-foreground">
+                              {sport.gender}
+                            </p>
+                          </div>
+                          {sport.division && (
+                            <Badge variant="secondary" className="text-xs">
+                              {sport.division}
+                            </Badge>
+                          )}
                         </div>
-                        {sport.division && (
-                          <Badge variant="secondary" className="text-xs">
-                            {sport.division}
-                          </Badge>
-                        )}
                       </div>
-                    </div>
-                  ))}
-              </div>
-
-              {/* Show more button if there are more than 12 sports */}
-              {university.athletics.filter((sport) =>
-                sport.title.toLowerCase().includes(sportsSearch.toLowerCase())
-              ).length > 12 && (
-                <div className="mt-6 text-center">
-                  <p className="text-sm text-muted-foreground">
-                    Showing 12 of{" "}
-                    {
-                      university.athletics.filter((sport) =>
-                        sport.title
-                          .toLowerCase()
-                          .includes(sportsSearch.toLowerCase())
-                      ).length
-                    }{" "}
-                    sports
-                  </p>
+                    ))}
                 </div>
+
+                {/* Show more button if there are more than 12 sports */}
+                {university.athletics.filter((sport) =>
+                  sport.title.toLowerCase().includes(sportsSearch.toLowerCase())
+                ).length > 12 && (
+                  <div className="mt-6 text-center">
+                    <p className="text-sm text-muted-foreground">
+                      Showing 12 of{" "}
+                      {
+                        university.athletics.filter((sport) =>
+                          sport.title
+                            .toLowerCase()
+                            .includes(sportsSearch.toLowerCase())
+                        ).length
+                      }{" "}
+                      sports
+                    </p>
+                  </div>
+                )}
+
+                {/* No results */}
+                {university.athletics.filter((sport) =>
+                  sport.title.toLowerCase().includes(sportsSearch.toLowerCase())
+                ).length === 0 && (
+                  <div className="text-center py-8">
+                    <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                    <p className="text-muted-foreground">
+                      No sports match your search criteria.
+                    </p>
+                  </div>
+                )}
+              </TabsContent>
+            )}
+
+            {/* Extracurriculars Tab */}
+            {university.extracurriculars &&
+              university.extracurriculars.length > 0 && (
+                <TabsContent value="extracurriculars" className="p-6">
+                  <div className="mb-6">
+                    <h3 className="font-semibold text-xl mb-2 flex items-center gap-2">
+                      <Users className="w-6 h-6 text-primary" />
+                      Extracurricular Activities
+                    </h3>
+                    <p className="text-muted-foreground">
+                      Student organizations and activities
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                    {university.extracurriculars.map((activity, index) => (
+                      <div key={index} className="border rounded-lg p-3">
+                        <h3 className="font-medium">{activity.title}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          {activity.type ?? "N/A"}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </TabsContent>
               )}
-
-              {/* No results */}
-              {university.athletics.filter((sport) =>
-                sport.title.toLowerCase().includes(sportsSearch.toLowerCase())
-              ).length === 0 && (
-                <div className="text-center py-8">
-                  <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                  <p className="text-muted-foreground">
-                    No sports match your search criteria.
-                  </p>
-                </div>
-              )}
-            </CollapsibleContent>
-          </Collapsible>
-        )}
-
-        {/* Extracurriculars */}
-        {university.extracurriculars &&
-          university.extracurriculars.length > 0 && (
-            <Collapsible className="border rounded-lg shadow-xs hover:shadow-md transition-shadow duration-200">
-              <CollapsibleTrigger className="flex items-center justify-between w-full p-4 hover:bg-muted/50">
-                <div className="flex items-center gap-2">
-                  <Users className="w-5 h-5 text-primary" />
-                  <span className="font-medium text-lg">
-                    Extracurricular Activities
-                  </span>
-                </div>
-                <ChevronDown className="w-5 h-5 transition-transform duration-200" />
-              </CollapsibleTrigger>
-              <CollapsibleContent className="p-4 border-t bg-card">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                  {university.extracurriculars.map((activity, index) => (
-                    <div key={index} className="border rounded-lg p-3">
-                      <h3 className="font-medium">{activity.title}</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {activity.type ?? "N/A"}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-          )}
+          </Tabs>
+        </div>
       </div>
     </div>
   );

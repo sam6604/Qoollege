@@ -31,12 +31,14 @@ import { loginSchema, LoginFormValues } from "@/types/auth";
 import OAuthButtons from "./oauth-buttons";
 import posthog from "posthog-js";
 import { tryCatch } from "@/lib/try-catch";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 export function LoginForm() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
 
   // Check if user is coming from an invitation
   const fromInvitation = searchParams.get("from") === "invitation";
@@ -99,7 +101,10 @@ export function LoginForm() {
       }
 
       // Clean up query params before redirecting
-      const redirectUrl = isNewUser ? "/?isNewUser=true" : "/";
+      const redirectUrl = getSafeRedirectUrl(
+        redirect,
+        isNewUser ? "/?isNewUser=true" : "/"
+      );
       router.push(redirectUrl);
     } catch (error) {
       console.error("Login error:", error);
@@ -219,12 +224,12 @@ export function LoginForm() {
       </CardContent>
       <CardFooter>
         <div className="mx-auto text-center w-full">
-          <p className="text-sm text-muted-foreground">New to Qoollege?</p>
-          <Link href="/sign-up" className="w-full">
-            <Button variant="outline" className="mt-2 w-full">
+          <p className="text-sm text-muted-foreground">
+            New to Qoollege?{" "}
+            <Link href="/sign-up" className="w-full text-primary underline">
               Create Account
-            </Button>
-          </Link>
+            </Link>
+          </p>
         </div>
       </CardFooter>
     </Card>

@@ -4,6 +4,7 @@ import { NotificationsPageClient } from "./notifications-page-client";
 import {
   getUserNotifications,
   getUnreadNotificationCount,
+  type NotificationResponse,
 } from "@/lib/services/notification-service";
 import { NOTIFICATIONS_PER_PAGE } from "@/lib/constants/notifications";
 
@@ -15,30 +16,49 @@ export const metadata = {
 async function NotificationsData({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; tab?: string }>;
 }) {
   const params = await searchParams;
   const page = Number(params.page) || 1;
+  const tab = params.tab || "all";
   const offset = (page - 1) * NOTIFICATIONS_PER_PAGE;
+  const isUnread = tab === "unread";
 
   const [notificationsResult, totalUnreadResult] = await Promise.all([
-    getUserNotifications(NOTIFICATIONS_PER_PAGE, offset, false),
+    getUserNotifications(NOTIFICATIONS_PER_PAGE, offset, isUnread),
     getUnreadNotificationCount(),
   ]);
 
-  const notifications = notificationsResult.success
-    ? notificationsResult.data
-    : [];
+  let notifications: NotificationResponse[] = [];
+  let pagination = {
+    total: 0,
+    page,
+    limit: NOTIFICATIONS_PER_PAGE,
+    offset,
+    hasMore: false,
+  };
+  if (notificationsResult.success) {
+    notifications = notificationsResult.data.notifications;
+    pagination = {
+      total: notificationsResult.data.total,
+      page: notificationsResult.data.page,
+      limit: notificationsResult.data.limit,
+      offset: notificationsResult.data.offset,
+      hasMore: notificationsResult.data.hasMore,
+    };
+  }
   const totalUnread = totalUnreadResult.success ? totalUnreadResult.data : 0;
-
-  const hasMore = notifications.length === NOTIFICATIONS_PER_PAGE;
 
   return (
     <NotificationsPageClient
       initialNotifications={notifications}
-      initialPage={page}
-      hasMore={hasMore}
+      initialPage={pagination.page}
+      hasMore={pagination.hasMore}
       totalUnread={totalUnread}
+      total={pagination.total}
+      limit={pagination.limit}
+      offset={pagination.offset}
+      initialTab={tab}
     />
   );
 }
@@ -46,7 +66,7 @@ async function NotificationsData({
 export default async function NotificationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; tab?: string }>;
 }) {
   const params = await searchParams;
 
@@ -54,17 +74,20 @@ export default async function NotificationsPage({
     <div className="container max-w-4xl mx-auto py-8 px-4">
       <div className="mb-6">
         <h1 className="text-3xl font-bold">Notifications</h1>
-        <p className="text-gray-600 mt-1">
+        <p className="text-muted-foreground mt-1">
           Stay updated with your latest activities
         </p>
       </div>
 
       <Suspense
-        key={params.page || "1"}
+        key={`${params.tab || "all"}-${params.page || "1"}`}
         fallback={
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} className="h-24 w-full rounded-lg" />
+              <Skeleton
+                key={i}
+                className="bg-background h-24 w-full rounded-lg"
+              />
             ))}
           </div>
         }

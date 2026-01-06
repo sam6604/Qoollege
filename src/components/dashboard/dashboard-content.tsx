@@ -500,7 +500,7 @@ export function DashboardContent({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
+              className="bg-linear-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
             >
               <div className="text-center mb-6">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -532,7 +532,7 @@ export function DashboardContent({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="bg-gradient-to-br from-gray-50 to-slate-50 rounded-xl border border-gray-200 p-8 text-center"
+              className="bg-linear-to-br from-gray-50 to-slate-50 rounded-xl border border-gray-200 p-8 text-center"
             >
               <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
                 <GraduationCap className="h-8 w-8 text-gray-400" />
@@ -552,7 +552,7 @@ export function DashboardContent({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
-              className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
+              className="bg-linear-to-br from-blue-50 to-indigo-50 rounded-xl border border-blue-200 p-6"
             >
               <div className="text-center mb-6">
                 <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -636,7 +636,7 @@ export function DashboardContent({
             {(status === "ERROR_EDUCATION_NOT_FOUND" ||
               status === "ERROR_CGPA_NOT_FOUND" ||
               status === "CGPA_NOT_FOUND") && (
-              <div className="bg-gradient-to-br from-orange-50 to-red-50 rounded-xl border border-orange-200 p-6">
+              <div className="bg-linear-to-br from-orange-50 to-red-50 rounded-xl border border-orange-200 p-6">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center shrink-0">
                     <GraduationCap className="h-6 w-6 text-orange-600" />
@@ -681,7 +681,7 @@ export function DashboardContent({
             {/* Major/Academic Interests Errors */}
             {(status === "ERROR_MAJOR_NOT_FOUND" ||
               status === "MAJOR_NOT_FOUND") && (
-              <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-xl border border-purple-200 p-6">
+              <div className="bg-linear-to-br from-purple-50 to-pink-50 rounded-xl border border-purple-200 p-6">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center shrink-0">
                     <BookOpen className="h-6 w-6 text-purple-600" />
@@ -728,7 +728,7 @@ export function DashboardContent({
 
             {/* System/Recommendation Engine Error */}
             {status === "ERROR_RECOMMENDATION_ENGINE" && (
-              <div className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl border border-amber-200 p-6">
+              <div className="bg-linear-to-br from-amber-50 to-orange-50 rounded-xl border border-amber-200 p-6">
                 <div className="flex items-start gap-4">
                   <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center shrink-0">
                     <AlertCircle className="h-6 w-6 text-amber-600" />
@@ -800,7 +800,7 @@ export function DashboardContent({
                 "MAJOR_NOT_FOUND",
                 "ERROR_RECOMMENDATION_ENGINE",
               ].includes(status) && (
-                <div className="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6">
+                <div className="bg-linear-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6">
                   <div className="flex items-start gap-4">
                     <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center shrink-0">
                       <AlertCircle className="h-6 w-6 text-red-600" />
@@ -880,7 +880,7 @@ export function DashboardContent({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="bg-gradient-to-br from-amber-50 to-yellow-50 rounded-xl border border-amber-200 p-6"
+            className="bg-linear-to-br from-amber-50 to-yellow-50 rounded-xl border border-amber-200 p-6"
           >
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center shrink-0">
@@ -990,9 +990,9 @@ export function DashboardContent({
                     "Your college matches are ready! We're currently adding Safe/Target/Reach classifications, personalized insights, and tailored suggestions to help you make informed decisions."}
                 </p>
                 <p className="text-xs text-blue-600">
-                  💡 Enhanced details including Safe/Target/Reach classifications, 
-                  personalized match reasons, and application improvement tips will appear as they're
-                  generated.
+                  💡 Enhanced details including Safe/Target/Reach
+                  classifications, personalized match reasons, and application
+                  improvement tips will appear as they're generated.
                 </p>
               </div>
             </div>
@@ -1061,12 +1061,12 @@ export function DashboardContent({
       {/* Handle "NEW" status */}
       {status === "NEW" && (
         <>
-          <Alert className="border-blue-200 bg-blue-50">
-            <Clock className="h-4 w-4 text-blue-600" />
-            <AlertTitle className="text-blue-800">
+          <Alert className="border-blue-200 bg-card">
+            <Clock className="h-4 w-4" />
+            <AlertTitle className="">
               {status_details?.title || "Starting Recommendations"}
             </AlertTitle>
-            <AlertDescription className="text-blue-700">
+            <AlertDescription className="">
               {status_details?.message ||
                 "We're beginning to analyze your profile and generate recommendations."}
             </AlertDescription>
@@ -1081,7 +1081,7 @@ export function DashboardContent({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="bg-gradient-to-br from-gray-50 to-blue-50 rounded-xl border border-gray-200 p-8 text-center"
+            className="bg-linear-to-br from-gray-50 to-blue-50 rounded-xl border border-gray-200 p-8 text-center"
           >
             <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
               <AlertCircle className="h-8 w-8 text-gray-600" />
@@ -1146,7 +1146,7 @@ export function DashboardContent({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="bg-gradient-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6"
+            className="bg-linear-to-br from-red-50 to-pink-50 rounded-xl border border-red-200 p-6"
           >
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center shrink-0">

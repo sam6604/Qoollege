@@ -4,7 +4,7 @@ import { useState, useMemo, useCallback, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { TaskCard } from "./task-card";
 import { Button } from "@/components/ui/button";
-import { Plus, Sparkles } from "lucide-react";
+import { Plus, Sparkles, Archive } from "lucide-react";
 import toast from "react-hot-toast";
 import OllieLoader from "@/components/ui/OllieLoader";
 import { getTaskTypes } from "./actions/get-task-types";
@@ -22,9 +22,11 @@ import {
   KanbanProvider,
 } from "@/components/ui/shadcn-io/kanban";
 import { updateTaskStatus } from "./actions/update-task-status";
+import TaskTabs from "@/components/taskboard/tasks-tabs";
 
 interface TasksClientProps {
   tasksData: SimpleTask[];
+  tasksCount: { active: number; archived: number; all: number };
   currentUserId: string;
   isLinked?: boolean;
   canEdit?: boolean;
@@ -40,6 +42,7 @@ const STATUS_COLUMNS = [
 
 export function TasksClient({
   tasksData,
+  tasksCount,
   currentUserId,
   isLinked = false,
   canEdit = true,
@@ -59,6 +62,9 @@ export function TasksClient({
     x: number;
     y: number;
   } | null>(null);
+  const [archiveFilter, setArchiveFilter] = useState<
+    "active" | "archived" | "all"
+  >("active");
 
   useEffect(() => {
     // Prevent hydration errors from dnd-kit by only rendering Kanban on client side
@@ -81,24 +87,38 @@ export function TasksClient({
     setTasks(tasksData);
   }, [tasksData]);
 
+  // Filter tasks based on archive status
+  const filteredTasks = useMemo(() => {
+    if (archiveFilter === "active") {
+      // Show only non-archived tasks
+      return tasks.filter((task) => !task.is_archived);
+    } else if (archiveFilter === "archived") {
+      // Show only archived tasks
+      return tasks.filter((task) => task.is_archived);
+    } else {
+      // Show all tasks
+      return tasks;
+    }
+  }, [tasks, archiveFilter]);
+
   // Prepare columns with task counts
   const columns = useMemo(() => {
     const cols = STATUS_COLUMNS.map((col) => ({
       id: col.id,
       name: col.name,
       color: col.color,
-      tasks: tasks.filter((task) => task.status === col.id),
+      tasks: filteredTasks.filter((task) => task.status === col.id),
     }));
     return cols;
-  }, [tasks]);
+  }, [filteredTasks]);
 
   const kanbanData = useMemo(() => {
-    return tasks.map((task) => ({
+    return filteredTasks.map((task) => ({
       ...task,
       name: task.title,
       column: task.status || "pending",
     }));
-  }, [tasks]);
+  }, [filteredTasks]);
 
   const fetchTaskTypes = useCallback(async () => {
     setIsLoadingTaskTypes(true);
@@ -133,21 +153,43 @@ export function TasksClient({
   };
 
   const handleKanbanDataChange = async (newData: typeof kanbanData) => {
-    // Find tasks that changed status
-    const updatedTasks = await Promise.all(
-      newData.map((newTask) => {
-        const oldTask = tasks.find((t) => t.id === newTask.id);
-        if (oldTask && oldTask.status !== newTask.column) {
-          updateTaskStatus(newTask.id, newTask.column);
-        }
-        return {
-          ...newTask,
-          status: newTask.column,
-        };
-      })
-    );
+    // Find the task that changed status
+    const changedTask = newData.find((newTask) => {
+      const oldTask = tasks.find((t) => t.id === newTask.id);
+      return oldTask && oldTask.status !== newTask.column;
+    });
 
+    if (!changedTask) {
+      return; // No status change, just reordering
+    }
+
+    const oldTask = tasks.find((t) => t.id === changedTask.id);
+    if (!oldTask) return;
+
+    const newStatus = changedTask.column;
+
+    // Optimistically update UI
+    const updatedTasks = tasks.map((task) =>
+      task.id === changedTask.id
+        ? { ...task, status: newStatus, updatedAt: new Date().toISOString() }
+        : task
+    );
     setTasks(updatedTasks);
+
+    try {
+      // Update status on server
+      const result = await updateTaskStatus(changedTask.id, newStatus);
+
+      if (result.success) {
+        router.refresh();
+      } else {
+        toast.error(result.error || "Failed to update task status");
+        setTasks(tasks); // Revert to original state
+      }
+    } catch (error) {
+      toast.error("Failed to update task status");
+      setTasks(tasks); // Revert to original state
+    }
   };
 
   const handleCreateDefaultTasks = async () => {
@@ -219,7 +261,7 @@ export function TasksClient({
               setSelectedTask(null);
               setIsCreateTaskOpen(true);
             }}
-            className="flex items-center gap-2 whitespace-nowrap flex-shrink-0"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0"
           >
             <Plus className="h-4 w-4" />
             <span className="hidden sm:inline">Create Task</span>
@@ -228,14 +270,48 @@ export function TasksClient({
         )}
       </div>
 
+      {tasksData.length > 0 && (
+        <TaskTabs
+          counts={tasksCount}
+          archiveFilter={archiveFilter}
+          setArchiveFilter={setArchiveFilter}
+        />
+      )}
+
       {/* Tasks Content */}
-      {tasksData.length === 0 ? (
+      {filteredTasks.length === 0 && tasksData.length > 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 min-h-[400px]">
+          <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
+            <Archive className="h-8 w-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-semibold mb-2">
+            {archiveFilter === "archived"
+              ? "No Archived Tasks"
+              : "No Tasks Found"}
+          </h3>
+          <p className="text-sm text-muted-foreground max-w-sm text-center">
+            {archiveFilter === "archived"
+              ? "You haven't archived any tasks yet. Archived tasks will appear here."
+              : "No tasks match the current filter."}
+          </p>
+          {archiveFilter !== "active" && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setArchiveFilter("active")}
+              className="mt-4"
+            >
+              View Active Tasks
+            </Button>
+          )}
+        </div>
+      ) : tasksData.length === 0 ? (
         <div className="min-h-[500px] py-12">
           <div className="max-w-4xl mx-auto px-6">
             {isCreatingDefaultTasks ? (
               <div className="relative flex flex-col items-center justify-center py-20 min-h-[60vh]">
                 <div className="absolute inset-0 overflow-hidden pointer-events-none">
-                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-gradient-to-r from-primary/10 to-primary/5 rounded-full blur-3xl animate-pulse"></div>
+                  <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-linear-to-r from-primary/10 to-primary/5 rounded-full blur-3xl animate-pulse"></div>
                 </div>
 
                 <div className="relative z-10 flex flex-col items-center max-w-md">
@@ -289,7 +365,7 @@ export function TasksClient({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
                   {/* AI Suggestions Card */}
                   <div className="group relative bg-card hover:bg-accent/5 rounded-2xl border border-border hover:border-primary/30 p-10 text-center transition-all duration-300 hover:shadow-lg">
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-linear-to-br from-primary/5 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                     <div className="relative z-10 flex flex-col items-center">
                       <div className="w-20 h-20 bg-primary/10 group-hover:bg-primary/20 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110">
@@ -329,7 +405,7 @@ export function TasksClient({
 
                   {/* Manual Creation Card */}
                   <div className="group relative bg-card hover:bg-accent/5 rounded-2xl border border-border hover:border-primary/30 p-10 text-center transition-all duration-300 hover:shadow-lg">
-                    <div className="absolute inset-0 bg-gradient-to-br from-muted/30 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+                    <div className="absolute inset-0 bg-linear-to-br from-muted/30 via-transparent to-transparent rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
                     <div className="relative z-10 flex flex-col items-center">
                       <div className="w-20 h-20 bg-muted group-hover:bg-muted/80 rounded-2xl flex items-center justify-center mb-6 transition-all duration-300 group-hover:scale-110">
@@ -445,9 +521,21 @@ export function TasksClient({
                         <div
                           className="relative cursor-pointer"
                           onMouseDown={(e) => {
+                            // Don't track mouse position if clicking on task actions dropdown
+                            const target = e.target as HTMLElement;
+                            if (target.closest("[data-task-actions]")) {
+                              return;
+                            }
                             setMouseDownPos({ x: e.clientX, y: e.clientY });
                           }}
                           onMouseUp={(e) => {
+                            // Don't handle click if clicking on task actions dropdown
+                            const target = e.target as HTMLElement;
+                            if (target.closest("[data-task-actions]")) {
+                              setMouseDownPos(null);
+                              return;
+                            }
+
                             if (mouseDownPos) {
                               const deltaX = Math.abs(
                                 e.clientX - mouseDownPos.x

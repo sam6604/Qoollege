@@ -7,6 +7,7 @@ import { CheckCircle, XCircle, Eye, EyeOff } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -29,6 +30,7 @@ import toast from "react-hot-toast";
 import posthog from "posthog-js";
 import { authClient } from "@/lib/auth-client";
 import { handlePostSignup } from "@/lib/actions/post-signup";
+import { getSafeRedirectUrl } from "@/lib/redirect";
 
 const passwordRequirements = [
   { label: "At least 8 characters", test: (val: string) => val.length >= 8 },
@@ -87,6 +89,8 @@ const signUpApi = async (
 };
 
 export function SignUpForm() {
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const router = useRouter();
@@ -123,7 +127,10 @@ export function SignUpForm() {
       toast.success("Your account has been created successfully!");
 
       // Redirect to the sign-in page with isNewUser flag
-      router.push("/sign-in?isNewUser=true");
+      const redirectUrl = getSafeRedirectUrl(redirect);
+      const params = new URLSearchParams({ isNewUser: "true" });
+      if (redirect) params.set("redirect", redirect);
+      router.push(`/sign-in?${params.toString()}`);
     },
     onError: (error: Error) => {
       toast.error(error.message);
@@ -254,12 +261,16 @@ export function SignUpForm() {
             <div className="space-y-2">
               <label className="text-sm font-medium text-muted-foreground">
                 Parent's Email
-                {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) < 18 && (
-                  <span className="text-red-500"> *</span>
-                )}
-                {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) >= 18 && (
-                  <span className="text-xs text-muted-foreground ml-1">(Optional)</span>
-                )}
+                {watch("dateOfBirth") &&
+                  calculateAge(watch("dateOfBirth")!) < 18 && (
+                    <span className="text-red-500"> *</span>
+                  )}
+                {watch("dateOfBirth") &&
+                  calculateAge(watch("dateOfBirth")!) >= 18 && (
+                    <span className="text-xs text-muted-foreground ml-1">
+                      (Optional)
+                    </span>
+                  )}
               </label>
               <Input
                 type="email"
@@ -283,16 +294,20 @@ export function SignUpForm() {
                   {errors.parentEmail.message}
                 </p>
               )}
-              {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) < 18 && (
-                <p className="text-xs text-muted-foreground">
-                  Required for users under 18. Your parent will receive an invitation to view your progress.
-                </p>
-              )}
-              {watch("dateOfBirth") && calculateAge(watch("dateOfBirth")!) >= 18 && (
-                <p className="text-xs text-muted-foreground">
-                  If provided, your parent will receive an invitation to view your progress.
-                </p>
-              )}
+              {watch("dateOfBirth") &&
+                calculateAge(watch("dateOfBirth")!) < 18 && (
+                  <p className="text-xs text-muted-foreground">
+                    Required for users under 18. Your parent will receive an
+                    invitation to view your progress.
+                  </p>
+                )}
+              {watch("dateOfBirth") &&
+                calculateAge(watch("dateOfBirth")!) >= 18 && (
+                  <p className="text-xs text-muted-foreground">
+                    If provided, your parent will receive an invitation to view
+                    your progress.
+                  </p>
+                )}
             </div>
 
             {/* Password */}
@@ -320,7 +335,7 @@ export function SignUpForm() {
                   )}
                 </Button>
               </div>
-              <ul className="space-y-1 text-sm pt-2">
+              <ul className="space-y-1 text-sm pt-2 grid md:grid-cols-2 grid-cols-1">
                 {passwordRequirements.map((item, i) => {
                   const isValid = item.test(password || "");
                   return (
@@ -417,13 +432,11 @@ export function SignUpForm() {
         <CardFooter>
           <div className="mx-auto text-center w-full">
             <p className="text-sm text-muted-foreground">
-              Already have an account?
-            </p>
-            <Link href="/sign-in" className="w-full">
-              <Button variant="outline" className="mt-2 w-full">
+              Already have an account?{" "}
+              <Link href="/sign-in" className="w-full text-primary underline">
                 Sign in
-              </Button>
-            </Link>
+              </Link>
+            </p>
           </div>
         </CardFooter>
       </Card>

@@ -6,9 +6,12 @@ export interface CreateTaskSuccessResult {
     description: string | null;
     typeId: string;
     status: string;
-    assignedBy: string;
+    assignedBy: string | null;
     assignedTo: string | null;
     universityId: string | null;
+    dueDate: string | null;
+    isArchived: boolean | null;
+    archivedAt: string | null;
     createdAt: string;
     updatedAt: string;
   };

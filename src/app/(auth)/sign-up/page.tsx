@@ -1,12 +1,14 @@
+import { Suspense } from "react";
 import { SignUpForm } from "@/components/auth/signup-form";
 import { AuthSlider } from "@/components/auth/slider";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import Loader from "@/components/ui/loader";
 
 export default function SignupPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <AuthSlider />
-      <main className="bg-background">
+      <main className="">
         <ScrollArea className="h-screen">
           <div className="flex flex-col items-center justify-center py-8 w-11/12 mx-auto min-h-screen">
             {/* <Alert className="flex items-center justify-between flex-wrap gap-2 mb-6 max-w-md w-full border-blue-200 bg-blue-50/80 shadow-xs">
@@ -23,7 +25,9 @@ export default function SignupPage() {
               </div>
             </Alert> */}
 
-            <SignUpForm />
+            <Suspense fallback={<Loader className="h-8 w-8 animate-spin" />}>
+              <SignUpForm />
+            </Suspense>
           </div>
         </ScrollArea>
       </main>

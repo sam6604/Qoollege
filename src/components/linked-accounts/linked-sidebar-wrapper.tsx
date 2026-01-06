@@ -47,10 +47,11 @@ export function LinkedSidebarWrapper({
     // Determine if we're viewing a linked/counselor account
     // For STUDENT+LINKED users: only fetch if viewing someone else
     // For LINKED-only or COUNSELOR users: fetch when a student is selected
-    const isViewingLinkedAccount = canViewStudentAccounts && 
-      (hasStudentRole 
-        ? (effectiveStudentId && effectiveStudentId !== currentUserId)
-        : (effectiveStudentId !== null));
+    const isViewingLinkedAccount =
+      canViewStudentAccounts &&
+      (hasStudentRole
+        ? effectiveStudentId && effectiveStudentId !== currentUserId
+        : effectiveStudentId !== null);
 
     // If user is viewing a linked account, fetch that student's subscription
     if (isViewingLinkedAccount && effectiveStudentId) {

@@ -60,7 +60,7 @@ export default function TermsAndConditions() {
       toast.success(
         <p className="text-sm">Terms accepted! Here comes the Essay Genie!</p>
       );
-      
+
       // Force a page reload to trigger the client component re-evaluation
       window.location.reload();
     } catch (error) {
@@ -70,13 +70,13 @@ export default function TermsAndConditions() {
   };
 
   return (
-    <div className="h-[calc(100vh-5rem)] bg-white dark:bg-gray-900 flex">
+    <div className="h-[calc(100vh-5rem)] flex">
       {/* Left Side - Compact Ollie Section */}
       <div className="w-1/3 p-4 flex flex-col justify-center items-center">
         <div className="text-center max-w-sm">
           <div className="mb-4">
             <Image
-              src="/assets/images/terms-ollie_q60.webp"
+              src="/assets/images/terms-ollie_q60.png"
               alt="Ollie presenting Terms & Conditions"
               width={320}
               height={320}
@@ -87,13 +87,15 @@ export default function TermsAndConditions() {
             Welcome to Essay Genie!
           </h1>
           <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed mb-3">
-            Hi! I'm Ollie, your college advisor. Before we start crafting amazing essays together, 
-            please take a moment to read and accept our terms and conditions.
+            Hi! I'm Ollie, your college advisor. Before we start crafting
+            amazing essays together, please take a moment to read and accept our
+            terms and conditions.
           </p>
           <div className="p-3 bg-blue-100 dark:bg-blue-900 rounded-lg border border-blue-200 dark:border-blue-700">
             <p className="text-xs text-blue-800 dark:text-blue-200">
-              💡 <strong>Quick tip:</strong> These terms ensure you use Essay Genie as intended - 
-              for guidance and inspiration, not as a replacement for your own creativity!
+              💡 <strong>Quick tip:</strong> These terms ensure you use Essay
+              Genie as intended - for guidance and inspiration, not as a
+              replacement for your own creativity!
             </p>
           </div>
         </div>
@@ -106,7 +108,9 @@ export default function TermsAndConditions() {
             <CardTitle className="text-xl font-bold text-center">
               Terms and Conditions
             </CardTitle>
-            <p className="text-blue-100 text-center text-sm mt-1">Essay Genie Usage Agreement</p>
+            <p className="text-blue-100 text-center text-sm mt-1">
+              Essay Genie Usage Agreement
+            </p>
           </CardHeader>
 
           <CardContent className="p-0 flex-1 flex flex-col">
@@ -116,8 +120,10 @@ export default function TermsAndConditions() {
                 {/* Introduction */}
                 <section className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border-l-4 border-blue-400">
                   <p className="text-gray-700 dark:text-gray-300 text-sm font-medium">
-                    🤖 Please read and agree to the following terms before using the Essay Genie. 
-                    These guidelines ensure you get the most out of our AI assistance while maintaining academic integrity.
+                    🤖 Please read and agree to the following terms before using
+                    the Essay Genie. These guidelines ensure you get the most
+                    out of our AI assistance while maintaining academic
+                    integrity.
                   </p>
                 </section>
 
@@ -130,9 +136,11 @@ export default function TermsAndConditions() {
                     🎯 Guidance Purpose Only
                   </h2>
                   <p className="text-gray-700 dark:text-gray-300 text-sm pl-8">
-                    The Qoollege Essay Genie is provided solely as a tool for <strong>guidance and inspiration</strong> in 
-                    the college essay drafting process. It's designed to help you explore ideas, develop a framework, and 
-                    understand potential approaches to your personal essays.
+                    The Qoollege Essay Genie is provided solely as a tool for{" "}
+                    <strong>guidance and inspiration</strong> in the college
+                    essay drafting process. It's designed to help you explore
+                    ideas, develop a framework, and understand potential
+                    approaches to your personal essays.
                   </p>
                 </section>
 
@@ -144,8 +152,11 @@ export default function TermsAndConditions() {
                     ✍️ Your Original Work is Essential
                   </h2>
                   <p className="text-gray-700 dark:text-gray-300 text-sm pl-8">
-                    Your college essays must be <strong>your own original work</strong>, reflecting your unique experiences, 
-                    thoughts, and voice. The Essay Genie assists you in starting this process and developing your own personal narrative.
+                    Your college essays must be{" "}
+                    <strong>your own original work</strong>, reflecting your
+                    unique experiences, thoughts, and voice. The Essay Genie
+                    assists you in starting this process and developing your own
+                    personal narrative.
                   </p>
                 </section>
 
@@ -157,9 +168,12 @@ export default function TermsAndConditions() {
                     🛠️ Use Recommendations as a Framework
                   </h2>
                   <p className="text-gray-700 dark:text-gray-300 text-sm pl-8">
-                    Any prompts, questions, suggestions, or output provided by the Essay Genie should be used as a 
-                    <strong>starting point, framework, or inspiration</strong> for your own original essay. You're responsible 
-                    for developing your own content and ensuring the final essay reflects your authentic self.
+                    Any prompts, questions, suggestions, or output provided by
+                    the Essay Genie should be used as a
+                    <strong>starting point, framework, or inspiration</strong>{" "}
+                    for your own original essay. You're responsible for
+                    developing your own content and ensuring the final essay
+                    reflects your authentic self.
                   </p>
                 </section>
 
@@ -171,9 +185,11 @@ export default function TermsAndConditions() {
                     🚫 Prohibition of Copying or Reproduction
                   </h2>
                   <p className="text-gray-700 dark:text-gray-300 text-sm pl-8">
-                    You agree <strong>not to copy, download, or reproduce</strong> any content generated by the Essay Genie. 
-                    This includes copying full essays or large portions of content. Presenting AI-generated content as your 
-                    own is a breach of these terms.
+                    You agree{" "}
+                    <strong>not to copy, download, or reproduce</strong> any
+                    content generated by the Essay Genie. This includes copying
+                    full essays or large portions of content. Presenting
+                    AI-generated content as your own is a breach of these terms.
                   </p>
                 </section>
               </div>
@@ -192,19 +208,20 @@ export default function TermsAndConditions() {
                   htmlFor="agree"
                   className="text-gray-700 dark:text-gray-300 text-sm font-medium cursor-pointer flex-1"
                 >
-                  ✅ I understand and agree to use Essay Genie responsibly for guidance only.
+                  ✅ I understand and agree to use Essay Genie responsibly for
+                  guidance only.
                 </label>
               </div>
 
               <div className="flex justify-center gap-3">
-                <Button 
-                  variant="outline" 
+                <Button
+                  variant="outline"
                   className="px-6 py-2 text-gray-600 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 text-sm"
                 >
                   Cancel
                 </Button>
-                <Button 
-                  onClick={handleAccept} 
+                <Button
+                  onClick={handleAccept}
                   disabled={!isAgreed}
                   className="px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-semibold shadow-lg disabled:opacity-50 disabled:cursor-not-allowed text-sm"
                 >

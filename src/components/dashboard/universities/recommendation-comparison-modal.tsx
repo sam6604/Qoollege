@@ -235,7 +235,7 @@ function RecommendationComparisonCard({
     >
       {/* University Header */}
       <div className="flex items-center gap-3 mb-4">
-        <div className="h-12 w-12 relative rounded-xl overflow-hidden bg-gradient-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
+        <div className="h-12 w-12 relative rounded-xl overflow-hidden bg-linear-to-br from-primary/10 to-secondary/10 ring-1 ring-border/20 shrink-0">
           {!logoError ? (
             <Image
               src={`/api/university-logo/${recommendation.university_id}`}
@@ -580,15 +580,23 @@ function RecommendationComparisonCard({
 
             <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
               {safeGet(
-                () => recommendation.extra_data.personalized_reasons?.length > 0,
+                () =>
+                  recommendation.extra_data.personalized_reasons?.length > 0,
                 false
-              ) || safeGet(
+              ) ||
+              safeGet(
                 () => recommendation.extra_data.reason?.length > 0,
                 false
               ) ? (
                 <ul className="list-disc pl-5 space-y-2">
-                  {(safeGet(() => recommendation.extra_data.personalized_reasons, []).length > 0
-                    ? safeGet(() => recommendation.extra_data.personalized_reasons, [])
+                  {(safeGet(
+                    () => recommendation.extra_data.personalized_reasons,
+                    []
+                  ).length > 0
+                    ? safeGet(
+                        () => recommendation.extra_data.personalized_reasons,
+                        []
+                      )
                     : safeGet(() => recommendation.extra_data.reason, [])
                   ).map((reason: string, index: number) => (
                     <li key={index} className="text-sm">
@@ -605,7 +613,8 @@ function RecommendationComparisonCard({
           </div>
 
           {/* V2 Lite: Competitive Context */}
-          {safeGet(() => recommendation.extra_data.competitive_context, "").length > 0 && (
+          {safeGet(() => recommendation.extra_data.competitive_context, "")
+            .length > 0 && (
             <div className="space-y-3">
               <SectionHeader title="Competitive Context" />
 
@@ -622,14 +631,17 @@ function RecommendationComparisonCard({
             <SectionHeader title="How to Strengthen Your Application" />
 
             <div className="space-y-2 bg-amber-50 p-3 rounded-lg border border-amber-200">
-              {safeGet(() => recommendation.extra_data.improvement_suggestions, "").length > 0 ? (
+              {safeGet(
+                () => recommendation.extra_data.improvement_suggestions,
+                ""
+              ).length > 0 ? (
                 <p className="text-sm text-gray-700 whitespace-pre-line">
                   {recommendation.extra_data.improvement_suggestions}
                 </p>
               ) : safeGet(
-                () => recommendation.extra_data.suggest?.length > 0,
-                false
-              ) ? (
+                  () => recommendation.extra_data.suggest?.length > 0,
+                  false
+                ) ? (
                 <ul className="list-disc pl-5 space-y-2">
                   {safeGet(() => recommendation.extra_data.suggest, []).map(
                     (suggestion: string, index: number) => (
@@ -648,19 +660,23 @@ function RecommendationComparisonCard({
           </div>
 
           {/* V2 Lite: Fit Highlights */}
-          {safeGet(() => recommendation.extra_data.fit_highlights?.length > 0, false) && (
+          {safeGet(
+            () => recommendation.extra_data.fit_highlights?.length > 0,
+            false
+          ) && (
             <div className="space-y-3">
               <SectionHeader title="Fit Highlights" />
 
               <div className="space-y-2 bg-muted/10 p-3 rounded-lg border">
                 <ul className="list-disc pl-5 space-y-2">
-                  {safeGet(() => recommendation.extra_data.fit_highlights, []).map(
-                    (highlight: string, index: number) => (
-                      <li key={index} className="text-sm">
-                        {highlight}
-                      </li>
-                    )
-                  )}
+                  {safeGet(
+                    () => recommendation.extra_data.fit_highlights,
+                    []
+                  ).map((highlight: string, index: number) => (
+                    <li key={index} className="text-sm">
+                      {highlight}
+                    </li>
+                  ))}
                 </ul>
               </div>
             </div>

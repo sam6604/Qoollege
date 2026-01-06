@@ -57,7 +57,7 @@ export const MessageLimitIndicator = ({
   }
 
   return (
-    <Alert className="mb-4">
+    <Alert className="mb-4 bg-card">
       <Sparkles className="h-4 w-4 text-primary" />
       <AlertTitle className="text-foreground">Free Plan</AlertTitle>
       <AlertDescription className="text-muted-foreground">

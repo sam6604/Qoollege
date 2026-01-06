@@ -1,4 +1,4 @@
-import { Heading, Preview, Text } from "@react-email/components";
+import { Heading, Img, Link, Preview, Text } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -8,7 +8,8 @@ import {
   BulletList,
   commonStyles,
 } from "./components";
-
+import { WELCOME_VIDEO_URL } from "@/constants/email-config";
+import { env } from "@/env";
 interface LinkedAccountLoginInvitationEmailProps {
   inviterName: string;
   inviteeName: string;
@@ -20,6 +21,8 @@ export const LinkedAccountLoginInvitationEmail = ({
   inviteeName,
   loginLink,
 }: LinkedAccountLoginInvitationEmailProps) => {
+  const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
+
   return (
     <EmailLayout
       preview={`${inviterName} invited you to view their qoollege account`}
@@ -59,6 +62,31 @@ export const LinkedAccountLoginInvitationEmail = ({
         sidebar.
       </Text>
 
+      <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
+      Here's a quick overview of Qoollege
+    </Text>
+
+    <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+      <Link
+        href={WELCOME_VIDEO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ display: 'inline-block' }}
+      >
+        <Img
+          src={`${baseUrl}/welcome-email-thumbnail.png`}
+          alt="Qoollege overview video"
+          aria-label="Qoollege overview video"
+          style={{
+            display: "block",
+            borderRadius: "8px",
+            maxWidth: "100%",
+            width: "100%",
+            height: "auto",
+          }}
+        />
+      </Link>
+    </div>
       <EmailFooter customText="This access is read-only - you can view progress but cannot make changes to their account. If you have any questions, please contact our support team." />
     </EmailLayout>
   );

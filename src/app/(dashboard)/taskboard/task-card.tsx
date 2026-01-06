@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Clock, University, Calendar } from "lucide-react";
 import type { SimpleTask } from "./actions/get-tasks";
 import dayjs from "dayjs";
+import { TaskActions } from "../../../components/taskboard/task-actions";
 
 interface TaskCardProps {
   task: SimpleTask;
@@ -39,11 +40,10 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
   };
 
   return (
-    <Card 
-      className={`hover:shadow-lg transition-shadow duration-200 border border-border bg-background/80 dark:bg-background/60 rounded-xl group ${onClick ? 'cursor-pointer' : ''}`}
-      onClick={onClick}
+    <Card
+      className={`hover:shadow-lg transition-shadow duration-200 border border-border bg-background/80 dark:bg-background/60 rounded-xl group ${onClick ? "cursor-pointer" : ""}`}
     >
-      <CardContent className="p-5 flex flex-col gap-3">
+      <CardContent className="p-5 pt-2 flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center justify-between mt-1">
             <span className="text-xs text-muted-foreground truncate max-w-24">
@@ -56,10 +56,10 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
             )}
           </div>
 
-          <div className="flex items-center text-xs text-muted-foreground gap-1 leading-0">
-            <Clock className="h-3 w-3" />
-            {formatDate(task.created_at)}
-          </div>
+          <TaskActions
+            taskId={task.id}
+            isArchived={task.is_archived ?? false}
+          />
         </div>
 
         {/* Title */}
@@ -84,7 +84,7 @@ export function TaskCard({ task, onClick }: TaskCardProps) {
           </div>
           {task.dueDate && (
             <div
-              className={`flex items-center gap-1 text-xs leading-0 ${
+              className={`flex shrink-0 items-center gap-1 text-xs leading-0 ${
                 isOverdue(task.dueDate)
                   ? "text-red-600 font-semibold"
                   : "text-muted-foreground"

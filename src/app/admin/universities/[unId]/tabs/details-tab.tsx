@@ -159,8 +159,9 @@ export default function DetailsTab({
     setShowRefetchDialog(false);
     setIsRefetching(true);
 
-    const location = `${university.city || ""}, ${university.state || ""}`.trim();
-    
+    const location =
+      `${university.city || ""}, ${university.state || ""}`.trim();
+
     try {
       const result = await refetchUniversityDetails(
         university.id,
@@ -197,45 +198,47 @@ export default function DetailsTab({
             size="sm"
             className="h-7 text-xs gap-1.5 bg-white hover:bg-blue-50 border-blue-200 text-blue-700 hover:text-blue-800"
           >
-            <RefreshCw className={`h-3 w-3 ${isRefetching ? "animate-spin" : ""}`} />
+            <RefreshCw
+              className={`h-3 w-3 ${isRefetching ? "animate-spin" : ""}`}
+            />
             {isRefetching ? "Refetching..." : "Refetch Details"}
           </Button>
         </div>
-      <div className="flex w-full gap-5">
-        <Card className="w-[50%]">
-          <CardContent className="pt-4">
-            <div className="space-y-3">
-              <h3 className="text-md font-medium">Basic Information</h3>
+        <div className="flex w-full gap-5">
+          <Card className="w-[50%]">
+            <CardContent className="pt-4">
+              <div className="space-y-3">
+                <h3 className="text-md font-medium">Basic Information</h3>
 
-              <div className="grid gap-4">
-                <div className="grid gap-2">
-                  <Label className="text-xs" htmlFor="university-name">
-                    College Name
-                  </Label>
-                  <Input
-                    id="name"
-                    className={`text-sm h-8`}
-                    value={university.name || ""}
-                    onChange={(e) => {
-                      updateUniversityData("name", e.target.value);
-                      setErrors((prev) => ({ ...prev, name: undefined }));
-                    }}
-                    placeholder="Enter college name"
-                  />
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-red-500">
-                      {errors.name || ""}
-                    </span>
-                    <div>
-                      <SourcesPopover
-                        field="Program Title"
-                        sources={boundGetSources("name")}
-                      />
+                <div className="grid gap-4">
+                  <div className="grid gap-2">
+                    <Label className="text-xs" htmlFor="university-name">
+                      College Name
+                    </Label>
+                    <Input
+                      id="name"
+                      className={`text-sm h-8`}
+                      value={university.name || ""}
+                      onChange={(e) => {
+                        updateUniversityData("name", e.target.value);
+                        setErrors((prev) => ({ ...prev, name: undefined }));
+                      }}
+                      placeholder="Enter college name"
+                    />
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-red-500">
+                        {errors.name || ""}
+                      </span>
+                      <div>
+                        <SourcesPopover
+                          field="Program Title"
+                          sources={boundGetSources("name")}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                {/* <div className="grid gap-2">
+                  {/* <div className="grid gap-2">
                                     <Label className="text-xs" htmlFor="description">Description</Label>
                                     <Textarea
                                         id="description"
@@ -247,457 +250,474 @@ export default function DetailsTab({
                                     />
                                 </div> */}
 
-                <div className="grid gap-2">
-                  <Label className="text-xs" htmlFor="website">
-                    Website
-                  </Label>
-                  <div className="flex items-center gap-2">
+                  <div className="grid gap-2">
+                    <Label className="text-xs" htmlFor="website">
+                      Website
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="website"
+                        className={`text-sm h-8 flex-1`}
+                        value={university.website || ""}
+                        onChange={(e) => {
+                          updateUniversityData("website", e.target.value);
+                          setErrors((prev) => ({
+                            ...prev,
+                            website: undefined,
+                          }));
+                        }}
+                        placeholder="Enter college website"
+                      />
+                      {websiteUrl && (
+                        <a
+                          href={websiteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <Button className="h-8">
+                            Open <ExternalLink />
+                          </Button>
+                        </a>
+                      )}
+                    </div>
+                    <div className="flex justify-end">
+                      <SourcesPopover
+                        field="Website"
+                        sources={boundGetSources("website")}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+            <CardContent className="pt-4">
+              <div className="space-y-3">
+                <h3 className="text-md font-medium">Contact Information</h3>
+
+                <div className="flex items-center justify-between gap-4">
+                  <div className="grid w-full gap-2">
+                    <Label className="text-xs" htmlFor="email">
+                      Email
+                    </Label>
                     <Input
-                      id="website"
-                      className={`text-sm h-8 flex-1`}
-                      value={university.website || ""}
+                      id="email"
+                      className={`text-xs h-8`}
+                      value={university.contact_email || ""}
                       onChange={(e) => {
-                        updateUniversityData("website", e.target.value);
-                        setErrors((prev) => ({ ...prev, website: undefined }));
+                        updateUniversityData("contact_email", e.target.value);
+                        setErrors((prev) => ({
+                          ...prev,
+                          contact_email: undefined,
+                        }));
                       }}
-                      placeholder="Enter college website"
+                      placeholder="Enter contact email"
+                      type="email"
                     />
-                    {websiteUrl && (
-                      <a
-                        href={websiteUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-red-500">
+                        {errors.contact_email || ""}
+                      </span>
+                      <div>
+                        <SourcesPopover
+                          field="Email"
+                          sources={boundGetSources("contact.email")}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid w-full gap-2">
+                    <Label className="text-xs" htmlFor="phone">
+                      Phone Number
+                    </Label>
+                    <div className="flex">
+                      <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
+                        +1
+                      </span>
+                      <Input
+                        type="tel"
+                        id="phone"
+                        name="phone"
+                        className={`text-sm h-8 rounded-l-none`}
+                        value={university.contact_phone || ""}
+                        onChange={(e) => {
+                          const formattedValue = formatPhoneNumber(
+                            e.target.value
+                          );
+                          updateUniversityData("contact_phone", formattedValue);
+                          setErrors((prev) => ({
+                            ...prev,
+                            contact_phone: undefined,
+                          }));
+                        }}
+                        placeholder="(123) 456-7890"
+                      />
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-red-500">
+                        {errors.contact_phone || ""}
+                      </span>
+                      <div>
+                        <SourcesPopover
+                          field="Phone"
+                          sources={boundGetSources("contact.phone")}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+
+            <CardContent className="pt-4">
+              <div className="space-y-3">
+                <h3 className="text-md font-medium">
+                  School & Campus Information
+                </h3>
+
+                <div className="flex items-center justify-between gap-4">
+                  <div className="grid w-full gap-2">
+                    <Label className="text-xs" htmlFor="school_size">
+                      School Size
+                    </Label>
+                    <Input
+                      id="school_size"
+                      className={`text-xs h-8`}
+                      value={university.school_size || ""}
+                      onChange={(e) => {
+                        updateUniversityData("school_size", e.target.value);
+                        setErrors((prev) => ({
+                          ...prev,
+                          school_size: undefined,
+                        }));
+                      }}
+                      placeholder="Enter school size"
+                      type="text"
+                    />
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-red-500">
+                        {errors.school_size || ""}
+                      </span>
+                      <div>
+                        <SourcesPopover
+                          field="school_size"
+                          sources={boundGetSources("school_size")}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid w-full gap-2">
+                    <Label className="text-xs" htmlFor="campus_setting">
+                      Campus Setting
+                    </Label>
+                    <Select
+                      value={String(university.campus_setting || "")}
+                      onValueChange={(value) =>
+                        updateUniversityData("campus_setting", value)
+                      }
+                    >
+                      <SelectTrigger
+                        className="text-xs h-8"
+                        id="campus_setting"
                       >
-                        <Button className="h-8">
-                          Open <ExternalLink />
-                        </Button>
-                      </a>
-                    )}
+                        <SelectValue placeholder="Select campus setting" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Urban">Urban</SelectItem>
+                        <SelectItem value="Suburban">Suburban</SelectItem>
+                        <SelectItem value="Rural">Rural</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <div className="flex justify-between items-center">
+                      <span className="text-xs text-red-500">
+                        {errors.campus_setting || ""}
+                      </span>
+                      <div>
+                        <SourcesPopover
+                          field="campus_setting"
+                          sources={boundGetSources("campus_setting")}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid w-full gap-2">
+                  <Label className="text-xs" htmlFor="university_group">
+                    University Group
+                  </Label>
+                  <CreatableSelect
+                    id="university_group"
+                    instanceId="university_group"
+                    isClearable
+                    isDisabled={isCreatingGroup} // Control this flag to disable while creating a new group
+                    placeholder={
+                      isCreatingGroup
+                        ? "Creating new group..."
+                        : "Select or create a university group..."
+                    }
+                    options={groupOptions}
+                    onChange={(newValue: any) => {
+                      // Handle the selected group
+                      const selectedGroup = newValue ? newValue.name : null; // Pass only the 'value' (the ID)
+                      updateUniversityData("university_group", selectedGroup); // Pass the selected group ID
+                    }}
+                    onCreateOption={handleCreateGroup} // Function to handle new group creation
+                    value={
+                      groupOptions.find(
+                        (o) => o.name === university.university_group
+                      ) || null
+                    }
+                    unstyled
+                    classNames={{
+                      control: ({ isFocused }) =>
+                        cn(
+                          "dark:bg-background/40 bg-background flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
+                          "placeholder:text-muted-foreground focus-visible:outline-hidden",
+                          "disabled:cursor-not-allowed disabled:opacity-50",
+                          isFocused && "ring-1 ring-ring",
+                          errors.university_group &&
+                            "border-destructive ring-destructive"
+                        ),
+                      placeholder: () => "text-muted-foreground",
+                      input: () => "text-sm",
+                      menu: () =>
+                        "mt-2 rounded-md border bg-popover text-popover-foreground shadow-md py-1",
+                      menuList: () => "text-sm",
+                      option: ({ isFocused, isSelected }) =>
+                        cn(
+                          "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
+                          isSelected && "bg-primary text-primary-foreground",
+                          isFocused &&
+                            !isSelected &&
+                            "bg-accent text-accent-foreground",
+                          !isFocused &&
+                            !isSelected &&
+                            "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
+                        ),
+                      singleValue: () => "text-foreground",
+                      valueContainer: () => "gap-1 flex flex-wrap items-center",
+                      clearIndicator: () =>
+                        "p-1 text-muted-foreground hover:text-foreground",
+                      dropdownIndicator: () =>
+                        "p-1 text-muted-foreground hover:text-foreground",
+                      indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
+                      noOptionsMessage: () =>
+                        "text-muted-foreground p-2 text-sm",
+                      loadingIndicator: () => "text-muted-foreground",
+                      loadingMessage: () => "text-muted-foreground p-2 text-sm",
+                    }}
+                    components={{
+                      LoadingIndicator: () => (
+                        <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
+                      ),
+                    }}
+                  />
+                  {errors.university_group && (
+                    <p className="text-sm text-destructive mt-1">
+                      {errors.university_group}
+                    </p>
+                  )}
+                </div>
+
+                <div className="grid w-full gap-2">
+                  <Label className="text-xs" htmlFor="is_rigor">
+                    Academic Rigor
+                  </Label>
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="is_rigor"
+                      checked={university.is_rigor || false}
+                      onCheckedChange={(checked) => {
+                        updateUniversityData("is_rigor", checked === true);
+                      }}
+                    />
+                    <Label htmlFor="is_rigor" className="text-sm">
+                      This university belongs to a rigorous academic program
+                    </Label>
                   </div>
                   <div className="flex justify-end">
                     <SourcesPopover
-                      field="Website"
-                      sources={boundGetSources("website")}
+                      field="is_rigor"
+                      sources={boundGetSources("is_rigor")}
                     />
                   </div>
                 </div>
               </div>
-            </div>
-          </CardContent>
-          <CardContent className="pt-4">
-            <div className="space-y-3">
-              <h3 className="text-md font-medium">Contact Information</h3>
+            </CardContent>
+          </Card>
 
-              <div className="flex items-center justify-between gap-4">
-                <div className="grid w-full gap-2">
-                  <Label className="text-xs" htmlFor="email">
-                    Email
-                  </Label>
-                  <Input
-                    id="email"
-                    className={`text-xs h-8`}
-                    value={university.contact_email || ""}
-                    onChange={(e) => {
-                      updateUniversityData("contact_email", e.target.value);
-                      setErrors((prev) => ({
-                        ...prev,
-                        contact_email: undefined,
-                      }));
-                    }}
-                    placeholder="Enter contact email"
-                    type="email"
-                  />
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-red-500">
-                      {errors.contact_email || ""}
-                    </span>
-                    <div>
-                      <SourcesPopover
-                        field="Email"
-                        sources={boundGetSources("contact.email")}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid w-full gap-2">
-                  <Label className="text-xs" htmlFor="phone">
-                    Phone Number
-                  </Label>
-                  <div className="flex">
-                    <span className="inline-flex items-center px-3 text-sm text-gray-900 bg-white border border-r-0 border-gray-300 rounded-l-md">
-                      +1
-                    </span>
-                    <Input
-                      type="tel"
-                      id="phone"
-                      name="phone"
-                      className={`text-sm h-8 rounded-l-none`}
-                      value={university.contact_phone || ""}
-                      onChange={(e) => {
-                        const formattedValue = formatPhoneNumber(
-                          e.target.value
-                        );
-                        updateUniversityData("contact_phone", formattedValue);
-                        setErrors((prev) => ({
-                          ...prev,
-                          contact_phone: undefined,
-                        }));
-                      }}
-                      placeholder="(123) 456-7890"
-                    />
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-red-500">
-                      {errors.contact_phone || ""}
-                    </span>
-                    <div>
-                      <SourcesPopover
-                        field="Phone"
-                        sources={boundGetSources("contact.phone")}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </CardContent>
-
-          <CardContent className="pt-4">
-            <div className="space-y-3">
-              <h3 className="text-md font-medium">
-                School & Campus Information
-              </h3>
-
-              <div className="flex items-center justify-between gap-4">
-                <div className="grid w-full gap-2">
-                  <Label className="text-xs" htmlFor="school_size">
-                    School Size
-                  </Label>
-                  <Input
-                    id="school_size"
-                    className={`text-xs h-8`}
-                    value={university.school_size || ""}
-                    onChange={(e) => {
-                      updateUniversityData("school_size", e.target.value);
-                      setErrors((prev) => ({
-                        ...prev,
-                        school_size: undefined,
-                      }));
-                    }}
-                    placeholder="Enter school size"
-                    type="text"
-                  />
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-red-500">
-                      {errors.school_size || ""}
-                    </span>
-                    <div>
-                      <SourcesPopover
-                        field="school_size"
-                        sources={boundGetSources("school_size")}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="grid w-full gap-2">
-                  <Label className="text-xs" htmlFor="campus_setting">
-                    Campus Setting
-                  </Label>
-                  <Select
-                    value={String(university.campus_setting || "")}
-                    onValueChange={(value) =>
-                      updateUniversityData("campus_setting", value)
-                    }
-                  >
-                    <SelectTrigger className="text-xs h-8" id="campus_setting">
-                      <SelectValue placeholder="Select campus setting" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Urban">Urban</SelectItem>
-                      <SelectItem value="Suburban">Suburban</SelectItem>
-                      <SelectItem value="Rural">Rural</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <div className="flex justify-between items-center">
-                    <span className="text-xs text-red-500">
-                      {errors.campus_setting || ""}
-                    </span>
-                    <div>
-                      <SourcesPopover
-                        field="campus_setting"
-                        sources={boundGetSources("campus_setting")}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid w-full gap-2">
-                <Label className="text-xs" htmlFor="university_group">
-                  University Group
-                </Label>
-                <CreatableSelect
-                  id="university_group"
-                  instanceId="university_group"
-                  isClearable
-                  isDisabled={isCreatingGroup} // Control this flag to disable while creating a new group
-                  placeholder={
-                    isCreatingGroup
-                      ? "Creating new group..."
-                      : "Select or create a university group..."
-                  }
-                  options={groupOptions}
-                  onChange={(newValue: any) => {
-                    // Handle the selected group
-                    const selectedGroup = newValue ? newValue.name : null; // Pass only the 'value' (the ID)
-                    updateUniversityData("university_group", selectedGroup); // Pass the selected group ID
-                  }}
-                  onCreateOption={handleCreateGroup} // Function to handle new group creation
-                  value={
-                    groupOptions.find(
-                      (o) => o.name === university.university_group
-                    ) || null
-                  }
-                  unstyled
-                  classNames={{
-                    control: ({ isFocused }) =>
-                      cn(
-                        "flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs transition-colors",
-                        "placeholder:text-muted-foreground focus-visible:outline-hidden",
-                        "disabled:cursor-not-allowed disabled:opacity-50",
-                        isFocused && "ring-1 ring-ring",
-                        errors.university_group &&
-                          "border-destructive ring-destructive"
-                      ),
-                    placeholder: () => "text-muted-foreground",
-                    input: () => "text-sm",
-                    menu: () =>
-                      "mt-2 rounded-md border bg-popover text-popover-foreground shadow-md py-1",
-                    menuList: () => "text-sm",
-                    option: ({ isFocused, isSelected }) =>
-                      cn(
-                        "relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 outline-hidden transition-colors",
-                        isSelected && "bg-primary text-primary-foreground",
-                        isFocused &&
-                          !isSelected &&
-                          "bg-accent text-accent-foreground",
-                        !isFocused &&
-                          !isSelected &&
-                          "text-popover-foreground hover:bg-accent hover:text-accent-foreground"
-                      ),
-                    singleValue: () => "text-foreground",
-                    valueContainer: () => "gap-1 flex flex-wrap items-center",
-                    clearIndicator: () =>
-                      "p-1 text-muted-foreground hover:text-foreground",
-                    dropdownIndicator: () =>
-                      "p-1 text-muted-foreground hover:text-foreground",
-                    indicatorSeparator: () => "bg-input mx-2 my-2 w-px",
-                    noOptionsMessage: () => "text-muted-foreground p-2 text-sm",
-                    loadingIndicator: () => "text-muted-foreground",
-                    loadingMessage: () => "text-muted-foreground p-2 text-sm",
-                  }}
-                  components={{
-                    LoadingIndicator: () => (
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900"></div>
-                    ),
-                  }}
-                />
-                {errors.university_group && (
-                  <p className="text-sm text-destructive mt-1">
-                    {errors.university_group}
-                  </p>
-                )}
-              </div>
-
-              <div className="grid w-full gap-2">
-                <Label className="text-xs" htmlFor="is_rigor">
-                  Academic Rigor
-                </Label>
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="is_rigor"
-                    checked={university.is_rigor || false}
-                    onCheckedChange={(checked) => {
-                      updateUniversityData("is_rigor", checked === true);
-                    }}
-                  />
-                  <Label htmlFor="is_rigor" className="text-sm">
-                    This university belongs to a rigorous academic program
-                  </Label>
-                </div>
-                <div className="flex justify-end">
-                  <SourcesPopover
-                    field="is_rigor"
-                    sources={boundGetSources("is_rigor")}
-                  />
-                </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* <Card className="w-[27%]">
+          {/* <Card className="w-[27%]">
                 </Card> */}
 
-        <Card className="w-[50%]">
-          <CardContent className="pt-4">
-            <h3 className="text-md font-medium">Media</h3>
-            <div className="space-y-3">
-              <div className="flex items-center space-x-4">
-                <div className="flex-1">
-                  <Label className="text-xs" htmlFor="logo">
-                    Logo URL
-                  </Label>
-                  <Input
-                    id="logo"
-                    className="text-sm h-8 w-full"
-                    value={university.logo_url || ""}
-                    onChange={(e) => {
-                      updateUniversityData("logo_url", e.target.value);
-                    }}
-                    placeholder="Enter logo URL"
-                  />
-                </div>
-                <UniversityImage
-                  src={logoUrl}
-                  alt="College Logo"
-                  width={100}
-                  height={50}
-                  className="object-contain"
-                  fallbackText={university.logo_url ? "Invalid URL" : "No logo"}
-                />
-              </div>
-              <div className="flex justify-end">
-                <SourcesPopover
-                  field="Media"
-                  sources={boundGetSources("university.logo_url")}
-                />
-              </div>
-
-              <div className="grid gap-3">
-                <div className="grid gap-2">
-                  <Label className="text-xs" htmlFor="banner">
-                    Banner Image URL
-                  </Label>
-                  <Input
-                    id="banner"
-                    className="text-sm h-8"
-                    value={university.banner_image_url || ""}
-                    onChange={(e) => {
-                      updateUniversityData("banner_image_url", e.target.value);
-                    }}
-                    placeholder="Enter banner image URL"
+          <Card className="w-[50%]">
+            <CardContent className="pt-4">
+              <h3 className="text-md font-medium">Media</h3>
+              <div className="space-y-3">
+                <div className="flex items-center space-x-4">
+                  <div className="flex-1">
+                    <Label className="text-xs" htmlFor="logo">
+                      Logo URL
+                    </Label>
+                    <Input
+                      id="logo"
+                      className="text-sm h-8 w-full"
+                      value={university.logo_url || ""}
+                      onChange={(e) => {
+                        updateUniversityData("logo_url", e.target.value);
+                      }}
+                      placeholder="Enter logo URL"
+                    />
+                  </div>
+                  <UniversityImage
+                    src={logoUrl}
+                    alt="College Logo"
+                    width={100}
+                    height={50}
+                    className="object-contain"
+                    fallbackText={
+                      university.logo_url ? "Invalid URL" : "No logo"
+                    }
                   />
                 </div>
                 <div className="flex justify-end">
                   <SourcesPopover
                     field="Media"
-                    sources={boundGetSources("university.banner_image_url")}
+                    sources={boundGetSources("university.logo_url")}
                   />
                 </div>
+
+                <div className="grid gap-3">
+                  <div className="grid gap-2">
+                    <Label className="text-xs" htmlFor="banner">
+                      Banner Image URL
+                    </Label>
+                    <Input
+                      id="banner"
+                      className="text-sm h-8"
+                      value={university.banner_image_url || ""}
+                      onChange={(e) => {
+                        updateUniversityData(
+                          "banner_image_url",
+                          e.target.value
+                        );
+                      }}
+                      placeholder="Enter banner image URL"
+                    />
+                  </div>
+                  <div className="flex justify-end">
+                    <SourcesPopover
+                      field="Media"
+                      sources={boundGetSources("university.banner_image_url")}
+                    />
+                  </div>
+                </div>
+
+                {university.banner_image_url && (
+                  <UniversityImage
+                    src={bannerImageUrl}
+                    alt="College Banner"
+                    width={400}
+                    height={200}
+                    className="mt-4 w-full object-contain"
+                    fallbackText="Invalid banner image URL"
+                  />
+                )}
               </div>
 
-              {university.banner_image_url && (
-                <UniversityImage
-                  src={bannerImageUrl}
-                  alt="College Banner"
-                  width={400}
-                  height={200}
-                  className="mt-4 w-full object-contain"
-                  fallbackText="Invalid banner image URL"
-                />
-              )}
-            </div>
-
-            <div className="space-y-3 mt-6">
-              <h3 className="text-md font-medium">Tags</h3>
-              <p className="text-xs text-muted-foreground">
-                Type a tag and press{" "}
-                <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
-                  Enter
-                </kbd>{" "}
-                to add it. Press Backspace to remove the last tag.
-              </p>
-
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="public-tags">
-                  Public Search Tags
-                </Label>
-                <TagsInput
-                  defaultValue={university.public_tags ?? []}
-                  onTagsChange={(tags) => {
-                    updateUniversityData("public_tags", tags);
-                  }}
-                  placeholder="Add tags for student search..."
-                />
+              <div className="space-y-3 mt-6">
+                <h3 className="text-md font-medium">Tags</h3>
                 <p className="text-xs text-muted-foreground">
-                  These tags will be visible to students and used in search
+                  Type a tag and press{" "}
+                  <kbd className="px-1.5 py-0.5 rounded bg-muted border text-xs">
+                    Enter
+                  </kbd>{" "}
+                  to add it. Press Backspace to remove the last tag.
                 </p>
-              </div>
 
-              <div className="grid gap-2">
-                <Label className="text-xs" htmlFor="internal-tags">
-                  Internal Admin Tags
-                </Label>
-                <TagsInput
-                  defaultValue={university.internal_tags ?? []}
-                  onTagsChange={(tags) => {
-                    updateUniversityData("internal_tags", tags);
-                  }}
-                  placeholder="Add internal organization tags..."
-                />
-                <p className="text-xs text-muted-foreground">
-                  These tags are for internal organization only
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-      <div className="flex justify-start">
-        <Button
-          onClick={onSave}
-          disabled={
-            !hasChanges ||
-            isSaving ||
-            !!errors.name ||
-            !!errors.contact_email ||
-            !!errors.contact_phone
-          }
-        >
-          {isSaving ? "Saving..." : "Save & Continue"}
-        </Button>
-      </div>
-    </div>
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="public-tags">
+                    Public Search Tags
+                  </Label>
+                  <TagsInput
+                    defaultValue={university.public_tags ?? []}
+                    onTagsChange={(tags) => {
+                      updateUniversityData("public_tags", tags);
+                    }}
+                    placeholder="Add tags for student search..."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    These tags will be visible to students and used in search
+                  </p>
+                </div>
 
-    {/* Refetch Confirmation Dialog */}
-    <AlertDialog open={showRefetchDialog} onOpenChange={setShowRefetchDialog}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Refetch University Details with AI?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This will update university details, academics, and admissions information for{" "}
-            <strong>{university.name}</strong> using AI with Google Search.
-            <br />
-            <br />
-            Existing data will be updated with the latest information found online.
-            This action may overwrite current values.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isRefetching}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={handleRefetchConfirm}
-            disabled={isRefetching}
-            className="bg-blue-600 hover:bg-blue-700"
+                <div className="grid gap-2">
+                  <Label className="text-xs" htmlFor="internal-tags">
+                    Internal Admin Tags
+                  </Label>
+                  <TagsInput
+                    defaultValue={university.internal_tags ?? []}
+                    onTagsChange={(tags) => {
+                      updateUniversityData("internal_tags", tags);
+                    }}
+                    placeholder="Add internal organization tags..."
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    These tags are for internal organization only
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="flex justify-start">
+          <Button
+            onClick={onSave}
+            disabled={
+              !hasChanges ||
+              isSaving ||
+              !!errors.name ||
+              !!errors.contact_email ||
+              !!errors.contact_phone
+            }
           >
-            {isRefetching ? "Refetching..." : "Continue"}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+            {isSaving ? "Saving..." : "Save & Continue"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Refetch Confirmation Dialog */}
+      <AlertDialog open={showRefetchDialog} onOpenChange={setShowRefetchDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Refetch University Details with AI?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This will update university details, academics, and admissions
+              information for <strong>{university.name}</strong> using AI with
+              Google Search.
+              <br />
+              <br />
+              Existing data will be updated with the latest information found
+              online. This action may overwrite current values.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isRefetching}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleRefetchConfirm}
+              disabled={isRefetching}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {isRefetching ? "Refetching..." : "Continue"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { Heading, Preview, Text } from "@react-email/components";
+import { Heading, Link, Img, Preview, Text } from "@react-email/components";
 import {
   EmailLayout,
   EmailHeader,
@@ -9,12 +9,14 @@ import {
   commonStyles,
 } from "./components";
 import { env } from "@/env";
+import { WELCOME_VIDEO_URL } from "@/constants/email-config";
 
 interface WelcomeEmailProps {
   userFirstname?: string;
 }
 
 const baseUrl = env.NEXT_PUBLIC_PORTAL_URL || "http://localhost:3000";
+
 
 export const WelcomeEmail = ({
   userFirstname = "there",
@@ -78,7 +80,29 @@ export const WelcomeEmail = ({
       <br />
       <strong>The Qoollege Team</strong>
     </Text>
+    <Text style={{ ...commonStyles.text, marginTop: "32px", marginBottom: "16px" }}>
+    Here's a quick overview of Qoollege</Text>
 
+    <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+      <Link
+        href={WELCOME_VIDEO_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        style={{ display: 'inline-block' }}
+      >
+      <Img
+        src={`${baseUrl}/welcome-email-thumbnail.png`}
+        alt="Qoollege overview video"
+        style={{
+          display: "block",
+          borderRadius: "8px",
+          maxWidth: "100%",
+          width: "100%",
+          height: "auto",
+        }}
+/>
+      </Link>
+    </div>
     <EmailFooter customText="Need help? Reply to this email and our support team will assist you." />
   </EmailLayout>
 );

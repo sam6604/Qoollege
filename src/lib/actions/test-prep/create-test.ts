@@ -242,15 +242,15 @@ export async function createTest(
     const test = newTest[0];
 
       return {
-      id: test.id,
-      created_by: test.createdBy,
-      test_type: test.testType,
-      visibility: test.visibility,
+      id: test.id ?? "",
+      created_by: test.createdBy ?? "",
+      test_type: test.testType ?? "SAT",
+      visibility: test.visibility ?? "PRIVATE",
       subjects: validatedSubjects,
       number_of_questions: questionsPerSubject,
-      total_duration: test.totalDuration || 0,
-      created_at: test.createdAt,
-      updated_at: test.updatedAt,
+      total_duration: test.totalDuration ?? 0,
+      created_at: test.createdAt ?? "",
+      updated_at: test.updatedAt ?? "",
     };
   } catch (error) {
     console.error("Error creating test:", error);

@@ -532,7 +532,7 @@ export default function Work({ userData }: WorkProps) {
                       isFormValid &&
                       (!editingId || isFormModified)
                         ? ""
-                        : "bg-muted text-muted-foreground cursor-not-allowed"
+                        : "cursor-not-allowed"
                     }
                     onClick={handleSave}
                     disabled={
