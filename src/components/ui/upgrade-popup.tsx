@@ -48,6 +48,8 @@ interface UpgradePopupProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  studentId?: string;
+  linkageType?: "GENERAL" | "COUNSELOR";
 }
 
 // Internal status to know if the dialog is locked (cannot be closed)
@@ -117,6 +119,8 @@ export function UpgradePopup({
   isOpen,
   onClose,
   onSuccess,
+  studentId,
+  linkageType,
 }: UpgradePopupProps) {
   // Router and pathname
   const router = useRouter();
@@ -194,7 +198,6 @@ export function UpgradePopup({
   const checkPaymentCompletion = useCallback(async (sessionId: string) => {
     // Prevent duplicate processing of the same session ID
     if (processedSessionIds.current.has(sessionId)) {
-      console.log(`Session ${sessionId} already processed, skipping...`);
       return;
     }
 
@@ -215,7 +218,6 @@ export function UpgradePopup({
       const data = await response.json();
 
       setIsProcessing(false);
-
       if (data.status === "complete") {
         setPaymentStatus("success");
         toast.success("Payment successful! Welcome to Premium!");
@@ -243,11 +245,10 @@ export function UpgradePopup({
   // update the session.
   useEffect(() => {
     const sessionId = searchParams.get("session_id");
-
-    if (sessionId && !processedSessionIds.current.has(sessionId)) {
+    if (sessionId) {
       checkPaymentCompletion(sessionId);
     }
-  }, [searchParams, checkPaymentCompletion]);
+  }, [searchParams.toString(), checkPaymentCompletion]);
 
   // Save grade to backend when changed
   const handleGradeChange = async (newGrade: string) => {
@@ -309,6 +310,7 @@ export function UpgradePopup({
               ? "subscription"
               : "payment",
           grade: selectedGrade,
+          studentId: studentId,
           returnPath: pathname, // Use current pathname for return
         }),
       });
@@ -974,7 +976,7 @@ export function UpgradePopup({
                       <span>Start Your Success Journey</span>
                     </div>
                   )}
-                </Button>
+                </Button> 
               </motion.div>
 
               {/* Subtle Thank You */}
