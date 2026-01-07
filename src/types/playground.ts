@@ -67,6 +67,7 @@ export interface ExtracurricularsData {
 export interface UniversityData {
   // Basic university information
   id: string;
+  slug: string;
   s_card_id?: string;
   name: string;
   version?: string;

@@ -3,20 +3,26 @@ import { notFound } from "next/navigation";
 import Loader from "@/components/ui/loader";
 import UniversityProfile from "@/components/dashboard/universities/university-profile";
 import {
-  getUniversityById,
+  getUniversityBySlug,
   type UniversityWithPricing,
 } from "@/lib/actions/university/university-service";
 import { getSavedUniversityIds } from "@/lib/actions/university/saved-universities";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 export default async function UniversityPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ slug: string }>;
 }) {
-  const { id } = await params;
+  const { slug } = await params;
+
+  // Validate slug format server-side
+  if (!isValidSlug(slug)) {
+    return notFound();
+  }
 
   // Get university using Drizzle ORM
-  const { data: university, error } = await getUniversityById(id);
+  const { data: university, error } = await getUniversityBySlug(slug);
 
   // Handle error or not found
   if (error) {
@@ -35,7 +41,7 @@ export default async function UniversityPage({
     : [];
 
   // Check if this university is saved
-  const isUniversitySaved = savedUniversityIds.includes(id);
+  const isUniversitySaved = savedUniversityIds.includes(university.id);
 
   return (
     <Suspense

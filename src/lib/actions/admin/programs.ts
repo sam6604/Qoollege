@@ -603,7 +603,11 @@ Return ONLY valid JSON in this exact format (no extra text, no markdown, no expl
     }
 
     // Revalidate paths
-    revalidatePath(`/admin/universities/${universityId}`);
+    const { getUniversitySlugById } = await import("./universities");
+    const slug = await getUniversitySlugById(universityId);
+    if (slug) {
+      revalidatePath(`/admin/universities/${slug}`);
+    }
     revalidatePath("/admin/universities");
 
     // Return success - client will handle navigation

@@ -120,7 +120,9 @@ export function RecomUniversityCard({
 
   // Handle card click
   const handleCardClick = () => {
-    router.push(`/universities/${university.university_id}`);
+    // Use slug if available (from university object or extra_data), fallback to university_id
+    const slug = (university.university as any)?.slug || (university.extra_data as any)?.slug;
+    router.push(`/universities/${slug || university.university_id}`);
   };
 
   // Generate unique ID for comparison (use university_id as primary for uniqueness)

@@ -214,7 +214,11 @@ export async function validateInvalidPrograms(
     );
 
     // Revalidate paths
-    revalidatePath(`/admin/universities/${universityId}`);
+    const { getUniversitySlugById } = await import("./universities");
+    const slug = await getUniversitySlugById(universityId);
+    if (slug) {
+      revalidatePath(`/admin/universities/${slug}`);
+    }
     revalidatePath("/admin/universities");
 
     // Return success - client will handle navigation

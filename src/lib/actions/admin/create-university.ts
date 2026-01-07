@@ -4,6 +4,7 @@ import { db } from "@/db/db";
 import { universities } from "@/db/schema";
 import { eq, sql, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { getUniversitiesWithSlugs } from "@/lib/actions/university/university-slug";
 import getUserServer, {
   getAdminUserServer,
 } from "@/utils/get-user-server";
@@ -22,6 +23,11 @@ import { refetchUniversityPrograms } from "./programs";
 import { refetchUniversityAthletics } from "./athletics";
 import { refetchUniversityExtracurriculars } from "./extracurriculars";
 import { refetchCostPerCreditPricing, refetchFlatFeePricing } from "./pricing";
+import {
+  generateSlugForUniversity,
+  generateSlugWithRetry,
+} from "@/lib/actions/university/university-slug";
+import { tryCatch } from "@/lib/try-catch";
 
 const US_STATE_CODES = [
   "AL",
@@ -422,18 +428,32 @@ async function createMinimalUniversityRecord(options: {
   const nextSCardId = (maxSCardIdResult?.maxId || 0) + 1;
   const universityId = crypto.randomUUID();
   const now = new Date().toISOString();
-
-  await db.insert(universities).values({
-    id: universityId,
-    sCardId: nextSCardId,
-    name: options.collegeName.trim(),
-    state: options.state.toUpperCase(),
-    satOptional: false,
-    isRigor: false,
-    status: "DRAFT",
-    createdBy: options.userId,
-    createdAt: now,
-  });
+  
+  // Generate slug optimistically with retry on collision
+  const slug = await generateSlugWithRetry(
+    (suffix) =>
+      generateSlugForUniversity(
+        options.collegeName.trim(),
+        options.state.toUpperCase(),
+        null, // city not available at creation time
+        suffix
+      ),
+    async (slug) => {
+      await db.insert(universities).values({
+        id: universityId,
+        slug,
+        sCardId: nextSCardId,
+        name: options.collegeName.trim(),
+        state: options.state.toUpperCase(),
+        satOptional: false,
+        isRigor: false,
+        status: "DRAFT",
+        createdBy: options.userId,
+        createdAt: now,
+      });
+      return slug;
+    }
+  );
 
   console.log(
     `Created university: ${options.collegeName} (${options.state}) with ID: ${universityId}`
@@ -492,88 +512,92 @@ async function fetchAndSummarizeUniversityData(
 export async function createUniversity(
   request: CreateUniversityRequest
 ): Promise<CreateUniversityResponse> {
-  const headersList = await headers();
-  const userData = await getAdminUserServer(headersList);
+  const result = await tryCatch(
+    (async (): Promise<CreateUniversityResponse> => {
+      const headersList = await headers();
+      const userData = await getAdminUserServer(headersList);
 
-  if (!userData) {
+      if (!userData) {
+        throw new Error("Not authorized to create universities");
+      }
+
+      const parsedInput = CreateUniversityInputSchema.safeParse(request);
+
+      if (!parsedInput.success) {
+        const firstError = parsedInput.error.errors[0];
+        throw new Error(firstError?.message ?? "Invalid input");
+      }
+
+      const { collegeName, state, overwrite } = parsedInput.data;
+      const sanitizedCollegeName = sanitizeCollegeName(collegeName);
+
+      const stateUpper = state;
+      const existingUniversities = await getExistingUniversitiesForState(
+        stateUpper
+      );
+
+      // Exact-match duplicate check
+      const normalizedInputName = sanitizedCollegeName.toLowerCase();
+      const exactMatch = existingUniversities.find(
+        (u) => u.name.toLowerCase() === normalizedInputName
+      );
+
+      if (exactMatch && !overwrite) {
+        return buildExactDuplicateResponse(exactMatch);
+      }
+
+      // AI fuzzy duplicate check
+      const duplicateCheck = await checkDuplicateWithAI(
+        sanitizedCollegeName,
+        stateUpper,
+        existingUniversities
+      );
+
+      if (
+        duplicateCheck.isDuplicate &&
+        duplicateCheck.confidence !== "low" &&
+        !overwrite
+      ) {
+        return buildAIDuplicateResponse(duplicateCheck);
+      }
+
+      const universityId = await createMinimalUniversityRecord({
+        userId: userData.id,
+        collegeName: sanitizedCollegeName,
+        state: stateUpper,
+      });
+
+      const location = stateUpper;
+      const summary = await fetchAndSummarizeUniversityData(
+        universityId,
+        sanitizedCollegeName,
+        location
+      );
+
+      revalidatePath("/admin/universities");
+      const { getUniversitySlugById } = await import("./universities");
+      const slug = await getUniversitySlugById(universityId);
+      if (slug) {
+        revalidatePath(`/admin/universities/${slug}`);
+      }
+
+      return {
+        success: true,
+        universityId,
+        universityName: sanitizedCollegeName,
+        summary,
+      };
+    })()
+  );
+
+  if (result.error) {
+    console.error("Error creating university:", result.error);
     return {
       success: false,
-      error: "Not authorized to create universities",
+      error: result.error instanceof Error ? result.error.message : "Failed to create university",
     };
   }
 
-  const parsedInput = CreateUniversityInputSchema.safeParse(request);
-
-  if (!parsedInput.success) {
-    const firstError = parsedInput.error.errors[0];
-    return {
-      success: false,
-      error: firstError?.message ?? "Invalid input",
-    };
-  }
-
-  const { collegeName, state, overwrite } = parsedInput.data;
-  const sanitizedCollegeName = sanitizeCollegeName(collegeName);
-
-  try {
-    const stateUpper = state;
-    const existingUniversities = await getExistingUniversitiesForState(
-      stateUpper
-    );
-
-    // Exact-match duplicate check
-    const normalizedInputName = sanitizedCollegeName.toLowerCase();
-    const exactMatch = existingUniversities.find(
-      (u) => u.name.toLowerCase() === normalizedInputName
-    );
-
-    if (exactMatch && !overwrite) {
-      return buildExactDuplicateResponse(exactMatch);
-    }
-
-    // AI fuzzy duplicate check
-    const duplicateCheck = await checkDuplicateWithAI(
-      sanitizedCollegeName,
-      stateUpper,
-      existingUniversities
-    );
-
-    if (
-      duplicateCheck.isDuplicate &&
-      duplicateCheck.confidence !== "low" &&
-      !overwrite
-    ) {
-      return buildAIDuplicateResponse(duplicateCheck);
-    }
-
-    const universityId = await createMinimalUniversityRecord({
-      userId: userData.id,
-      collegeName: sanitizedCollegeName,
-      state: stateUpper,
-    });
-
-    const location = stateUpper;
-    const summary = await fetchAndSummarizeUniversityData(
-      universityId,
-      sanitizedCollegeName,
-      location
-    );
-
-    revalidatePath("/admin/universities");
-    revalidatePath(`/admin/universities/${universityId}`);
-
-    return {
-      success: true,
-      universityId,
-      universityName: sanitizedCollegeName,
-      summary,
-    };
-  } catch (error) {
-    console.error("Error creating university:", error);
-    return {
-      success: false,
-      error: error instanceof Error ? error.message : "Failed to create university",
-    };
-  }
+  return result.data;
 }
 

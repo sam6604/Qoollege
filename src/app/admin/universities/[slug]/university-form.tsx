@@ -112,6 +112,7 @@ export default function UniversityForm({
   const [internalIsSaving, setInternalIsSaving] = useState(false);
   const [university, setUniversity] = useState<University>({
     id: universityData.id || "",
+    slug: universityData.slug || "",
     version: universityData.version || "0.0.1",
     s_card_id: universityData.s_card_id || 0,
     name: universityData.name || "",
