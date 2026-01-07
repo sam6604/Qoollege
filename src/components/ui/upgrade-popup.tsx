@@ -57,103 +57,50 @@ type LockState = {
   isLocked: boolean;
 };
 
-// Bundle plans data source (25% discount)
-const bundlePlans = [
-  {
-    name: "9th Grade Bundle",
-    grade: "All High School Years",
-    price: 2999,
-    originalPrice: 3999,
-    yearlyPrice: 999,
-    discount: 25,
-    monthly: (2999 / 48).toFixed(2),
-    description: "Complete college prep mastery",
-    popular: false,
-    savings: 1000,
-    duration: "4 years",
-    gradeOrder: 1,
-  },
-  {
-    name: "10th Grade Bundle",
-    grade: "Sophomore + Junior + Senior",
-    price: 2249,
-    originalPrice: 2999,
-    yearlyPrice: 999,
-    discount: 25,
-    monthly: (2249 / 36).toFixed(2),
-    description: "Comprehensive preparation journey",
-    popular: true,
-    savings: 750,
-    duration: "3 years",
-    gradeOrder: 2,
-  },
-  {
-    name: "11th Grade Bundle",
-    grade: "Junior + Senior Year",
-    price: 1499,
-    originalPrice: 1999,
-    yearlyPrice: 999,
-    discount: 25,
-    monthly: (1499 / 24).toFixed(2),
-    description: "Perfect for college application years",
-    popular: true,
-    savings: 500,
-    duration: "2 years",
-    gradeOrder: 3,
-  },
-];
-
-// Pricing helper functions
-const getBundlePrice = (grade: string): number => {
-  const bundleMap: Record<string, number> = {
-    "9": BUNDLES.GRADE_9.price,
-    "10": BUNDLES.GRADE_10.price,
-    "11": BUNDLES.GRADE_11.price,
-    "12": BUNDLES.GRADE_12.price,
+// Pricing helper functions - using BUNDLES config as single source of truth
+const getBundleData = (grade: string) => {
+  const bundleMap = {
+    "9": BUNDLES.GRADE_9,
+    "10": BUNDLES.GRADE_10,
+    "11": BUNDLES.GRADE_11,
+    "12": BUNDLES.GRADE_12,
   };
-  return bundleMap[grade] || 999;
+  return bundleMap[grade as keyof typeof bundleMap] || BUNDLES.GRADE_12;
+};
+
+const getBundlePrice = (grade: string): number => {
+  return getBundleData(grade).price;
 };
 
 const getBundleDiscount = (grade: string): number => {
-  const plan = bundlePlans.find((p) => p.gradeOrder === parseInt(grade) - 8);
-  return plan?.discount || 0;
+  return getBundleData(grade).discount;
 };
 
 const getOriginalPrice = (grade: string): number => {
-  const bundleMap: Record<string, number> = {
-    "9": BUNDLES.GRADE_9.originalPrice,
-    "10": BUNDLES.GRADE_10.originalPrice,
-    "11": BUNDLES.GRADE_11.originalPrice,
-    "12": BUNDLES.GRADE_12.originalPrice,
-  };
-  return bundleMap[grade] || 999;
+  return getBundleData(grade).originalPrice;
 };
 
 const getBundleId = (grade: string): string => {
-  const bundleIdMap: Record<string, string> = {
-    "9": BUNDLES.GRADE_9.id,
-    "10": BUNDLES.GRADE_10.id,
-    "11": BUNDLES.GRADE_11.id,
-    "12": BUNDLES.GRADE_12.id,
-  };
-  return bundleIdMap[grade] || "";
+  return getBundleData(grade).id;
 };
 
 const getSavingsAmount = (grade: string): number => {
-  const plan = bundlePlans.find((p) => p.gradeOrder === parseInt(grade) - 8);
-  return plan?.savings || 0;
+  return getBundleData(grade).savings;
+};
+
+const getMonthlyEquivalent = (grade: string): string => {
+  const plan = getBundleData(grade);
+  return (plan.price / plan.durationMonths).toFixed(2);
+};
+
+const getSubscriptionMonthly = (): string => {
+  return (PLANS.YEARLY.price / 12).toFixed(2);
 };
 
 // Helper function to calculate monthly payment with financing
 const getMonthlyPayment = (totalPrice: number, months: number = 36): number => {
   return Math.round((totalPrice / months) * 100) / 100;
 };
-
-// New monthly pricing constants
-const MONTHLY_PRICES = {
-  BUNDLE: 67,
-  SUBSCRIPTION: 83,
-} as const;
 
 export function UpgradePopup({
   isOpen,
@@ -327,9 +274,7 @@ export function UpgradePopup({
       !skipNudge &&
       selectedGrade !== "12"
     ) {
-      const plan = bundlePlans.find(
-        (p) => p.gradeOrder === parseInt(selectedGrade) - 8
-      );
+      const plan = getBundleData(selectedGrade);
       if (plan && plan.savings > 0) {
         setShowNudgePopup(true);
         return;
@@ -570,7 +515,7 @@ export function UpgradePopup({
                   <div className="mb-1">
                     <div className="text-2xl font-bold text-primary flex items-baseline justify-end gap-1">
                       <span className="text-lg">$</span>
-                      <span>{MONTHLY_PRICES.BUNDLE}</span>
+                      <span>{getMonthlyEquivalent(selectedGrade)}</span>
                       <span className="text-sm font-medium text-muted-foreground">
                         /mo
                       </span>
@@ -635,7 +580,7 @@ export function UpgradePopup({
                     <div className="mb-1">
                       <div className="text-2xl font-bold text-primary flex items-baseline justify-end gap-1">
                         <span className="text-lg">$</span>
-                        <span>{MONTHLY_PRICES.SUBSCRIPTION}</span>
+                        <span>{getSubscriptionMonthly()}</span>
                         <span className="text-sm font-medium text-muted-foreground">
                           /mo
                         </span>
@@ -709,7 +654,7 @@ export function UpgradePopup({
                     Processing...
                   </div>
                 ) : (
-                  `Start at $${paymentOption === "bundle" ? MONTHLY_PRICES.BUNDLE : MONTHLY_PRICES.SUBSCRIPTION}/mo`
+                  `Start at $${paymentOption === "bundle" ? getMonthlyEquivalent(selectedGrade) : getSubscriptionMonthly()}/mo`
                 )}
               </Button>
               <Button
@@ -789,8 +734,8 @@ export function UpgradePopup({
             Grade {selectedGrade}{" "}
             {paymentOption === "bundle" ? "Bundle" : "Subscription"} - $
             {paymentOption === "bundle"
-              ? MONTHLY_PRICES.BUNDLE
-              : MONTHLY_PRICES.SUBSCRIPTION}
+              ? getMonthlyEquivalent(selectedGrade)
+              : getSubscriptionMonthly()}
             /mo
           </p>
         </div>
@@ -1121,9 +1066,7 @@ export function UpgradePopup({
 
   // Nudge Popup Component
   const renderNudgePopup = () => {
-    const plan = bundlePlans.find(
-      (p) => p.gradeOrder === parseInt(selectedGrade) - 8
-    );
+    const plan = getBundleData(selectedGrade);
     if (!plan) return null;
 
     return (
@@ -1190,7 +1133,7 @@ export function UpgradePopup({
                 <div className="flex items-center gap-2 text-sm text-primary font-medium">
                   <Check className="h-4 w-4" />
                   <span>
-                    {plan.grade} • {plan.duration} access
+                    {plan.gradeLabel} • {plan.duration} access
                   </span>
                 </div>
               </div>
