@@ -57,6 +57,52 @@ type LockState = {
   isLocked: boolean;
 };
 
+// Bundle plans data source (25% discount)
+const bundlePlans = [
+  {
+    name: "9th Grade Bundle",
+    grade: "All High School Years",
+    price: 2999,
+    originalPrice: 3999,
+    yearlyPrice: 999,
+    discount: 25,
+    monthly: (2999 / 48).toFixed(2),
+    description: "Complete college prep mastery",
+    popular: false,
+    savings: 1000,
+    duration: "4 years",
+    gradeOrder: 1,
+  },
+  {
+    name: "10th Grade Bundle",
+    grade: "Sophomore + Junior + Senior",
+    price: 2249,
+    originalPrice: 2999,
+    yearlyPrice: 999,
+    discount: 25,
+    monthly: (2249 / 36).toFixed(2),
+    description: "Comprehensive preparation journey",
+    popular: true,
+    savings: 750,
+    duration: "3 years",
+    gradeOrder: 2,
+  },
+  {
+    name: "11th Grade Bundle",
+    grade: "Junior + Senior Year",
+    price: 1499,
+    originalPrice: 1999,
+    yearlyPrice: 999,
+    discount: 25,
+    monthly: (1499 / 24).toFixed(2),
+    description: "Perfect for college application years",
+    popular: true,
+    savings: 500,
+    duration: "2 years",
+    gradeOrder: 3,
+  },
+];
+
 // Pricing helper functions
 const getBundlePrice = (grade: string): number => {
   const bundleMap: Record<string, number> = {
@@ -69,13 +115,8 @@ const getBundlePrice = (grade: string): number => {
 };
 
 const getBundleDiscount = (grade: string): number => {
-  const discountMap: Record<string, number> = {
-    "9": 20,
-    "10": 20,
-    "11": 20,
-    "12": 0,
-  };
-  return discountMap[grade] || 0;
+  const plan = bundlePlans.find((p) => p.gradeOrder === parseInt(grade) - 8);
+  return plan?.discount || 0;
 };
 
 const getOriginalPrice = (grade: string): number => {
@@ -99,9 +140,8 @@ const getBundleId = (grade: string): string => {
 };
 
 const getSavingsAmount = (grade: string): number => {
-  const originalPrice = getOriginalPrice(grade);
-  const bundlePrice = getBundlePrice(grade);
-  return originalPrice - bundlePrice;
+  const plan = bundlePlans.find((p) => p.gradeOrder === parseInt(grade) - 8);
+  return plan?.savings || 0;
 };
 
 // Helper function to calculate monthly payment with financing
@@ -161,6 +201,7 @@ export function UpgradePopup({
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [showConfetti, setShowConfetti] = useState(false);
   const [isRevalidating, setIsRevalidating] = useState(false);
+  const [showNudgePopup, setShowNudgePopup] = useState(false);
 
   // Confetti lifecycle when payment succeeds
   useEffect(() => {
@@ -275,9 +316,26 @@ export function UpgradePopup({
   };
 
   const handlePayment = async (
-    selectedPaymentOption?: "subscription" | "bundle"
+    selectedPaymentOption?: "subscription" | "bundle",
+    skipNudge?: boolean
   ) => {
     const currentPaymentOption = selectedPaymentOption || paymentOption;
+
+    // Show nudge popup if selecting subscription for grades 9-11 and not already shown
+    if (
+      currentPaymentOption === "subscription" &&
+      !skipNudge &&
+      selectedGrade !== "12"
+    ) {
+      const plan = bundlePlans.find(
+        (p) => p.gradeOrder === parseInt(selectedGrade) - 8
+      );
+      if (plan && plan.savings > 0) {
+        setShowNudgePopup(true);
+        return;
+      }
+    }
+
     setPaymentOption(currentPaymentOption);
     setIsProcessing(true);
     // Lock the dialog for the rest of the flow until success + proceed
@@ -299,12 +357,12 @@ export function UpgradePopup({
           // Email will be fetched from the session on the server side
           // Pass PromoteKit referral if available (parity with onboarding finalize)
           promotekitReferral:
-          // checks if promotekit is loaded and if it is, uses the referral code
-          // if present sends to embedded-checkout route.ts
+            // checks if promotekit is loaded and if it is, uses the referral code
+            // if present sends to embedded-checkout route.ts
             typeof window !== "undefined" && (window as any).promotekit_referral
               ? (window as any).promotekit_referral
               : undefined,
-              // : "TestPromotekitReferral",
+          // : "TestPromotekitReferral",
           paymentMode:
             currentPaymentOption === "subscription"
               ? "subscription"
@@ -343,6 +401,7 @@ export function UpgradePopup({
     setPaymentStatus("idle");
     setPaymentError(null);
     setClientSecret(null);
+    setLockState({ isLocked: false });
     setDialogOpen(false);
     onClose();
   };
@@ -976,7 +1035,7 @@ export function UpgradePopup({
                       <span>Start Your Success Journey</span>
                     </div>
                   )}
-                </Button> 
+                </Button>
               </motion.div>
 
               {/* Subtle Thank You */}
@@ -1060,51 +1119,182 @@ export function UpgradePopup({
     </motion.div>
   );
 
-  return (
-    <Dialog
-      open={dialogOpen}
-      onOpenChange={(open) => {
-        // Ignore attempts to close during processing or success states
-        if (
-          !open &&
-          (paymentStatus === "processing" || paymentStatus === "success")
-        )
-          return;
-        if (!open) handleClose();
-        else setDialogOpen(true);
-      }}
-    >
-      <DialogContent
-        className={`sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate ${
-          currentView === "payment" && paymentStatus === "idle" && clientSecret
-            ? "[&_[data-radix-dialog-close]]:hidden"
-            : ""
-        }`}
-        // Prevent outside click / esc key when locked during processing or success
-        onInteractOutside={(e) =>
-          (paymentStatus === "processing" || paymentStatus === "success") &&
-          e.preventDefault()
-        }
-        onEscapeKeyDown={(e) =>
-          (paymentStatus === "processing" || paymentStatus === "success") &&
-          e.preventDefault()
-        }
-      >
-        <DialogTitle className="sr-only">
-          {currentView === "pricing"
-            ? "Upgrade to Premium"
-            : "Complete Payment"}
-        </DialogTitle>
-        <div className="flex max-h-[90vh] flex-col">
-          <div className="flex-1 overflow-y-auto p-6">
-            <AnimatePresence mode="wait">
-              {currentView === "pricing"
-                ? renderPricingView()
-                : renderPaymentView()}
-            </AnimatePresence>
+  // Nudge Popup Component
+  const renderNudgePopup = () => {
+    const plan = bundlePlans.find(
+      (p) => p.gradeOrder === parseInt(selectedGrade) - 8
+    );
+    if (!plan) return null;
+
+    return (
+      <Dialog open={showNudgePopup} onOpenChange={setShowNudgePopup}>
+        <DialogContent className="sm:max-w-[480px] p-0 overflow-hidden rounded-2xl">
+          <DialogTitle className="sr-only">Bundle Savings Offer</DialogTitle>
+          <div className="p-6">
+            {/* Header */}
+            <div className="text-center mb-6">
+              <div className="mx-auto w-16 h-16 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center mb-4">
+                <AlertCircle className="h-8 w-8 text-white" />
+              </div>
+              <h3 className="text-2xl font-bold text-foreground mb-2">
+                Wait! You're Missing Out
+              </h3>
+              <p className="text-muted-foreground">
+                Save big with our bundle plan
+              </p>
+            </div>
+
+            {/* Savings Comparison */}
+            <div className="space-y-4 mb-6">
+              {/* Single Plan */}
+              <div className="p-4 bg-muted/50 rounded-xl border border-border">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-muted-foreground">
+                    Single Year Plan
+                  </span>
+                  <Badge variant="outline" className="text-xs">
+                    Current Selection
+                  </Badge>
+                </div>
+                <div className="text-2xl font-bold text-foreground">
+                  ${PLANS.YEARLY.price}
+                  <span className="text-sm font-normal text-muted-foreground ml-1">
+                    /year
+                  </span>
+                </div>
+              </div>
+
+              {/* Bundle Plan */}
+              <div className="p-4 bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl border-2 border-primary/30 relative overflow-hidden">
+                <div className="absolute top-2 right-2">
+                  <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0 font-bold">
+                    SAVE ${plan.savings}
+                  </Badge>
+                </div>
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-primary">
+                    {plan.name}
+                  </span>
+                </div>
+                <div className="mb-3">
+                  <div className="text-2xl font-bold text-foreground">
+                    ${plan.price}
+                    <span className="text-sm font-normal text-muted-foreground ml-1">
+                      one-time
+                    </span>
+                  </div>
+                  <div className="text-xs text-muted-foreground line-through">
+                    Original: ${plan.originalPrice}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-sm text-primary font-medium">
+                  <Check className="h-4 w-4" />
+                  <span>
+                    {plan.grade} • {plan.duration} access
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Savings Highlight */}
+            <div className="p-4 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-950/20 dark:to-emerald-950/20 rounded-xl border border-green-200 dark:border-green-800 mb-6">
+              <div className="flex items-center gap-3">
+                <div className="flex-shrink-0 w-10 h-10 bg-green-500 rounded-full flex items-center justify-center">
+                  <TrendingUp className="h-5 w-5 text-white" />
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-green-900 dark:text-green-100">
+                    You'll save ${plan.savings} with the bundle!
+                  </p>
+                  <p className="text-xs text-green-700 dark:text-green-300">
+                    That's {plan.discount}% off for {plan.duration} of premium
+                    access
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="space-y-3">
+              <Button
+                onClick={() => {
+                  setShowNudgePopup(false);
+                  setPaymentOption("bundle");
+                  handlePayment("bundle", true);
+                }}
+                className="w-full bg-gradient-to-r from-primary to-primary/90 hover:from-primary/90 hover:to-primary text-primary-foreground font-bold py-3 shadow-lg hover:shadow-xl transition-all"
+              >
+                Switch to Bundle & Save ${plan.savings}
+              </Button>
+              <Button
+                onClick={() => {
+                  setShowNudgePopup(false);
+                  handlePayment("subscription", true);
+                }}
+                variant="outline"
+                className="w-full"
+              >
+                Continue with Single Year
+              </Button>
+            </div>
           </div>
-        </div>
-      </DialogContent>
-    </Dialog>
+        </DialogContent>
+      </Dialog>
+    );
+  };
+
+  return (
+    <>
+      <Dialog
+        open={dialogOpen}
+        onOpenChange={(open) => {
+          // Ignore attempts to close during processing or success states
+          if (
+            !open &&
+            (paymentStatus === "processing" || paymentStatus === "success")
+          )
+            return;
+          if (!open) handleClose();
+          else setDialogOpen(true);
+        }}
+      >
+        <DialogContent
+          className={`sm:max-w-[640px] p-0 overflow-hidden rounded-xl max-h-[90vh] isolate ${
+            currentView === "payment" &&
+            paymentStatus === "idle" &&
+            clientSecret
+              ? "[&_[data-radix-dialog-close]]:hidden"
+              : ""
+          }`}
+          // Prevent outside click / esc key when locked during processing or success
+          onInteractOutside={(e) =>
+            (paymentStatus === "processing" || paymentStatus === "success") &&
+            e.preventDefault()
+          }
+          onEscapeKeyDown={(e) =>
+            (paymentStatus === "processing" || paymentStatus === "success") &&
+            e.preventDefault()
+          }
+        >
+          <DialogTitle className="sr-only">
+            {currentView === "pricing"
+              ? "Upgrade to Premium"
+              : "Complete Payment"}
+          </DialogTitle>
+          <div className="flex max-h-[90vh] flex-col">
+            <div className="flex-1 overflow-y-auto p-6">
+              <AnimatePresence mode="wait">
+                {currentView === "pricing"
+                  ? renderPricingView()
+                  : renderPaymentView()}
+              </AnimatePresence>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Nudge Popup */}
+      {renderNudgePopup()}
+    </>
   );
 }
