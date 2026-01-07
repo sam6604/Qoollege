@@ -57,7 +57,7 @@ type LockState = {
   isLocked: boolean;
 };
 
-// Pricing helper functions - using BUNDLES config as single source of truth
+// Pricing helper functions
 const getBundleData = (grade: string) => {
   const bundleMap = {
     "9": BUNDLES.GRADE_9,
