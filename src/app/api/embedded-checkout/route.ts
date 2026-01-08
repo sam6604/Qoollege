@@ -222,10 +222,10 @@ export async function POST(request: Request) {
         },
       ],
       // if promotekit referral is present, adds the discount to the checkout session
-      discounts: sanitizedPromotekitReferral
+      discounts: sanitizedPromotekitReferral && !env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.includes("test")
         ? [
             {
-              coupon: env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.includes("test") ? "m9AOai02" : "MzcsN00q"
+              coupon: "MzcsN00q"
             },
           ]
         : undefined,
