@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getLinkageBetweenUsers } from "@/lib/actions/user/get-user-linkage";
 import { isUUID } from "@/lib/utils/data-sanitization";
 import { z } from "zod";
+import { env } from "@/env";
 
 // Validation schema for checkout request
 const checkoutRequestSchema = z.object({
@@ -224,10 +225,7 @@ export async function POST(request: Request) {
       discounts: sanitizedPromotekitReferral
         ? [
             {
-              // prod
-              coupon: "MzcsN00q",
-              // test
-              // coupon: "m9AOai02",
+              coupon: env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY.includes("test") ? "m9AOai02" : "MzcsN00q"
             },
           ]
         : undefined,
