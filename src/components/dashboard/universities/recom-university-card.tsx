@@ -9,11 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ExpandableInsightsModal } from "@/components/ui/expandable-insights-modal";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   MapPin,
   ExternalLink,
@@ -27,8 +23,6 @@ import {
   Target,
   Info,
   Sparkles,
-  ChevronUp,
-  ChevronDown,
 } from "lucide-react";
 import type { RecommendedUniversityResponse } from "@/types/recommendation";
 import toast from "react-hot-toast";
@@ -49,9 +43,6 @@ export function RecomUniversityCard({
   const router = useRouter();
 
   const [isInsightsOpen, setIsInsightsOpen] = useState(false);
-  const [isAthleticsExpanded, setIsAthleticsExpanded] = useState(false);
-  const [isExtracurricularsExpanded, setIsExtracurricularsExpanded] =
-    useState(false);
 
   // Safe access helper function with improved error handling
   const safeGet = <T,>(accessor: () => T, fallback: T): T => {
@@ -121,7 +112,9 @@ export function RecomUniversityCard({
   // Handle card click
   const handleCardClick = () => {
     // Use slug if available (from university object or extra_data), fallback to university_id
-    const slug = (university.university as any)?.slug || (university.extra_data as any)?.slug;
+    const slug =
+      (university.university as any)?.slug ||
+      (university.extra_data as any)?.slug;
     router.push(`/universities/${slug || university.university_id}`);
   };
 
@@ -146,7 +139,7 @@ export function RecomUniversityCard({
 
   // V2 Lite: Get classification
   const classification = university.classification || "";
-  
+
   // V2 Lite: Get classification styling using shadcn tokens
   const getClassificationStyles = (classification: string) => {
     switch (classification) {
@@ -180,25 +173,32 @@ export function RecomUniversityCard({
         };
     }
   };
-  
+
   const classificationStyles = getClassificationStyles(classification);
 
   // Check if enrichment data is available (V2 Lite + Legacy)
-  const hasPersonalizedReasons = safeGetArray(() => university.extra_data.personalized_reasons).length > 0;
-  const hasImprovementSuggestions = safeGet(() => university.extra_data.improvement_suggestions, "").length > 0;
-  const hasCompetitiveContext = safeGet(() => university.extra_data.competitive_context, "").length > 0;
-  const hasFitHighlights = safeGetArray(() => university.extra_data.fit_highlights).length > 0;
-  
+  const hasPersonalizedReasons =
+    safeGetArray(() => university.extra_data.personalized_reasons).length > 0;
+  const hasImprovementSuggestions =
+    safeGet(() => university.extra_data.improvement_suggestions, "").length > 0;
+  const hasCompetitiveContext =
+    safeGet(() => university.extra_data.competitive_context, "").length > 0;
+  const hasFitHighlights =
+    safeGetArray(() => university.extra_data.fit_highlights).length > 0;
+
   // Legacy fields (for backward compatibility)
   const hasReason = safeGetArray(() => university.extra_data.reason).length > 0;
-  const hasSuggestions = safeGetArray(() => university.extra_data.suggest).length > 0;
-  
-  const hasAthletics = safeGetArray(() => university.extra_data.athletics).length > 0;
-  const hasExtracurriculars = safeGetArray(() => university.extra_data.extracurriculars).length > 0;
+  const hasSuggestions =
+    safeGetArray(() => university.extra_data.suggest).length > 0;
+
+  const hasAthletics =
+    safeGetArray(() => university.extra_data.athletics).length > 0;
+  const hasExtracurriculars =
+    safeGetArray(() => university.extra_data.extracurriculars).length > 0;
 
   // Determine if we should show enrichment loading indicators
   const showEnrichmentIndicators =
-    isEnrichmentPending && (!hasPersonalizedReasons && !hasReason);
+    isEnrichmentPending && !hasPersonalizedReasons && !hasReason;
 
   return (
     <Card
@@ -224,7 +224,9 @@ export function RecomUniversityCard({
                 </h3>
                 {/* V2 Lite: Classification Badge - More prominent */}
                 {classification && (
-                  <Badge className={`text-xs font-semibold px-2 py-0.5 shrink-0 ${classificationStyles.badge}`}>
+                  <Badge
+                    className={`text-xs font-semibold px-2 py-0.5 shrink-0 ${classificationStyles.badge}`}
+                  >
                     {classification}
                   </Badge>
                 )}
@@ -235,7 +237,9 @@ export function RecomUniversityCard({
                 {university.extra_data.campus_setting && (
                   <>
                     <span className="text-muted-foreground/50">•</span>
-                    <span className="capitalize">{university.extra_data.campus_setting}</span>
+                    <span className="capitalize">
+                      {university.extra_data.campus_setting}
+                    </span>
                   </>
                 )}
               </div>
@@ -255,10 +259,10 @@ export function RecomUniversityCard({
               <div className="flex items-center gap-1">
                 <span
                   className={`text-base font-bold ${
-                    acceptanceRate >= 0.5 
-                      ? "text-emerald-600 dark:text-emerald-400" 
-                      : acceptanceRate >= 0.3 
-                        ? "text-amber-600 dark:text-amber-400" 
+                    acceptanceRate >= 0.5
+                      ? "text-emerald-600 dark:text-emerald-400"
+                      : acceptanceRate >= 0.3
+                        ? "text-amber-600 dark:text-amber-400"
                         : "text-red-600 dark:text-red-400"
                   }`}
                 >
@@ -279,10 +283,8 @@ export function RecomUniversityCard({
               </div>
               <div className="flex items-center gap-1">
                 <span className="text-base font-bold text-foreground">
-                  {safeGet(
-                    () => university.university.academics.cgpa_min,
-                    0
-                  ) || "Open"}
+                  {safeGet(() => university.university.academics.cgpa_min, 0) ||
+                    "Open"}
                 </span>
                 {university.extra_data.gpa_requirement_met ? (
                   <CheckCircle className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -314,7 +316,9 @@ export function RecomUniversityCard({
           <div className="space-y-2">
             <div className="flex items-center gap-1.5">
               <Target className="h-3.5 w-3.5 text-muted-foreground" />
-              <span className="text-xs font-semibold text-foreground uppercase tracking-wide">Profile Matches</span>
+              <span className="text-xs font-semibold text-foreground uppercase tracking-wide">
+                Profile Matches
+              </span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -396,7 +400,13 @@ export function RecomUniversityCard({
           </div>
 
           {/* Why We Recommend Button */}
-          {(hasPersonalizedReasons || hasReason || hasImprovementSuggestions || hasSuggestions || hasCompetitiveContext || hasFitHighlights || showEnrichmentIndicators) && (
+          {(hasPersonalizedReasons ||
+            hasReason ||
+            hasImprovementSuggestions ||
+            hasSuggestions ||
+            hasCompetitiveContext ||
+            hasFitHighlights ||
+            showEnrichmentIndicators) && (
             <Button
               onClick={() => setIsInsightsOpen(true)}
               variant="outline"
@@ -413,180 +423,214 @@ export function RecomUniversityCard({
           isOpen={isInsightsOpen}
           onClose={() => setIsInsightsOpen(false)}
         >
-          <div className="space-y-4">
-            {/* V2 Lite: Personalized Reasons (with legacy fallback) */}
-            {hasPersonalizedReasons || hasReason ? (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <h4 className="font-semibold text-sm text-foreground">
-                    Why This Matches You
-                  </h4>
-                </div>
-                <div className="bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3">
-                  <ul className="space-y-2">
-                    {(hasPersonalizedReasons 
-                      ? safeGetArray(() => university.extra_data.personalized_reasons)
-                      : safeGetArray(() => university.extra_data.reason)
-                    ).map((reason, index) => (
-                      <li
-                        key={index}
-                        className="text-sm text-foreground flex gap-2"
-                      >
-                        <span className="text-emerald-600 dark:text-emerald-400 shrink-0">•</span>
-                        <span>{reason}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ) : showEnrichmentIndicators ? (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <h4 className="font-semibold text-sm text-foreground">
-                    Why This Matches You
-                  </h4>
-                  <div className="flex items-center gap-1 ml-auto">
-                    <div className="animate-spin rounded-full h-3 w-3 border-2 border-primary border-t-transparent"></div>
-                    <span className="text-xs text-primary font-medium">
-                      Analyzing...
-                    </span>
-                  </div>
-                </div>
-                <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-                  <p className="text-sm text-blue-700 dark:text-blue-400">
-                    ⚡ Analyzing your profile fit with this college...
-                  </p>
-                </div>
-              </div>
-            ) : null}
+          <Tabs defaultValue="overview" className="w-full">
+            <TabsList
+              className="grid w-full mb-4"
+              style={{
+                gridTemplateColumns: `repeat(${1 + (hasAthletics ? 1 : 0) + (hasExtracurriculars ? 1 : 0)}, 1fr)`,
+              }}
+            >
+              <TabsTrigger value="overview" className="text-xs">
+                <Award className="h-3.5 w-3.5 mr-1.5" />
+                Overview
+              </TabsTrigger>
+              {hasAthletics && (
+                <TabsTrigger value="athletics" className="text-xs">
+                  <Bookmark className="h-3.5 w-3.5 mr-1.5" />
+                  Athletics
+                  <Badge
+                    variant="secondary"
+                    className="text-[10px] h-4 px-1.5 ml-1.5"
+                  >
+                    {safeGetArray(() => university.extra_data.athletics).length}
+                  </Badge>
+                </TabsTrigger>
+              )}
+              {hasExtracurriculars && (
+                <TabsTrigger value="extracurriculars" className="text-xs">
+                  <BookOpen className="h-3.5 w-3.5 mr-1.5" />
+                  Extracurriculars
+                  <Badge
+                    variant="secondary"
+                    className="text-[10px] h-4 px-1.5 ml-1.5"
+                  >
+                    {
+                      safeGetArray(() => university.extra_data.extracurriculars)
+                        .length
+                    }
+                  </Badge>
+                </TabsTrigger>
+              )}
+            </TabsList>
 
-            {/* V2 Lite: Competitive Context */}
-            {hasCompetitiveContext && (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                  <h4 className="font-semibold text-sm text-foreground">
-                    Competitive Context
-                  </h4>
-                </div>
-                <div className="bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
-                  <p className="text-sm text-foreground leading-relaxed">
-                    {university.extra_data.competitive_context}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            {/* V2 Lite: Improvement Suggestions (with legacy fallback) */}
-            {hasImprovementSuggestions || hasSuggestions ? (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <h4 className="font-semibold text-sm text-foreground">
-                    Strengthen Your Application
-                  </h4>
-                </div>
-                {hasImprovementSuggestions ? (
-                  <div className="bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
-                    <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
-                      {university.extra_data.improvement_suggestions}
-                    </p>
+            <TabsContent value="overview" className="space-y-4 mt-0">
+              {/* V2 Lite: Personalized Reasons (with legacy fallback) */}
+              {hasPersonalizedReasons || hasReason ? (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Why This Matches You
+                    </h4>
                   </div>
-                ) : (
-                  <div className="bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                  <div className="bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3">
                     <ul className="space-y-2">
-                      {safeGetArray(() => university.extra_data.suggest).map(
-                        (suggestion, index) => (
-                          <li
-                            key={index}
-                            className="text-sm text-foreground flex gap-2"
-                          >
-                            <span className="text-amber-600 dark:text-amber-400 shrink-0">•</span>
-                            <span>{suggestion}</span>
-                          </li>
-                        )
-                      )}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            ) : showEnrichmentIndicators ? (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  <h4 className="font-semibold text-sm text-foreground">
-                    Strengthen Your Application
-                  </h4>
-                  <div className="flex items-center gap-1 ml-auto">
-                    <div className="animate-spin rounded-full h-3 w-3 border-2 border-primary border-t-transparent"></div>
-                    <span className="text-xs text-primary font-medium">
-                      Analyzing...
-                    </span>
-                  </div>
-                </div>
-                <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
-                  <p className="text-sm text-amber-700 dark:text-amber-400">
-                    💡 Crafting personalized improvement strategies...
-                  </p>
-                </div>
-              </div>
-            ) : null}
-
-            {/* V2 Lite: Fit Highlights */}
-            {hasFitHighlights && (
-              <div>
-                <div className="flex items-center gap-1.5 mb-2">
-                  <Target className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                  <h4 className="font-semibold text-sm text-foreground">
-                    Fit Highlights
-                  </h4>
-                </div>
-                <div className="bg-purple-50/50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-lg p-3">
-                  <ul className="space-y-2">
-                    {safeGetArray(() => university.extra_data.fit_highlights).map(
-                      (highlight, index) => (
+                      {(hasPersonalizedReasons
+                        ? safeGetArray(
+                            () => university.extra_data.personalized_reasons
+                          )
+                        : safeGetArray(() => university.extra_data.reason)
+                      ).map((reason, index) => (
                         <li
                           key={index}
                           className="text-sm text-foreground flex gap-2"
                         >
-                          <span className="text-purple-600 dark:text-purple-400 shrink-0">•</span>
+                          <span className="text-emerald-600 dark:text-emerald-400 shrink-0">
+                            •
+                          </span>
+                          <span>{reason}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : showEnrichmentIndicators ? (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Award className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Why This Matches You
+                    </h4>
+                    <div className="flex items-center gap-1 ml-auto">
+                      <div className="animate-spin rounded-full h-3 w-3 border-2 border-primary border-t-transparent"></div>
+                      <span className="text-xs text-primary font-medium">
+                        Analyzing...
+                      </span>
+                    </div>
+                  </div>
+                  <div className="bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                    <p className="text-sm text-blue-700 dark:text-blue-400">
+                      ⚡ Analyzing your profile fit with this college...
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* V2 Lite: Competitive Context */}
+              {hasCompetitiveContext && (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Info className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Competitive Context
+                    </h4>
+                  </div>
+                  <div className="bg-blue-50/50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-lg p-3">
+                    <p className="text-sm text-foreground leading-relaxed">
+                      {university.extra_data.competitive_context}
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* V2 Lite: Improvement Suggestions (with legacy fallback) */}
+              {hasImprovementSuggestions || hasSuggestions ? (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Strengthen Your Application
+                    </h4>
+                  </div>
+                  {hasImprovementSuggestions ? (
+                    <div className="bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                      <p className="text-sm text-foreground leading-relaxed whitespace-pre-line">
+                        {university.extra_data.improvement_suggestions}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="bg-amber-50/50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                      <ul className="space-y-2">
+                        {safeGetArray(() => university.extra_data.suggest).map(
+                          (suggestion, index) => (
+                            <li
+                              key={index}
+                              className="text-sm text-foreground flex gap-2"
+                            >
+                              <span className="text-amber-600 dark:text-amber-400 shrink-0">
+                                •
+                              </span>
+                              <span>{suggestion}</span>
+                            </li>
+                          )
+                        )}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              ) : showEnrichmentIndicators ? (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Lightbulb className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Strengthen Your Application
+                    </h4>
+                    <div className="flex items-center gap-1 ml-auto">
+                      <div className="animate-spin rounded-full h-3 w-3 border-2 border-primary border-t-transparent"></div>
+                      <span className="text-xs text-primary font-medium">
+                        Analyzing...
+                      </span>
+                    </div>
+                  </div>
+                  <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg p-3">
+                    <p className="text-sm text-amber-700 dark:text-amber-400">
+                      💡 Crafting personalized improvement strategies...
+                    </p>
+                  </div>
+                </div>
+              ) : null}
+
+              {/* V2 Lite: Fit Highlights */}
+              {hasFitHighlights && (
+                <div>
+                  <div className="flex items-center gap-1.5 mb-2">
+                    <Target className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Fit Highlights
+                    </h4>
+                  </div>
+                  <div className="bg-purple-50/50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-lg p-3">
+                    <ul className="space-y-2">
+                      {safeGetArray(
+                        () => university.extra_data.fit_highlights
+                      ).map((highlight, index) => (
+                        <li
+                          key={index}
+                          className="text-sm text-foreground flex gap-2"
+                        >
+                          <span className="text-purple-600 dark:text-purple-400 shrink-0">
+                            •
+                          </span>
                           <span>{highlight}</span>
                         </li>
-                      )
-                    )}
-                  </ul>
+                      ))}
+                    </ul>
+                  </div>
                 </div>
-              </div>
-            )}
+              )}
+            </TabsContent>
 
-            {/* Athletics */}
+            {/* Athletics Tab */}
             {hasAthletics && (
-              <Collapsible
-                open={isAthleticsExpanded}
-                onOpenChange={setIsAthleticsExpanded}
-              >
-                <CollapsibleTrigger asChild>
-                  <button className="flex items-center justify-between w-full hover:bg-muted/30 rounded-md p-2 transition-colors">
-                    <div className="flex items-center gap-1.5">
-                      <Bookmark className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-                      <span className="font-semibold text-sm text-foreground">
-                        Athletic Programs
-                      </span>
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
-                        {safeGetArray(() => university.extra_data.athletics).length}
-                      </Badge>
-                    </div>
-                    {isAthleticsExpanded ? (
-                      <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-2">
-                  <div className="flex flex-wrap gap-1.5 pl-2">
+              <TabsContent value="athletics" className="mt-0">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-1.5 mb-3">
+                    <Bookmark className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Athletic Programs
+                    </h4>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
                     {safeGetArray(() => university.extra_data.athletics).map(
                       (athletic, index) => (
                         <Badge
@@ -599,36 +643,21 @@ export function RecomUniversityCard({
                       )
                     )}
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
+                </div>
+              </TabsContent>
             )}
 
-            {/* Extracurriculars */}
+            {/* Extracurriculars Tab */}
             {hasExtracurriculars && (
-              <Collapsible
-                open={isExtracurricularsExpanded}
-                onOpenChange={setIsExtracurricularsExpanded}
-              >
-                <CollapsibleTrigger asChild>
-                  <button className="flex items-center justify-between w-full hover:bg-muted/30 rounded-md p-2 transition-colors">
-                    <div className="flex items-center gap-1.5">
-                      <BookOpen className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                      <span className="font-semibold text-sm text-foreground">
-                        Extracurriculars
-                      </span>
-                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
-                        {safeGetArray(() => university.extra_data.extracurriculars).length}
-                      </Badge>
-                    </div>
-                    {isExtracurricularsExpanded ? (
-                      <ChevronUp className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                    )}
-                  </button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-2">
-                  <div className="flex flex-wrap gap-1.5 pl-2">
+              <TabsContent value="extracurriculars" className="mt-0">
+                <div className="space-y-3">
+                  <div className="flex items-center gap-1.5 mb-3">
+                    <BookOpen className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                    <h4 className="font-semibold text-sm text-foreground">
+                      Extracurriculars
+                    </h4>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
                     {safeGetArray(
                       () => university.extra_data.extracurriculars
                     ).map((activity, index) => (
@@ -641,19 +670,10 @@ export function RecomUniversityCard({
                       </Badge>
                     ))}
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
+                </div>
+              </TabsContent>
             )}
-
-            {/* Show message when no enrichment data and not pending */}
-            {!hasPersonalizedReasons && !hasReason && !hasImprovementSuggestions && !hasSuggestions && !showEnrichmentIndicators && (
-              <div className="text-center py-4">
-                <p className="text-sm text-muted-foreground">
-                  Additional insights not available for this college.
-                </p>
-              </div>
-            )}
-          </div>
+          </Tabs>
         </ExpandableInsightsModal>
       </CardContent>
 
