@@ -408,7 +408,7 @@ export function EditTaskDialog({
                 disabled={!canEdit}
                 placeholder="Task title..."
                 rows={1}
-                className="!text-2xl sm:!text-4xl font-bold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 outline-none px-0 resize-none placeholder:text-muted-foreground/40 disabled:opacity-100 leading-tight overflow-hidden min-h-0"
+                className="text-2xl! sm:text-4xl! font-bold border-none shadow-none focus-visible:ring-0 focus-visible:ring-offset-0 outline-none px-0 resize-none placeholder:text-muted-foreground/40 disabled:opacity-100 leading-tight overflow-hidden min-h-0"
                 style={{ cursor: canEdit ? "text" : "default" }}
                 onInput={(e) => {
                   const target = e.target as HTMLTextAreaElement;

@@ -2,6 +2,10 @@
 
 import { db } from "@/db/db";
 import {
+  generateSlugForUniversity,
+  generateSlugWithRetry,
+} from "@/lib/actions/university/university-slug";
+import {
   universities,
   programs,
   athletics,
@@ -49,6 +53,7 @@ import type {
 import { MAX_COMMENT_LENGTH } from "@/lib/constants/comments";
 import { notifyCommentMention } from "@/lib/services/notifications/comment-notifications";
 import { NotificationEntityType } from "@/constants/notification-entity-type";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 // Type definitions inferred from Drizzle schema
 type UniversityInsert = typeof universities.$inferInsert;
@@ -73,6 +78,7 @@ type TransformInput = UniversitySelect & {
 function transformUniversityData(uni: TransformInput): UniversityDTO {
   return {
     id: uni.id,
+    slug: uni.slug,
     version: uni.version,
     unid: uni.id, // Using id as unid
     s_card_id: uni.sCardId,
@@ -450,6 +456,7 @@ export async function getUniversitiesGrid({
     let query = db
       .select({
         id: universities.id,
+        slug: universities.slug,
         name: universities.name,
         state: universities.state,
         contactPhone: universities.contactPhone,
@@ -544,6 +551,7 @@ export async function getUniversitiesGrid({
       count: results.length,
       results: results.map((uni) => ({
         id: uni.id,
+        slug: uni.slug,
         name: uni.name,
         state: uni.state,
         contact_phone: uni.contactPhone,
@@ -631,6 +639,97 @@ export async function getUniversityById(
 }
 
 /**
+ * Get university by slug
+ */
+export async function getUniversityBySlug(
+  slug: string
+): Promise<UniversityDTO | null> {
+  try {
+    // Validate slug format to prevent injection and info leakage
+    if (!isValidSlug(slug)) {
+      return null;
+    }
+
+    const [university] = await db
+      .select()
+      .from(universities)
+      .where(eq(universities.slug, slug))
+      .limit(1);
+
+    if (!university) {
+      return null;
+    }
+
+    const universityId = university.id;
+
+    // Fetch related data
+    const [programsData, athleticsData, extracurricularsData] =
+      await Promise.all([
+        db
+          .select()
+          .from(programs)
+          .where(eq(programs.universityId, universityId)),
+        db
+          .select()
+          .from(athletics)
+          .where(eq(athletics.universityId, universityId)),
+        db
+          .select()
+          .from(extracurriculars)
+          .where(eq(extracurriculars.universityId, universityId)),
+      ]);
+
+    return transformUniversityData({
+      ...university,
+      programs: programsData.map((p) => ({
+        id: p.id,
+        title: p.title,
+        level: p.level,
+        duration: p.duration,
+        credits: p.credits,
+        cip_code: p.cipCode,
+        pricing_type: p.pricingType,
+        flat_fee_in_state: p.flatFeeInState,
+        flat_fee_out_of_state: p.flatFeeOutOfState,
+      })),
+      athletics: athleticsData.map((a) => ({
+        id: a.id,
+        title: a.title,
+        gender: a.gender,
+        division: a.division,
+      })),
+      extracurriculars: extracurricularsData.map((e) => ({
+        id: e.id,
+        title: e.title,
+      })),
+    });
+  } catch (error) {
+    console.error("Error fetching university by slug:", error);
+    return null;
+  }
+}
+
+/**
+ * Get university slug by ID (helper for revalidation paths)
+ */
+export async function getUniversitySlugById(
+  universityId: string
+): Promise<string | null> {
+  try {
+    const [university] = await db
+      .select({ slug: universities.slug })
+      .from(universities)
+      .where(eq(universities.id, universityId))
+      .limit(1);
+
+    return university?.slug || null;
+  } catch (error) {
+    console.error("Error fetching university slug:", error);
+    return null;
+  }
+}
+
+/**
  * Get university sources by ID
  */
 export async function getUniversitySources(
@@ -669,6 +768,7 @@ export async function updateUniversity(
 ) {
   const headersList = await headers();
   const userData = await getUserServer(headersList);
+  
 
   if (!userData) {
     throw new Error("Unauthorized");
@@ -747,12 +847,14 @@ export async function updateUniversity(
 
     // Prepare all operations to run in parallel
     const operations: Promise<unknown>[] = [];
-
-    // 1. Update university main fields
-    operations.push(
-      db
-        .update(universities)
-        .set({
+          // Check if slug needs to be updated
+          const needsSlugUpdate = 
+          existingUni.name !== universityData.name ||
+          existingUni.city !== universityData.city ||
+          existingUni.state !== universityData.state;
+    
+        // Prepare update data
+        const updateData = {
           name: universityData.name,
           website: universityData.website,
           contactPhone: universityData.contact_phone,
@@ -798,9 +900,40 @@ export async function updateUniversity(
           internalTags: universityData.internal_tags || [],
           updatedBy: userData.id,
           updatedAt: new Date().toISOString(),
-        } as Partial<UniversityInsert>)
-        .where(eq(universities.id, universityId))
-    );
+        } as Partial<UniversityInsert>;
+
+        // 1. Update university main fields (with retry if slug needs update)
+        if (needsSlugUpdate) {
+          // Ensure state is provided (required for slug generation)
+          if (!universityData.name || !universityData.state) {
+            throw new Error("Name and state are required to generate slug");
+          }
+          // Generate slug optimistically with retry on collision
+          await generateSlugWithRetry(
+            (suffix) =>
+              generateSlugForUniversity(
+                universityData.name ?? "",
+                universityData.state ?? "",
+                universityData.city,
+                suffix
+              ),
+            async (slug) => {
+              await db
+                .update(universities)
+                .set({ ...updateData, slug })
+                .where(eq(universities.id, universityId));
+              return slug;
+            }
+          );
+        } else {
+          // No slug update needed, proceed with normal update
+          operations.push(
+            db
+              .update(universities)
+              .set(updateData)
+              .where(eq(universities.id, universityId))
+          );
+        }
 
     // 2. Batch delete programs
     if (programsToDelete.length > 0) {
@@ -970,7 +1103,6 @@ export async function updateUniversity(
         )
       );
     }
-
     // Execute all operations in parallel
     await Promise.all(operations);
 
@@ -1407,9 +1539,12 @@ export async function updateUniversity(
       await createBulkHistoryEntries(historyEntries);
     }
 
-    revalidatePath(`/admin/universities/${universityId}`);
+    const slug = await getUniversitySlugById(universityId);
+    if (slug) {
+      revalidatePath(`/admin/universities/${slug}`);
+      revalidatePath(`/admin/universities/${slug}/history`);
+    }
     revalidatePath("/admin/universities");
-    revalidatePath(`/admin/universities/${universityId}/history`);
 
     return data;
   } catch (error) {
@@ -2298,8 +2433,11 @@ export async function submitComment(
       );
     }
 
-    revalidatePath(`/admin/universities/${universityId}`);
-    revalidatePath(`/admin/universities/${universityId}/history`);
+    const slug = await getUniversitySlugById(universityId);
+    if (slug) {
+      revalidatePath(`/admin/universities/${slug}`);
+      revalidatePath(`/admin/universities/${slug}/history`);
+    }
 
     const recipientUserIds = new Set<string>();
     if (mentions && mentions.length > 0) {
@@ -2319,6 +2457,7 @@ export async function submitComment(
           ? `${userData.firstName} ${userData.lastName}`
           : userData.email,
       universityId: universityId,
+      universitySlug: university.slug,
       universityName: university.name,
     });
     return {

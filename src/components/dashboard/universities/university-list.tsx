@@ -479,7 +479,7 @@ export default function UniversityListWithComparison({
     <div className="flex flex-col md:flex-row gap-8 max-h-[calc(100vh-6rem)] overflow-hidden">
       <div className="flex-1 flex flex-col min-h-0">
         {/* Sticky header section */}
-        <div className="flex-shrink-0 bg-background pt-2 pb-2 mb-4 border-b-2 border-border/60">
+        <div className="shrink-0 pt-2 pb-2 mb-4 border-b-2 border-border/60">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3">
             <div className="flex flex-col sm:flex-row sm:items-center gap-2">
               <div className="flex items-center gap-2 flex-wrap">
@@ -567,8 +567,8 @@ export default function UniversityListWithComparison({
 
               {universities.length === 0 && (
                 <div className="col-span-full">
-                  <div className="rounded-xl border-2 border-dashed border-border/60 bg-gradient-to-br from-card/50 to-muted/30 backdrop-blur-sm p-12 text-center">
-                    <div className="mx-auto w-16 h-16 rounded-full bg-gradient-to-br from-primary/10 to-secondary/10 flex items-center justify-center mb-6">
+                  <div className="rounded-xl border-2 border-dashed border-border/60 bg-linear-to-br from-card/50 to-muted/30 backdrop-blur-sm p-12 text-center">
+                    <div className="mx-auto w-16 h-16 rounded-full bg-linear-to-br from-primary/10 to-secondary/10 flex items-center justify-center mb-6">
                       <Search className="h-7 w-7 text-muted-foreground" />
                     </div>
                     <h3 className="text-xl font-semibold text-foreground mb-3">
@@ -640,7 +640,7 @@ export default function UniversityListWithComparison({
       <div className="md:hidden">
         <Sheet open={isFilterSheetOpen} onOpenChange={setIsFilterSheetOpen}>
           <SheetTrigger asChild>
-            <div className="fixed bottom-4 right-4 z-[60]">
+            <div className="fixed bottom-4 right-4 z-60">
               {hasActiveFilters && (
                 <Badge
                   variant="outline"

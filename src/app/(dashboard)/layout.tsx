@@ -5,6 +5,7 @@ import getUserServer from "@/utils/get-user-server";
 import { LinkedAccountProvider } from "@/contexts/linked-account-context";
 import { LinkedSidebarWrapper } from "@/components/linked-accounts/linked-sidebar-wrapper";
 import { handlePostSignup } from "@/lib/actions/post-signup";
+import Image from "next/image";
 
 // Force dynamic rendering for all dashboard pages
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function RootLayout({
           .map((role: { role: string }) => role.role)
           .filter(Boolean)
       : [userData.roles].filter(Boolean)
-    : []; 
+    : [];
 
   // Fallback: Handle users who signed up but didn't get a role assigned
   // This can happen with OAuth signups if the callback didn't execute properly
@@ -132,6 +133,7 @@ export default async function RootLayout({
     name: headerUser.name,
     email: userData.email,
     image: userData.image,
+    currentGrade: userData.currentGrade ? String(userData.currentGrade) : null,
   };
 
   return (

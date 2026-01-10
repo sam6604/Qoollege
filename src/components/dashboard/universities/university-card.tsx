@@ -136,7 +136,7 @@ export function UniversityCard({
   const [isSaving, setIsSaving] = useState(false);
 
   const handleCardClick = () => {
-    router.push(`/universities/${university.id}`);
+    router.push(`/universities/${university.slug || university.id}`);
   };
 
   // Handle compare toggle with limit check

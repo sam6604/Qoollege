@@ -26,12 +26,11 @@ export default function OAuthButtons() {
     <div className="grid gap-4">
       <Button
         variant="outline"
-        className="w-full [&_svg]:size-8 bg-black text-white hover:bg-black/80 hover:text-white  hover:drop-shadow-lg transition-all duration-200"
+        className=" text-xs w-full [&_svg]:size-6 gap-0 bg-black dark:bg-white/10 border border-border text-white hover:bg-black/80 hover:text-white  hover:drop-shadow-lg transition-all duration-200"
         onClick={handleGoogleLogin}
         type="button"
       >
-        <GoogleIcon />
-        Google
+        <GoogleIcon /> Continue with Google
       </Button>
       {/* <Button
           variant="outline"

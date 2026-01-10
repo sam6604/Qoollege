@@ -165,7 +165,7 @@ export function ProgramsPricingSummary({
         }
         
         // Use window.location for full page reload to ensure data is refreshed
-        window.location.href = `/admin/universities/${university.id}?tab=programs&refetchSuccess=true&refetchedCount=${result.totalInserted}`;
+        window.location.href = `/admin/universities/${university.slug}?tab=programs&refetchSuccess=true&refetchedCount=${result.totalInserted}`;
       } else {
         toast.error(result.error || "Failed to refetch programs");
         setIsRefetching(false);
@@ -205,7 +205,7 @@ export function ProgramsPricingSummary({
         toast.success(message, { duration: 6000 });
         
         // Use window.location for full page reload to ensure data is refreshed
-        window.location.href = `/admin/universities/${university.id}?tab=programs&refetchSuccess=true&validatedCount=${result.totalUpdated}`;
+        window.location.href = `/admin/universities/${university.slug}?tab=programs&refetchSuccess=true&validatedCount=${result.totalUpdated}`;
       } else {
         toast.error(result.error || "Failed to validate programs");
         setIsValidating(false);

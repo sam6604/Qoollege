@@ -633,7 +633,11 @@ Return ONLY valid JSON with this exact structure (include ALL missing fields):
       }
 
       // Revalidate paths
-      revalidatePath(`/admin/universities/${currentProgram.universityId}`);
+      const { getUniversitySlugById } = await import("./universities");
+      const slug = await getUniversitySlugById(currentProgram.universityId);
+      if (slug) {
+        revalidatePath(`/admin/universities/${slug}`);
+      }
       revalidatePath("/admin/universities");
     }
 

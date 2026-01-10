@@ -9,6 +9,7 @@ export async function notifyCommentMention(params: {
   authorId: string;
   authorName: string;
   universityId: string;
+  universitySlug: string;
   universityName: string;
   entityId: string; // commentId
   entityType: NotificationEntityType;
@@ -19,6 +20,7 @@ export async function notifyCommentMention(params: {
     authorName,
     entityId,
     universityId,
+    universitySlug,
     universityName,
     entityType,
   } = params;
@@ -31,6 +33,7 @@ export async function notifyCommentMention(params: {
     message: `You were mentioned in a comment on "${universityName}"`,
     metadata: {
       universityId,
+      universitySlug,
       universityName,
       entityType,
       entityId,

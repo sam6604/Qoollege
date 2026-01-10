@@ -101,9 +101,11 @@ export function LoginForm() {
       }
 
       // Clean up query params before redirecting
-      const redirectUrl = getSafeRedirectUrl(redirect, isNewUser ? "/?isNewUser=true" : "/")
+      const redirectUrl = getSafeRedirectUrl(
+        redirect,
+        isNewUser ? "/?isNewUser=true" : "/"
+      );
       router.push(redirectUrl);
-
     } catch (error) {
       console.error("Login error:", error);
       const errorMessage = "An unexpected error occurred. Please try again.";
@@ -222,12 +224,12 @@ export function LoginForm() {
       </CardContent>
       <CardFooter>
         <div className="mx-auto text-center w-full">
-          <p className="text-sm text-muted-foreground">New to Qoollege?</p>
-          <Link href="/sign-up" className="w-full">
-            <Button variant="outline" className="mt-2 w-full">
+          <p className="text-sm text-muted-foreground">
+            New to Qoollege?{" "}
+            <Link href="/sign-up" className="w-full text-primary underline">
               Create Account
-            </Button>
-          </Link>
+            </Link>
+          </p>
         </div>
       </CardFooter>
     </Card>

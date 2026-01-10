@@ -2,6 +2,8 @@ import type {
   University,
   UniversityFieldSource,
 } from "@/types/admin-universtiy";
+import type { UniversityDTO } from "@/types/admin/universities";
+import type { UniversityFilterResult } from "@/types/university";
 
 import UniversityFormWrapper from "./university-form-wrapper";
 import { ChevronLeft, History, MessageCircle } from "lucide-react";
@@ -13,27 +15,29 @@ import ApproveRejectButton from "@/components/admin/universities/approve-reject-
 import CardIdDisplay from "@/components/admin/universities/card-id-display";
 import {
   getComments,
-  getUniversityById,
+  getUniversityBySlug,
   getUniversitySources,
 } from "@/lib/actions/admin/universities";
 import { CommentsPanel } from "./comments-panel";
+import { notFound } from "next/navigation";
+import { isValidSlug } from "@/lib/utils/slug-validation";
 
 type PageProps = {
-  unId: string;
+  slug: string;
 };
 
-// export default async function UniversityPage({
-//   params,
-// }: {
-//   params: Promise<{ id: string }>;
-// })
 
 export default async function University({
   params,
 }: {
   params: Promise<PageProps>;
 }) {
-  const { unId } = await params;
+  const { slug } = await params;
+
+  // Validate slug format server-side
+  if (!isValidSlug(slug)) {
+    return notFound();
+  }
 
   const formatPhoneNumber = (phone: string) => {
     let numericValue = phone.replace(/\D/g, "");
@@ -44,12 +48,18 @@ export default async function University({
           (_match, p1, p2, p3) => `(${p1}) ${p2}-${p3}`
         )
       : numericValue;
-  };
+  }; 
+  const university = await getUniversityBySlug(slug);
+  if (!university) {
+    return notFound();
+  }
 
-  const university = (await getUniversityById(unId)) as any;
-  const rawComments = await getComments(unId);
-  const comments = rawComments.map((comment: any) => ({
-    ...comment,
+  const universityId = university.id;
+  const rawComments = await getComments(universityId);
+  const comments = rawComments.map((comment) => ({
+    id: comment.id,
+    content: comment.content,
+    createdAt: new Date(comment.createdAt),
     author: comment.author
       ? {
           id: comment.author.id,
@@ -61,12 +71,47 @@ export default async function University({
           firstName: "",
           lastName: "",
         },
+    mentions: comment.mentions || [],
   }));
 
-  const universitySources = await getUniversitySources(unId);
+  const universitySources = await getUniversitySources(universityId);
+
+  // Create a minimal UniversityFilterResult for CommentsPanel (only needs id and name)
+  const universityForComments: UniversityFilterResult = {
+    id: university.id,
+    name: university.name,
+    slug: university.slug,
+    website: university.website || "",
+    type: university.academics?.ownership || "",
+    location: {
+      city: university.location?.city || "",
+      state: university.location?.state || "",
+    },
+    admission_rate: university.academics?.admission_rate || null,
+    graduation_rate: university.academics?.graduation_rate || null,
+    sat_min: university.admissions?.SAT?.min || null,
+    sat_avg: university.admissions?.SAT?.avg || null,
+    sat_perc25: university.admissions?.SAT?.perc25 || null,
+    sat_perc50: university.admissions?.SAT?.perc50 || null,
+    sat_perc75: university.admissions?.SAT?.perc75 || null,
+    act_min: university.admissions?.ACT?.min || null,
+    act_avg: university.admissions?.ACT?.avg || null,
+    act_perc25: university.admissions?.ACT?.perc25 || null,
+    act_perc50: university.admissions?.ACT?.perc50 || null,
+    act_perc75: university.admissions?.ACT?.perc75 || null,
+    cgpa_min: university.admissions?.CGPA?.min || null,
+    cgpa_avg: university.admissions?.CGPA?.avg || null,
+    cgpa_perc25: university.admissions?.CGPA?.perc25 || null,
+    cgpa_perc50: university.admissions?.CGPA?.perc50 || null,
+    cgpa_perc75: university.admissions?.CGPA?.perc75 || null,
+    in_state_tuition: university.academics?.cost_per_credit?.in_state || 0,
+    school_size: university.school_size || undefined,
+    logo_url: university.media?.logo_url || "",
+  };
 
   const universityData = {
     id: university?.id || "",
+    slug: university?.slug || slug,
     version: university?.version || "",
     unid: university?.unid || "",
     s_card_id: university?.s_card_id || 0,
@@ -141,7 +186,7 @@ export default async function University({
     <main className="w-full max-h-screen mt-4 ">
       {/* Client component to update the store */}
       <UniversityStoreUpdater
-        universityId={unId}
+        universityId={universityId}
         universityName={university?.name || ""}
         universityStatus={university?.status || ""}
       />
@@ -160,10 +205,10 @@ export default async function University({
         </div>
 
         <div className="ml-auto space-x-2">
-          <CommentsPanel university={university} comments={comments} />
+          <CommentsPanel university={universityForComments} comments={comments} />
           <Button variant="outline" size="sm" asChild>
             <Link
-              href={`/admin/universities/${unId}/history`}
+              href={`/admin/universities/${slug}/history`}
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -193,3 +238,4 @@ export default async function University({
     </main>
   );
 }
+

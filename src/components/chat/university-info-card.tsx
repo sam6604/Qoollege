@@ -14,6 +14,7 @@ import Link from "next/link";
 
 interface UniversityInfo {
   id?: string;
+  slug?: string;
   name: string;
   location?: string;
   description?: string;
@@ -168,6 +169,7 @@ export default function UniversityInfoCard({
           <Button asChild variant="default" size="sm" className="w-full">
             <Link
               href={`/universities/${
+                university.slug ||
                 university.id ||
                 encodeURIComponent(
                   university.name.toLowerCase().replace(/\s+/g, "-")

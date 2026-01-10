@@ -24,7 +24,7 @@ export function UniversityCard({
 
 
   const handleCardClick = () => {
-    router.push(`/universities/${university.id}`);
+    router.push(`/universities/${university.slug || university.id}`);
   };
 
   // Handle compare toggle with limit check

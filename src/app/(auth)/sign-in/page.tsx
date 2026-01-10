@@ -3,12 +3,13 @@ import { AuthSlider } from "@/components/auth/slider";
 import { LoginForm } from "@/components/auth/login-form";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import Loader from "@/components/ui/loader";
+import Image from "next/image";
 
 export default async function LoginPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <AuthSlider />
-      <main className="bg-background">
+      <main>
         <ScrollArea className="h-screen">
           <div className="flex flex-col items-center justify-center py-8 w-11/12 mx-auto min-h-screen">
             {/* <Alert className="flex items-center justify-between flex-wrap gap-2 mb-6 max-w-md w-full border-blue-200 bg-blue-50/80 shadow-xs">

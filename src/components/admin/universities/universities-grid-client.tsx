@@ -70,6 +70,7 @@ export interface StateOption {
 
 interface TransformedUniversity {
   id: string;
+  slug: string;
   name: string;
   state: string;
   contact: {
@@ -373,6 +374,7 @@ export default function UniversitiesGridClient({
         const transformedData: TransformedUniversity[] = results.map(
           (university: any) => ({
             id: university.id,
+            slug: university.slug || "",
             name: university.name,
             state: university.state,
             contact: {
@@ -608,8 +610,8 @@ export default function UniversitiesGridClient({
     );
   }, [internalTagOptions, internalTagFilterSearch]);
 
-  const handleEdit = (id: string) => {
-    router.push(`/admin/universities/${id}`);
+  const handleEdit = (id: string, slug: string) => {
+    router.push(`/admin/universities/${slug}`);
   };
 
   const openDeleteDialog = (id: string) => {
@@ -617,8 +619,8 @@ export default function UniversitiesGridClient({
     setIsDeleteDialogOpen(true);
   };
 
-  const handleView = (id: string) => {
-    router.push(`/admin/universities/${id}?view=true`);
+  const handleView = (id: string, slug: string) => {
+    router.push(`/admin/universities/${slug}?view=true`);
   };
 
   // Handle status filter checkbox change
@@ -779,7 +781,7 @@ export default function UniversitiesGridClient({
           <div
             className="font-medium cursor-pointer truncate"
             onClick={() =>
-              window.open(`/admin/universities/${row.original.id}`, "_blank")
+              window.open(`/admin/universities/${row.original.slug}`, "_blank")
             }
             title={row.original.name}
           >
