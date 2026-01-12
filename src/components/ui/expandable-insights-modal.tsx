@@ -60,7 +60,7 @@ export function ExpandableInsightsModal({
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               transition={{ duration: 0.2 }}
-              className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-card border shadow-xl rounded-xl overflow-hidden"
+              className="w-full max-w-2xl max-h-[90vh] flex flex-col bg-popover border shadow-xl rounded-xl overflow-hidden"
             >
               {/* Header */}
               <div className="flex items-center justify-between p-4 border-b bg-muted/5">
@@ -94,4 +94,3 @@ export function ExpandableInsightsModal({
     </>
   );
 }
-
