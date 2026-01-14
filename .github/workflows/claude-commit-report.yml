@@ -3,8 +3,7 @@ name: Claude Commit Report
 on:
   push:
     branches:
-      - main
-      - dev
+      - test
     paths-ignore:
       - 'commit-reports/**'
       - '.github/workflows/claude-commit-report.yml'
@@ -86,7 +85,7 @@ jobs:
           - New features that need validation
           - Bug fixes that need verification
 
-          ## 📋 Test Scenarios
+          ## 📋 Manual Test Scenarios
           - Step-by-step test cases for the changes
           - Happy path scenarios
           - Negative test cases
@@ -100,7 +99,7 @@ jobs:
           - Areas that might be impacted by these changes
           - Related features to double-check
 
-          ## 📱 Testing Notes
+          ## 📱 Manual Testing Notes
           - Any specific browsers/devices to focus on
           - Performance considerations
           - Data setup requirements
