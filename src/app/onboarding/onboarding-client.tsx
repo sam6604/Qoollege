@@ -231,7 +231,7 @@ export default function OnboardingClient({
             >
               <BasicInfo
                 onComplete={handleStepComplete}
-                onBack={() => {}} // Not needed for simplified flow
+                onBack={() => { }} // Not needed for simplified flow
                 data={{
                   firstName: basicDetails?.firstName ?? "",
                   lastName: basicDetails?.lastName ?? "",
